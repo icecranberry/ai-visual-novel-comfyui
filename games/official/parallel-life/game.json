@@ -1,0 +1,15 @@
+{
+  "id": "parallel-life",
+  "name": "人生重开模拟器",
+  "subtitle": "SIM / 带角色重开平行人生",
+  "version": "4.0.0",
+  "author": "邻舍.EXE",
+  "description": "摇一筒御神签，替角色重开一段平行人生。\n是上岸考公、偶像出道，还是转眼被创进异界？",
+  "cover": "web/assets/cover.webp",
+  "entry": "web/index.html",
+  "serverEntry": "server/index.mjs",
+  "minAppVersion": "3.5.0",
+  "permissions": ["bridge:read", "llm:chat", "image:generate", "save:rw"],
+  "nsfw": false,
+  "tags": ["人生模拟", "御神签", "官方"]
+}

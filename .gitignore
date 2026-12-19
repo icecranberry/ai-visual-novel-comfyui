@@ -1,0 +1,75 @@
+node_modules/
+.env
+*.tmp.json
+*.db
+*.db-wal
+*.db-shm
+agent-core/data/
+__pycache__/
+*.pyc
+.venv/
+.reasonix
+.codegraph
+.zcode/
+.workbuddy/
+
+venv/
+vector-service/models/
+vector-service/chroma_data/
+tts-service/runtime/
+tts-service/dist/
+tts-service/cache/
+tts-service/logs/
+
+# 邻舍启动器
+launcher/dist/
+launcher/build/
+launcher/build_cache/
+launcher/*.spec
+邻舍.EXE.exe
+/_linshe_launcher/
+launcher_config.json
+
+.production
+release/
+runtime/
+workflow/
+
+# 安卓网页壳：源码入库，构建产物与本地配置忽略
+android-shell/.gradle/
+android-shell/.idea/
+android-shell/build/
+android-shell/app/build/
+android-shell/local.properties
+android-shell/*.iml
+# 应用图标由 build-apk.mjs 从 android-shell/app-icon.png|jpg 同步生成
+android-shell/app/src/main/res/drawable-nodpi/ic_launcher_image.*
+
+MaiBot/
+MaiBot-Container/
+/AstrBot/
+/Cortico/
+output/
+
+# 本地开发截图、演示录像和设计提案
+/docs/screenshots/
+/docs/design-proposals/
+
+# 本地会话产物与分发二进制
+.mimosa/
+*.apk
+HyperFrames/
+krea2-posters/
+promos/
+
+.codex-research/
+
+# 测试运行时临时产物（audioTemp 等）；测试源码与夹具一律入库，避免新增测试被 ignore 后丢失
+agent-core/test/.tmp-*
+agent-core/test/**/*.log
+
+# 本机确认的扩展摘要和一次性确认码，禁止随项目或存档分享
+/agent-core/.mod-library/
+
+# 开发者本机的 Mod 工作目录
+/mods/local/
