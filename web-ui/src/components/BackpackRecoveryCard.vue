@@ -3,7 +3,7 @@
     v-if="card" v-bind="$attrs" class="recovery-card" :class="{ 'is-disabled': !card.charges }"
     role="button" :tabindex="card.charges ? 0 : -1" :aria-disabled="!card.charges"
     aria-haspopup="dialog" :aria-expanded="pickerOpen"
-    :aria-label="`恢复卡，剩余 ${card.charges} 张${countdown ? `，下张还需 ${countdown}` : ''}`"
+    :aria-label="$ui('恢复卡，剩余 {0} 张{1}', [card.charges, countdown ? $ui('，下张还需 {0}', [countdown]) : ''])"
     @click="openPicker" @keydown.enter.prevent="openPicker" @keydown.space.prevent="openPicker"
   >
     <span class="recovery-icon" aria-hidden="true">
@@ -22,7 +22,7 @@
     </svg>
   </div>
 
-  <linshe-modal v-model="pickerOpen" title="恢复道具" wide :close-disabled="saving">
+  <linshe-modal v-model="pickerOpen" title="恢复道具" panel-class="backpack-recovery-modal" wide :close-disabled="saving">
     <Transition name="recovery-content" mode="out-in">
       <p v-if="loading" class="recovery-message" role="status">正在读取已用道具…</p>
       <div v-else-if="loadError" class="recovery-error">
@@ -51,6 +51,7 @@
 </template>
 
 <script setup>
+import { uiText, useDisplayMessage } from '../i18n/display.js'
 import { computed, inject, ref } from 'vue'
 import { listRecoverableItems } from '../api/index.js'
 import { formatBackpackCountdown } from '../composables/useBackpackActions.js'
@@ -72,8 +73,8 @@ const countdown = computed(() => {
 const pickerOpen = ref(false)
 const loading = ref(false)
 const saving = ref(false)
-const loadError = ref('')
-const saveError = ref('')
+const loadError = useDisplayMessage()
+const saveError = useDisplayMessage()
 const usedItems = ref([])
 const selectedId = ref(null)
 
@@ -88,7 +89,7 @@ async function loadItems() {
     usedItems.value = result.items
     if (!selectedItem.value) selectedId.value = null
   } catch (err) {
-    loadError.value = err.message || '已用道具读取失败'
+    loadError.value = err.message || (() => uiText('已用道具读取失败'))
   } finally {
     loading.value = false
   }
@@ -116,7 +117,7 @@ async function restoreSelected() {
     pickerOpen.value = false
     toast?.(`「${item.name}」已恢复到背包`, 'success')
   } catch (err) {
-    saveError.value = err.message || '恢复失败'
+    saveError.value = err.message || (() => uiText('恢复失败'))
     if (err.status === 409) {
       store.fetchItems()
       await loadItems()

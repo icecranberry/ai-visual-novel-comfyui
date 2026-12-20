@@ -1,7 +1,7 @@
 <template>
-  <LinsheModal v-model="open" title="群相册" wide>
+  <LinsheModal v-model="open" title="群相册" :suspended="lightboxVisible" wide>
     <template #header-extra>
-      <span class="ga-total">{{ filteredImages.length }} 张</span>
+      <span class="ga-total">{{ filteredImages.length }} {{ $msg('group.imageUnit', '张', { count: filteredImages.length }) }}</span>
     </template>
 
     <!-- 筛选条：默认看本群全部图片，可按发言人收窄 -->
@@ -23,14 +23,14 @@
         <div v-for="day in dayGroups" :key="day.key" class="ga-group">
           <div class="ga-group-head">
             <span class="ga-group-label">{{ day.label }}</span>
-            <span class="ga-group-count">{{ day.items.length }} 张</span>
+            <span class="ga-group-count">{{ day.items.length }} {{ $msg('group.imageUnit', '张', { count: day.items.length }) }}</span>
           </div>
           <div class="ga-grid stagger">
             <div
               v-for="img in day.items"
               :key="img.base"
               class="ga-item sheen"
-              :title="imageTooltip(img)"
+              :title="imageTooltip(img, locale)"
               role="button"
               tabindex="0"
               @keydown.enter.prevent="openPreview(img.base)"
@@ -74,6 +74,7 @@
 // 群相册：把当前群聊消息里出现过的图片筛出来集中浏览（入口在群设置抽屉）。
 // 数据来自群聊 store 已加载的全部历史消息，无需额外请求；删除图片交回父级同步群消息。
 import { ref, computed, watch } from 'vue'
+import { locale } from '../i18n/index.js'
 import LinsheModal from './ui/LinsheModal.vue'
 import LinsheButton from './ui/LinsheButton.vue'
 import ImageLightbox from './ImageLightbox.vue'
@@ -107,7 +108,7 @@ const lightboxIndex = ref(0)
 const images = computed(() => (props.modelValue ? collectGroupImages(props.messages, props.group) : []))
 const speakerFilters = computed(() => buildSpeakerFilters(images.value, props.group))
 const filteredImages = computed(() => filterImagesBySpeaker(images.value, activeSpeaker.value))
-const dayGroups = computed(() => groupImagesByDay(filteredImages.value))
+const dayGroups = computed(() => groupImagesByDay(filteredImages.value, new Date(), locale.value))
 const lightboxImgs = computed(() => filteredImages.value.map(img => bustUrlIfOverwritten(img.url)))
 
 // 换群或图片被删后，筛选键可能已不存在，回落到「全部」

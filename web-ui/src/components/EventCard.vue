@@ -1,6 +1,7 @@
 <template>
   <!-- ═══ 预览卡片（列表用）。initialOpen 模式不渲染预览，直接进详情 ═══ -->
-  <div v-if="!initialOpen" class="event-preview" :class="{ 'is-expired': isExpired, 'is-compact': compact, 'is-engaged': compact && event.engaged }" @click="openDetail">
+  <div v-if="!initialOpen" class="event-preview" role="button" tabindex="0"
+    @keydown.enter.self.prevent="openDetail" @keydown.space.self.prevent="openDetail" :class="{ 'is-expired': isExpired, 'is-compact': compact, 'is-engaged': compact && event.engaged }" @click="openDetail">
     <!-- 倒计时进度条（最上方，compact 模式隐藏） -->
     <div v-if="!compact" class="countdown-bar-wrap">
       <div class="countdown-bar" :style="{ width: progressPercent + '%' }" :class="barColorClass"></div>
@@ -32,7 +33,8 @@
       <span v-else class="preview-badge history-time">{{ formatTime(event.ended_at || event.expires_at) }}</span>
       <!-- 更多菜单 -->
       <div class="card-more-wrap" @click.stop>
-        <div class="card-more-btn" @click="showMenu = !showMenu">
+        <div class="card-more-btn" role="button" tabindex="0" aria-label="更多操作" :aria-expanded="showMenu"
+          @keydown.enter.prevent="showMenu = !showMenu" @keydown.space.prevent="showMenu = !showMenu" @click="showMenu = !showMenu">
           <svg viewBox="0 0 1024 1024" width="14" height="14" fill="currentColor">
             <path d="M427.976 206.117c0.728 46.398 38.94 83.429 85.337 82.701 46.406-0.717 83.438-38.928 82.71-85.326-0.726-46.407-38.927-83.438-85.334-82.71-46.41 0.728-83.43 38.928-82.713 85.335z m0 614.402c0.728 46.396 38.94 83.427 85.337 82.7 46.406-0.718 83.438-38.929 82.71-85.327-0.726-46.407-38.927-83.438-85.334-82.71-46.41 0.73-83.43 38.928-82.713 85.337z m0-307.206c0.728 46.407 38.94 83.438 85.337 82.71 46.406-0.73 83.438-38.927 82.71-85.336-0.726-46.396-38.927-83.428-85.334-82.71-46.41 0.73-83.43 38.929-82.713 85.336z" />
           </svg>
@@ -72,165 +74,167 @@
     <div class="preview-footer">
       <span class="preview-text">{{ previewText }}</span>
       <div class="preview-meta-row">
-        <span v-if="choiceHistory.length > 1" class="preview-meta">已推演 {{ choiceHistory.length - 1 }} 步</span>
+        <span v-if="choiceHistory.length > 1" class="preview-meta">{{ $ui('已推演 {0} 步', [choiceHistory.length - 1]) }}</span>
       </div>
     </div>
   </div>
 
   <!-- ═══ 详情遮罩 ═══ -->
-  <Teleport to="body">
-    <Transition name="detail-fade">
-      <div v-if="detailOpen" class="detail-overlay">
-        <!-- 关闭按钮 -->
-        <linshe-button variant="icon" size="lg" class="detail-close" @click="closeDetail">
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </linshe-button>
-        <!-- 标题浮层 -->
-        <div class="detail-title-bar">
-          <span class="detail-title-name">{{ event.display_name }}</span>
-          <span class="detail-title-event">{{ event.title }}</span>
-          <span class="detail-title-badge" :class="{ urgent: countdownMinutes < 10 }">{{ isExpired ? '已结束' : countdownText }}</span>
-        </div>
+  <linshe-modal :visible="detailOpen" variant="story" :title="event.title || $msg('nav.events')"
+    :suspended="!!previewImg" :transition-ms="300" @close="closeDetail" @after-leave="emit('closed')">
+    <div class="detail-overlay">
+      <linshe-close-button class="detail-close" @click="closeDetail" />
+      <!-- 标题浮层 -->
+      <div class="detail-title-bar">
+        <span class="detail-title-name" :title="event.display_name">{{ event.display_name }}</span>
+        <span class="detail-title-event" :title="event.title">{{ event.title }}</span>
+        <span class="detail-title-badge" :class="{ urgent: countdownMinutes < 10 }">{{ isExpired ? '已结束' : countdownText }}</span>
+      </div>
 
-        <!-- 建筑功能模板事件：规则执行、内容预生成，由功能内容组件承载 -->
-        <div v-if="isBuildingFeature" class="branch-scroll" ref="scrollEl" @click.self="closeDetail" @wheel="pageBranchesOnWheel">
-          <div class="branch-track">
-            <div class="branch-card is-current">
-              <div class="branch-text">
-                <TownBuildingFeatureContent :event="event" @completed="onBuildingFeatureDone" @refresh="onBuildingFeatureRefresh" />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 横向滚动分支卡片 (80vh)，点击空白区域关闭，滚轮左右滑动 -->
-        <div v-else class="branch-scroll" ref="scrollEl" @click.self="closeDetail" @wheel="pageBranchesOnWheel">
-          <div class="branch-track" @click.self="closeDetail">
-            <!-- 所有步骤（choice_history[0]=初始场景, [1..N]=分支步骤） -->
-            <div
-              v-for="(step, i) in choiceHistory" :key="i"
-              class="branch-card"
-              :class="{
-                'is-initial': i === 0,
-                'is-latest': i === choiceHistory.length - 1 && !isExpired
-              }"
-            >
-              <div class="branch-img-wrap">
-                <img v-if="step.image" :src="step.image" class="branch-img" loading="lazy" decoding="async" @click.stop="previewImg = step.image" />
-                <div v-else class="branch-img-empty">
-                  <Transition name="img-state" mode="out-in">
-                    <span :key="imageStateText(i)">{{ imageStateText(i) }}</span>
-                  </Transition>
-                  <linshe-button
-                    v-if="canRetryImage"
-                    variant="secondary"
-                    size="sm"
-                    :loading="retryingSteps.has(retryKey(i))"
-                    :disabled="!imageService.available"
-                    @click.stop="retryImage(i)"
-                  >
-                    重新生成
-                  </linshe-button>
-                </div>
-              </div>
-              <div class="branch-text">
-                <div class="choice-made-box">
-                  <div class="choice-made-label">{{ i === 0 ? event.title : '选择了：' }}</div>
-                  <div v-if="i > 0" class="choice-made-text">「{{ step.choice_label }}」</div>
-                </div>
-                <div class="branch-desc">{{ step.summary }}</div>
-                <!-- M7 叙事增强：开场场景的角色对白（ambient 奇遇，模型过契约才存在，缺失即不渲染） -->
-                <div v-if="i === 0 && narrativeLines.length" class="branch-narrative">
-                  <div v-for="(line, li) in narrativeLines" :key="li" class="narrative-line">
-                    <span class="narrative-speaker">{{ line.displayName }}</span>
-                    <span class="narrative-text">{{ line.text }}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- 结局（已过期，需真实结局/摘要生成后展示） -->
-            <div v-if="isExpired && conclusionText" class="branch-card is-ending">
-              <div class="branch-text ending-text">
-                <div class="branch-label">📖 事件结束</div>
-                <div class="branch-desc">{{ conclusionText }}</div>
-                <div v-if="event.ended_at" class="ending-time">结束于 {{ formatTime(event.ended_at) }}</div>
-              </div>
-            </div>
-
-            <!-- 当前选项（活跃事件末尾）· VN 风格 -->
-            <div v-if="!isExpired" class="branch-card is-current">
-              <div class="branch-text">
-                <div class="branch-label">⚡ 做出选择 或 ✍️ 自由行动</div>
-                <!-- 真实处理中（HTTP 请求已发出，不可取消） -->
-                <div v-if="(choosing || event.processing) && !event._queued" class="choice-loading">
-                  <div class="loading-spinner"></div>
-                  <span>{{ undoing ? '正在撤回…' : '故事推进中…' }}</span>
-                </div>
-                <!-- 排队中（尚未发送 HTTP，可取消重新选择） -->
-                <div v-else-if="event._queued" class="choice-loading is-queued">
-                  <div class="loading-spinner"></div>
-                  <span>故事推进中…</span>
-                  <div class="queued-back-btn" role="button" tabindex="0" @click.stop="onCancelQueue" @keydown.enter.prevent="onCancelQueue" @keydown.space.prevent="onCancelQueue">← 返回重选</div>
-                </div>
-                <div v-else class="vn-choices">
-                  <div class="vn-choice" role="button" tabindex="0" @click="onChoose('A')" @keydown.enter.prevent="onChoose('A')" @keydown.space.prevent="onChoose('A')">
-                    <span class="vn-choice-bar"></span>
-                    <span>{{ event.choice_a }}</span>
-                  </div>
-                  <div class="vn-choice" role="button" tabindex="0" @click="onChoose('B')" @keydown.enter.prevent="onChoose('B')" @keydown.space.prevent="onChoose('B')">
-                    <span class="vn-choice-bar"></span>
-                    <span>{{ event.choice_b }}</span>
-                  </div>
-                  <label class="vn-choice-c">
-                    <span class="vn-input-bar">
-                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
-                    </span>
-                    <input v-model="customText" class="vn-input" :placeholder="event.choice_c_label || '自定义行动…'" @keyup.enter="onChoose('C')" />
-                    <div class="vn-submit" role="button" tabindex="0" :class="{ 'is-disabled': !customText.trim() }" :aria-disabled="!customText.trim()" @click="onChoose('C')" @keydown.enter.prevent="onChoose('C')" @keydown.space.prevent="onChoose('C')" title="确定">
-                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19,12 12,19 5,12"/></svg>
-                    </div>
-                  </label>
-                </div>
-              </div>
-              <!-- 撤回按钮：只有选择过至少一次才显示 -->
-              <div
-                v-if="choiceHistory.length > 1"
-                class="undo-btn"
-                :class="{ 'is-disabled': event.processing }"
-                :aria-disabled="event.processing"
-                role="button"
-                tabindex="0"
-                @click.stop="onUndo"
-                @keydown.enter.prevent="onUndo"
-                @keydown.space.prevent="onUndo"
-                title="回到上一次选择"
-              >
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="15,18 9,12 15,6"/>
-                </svg>
-                <span>回到上一次选择</span>
-              </div>
+      <!-- 建筑功能模板事件：规则执行、内容预生成，由功能内容组件承载 -->
+      <div v-if="isBuildingFeature" class="branch-scroll" ref="scrollEl" @click.self="closeDetail" @wheel="pageBranchesOnWheel">
+        <div class="branch-track">
+          <div class="branch-card is-current">
+            <div class="branch-text">
+              <TownBuildingFeatureContent :event="event" @completed="onBuildingFeatureDone" @refresh="onBuildingFeatureRefresh" />
             </div>
           </div>
         </div>
       </div>
-    </Transition>
-  </Teleport>
 
-  <!-- 图片预览：Teleport 到 body 并置于遮罩层之上 -->
+      <!-- 横向滚动分支卡片 (80vh)，点击空白区域关闭，滚轮左右滑动 -->
+      <div v-else class="branch-scroll" ref="scrollEl" @click.self="closeDetail" @wheel="pageBranchesOnWheel">
+        <div class="branch-track" @click.self="closeDetail">
+          <!-- 所有步骤（choice_history[0]=初始场景, [1..N]=分支步骤） -->
+          <div
+            v-for="(step, i) in choiceHistory" :key="i"
+            class="branch-card"
+            :class="{
+              'is-initial': i === 0,
+              'is-latest': i === choiceHistory.length - 1 && !isExpired
+            }"
+          >
+            <div class="branch-img-wrap">
+              <img v-if="step.image" :src="step.image" class="branch-img" alt="查看配图" role="button" tabindex="0"
+                @keydown.enter.prevent="previewImg = step.image" @keydown.space.prevent="previewImg = step.image" loading="lazy" decoding="async" @click.stop="previewImg = step.image" />
+              <div v-else class="branch-img-empty">
+                <Transition name="img-state" mode="out-in">
+                  <span :key="imageStateText(i)">{{ imageStateText(i) }}</span>
+                </Transition>
+                <linshe-button
+                  v-if="canRetryImage"
+                  variant="secondary"
+                  size="sm"
+                  :loading="retryingSteps.has(retryKey(i))"
+                  :disabled="!imageService.available"
+                  @click.stop="retryImage(i)"
+                >
+                  重新生成
+                </linshe-button>
+              </div>
+            </div>
+            <div class="branch-text">
+              <div class="choice-made-box">
+                <div class="choice-made-label">{{ i === 0 ? event.title : '选择了：' }}</div>
+                <div v-if="i > 0" class="choice-made-text">「{{ step.choice_label }}」</div>
+              </div>
+              <div class="branch-desc">{{ step.summary }}</div>
+              <!-- M7 叙事增强：开场场景的角色对白（ambient 奇遇，模型过契约才存在，缺失即不渲染） -->
+              <div v-if="i === 0 && narrativeLines.length" class="branch-narrative">
+                <div v-for="(line, li) in narrativeLines" :key="li" class="narrative-line">
+                  <span class="narrative-speaker">{{ line.displayName }}</span>
+                  <span class="narrative-text">{{ line.text }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 结局（已过期，需真实结局/摘要生成后展示） -->
+          <div v-if="isExpired && conclusionText" class="branch-card is-ending">
+            <div class="branch-text ending-text">
+              <div class="branch-label">📖 事件结束</div>
+              <div class="branch-desc">{{ conclusionText }}</div>
+              <div v-if="event.ended_at" class="ending-time">{{ $ui('结束于 {0}', [formatTime(event.ended_at)]) }}</div>
+            </div>
+          </div>
+
+          <!-- 当前选项（活跃事件末尾）· VN 风格 -->
+          <div v-if="!isExpired" class="branch-card is-current">
+            <div class="branch-text">
+              <div class="branch-label">⚡ 做出选择 或 ✍️ 自由行动</div>
+              <!-- 真实处理中（HTTP 请求已发出，不可取消） -->
+              <div v-if="(choosing || event.processing) && !event._queued" class="choice-loading">
+                <div class="loading-spinner"></div>
+                <span>{{ undoing ? '正在撤回…' : '故事推进中…' }}</span>
+              </div>
+              <!-- 排队中（尚未发送 HTTP，可取消重新选择） -->
+              <div v-else-if="event._queued" class="choice-loading is-queued">
+                <div class="loading-spinner"></div>
+                <span>故事推进中…</span>
+                <div class="queued-back-btn" role="button" tabindex="0" @click.stop="onCancelQueue" @keydown.enter.prevent="onCancelQueue" @keydown.space.prevent="onCancelQueue">← 返回重选</div>
+              </div>
+              <div v-else class="vn-choices">
+                <div class="vn-choice" role="button" tabindex="0" @click="onChoose('A')" @keydown.enter.prevent="onChoose('A')" @keydown.space.prevent="onChoose('A')">
+                  <span class="vn-choice-bar"></span>
+                  <span>{{ event.choice_a }}</span>
+                </div>
+                <div class="vn-choice" role="button" tabindex="0" @click="onChoose('B')" @keydown.enter.prevent="onChoose('B')" @keydown.space.prevent="onChoose('B')">
+                  <span class="vn-choice-bar"></span>
+                  <span>{{ event.choice_b }}</span>
+                </div>
+                <label class="vn-choice-c">
+                  <span class="vn-input-bar">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+                  </span>
+                  <input v-model="customText" class="vn-input" aria-label="自定义行动" :title="event.choice_c_label || $ui('自定义行动…')" :placeholder="event.choice_c_label || '自定义行动…'" @keydown.enter="onCustomEnter" />
+                  <div class="vn-submit" role="button" tabindex="0" :class="{ 'is-disabled': !customText.trim() }" :aria-disabled="!customText.trim()" @click="onChoose('C')" @keydown.enter.prevent="onChoose('C')" @keydown.space.prevent="onChoose('C')" title="确定">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19,12 12,19 5,12"/></svg>
+                  </div>
+                </label>
+              </div>
+            </div>
+            <!-- 撤回按钮：只有选择过至少一次才显示 -->
+            <div
+              v-if="choiceHistory.length > 1"
+              class="undo-btn"
+              :class="{ 'is-disabled': event.processing }"
+              :aria-disabled="event.processing"
+              role="button"
+              tabindex="0"
+              @click.stop="onUndo"
+              @keydown.enter.prevent="onUndo"
+              @keydown.space.prevent="onUndo"
+              title="回到上一次选择"
+            >
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15,18 9,12 15,6"/>
+              </svg>
+              <span>回到上一次选择</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </linshe-modal>
+
   <Teleport to="body">
-    <ImageLightbox :visible="!!previewImg" :imgs="previewImg ? [previewImg] : []" :z-index="400" @hide="previewImg = null" @regenerated="onRegenerated" @upscaled="onRegenerated" @deleted="onDeleted" />
+    <div style="--vel-z-index: 14000">
+      <ImageLightbox :visible="!!previewImg" :imgs="previewImg ? [previewImg] : []" @hide="previewImg = null" @regenerated="onRegenerated" @upscaled="onRegenerated" @deleted="onDeleted" />
+    </div>
   </Teleport>
 </template>
 
 <script setup>
+import { activityTime } from '../i18n/index.js'
 import { ref, reactive, computed, onMounted, onUnmounted, nextTick, watch, inject } from 'vue'
 import { pageOnWheel } from '../utils/horizontalScroll.js'
 import { useEventsStore } from '../stores/events.js'
 import * as api from '../api/index.js'
 import ImageLightbox from './ImageLightbox.vue'
 import TownBuildingFeatureContent from './town/TownBuildingFeatureContent.vue'
+import LinsheModal from './ui/LinsheModal.vue'
+import LinsheCloseButton from './ui/LinsheCloseButton.vue'
+import { uiText } from '../i18n/display.js'
 import LinsheButton from './ui/LinsheButton.vue'
 import { useImageServiceStatus } from '../stores/imageService.js'
 
@@ -306,7 +310,7 @@ const countdownText = computed(() => {
   if (!expiresAt.value) return ''
   if (isExpired.value) return '已结束'
   const m = countdownMinutes.value
-  if (m > 60) return `${Math.floor(m / 60)}h${m % 60}m`
+  if (m >= 60) return uiText('{0}小时{1}分', [Math.floor(m / 60), m % 60])
   if (m > 0) return `${m}分钟`
   return `${Math.max(0, Math.floor((expiresAt.value.getTime() - now.value) / 1000))}秒`
 })
@@ -416,7 +420,6 @@ function openDetail() {
 }
 function closeDetail() {
   detailOpen.value = false
-  emit('closed')
   choosing.value = false // 关闭详情时重置选择状态
 }
 
@@ -427,28 +430,34 @@ async function onDelete() {
   await store.deleteEvent(props.event.id)
 }
 
-function formatTime(dt) {
-  if (!dt) return ''
-  const d = new Date(dt)
-  const now = Date.now()
-  const diff = now - d.getTime()
-  if (diff < 60000) return '刚刚'
-  if (diff < 3600000) return Math.floor(diff / 60000) + '分钟前'
-  const todayStart = new Date().setHours(0,0,0,0)
-  if (d.getTime() >= todayStart) {
-    return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0')
-  }
-  return (d.getMonth()+1) + '月' + d.getDate() + '日 ' +
-    String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0')
+function formatTime(stamp) {
+  return activityTime(stamp, 0)
 }
 
-const pageBranchesOnWheel = pageOnWheel((direction) => {
-  const cardWidth = 640 + 20 // card min-width + gap
-  scrollEl.value?.scrollBy({ left: direction * cardWidth, behavior: 'smooth' })
+const turnPage = pageOnWheel(direction => {
+  const track = scrollEl.value?.querySelector('.branch-track')
+  const width = track?.querySelector('.branch-card')?.offsetWidth
+  if (!width) return
+  const gap = Number.parseFloat(getComputedStyle(track).columnGap) || 0
+  scrollEl.value.scrollBy({ left: direction * (width + gap), behavior: 'smooth' })
 })
 
+function pageBranchesOnWheel(event) {
+  const body = event.target.closest('.branch-text')
+  // 长文先在本卡内阅读，到达边界后才能翻页。
+  if (body && (event.deltaY < 0 ? body.scrollTop > 1
+    : body.scrollHeight > body.clientHeight + body.scrollTop + 1)) return
+  turnPage(event)
+}
+
+function onCustomEnter(event) {
+  if (event.isComposing || event.keyCode === 229) return
+  event.preventDefault()
+  onChoose('C')
+}
+
 async function onChoose(choice) {
-  if (choosing.value) return
+  if (choosing.value || undoing.value || props.event.processing) return
   // vn-submit 改为 div 后的禁用守卫（原 :disabled="!customText.trim()"，模板中 ref 自动解包，脚本内需 .value）
   if (choice === 'C' && !customText.value.trim()) return
   const eventId = props.event.id
@@ -679,7 +688,7 @@ watch(isExpired, (val) => {
 .card-dropdown-item.danger { color: var(--danger); }
 .card-dropdown-item.danger:hover { background: rgba(var(--accent-rgb), 0.08); }
 
-.menu-pop-enter-active, .menu-pop-leave-active { transition: all 0.15s ease; }
+.menu-pop-enter-active, .menu-pop-leave-active { transition: all 0.3s ease; }
 .menu-pop-enter-from, .menu-pop-leave-to { opacity: 0; transform: scale(0.9); }
 
 .preview-footer .preview-text {
@@ -731,19 +740,14 @@ watch(isExpired, (val) => {
 }
 
 /* ═══════════════ 详情遮罩 ═══════════════ */
-.detail-overlay {
-  position: fixed; inset: 0; z-index: 200;
-  background: rgba(20, 20, 30, 0.4);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-}
+.detail-overlay { position: absolute; inset: 0; }
 
 .detail-close {
-  position: fixed; top: 16px; right: 16px; z-index: 210;
+  position: absolute; top: 16px; right: 16px; z-index: 210;
 }
 
 .detail-title-bar {
-  position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 205;
+  position: absolute; top: 16px; left: 50%; transform: translateX(-50%); z-index: 205;
   display: flex; align-items: center; gap: 10px;
   padding: 8px 18px; border-radius: 20px;
   background: rgba(255,255,255,0.1);
@@ -754,7 +758,6 @@ watch(isExpired, (val) => {
 .detail-title-event { font-size: 13px; color: rgba(255,255,255,0.65); }
 
 @media (max-width: 550px) {
-  .detail-close { display: none; }
   .detail-title-bar {
     gap: 6px; padding: 6px 12px;
     max-width: calc(100vw - 24px);
@@ -1046,8 +1049,4 @@ watch(isExpired, (val) => {
   letter-spacing: 0.3px;
   margin-top: 22px;
 }
-
-/* transition */
-.detail-fade-enter-active, .detail-fade-leave-active { transition: opacity 0.3s ease; }
-.detail-fade-enter-from, .detail-fade-leave-to { opacity: 0; }
 </style>

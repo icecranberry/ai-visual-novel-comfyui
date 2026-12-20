@@ -1,0 +1,204 @@
+/* The chat shares desktop width with two columns. Size the heading within the space left by the actions. */
+:root .god-page { height: 100%; max-height: var(--visible-window-height, 100dvh); }
+:root .god-page .god-main { container: god-main / inline-size; }
+:root .god-page .header-identity { min-width: 0; max-width: 100%; gap: 5px; }
+:root .god-page .header-title h1 {
+  min-width: 0;
+  line-height: 1.22;
+  letter-spacing: .02em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+:root .god-page .god-header .header-actions { margin-left: 2px; }
+:root .god-page .header-actions .gsb { letter-spacing: .02em; }
+:root .god-page .history-choice { min-width: 0; max-width: 100%; }
+:root .god-page .history-day-label { min-width: 0; overflow-wrap: anywhere; }
+:root .god-page .history-heading { gap: 6px; }
+:root .god-page .history-heading > span { min-width: 0; overflow-wrap: anywhere; letter-spacing: .025em; }
+:root .god-page .history-create .gsb,
+:root .god-page .history-days .gsb--link,
+:root .god-page .welcome-prompts .gsb,
+:root .god-page .god-error .gsb--link,
+:root .god-page .archive-strip .gsb--link {
+  min-height: 34px;
+  height: auto;
+  max-width: 100%;
+  padding-block: 7px;
+  white-space: normal;
+  letter-spacing: .02em;
+  line-height: 1.4;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+:root .god-page .welcome-prompts .gsb-icon { flex: none; }
+:root .god-page :is(.welcome-message,.god-welcome,.summon-head) { min-width: 0; max-width: 100%; }
+:root .god-page :is(.welcome-message h2,.welcome-message p,.welcome-kicker,.connection-note,.god-error,.history-note,.speaker-heading) {
+  overflow-wrap: anywhere;
+}
+:root .god-page .welcome-kicker { letter-spacing: .12em; max-width: 100%; }
+:root .god-page .connection-note { max-height: 20dvh; overflow-y: auto; }
+:root .god-page .god-error { max-height: 23dvh; overflow-y: auto; }
+@container god-main (max-width: 565px) {
+  :root .god-page .god-header { padding-inline: 8px; gap: 5px; }
+  :root .god-page .header-title h1 { font-size: 17px; }
+  :root .god-page .god-reading { padding: 18px 12px; }
+}
+@container god-main (max-width: 360px) {
+  :root .god-page .god-header { gap: 2px; padding-inline: 3px; }
+  :root .god-page .header-title h1 { font-size: 15px; }
+  :root .god-page .header-identity-emblem { width: 24px; height: 24px; }
+  :root .god-page .welcome-kicker { letter-spacing: .04em; }
+}
+:root .angel-summon :is(.summon-title,.summon-guide,.summon-error) {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+html:is(:lang(en),:lang(de),:lang(fr),:lang(ru)) .angel-summon .summon-title {
+  font-family: Georgia, Cambria, 'Times New Roman', serif;
+  letter-spacing: .035em;
+  line-height: 1.28;
+  text-wrap: balance;
+}
+html:not(:lang(zh)) .angel-summon .summon-chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(128px, 100%), 1fr));
+  gap: 10px;
+}
+html:not(:lang(zh)) .angel-summon .summon-chips .gsb.gsb--sigil {
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 50px;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  letter-spacing: .015em;
+  padding: 10px 13px;
+  font-family: inherit;
+}
+:root .angel-summon .gsb--ritual {
+  max-width: 100%;
+  height: auto;
+  min-height: 56px;
+  line-height: 1.4;
+  padding-block: 10px;
+  white-space: normal;
+  letter-spacing: .045em;
+  overflow-wrap: anywhere;
+}
+@media (max-height: 480px) {
+  :root .angel-summon .summon-stage { height: 92px; }
+  :root .god-page .god-welcome { padding-block: 8px; }
+  :root .god-page .welcome-angel { height: 70px; width: 70px; }
+  :root .god-page .god-composer-area { padding-block: 6px; }
+}
+html:not(:lang(zh)) .angel-summon.is-compact .summon-chips {
+  grid-template-columns: repeat(auto-fit, minmax(min(114px, 100%), 1fr));
+}
+html:not(:lang(zh)) .angel-summon.is-compact .summon-chips .gsb.gsb--sigil { font-size: 13px; }
+:root .god-page .god-composer .composer-image { flex-shrink: 0; }
+:root .god-page .god-composer .ls-auto-textarea { min-width: 0; }
+@media (max-height: 480px) {
+  :root .god-page .god-composer-area::before { height: 10px; }
+  :root .god-page .god-composer-area { padding-inline: 8px; }
+  :root .god-page .god-composer {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 8px;
+  }
+  :root .god-page .god-composer .composer-tools { flex: none; padding: 0; }
+  :root .god-page .god-composer .composer-images {
+    max-width: min(38%, 240px);
+    padding: 0;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  :root .god-page .god-composer .composer-image { height: 48px; width: 48px; }
+  :root .god-page .god-composer .ls-auto-textarea { flex: 1 1 0; }
+  :root .god-page .god-composer .ls-auto-textarea .ls-auto-textarea__field {
+    min-height: 36px;
+    max-height: clamp(44px, 17dvh, 72px);
+  }
+  :root .god-page .god-error,
+  :root .god-page .archive-strip,
+  :root .god-page .connection-note { margin-block: 0; padding-block: 3px; line-height: 1.4; }
+  :root .god-page .connection-note { max-height: 12dvh; }
+  :root .god-page .god-error { max-height: 15dvh; }
+}
+@media (max-height: 480px) and (max-width: 470px) {
+  :root .god-page .god-composer { gap: 6px; }
+  :root .god-page .god-composer .composer-images { max-width: 56px; }
+  :root .god-page .god-composer .composer-count { display: none; }
+  :root .god-page .god-composer .composer-tools { gap: 4px; }
+}
+:root .god-logs-modal .log-card-head { flex-wrap: wrap; }
+:root .god-logs-modal .log-card-head :is(.log-label,.log-provider) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+:root .god-logs-modal .log-card-head .log-chevron { margin-inline-start: auto; }
+:root .god-logs-modal .logs-status { min-width: 0; overflow-wrap: anywhere; }
+@media (min-width: 768px) {
+  :root .god-logs-modal .log-card-head :is(.log-label,.log-provider) { max-width: 36%; }
+}
+:root .god-change .heading > :is(h3,span,strong),
+:root .god-change .field-label,
+:root .god-work :is(.delivery-link, .delivery-state, .work-note, .work-error) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+:root .god-change .replacement-label { display: inline-block; margin-inline-end: .35em; }
+:root .god-page .god-change .heading .item-identity { flex: 1 1 118px; }
+:root .god-page .god-work .work-heading { flex-wrap: wrap; row-gap: 5px; }
+:root .god-page .god-work .work-title { flex: 1 1 126px; }
+:root .god-page .god-work .work-footer .ls-btn { white-space: normal; height: auto; }
+:root .god-page .god-work :is(.delivery-state,.delivery-link) { max-width: 48%; }
+:root .god-page .god-composer .god-latest {
+  padding: 5px 10px;
+  height: auto;
+  min-height: 32px;
+  white-space: normal;
+  letter-spacing: normal;
+  line-height: 1.3;
+}
+:root .god-page .god-composer-area::before { height: 12px; }
+@media (max-height: 480px) {
+  :root .god-page .god-composer .god-latest { width: 36px; height: 36px; padding: 0; }
+  :root .god-page .god-latest .latest-label { display: none; }
+  :root .god-page .god-latest .latest-arrow { display: inline; font-size: 18px; }
+}
+:root .drawer-panel.angel-schedule {
+  height: 100%;
+  max-height: var(--visible-window-height, 100dvh);
+}
+:root .angel-schedule .dr-info h3 {
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+:root .angel-schedule .dr-now-line > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:root .angel-schedule .tl-item { grid-template-columns: 18px 42px minmax(0, 1fr); }
+:root .angel-schedule :is(.dr-empty p,.tl-act,.tl-loc) { min-width: 0; overflow-wrap: anywhere; }
+:root .angel-schedule .dr-body { min-height: 0; }
+:root .angel-schedule .tl-peek-btn:focus-visible { opacity: 1; }
+@media (max-height: 480px) {
+  :root .angel-schedule .dr-header { padding: 10px 14px; gap: 6px; }
+  :root .angel-schedule .dr-body { padding: 8px 14px; }
+  :root .angel-schedule .dr-empty { padding-block: 14px; }
+}
+:root .detail-panel.angel-profile .detail-actions > .ls-btn { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+@media (max-height: 490px) and (min-width: 480px) {
+  :root .modal-overlay.detail-inline .angel-profile.detail-panel { overflow: hidden; }
+  :root .detail-inline .angel-profile.detail-panel > .modal-body-detail { flex: 1; overflow-y: auto; min-height: 0; }
+  :root .detail-inline .angel-profile.detail-panel :is(.modal-header,.modal-footer) { padding-block: 6px 9px; }
+}

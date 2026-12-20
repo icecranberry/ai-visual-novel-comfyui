@@ -4,7 +4,7 @@
       <svg class="mode-switch-icon" viewBox="0 0 24 24" aria-hidden="true">
         <rect x="3" y="5" width="18" height="14" rx="5" /><path d="m10 9 5 3-5 3Z" />
       </svg>
-      <span>{{ busy ? '准备中' : 'Galgame' }}</span>
+      <span>{{ busy ? $msg('chat.preparing') : 'Galgame' }}</span>
       <svg class="mode-switch-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5" /></svg>
     </div>
     <Transition name="mode-guide">

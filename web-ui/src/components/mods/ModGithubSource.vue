@@ -3,7 +3,7 @@
     v-if="source" class="mod-origin"
     :href="'https://github.com/' + source.repo + '/tree/' + source.commit" target="_blank" rel="noopener noreferrer"
     :title="(publication ? '查看已发布版本' : '查看安装来源') + ' · ' + source.commit"
-  >{{ source.repo }} · {{ publication ? '已发布 v' + source.version : source.commit.slice(0, 8) }} ↗</a>
+  >{{ source.repo }} · {{ publication ? $ui('已发布 v{0}', [source.version]) : source.commit.slice(0, 8) }} ↗</a>
 </template>
 
 <script setup>

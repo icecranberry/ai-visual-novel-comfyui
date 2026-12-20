@@ -16,13 +16,13 @@
         </linshe-button>
         <div class="chat-header-center">
           <div class="chat-header-title-row">
-            <span class="chat-title">{{ chat.activeChar?.display_name }}</span>
+            <span class="chat-title" :title="characterLabel(chat.activeChar)">{{ characterLabel(chat.activeChar) }}</span>
             <span v-if="chat.realtimeAffinity" class="header-affinity">
               <svg class="affinity-heart-icon" viewBox="0 0 1024 1024" width="14" height="14" fill="currentColor"><path d="M512.042667 193.237333a255.914667 255.914667 0 0 1 351.658666 9.728 256 256 0 0 1 10.069334 351.402667l-361.813334 362.325333-361.728-362.325333a256 256 0 0 1 361.813334-361.130667z"/></svg>{{ Math.round(chat.realtimeAffinity.affinity) }}
               <span class="affinity-delta-wrap">
                 <Transition name="roll">
                   <span :key="chat.affinityKey" class="header-affinity-delta" :class="chat.realtimeAffinity.affinityDelta >= 0 ? 'delta-up' : 'delta-down'">
-                    {{ chat.realtimeAffinity.affinityDelta >= 0 ? '+' : '' }}{{ Number(chat.realtimeAffinity.affinityDelta).toFixed(1) }}
+                    {{ chat.realtimeAffinity.affinityDelta >= 0 ? '+' : '' }}{{ deltaFormat.format(chat.realtimeAffinity.affinityDelta) }}
                   </span>
                 </Transition>
               </span>
@@ -32,15 +32,16 @@
         </div>
         <div class="chat-header-right">
           <KeepsakeEntry v-if="chat.activeChar" :key="chat.activeChar.id" :character="chat.activeChar" @draft="addKeepsakeDraft" />
-          <linshe-button class="chat-standing-desktop" variant="ghost" size="sm" title="在独立窗口展示立绘，随当前聊天同步角色与表情" @click="openStandingDisplayPage">
+          <linshe-button class="chat-standing-desktop" aria-label="同步立绘展示" variant="ghost" size="sm" title="在独立窗口展示立绘，随当前聊天同步角色与表情" @click="openStandingDisplayPage">
             <svg class="chat-standing-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="15" rx="3" /><path d="M8 22h8M12 18v4" /><circle cx="12" cy="8" r="2" /><path d="M8 15a4 4 0 0 1 8 0" /></svg>
             <span>同步立绘展示</span><span aria-hidden="true">↗</span>
           </linshe-button>
           <div
+            v-if="chat.realtimeAffinity?.lastReason"
             class="affinity-reason-wrap"
             role="button"
             tabindex="0"
-            title="对你的印象"
+            :title="chat.realtimeAffinity.lastReason"
             aria-label="查看对你的印象"
             aria-haspopup="dialog"
             @click="openImpression"
@@ -48,18 +49,20 @@
             @keydown.space.prevent="openImpression"
           >
             <Transition name="roll">
-              <span v-if="chat.realtimeAffinity?.lastReason" :key="chat.affinityKey" class="header-reason">
-                💬"{{ chat.realtimeAffinity.lastReason }}"
+              <span :key="chat.affinityKey" class="header-reason">
+                💬<span class="header-reason-text">“{{ chat.realtimeAffinity.lastReason }}”</span>
               </span>
             </Transition>
           </div>
-          <div class="btn-header-settings" title="角色设置" @click="openSettings">
+          <div class="btn-header-settings" title="角色设置" aria-label="角色设置" role="button" tabindex="0" @click="openSettings" @keydown.enter.stop.prevent="openSettings" @keydown.space.prevent="openSettings">
             <gear-icon :size="16" />
           </div>
         </div>
+      </div>
+      <MeetupStrip :character-id="chat.activeCharId" :character-name="characterLabel(chat.activeChar)" />
+      <div class="mode-switch-anchor">
         <ChatModeSwitch :active="!immersive" :busy="preparingGalgame" @switch="enterGalgame" />
       </div>
-      <MeetupStrip :character-id="chat.activeCharId" :character-name="chat.activeChar?.display_name" />
 
       <!--
         正常 column 布局：最旧消息在顶部，最新消息在底部
@@ -80,7 +83,7 @@
             <div v-else-if="item.msg.type === 'event_card'" class="message assistant" :class="{ 'msg-hide-avatar': item.hideAvatar }">
               <div class="msg-avatar clickable" title="角色设置" @click="openSettings()">
                 <img v-if="chat.activeChar?.avatar_path" :src="chat.activeChar.avatar_path" class="avatar-img" alt="" />
-                <span v-else class="avatar-fallback">{{ chat.activeChar?.display_name?.charAt(0) }}</span>
+                <span v-else class="avatar-fallback">{{ characterLabel(chat.activeChar)?.charAt(0) }}</span>
                 <SleepZzz v-if="isCharSleeping" />
               </div>
               <EventShareCard
@@ -92,12 +95,12 @@
             <div v-else-if="item.msg.type === 'gift_notice'" class="gift-notice-row" :class="{ 'msg-unsent': isGiftFailed(item.msg) }">
               <span class="gift-notice">
                 <svg class="gift-notice-icon" viewBox="0 0 1138 1024" width="13" height="12" fill="currentColor" aria-hidden="true"><path d="M57.24 626.03h397.97V1024H57.24zM683.27 626.03h397.97V1024H683.27zM0 284.39h455.21v284.4H0zM1137.58 284.39v284.4H683.27v-284.4zM512.45 284.39h113.58V1024H512.45zM683.27 228.06H455.21V57.24h228.06zM1024 228.06H739.6L851.37 0H1024zM398.88 228.06H114.48V0h169.92z" /></svg>
-                你送给{{ chat.activeChar?.display_name }}{{ giftNames[item.msg.giftType]?.measure }}<b :class="['gift-notice-name', `is-${item.msg.giftType}`]">{{ giftNames[item.msg.giftType]?.name }}</b>
+                {{ $ui(item.msg.giftType === 'ring' ? '你送给{0}一枚' : '你送给{0}一份', [characterLabel(chat.activeChar)]) }}<b :class="['gift-notice-name', `is-${item.msg.giftType}`]">{{ $ui(giftNames[item.msg.giftType] || '') }}</b>
               </span>
               <Transition name="gift-caption" mode="out-in">
-                <linshe-button v-if="isGiftInlineCaption(item.msg) && giftFailure" key="failed" variant="link" tone="danger" size="sm" class="gift-retry" :title="giftFailureCopy.hint" :aria-label="`${giftFailureCopy.hint}${giftFailureCopy.action}`" @click="retryGift">
+                <linshe-button v-if="isGiftInlineCaption(item.msg) && giftFailure" key="failed" variant="link" tone="danger" size="sm" class="gift-retry" :title="giftFailureCopy.hint" :aria-label="`${giftFailureCopy.hint} ${giftFailureCopy.action}`" @click="retryGift">
                   <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></svg>
-                  {{ giftFailureCopy.label }}，{{ giftFailureCopy.action }}
+                  {{ giftFailureCopy.label }} · {{ giftFailureCopy.action }}
                 </linshe-button>
                 <span v-else-if="isGiftInlineCaption(item.msg) && giftRetrying" key="retrying" class="gift-caption-muted">正在重试…</span>
               </Transition>
@@ -107,9 +110,9 @@
 
             <!-- Text bubble (user or assistant) -->
             <div v-else-if="item.msg.type !== 'image_gen'" class="message" :class="[item.msg.role, { 'msg-hide-avatar': item.hideAvatar, 'narration-row': item.msg.speaker === 'narrator', 'msg-unsent': isGiftFailed(item.msg) }]">
-              <div class="msg-avatar" :class="{ 'clickable': item.msg.role === 'assistant' }" :title="item.msg.role === 'assistant' ? '角色设置' : ''" @click="item.msg.role === 'assistant' && openSettings()">
+              <div class="msg-avatar" :class="{ 'clickable': item.msg.role === 'assistant' }" :title="item.msg.role === 'assistant' ? $msg('chat.settings') : ''" @click="item.msg.role === 'assistant' && openSettings()">
                 <img v-if="msgAvatarSrc(item.msg.role)" :src="msgAvatarSrc(item.msg.role)" class="avatar-img" loading="lazy" decoding="async" alt="" />
-                <span v-else class="avatar-fallback">{{ item.msg.role === 'user' ? '我' : chat.activeChar?.display_name?.charAt(0) }}</span>
+                <span v-else class="avatar-fallback">{{ item.msg.role === 'user' ? $msg('chat.me') : characterLabel(chat.activeChar)?.charAt(0) }}</span>
                 <SleepZzz v-if="isCharSleeping && item.msg.role === 'assistant'" />
               </div>
               <!-- 等待态：Agent消息内容为空时显示打字动画，不套气泡 -->
@@ -140,7 +143,8 @@
                 :class="{ 'has-speech': speechEnabled && item.msg.role === 'assistant' && item.msg.speech_message_id, 'speech-revealed': touchedSpeechBubble === item.id }"
                 @pointerup="revealSpeechBubble($event, item.id)"
               >
-                <div class="msg-text" v-html="renderContent(item.msg.content)"></div>
+                <div v-if="item.msg.connectionFailure" class="msg-text">{{ $ui('(连接断开，请重试)') }}</div>
+                <div v-else class="msg-text" v-html="renderContent(item.msg.content)"></div>
                 <SpeechButton
                   v-if="item.msg.role === 'assistant' && item.msg.speech_message_id"
                   :auto-token="item.msg.speech_auto_token"
@@ -154,7 +158,7 @@
             <div v-else class="message assistant" :class="{ 'msg-hide-avatar': item.hideAvatar }">
               <div class="msg-avatar clickable" title="角色设置" @click="openSettings()">
                 <img v-if="chat.activeChar?.avatar_path" :src="chat.activeChar.avatar_path" class="avatar-img" alt="" />
-                <span v-else class="avatar-fallback">{{ chat.activeChar?.display_name?.charAt(0) }}</span>
+                <span v-else class="avatar-fallback">{{ characterLabel(chat.activeChar)?.charAt(0) }}</span>
                 <SleepZzz v-if="isCharSleeping" />
               </div>
               <ImageGenBubble
@@ -168,9 +172,9 @@
             </div>
             <Transition name="gift-caption" mode="out-in">
               <div v-if="item.id === giftCaptionItemId && giftFailure" key="failed" class="gift-caption">
-                <linshe-button variant="link" tone="danger" size="sm" class="gift-retry" :title="giftFailureCopy.hint" :aria-label="`${giftFailureCopy.hint}${giftFailureCopy.action}`" @click="retryGift">
+                <linshe-button variant="link" tone="danger" size="sm" class="gift-retry" :title="giftFailureCopy.hint" :aria-label="`${giftFailureCopy.hint} ${giftFailureCopy.action}`" @click="retryGift">
                   <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></svg>
-                  {{ giftFailureCopy.label }}，{{ giftFailureCopy.action }}
+                  {{ giftFailureCopy.label }} · {{ giftFailureCopy.action }}
                 </linshe-button>
               </div>
               <div v-else-if="item.id === giftCaptionItemId && giftRetrying" key="retrying" class="gift-caption gift-caption-muted">正在重试…</div>
@@ -228,16 +232,15 @@
           <span v-if="forceTipVisible" class="force-img-tip" :class="{ 'is-mobile': isMobile }">{{ imageGenModeLabel }}</span>
         </div>
         <textarea ref="inputEl" v-model="inputText" class="chat-input"
-          placeholder="输入消息..." rows="1"
-          @keydown.enter.exact.prevent="send"
-          @keydown.enter.shift.exact="inputText += '\n'"
+          placeholder="输入消息..." :aria-label="$msg('chat.input')" rows="1"
+          @keydown.enter.exact="sendOnEnter"
           @focus="inputFocused = true"
           @blur="inputFocused = false"
         ></textarea>
         <div v-if="isCharSleeping" role="button" tabindex="0" class="gift-btn wake-btn" :class="{ 'wake-shaking': wakeShaking }" @keydown.enter.prevent="onWakeChar" @keydown.space.prevent="onWakeChar" @click="onWakeChar" title="叫醒角色">
           <svg class="gift-btn-icon" viewBox="0 0 24 24" width="20" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
         </div>
-        <div v-else v-show="!(isMobile && inputFocused)" role="button" tabindex="0" class="gift-btn" :class="{ 'is-disabled': giftSending }" :aria-disabled="giftSending" @keydown.enter.prevent="openGiftPanel" @keydown.space.prevent="openGiftPanel" @click="openGiftPanel" :title="giftSending ? '礼物送出中…' : '送礼物'">
+        <div v-else v-show="!(isMobile && inputFocused)" role="button" tabindex="0" class="gift-btn" :class="{ 'is-disabled': giftSending }" :aria-disabled="giftSending" @keydown.enter.prevent="openGiftPanel" @keydown.space.prevent="openGiftPanel" @click="openGiftPanel" :title="$msg(giftSending ? 'chat.gifting' : 'chat.gift')">
           <svg class="gift-btn-icon" viewBox="0 0 1138 1024" width="20" height="18" fill="#fff"><path d="M57.242236 626.030169l397.969831 0 0 397.969831-397.969831 0 0-397.969831zM683.272405 626.030169l397.969831 0 0 397.969831-397.969831 0 0-397.969831zM0 284.393966l455.212067 0 0 284.393966-455.212067 0 0-284.393966zM1137.575865 284.393966l0 284.393966-454.303461 0 0-284.393966 454.303461 0zM512.454303 284.393966l113.575865 0 0 739.606034-113.575865 0 0-739.606034zM683.272405 228.060337l-228.060337 0 0-170.818101 228.060337 0 0 170.818101zM1024 228.060337l-284.393966 0 111.758651-228.060337 172.635315 0 0 228.060337zM398.878438 228.060337l-284.393966 0 0-228.060337 169.909494 0z"/></svg>
         </div>
         <!-- 撤回气泡：长按发送按钮浮现 -->
@@ -250,7 +253,7 @@
           @keydown.enter.prevent="onSendClick"
           @keydown.space.prevent="onSendClick"
           @click="onSendClick"
-          :title="chat.streaming ? '发送中...' : (showUndoBubble ? '' : '发送（长按可撤回）')"
+          :title="chat.streaming ? $msg('chat.sending') : (showUndoBubble ? '' : $msg('chat.send'))"
           @mousedown="onSendPressStart"
           @mouseup="onSendPressEnd"
           @mouseleave="onSendPressEnd"
@@ -269,7 +272,7 @@
       <GiftPanel
         v-if="showGiftPanel"
         :character-id="chat.activeCharId"
-        :character-name="chat.activeChar?.display_name || ''"
+        :character-name="characterLabel(chat.activeChar) || ''"
         :is-oath="chat.activeChar?.is_oath || 0"
         :affinity="chat.activeChar?.affinity ?? 50"
         @close="showGiftPanel = false"
@@ -292,13 +295,8 @@
     />
 
     <!-- 角色设置面板（点击 ⚙️ 弹出） -->
-    <Transition name="panel-slide">
-      <div v-if="showSettings" class="settings-overlay" @click.self="closeSettings">
-        <div class="settings-panel">
-        <div class="sph">
-          <span>关于{{ chat.activeChar?.display_name }}</span>
-        </div>
-
+    <linshe-modal v-model="showSettings" panel-class="chat-settings" body-class="chat-settings-body"
+      :title="$ui('关于{0}', [characterLabel(chat.activeChar)])" :transition-ms="300">
         <!-- 头像设置 -->
         <div class="sp-section">
           <label class="sp-label">头像</label>
@@ -309,7 +307,7 @@
               @click="openAvatarPicker"
             >
               <img v-if="chat.activeChar?.avatar_path" :src="chat.activeChar.avatar_path" class="avatar-img" alt="" />
-              <span v-else>{{ chat.activeChar?.display_name?.charAt(0) }}</span>
+              <span v-else>{{ characterLabel(chat.activeChar)?.charAt(0) }}</span>
             </div>
             <div>
               <div role="button" tabindex="0" class="sp-btn-small" @click="openAvatarPicker" @keydown.enter.prevent="openAvatarPicker" @keydown.space.prevent="openAvatarPicker">更换头像</div>
@@ -363,11 +361,9 @@
         <div role="button" tabindex="0" class="sp-btn sp-btn-danger" :class="{ 'is-disabled': deleting || chat.activeChar?.name === 'default' }" :aria-disabled="deleting || chat.activeChar?.name === 'default'"
           :title="chat.activeChar?.name === 'default' ? '不能删除默认Agent' : ''" @click="deleteChar" @keydown.enter.prevent="deleteChar" @keydown.space.prevent="deleteChar">
           <svg class="sp-btn-icon" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg"><path d="M512 179.2l390.4 627.2H128l384-627.2m0-64c-19.2 0-44.8 12.8-51.2 32l-390.4 627.2c-25.6 44.8 6.4 96 51.2 96H896c51.2 0 83.2-57.6 51.2-96l-384-627.2c-6.4-19.2-32-32-51.2-32z" fill="currentColor"/><path d="M512 640c-19.2 0-32-12.8-32-32v-192c0-19.2 12.8-32 32-32s32 12.8 32 32v192c0 19.2-12.8 32-32 32z" fill="currentColor"/><path d="M512 723.2m-32 0a32 32 0 1 0 64 0 32 32 0 1 0-64 0Z" fill="currentColor"/></svg>
-          {{ deleting ? '删除中...' : '删除' + chat.activeChar?.display_name }}
+          {{ deleting ? '删除中...' : $ui('删除{0}', [characterLabel(chat.activeChar)]) }}
         </div>
-      </div>
-    </div>
-    </Transition>
+    </linshe-modal>
 
     <!-- 角色详细信息编辑弹窗（酒馆同款） -->
     <CharacterDetailModal
@@ -393,10 +389,10 @@
     />
 
     <!-- 角色对用户的印象弹窗 -->
-    <linshe-modal :visible="showImpression" :title="`${chat.activeChar?.display_name || ''} 对你的印象`" wide @close="showImpression = false" panel-class="impression-modal" body-class="modal-workspace-body">
+    <linshe-modal :visible="showImpression" :title="impressionTitle" wide @close="showImpression = false" panel-class="impression-modal" body-class="modal-workspace-body">
       <template #title>
         <div class="modal-heading-content">
-          <span class="impression-title" :title="`${chat.activeChar?.display_name || ''} 对你的印象`">{{ chat.activeChar?.display_name }} 对你的印象</span>
+          <span class="impression-title" :title="impressionTitle">{{ impressionTitle }}</span>
           <div class="impression-header-actions">
             <linshe-button variant="ghost" size="sm" @click="openStandingDisplayPage">同步立绘展示 ↗</linshe-button>
 
@@ -481,7 +477,7 @@
                       <div class="impression-card-main">
                         <span class="impression-card-text">{{ trait.content }}</span>
                         <div class="impression-card-meta">
-                          <span class="impression-card-confidence" :title="'置信度: ' + Math.round((trait.confidence || 0.5) * 100) + '%'">
+                          <span class="impression-card-confidence" :title="$ui('置信度: {0}', [confidenceFormat.format(trait.confidence ?? 0.5)])">
                             <span class="dot" :class="'dot-' + confidenceLevel(trait.confidence)"></span>
                             <span class="dot" :class="'dot-' + confidenceLevel(trait.confidence, 1)"></span>
                             <span class="dot" :class="'dot-' + confidenceLevel(trait.confidence, 2)"></span>
@@ -587,7 +583,7 @@
                       <div class="affinity-change-row">
                         <span class="affinity-change-label">最近变化</span>
                         <span class="affinity-change-delta" :class="impressionLastDelta >= 0 ? 'delta-up' : 'delta-down'">
-                          {{ impressionLastDelta >= 0 ? '+' : '' }}{{ impressionLastDelta.toFixed(1) }}
+                          {{ impressionLastDelta >= 0 ? '+' : '' }}{{ deltaFormat.format(impressionLastDelta) }}
                         </span>
                       </div>
                       <div v-if="impressionLastReason" class="affinity-change-reason">
@@ -608,7 +604,7 @@
     <Teleport to="body">
       <AvatarCropper
         v-if="showAvatarPicker"
-        :title="'选择' + (chat.activeChar?.display_name || '') + '的头像'"
+        :title="$ui('选择{0}的头像', [characterLabel(chat.activeChar)])"
         :show-recent-tab="true"
         :show-generate-tab="true"
         :character-id="chat.activeChar?.id"
@@ -633,6 +629,8 @@
 </template>
 
 <script setup>
+import { uiText } from '../i18n/display.js'
+import { characterLabel, msg as tr, locale, chatDividerTime } from '../i18n/index.js'
 import ModSlot from '../components/mods/ModSlot.vue'
 import LinsheModal from '../components/ui/LinsheModal.vue'
 
@@ -676,7 +674,7 @@ async function openStandingDisplayPage() {
 import { getCharacterPortrait, addPortrait, updatePortrait, deletePortrait } from '../api/index.js'
 import { useSettingsStore } from '../stores/settings.js'
 import { useEventsStore } from '../stores/events.js'
-import { useScheduleStore } from '../stores/schedule.js'
+import { useScheduleStore, hasScheduleActivity } from '../stores/schedule.js'
 import { timeDividerIndexes } from '../utils/chatTimeDividers.js'
 import { chatDisplayTime } from '../stores/modCode.js'
 import { useChatDraft } from '../composables/useChatDraft.js'
@@ -801,7 +799,7 @@ const scheduleStore = useScheduleStore()
 const currentScheduleText = computed(() => {
   if (!chat.activeCharId) return ''
   const sc = scheduleStore.characters.find(c => c.id === chat.activeCharId)
-  if (!sc || !sc.current_activity || sc.current_activity === '未设置日程') return ''
+  if (!hasScheduleActivity(sc)) return ''
   return sc.current_activity
 })
 // 从 schedule store 获取当前角色睡眠状态（实时更新）
@@ -815,9 +813,9 @@ const isCharSleeping = computed(() => {
 })
 const imageGenMode = computed(() => settings.imageGenMode)
 const imageGenModeLabel = computed(() => {
-  if (imageGenMode.value === 'off') return '关闭配图'
-  if (imageGenMode.value === 'force') return '导演模式'
-  return '灵性配图'
+  if (imageGenMode.value === 'off') return tr('chat.noImage')
+  if (imageGenMode.value === 'force') return tr('chat.direct')
+  return tr('chat.autoImage')
 })
 const imageGenModeIcon = computed(() => {
   if (imageGenMode.value === 'off') return '🚫'
@@ -833,11 +831,7 @@ function cycleImageGenMode() {
 }
 
 
-const giftNames = {
-  small: { measure: '一份', name: '小惊喜' },
-  large: { measure: '一份', name: '特别准备' },
-  ring: { measure: '一枚', name: '誓约之戒' },
-}
+const giftNames = { small: '小惊喜', large: '特别准备', ring: '誓约之戒' }
 const giftFailure = ref(null)
 const giftRetrying = ref(null)
 
@@ -938,7 +932,7 @@ function onGiftSent(result) {
   chat.realtimeAffinity = {
     affinity: result.affinity,
     affinityDelta: result.affinityDelta,
-    lastReason: '哇，收到礼物了',
+    get lastReason() { return uiText('哇，收到礼物了') },
   }
   chat.affinityKey++
 
@@ -1022,7 +1016,7 @@ async function onWakeChar() {
   wakeBusy.value = true
   wakeShaking.value = true
 
-  const name = chat.activeChar?.display_name || ''
+  const name = characterLabel(chat.activeChar) || ''
   const s = charSleepState.value
 
   try {
@@ -1138,6 +1132,7 @@ watch(showRelationGraph, (val) => {
 // ── 角色详情编辑弹窗（酒馆同款） ──
 // ── 印象弹窗 ──
 const showImpression = ref(false)
+const impressionTitle = computed(() => uiText('{0} 对你的印象', [characterLabel(chat.activeChar)]))
 const impressionLoading = ref(false)
 const impressionError = ref('')
 const impressionGrouped = ref({ personality: [], preference: [] })
@@ -1146,11 +1141,13 @@ const impressionAffinity = ref(50)
 const impressionLastDelta = ref(null)
 const impressionLastReason = ref('')
 
-const VAD_LABELS = {
+const deltaFormat = computed(() => new Intl.NumberFormat(locale.value, { minimumFractionDigits: 1, maximumFractionDigits: 1 }))
+const confidenceFormat = computed(() => new Intl.NumberFormat(locale.value, { style: 'percent' }))
+const VAD_LABELS = computed(() => ({
   valence: { name: '愉悦度', left: '低落', right: '愉悦', range: [-1, 1] },
   arousal: { name: '唤醒度', left: '平静', right: '激动', range: [0, 1] },
   dominance: { name: '支配度', left: '顺从', right: '自主', range: [0, 1] },
-}
+}))
 const EMOTION_VAD_MAP = [
   // ═══ 高愉悦 · 高自主 (V > 0.4, D > 0.60) — 意气风发的快乐 ═══
   // V≈0.82-0.88, A≈0.75-0.85
@@ -1315,13 +1312,14 @@ function vadDistance(e, vad) {
 function topEmotions(vad, n = 3) {
   if (!vad) return []
   return [...EMOTION_VAD_MAP]
-    .map(e => ({ ...e, dist: vadDistance(e, vad) }))
+    .map(e => ({ emotion: e, dist: vadDistance(e, vad) }))
     .sort((a, b) => a.dist - b.dist)
     .slice(0, n)
+    .map(({ emotion, dist }) => ({ ...emotion, dist }))
 }
 
 function vadPercent(key, value) {
-  const { range } = VAD_LABELS[key]
+  const { range } = VAD_LABELS.value[key]
   return ((value - range[0]) / (range[1] - range[0])) * 100
 }
 
@@ -1390,7 +1388,7 @@ async function removeTrait(trait) {
   if (!confirmFn) {
     if (!confirm(`确定删除「${trait.content}」？`)) return
   } else {
-    const ok = await confirmFn(`确定删除「${trait.content}」？`)
+    const ok = await confirmFn({ get message() { return uiText('确定删除「{0}」？', [trait.content]) } })
     if (!ok) return
   }
   try {
@@ -1440,23 +1438,21 @@ async function saveAdd(key) {
   }
 }
 
+const relativeFormat = computed(() => new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' }))
+const shortDate = computed(() => new Intl.DateTimeFormat(locale.value, { month: 'numeric', day: 'numeric' }))
 function formatTime(dateStr) {
   if (!dateStr) return ''
   const d = new Date(dateStr)
-  const now = new Date()
-  const diffMs = now - d
-  const diffMin = Math.floor(diffMs / 60000)
-  if (diffMin < 1) return '刚刚'
-  if (diffMin < 60) return `${diffMin}分钟前`
-  const diffHour = Math.floor(diffMin / 60)
-  if (diffHour < 24) return `${diffHour}小时前`
-  const diffDay = Math.floor(diffHour / 24)
-  if (diffDay === 1) return '昨天'
-  if (diffDay < 7) return `${diffDay}天前`
-  return `${d.getMonth() + 1}/${d.getDate()}`
+  const minutes = Math.floor((Date.now() - d) / 60000)
+  if (!Number.isFinite(minutes)) return ''
+  if (minutes < 1) return uiText('刚刚')
+  if (minutes < 60) return relativeFormat.value.format(-minutes, 'minute')
+  if (minutes < 1440) return relativeFormat.value.format(-Math.floor(minutes / 60), 'hour')
+  if (minutes < 10080) return relativeFormat.value.format(-Math.floor(minutes / 1440), 'day')
+  return shortDate.value.format(d)
 }
 
-const typeLabel = { personality: '性格特征', preference: '偏好习惯' }
+const typeLabel = computed(() => ({ personality: uiText('性格特征'), preference: uiText('偏好习惯') }))
 const typeIcon = { personality: '🧠', preference: '❤️' }
 const typeColor = { personality: '#9b7fd4', preference: '#e05a7a' }
 
@@ -1516,22 +1512,26 @@ function onUndoRound() {
 }
 
 async function clearChatHistory() {
-showSettings.value = false
-if (clearing.value) return
-const ok = await confirmFn({ title:'清空记忆', message:`确定要清空${chat.activeChar?.display_name}的所有记忆吗？\n此操作不可恢复。`, okText:'清空' })
-if (!ok) return
-clearing.value = true
-try { await chat.clearActiveMessages() } catch (err) { toastFn(err.message, 'error') } finally { clearing.value = false }
+  showSettings.value = false
+  if (clearing.value) return
+  const ok = await confirmFn({
+    get title() { return uiText('清空记忆') },
+    get message() { return uiText('确定要清空{0}的所有记忆吗？\n此操作不可恢复。', [characterLabel(chat.activeChar)]) },
+    get okText() { return uiText('清空') },
+  })
+  if (!ok) return
+  clearing.value = true
+  try { await chat.clearActiveMessages() } catch (err) { toastFn(err.message, 'error') } finally { clearing.value = false }
 }
 
 // 设置面板中的删除角色（保留兼容）
 async function deleteChar() {
-if (deleting.value || chat.activeChar?.name === 'default') return
-showSettings.value = false
-const ok = await confirmFn({
-title: '删除' + chat.activeChar?.display_name,
-message: `确定要删除角色「${chat.activeChar?.display_name}」吗？\n此操作不可恢复。`,
-okText: '删除', danger: true,
+  if (deleting.value || chat.activeChar?.name === 'default') return
+  showSettings.value = false
+  const ok = await confirmFn({
+    get title() { return tr('common.delete') },
+    get message() { return tr('chat.deleteAsk', '', { name: characterLabel(chat.activeChar) }) },
+    get okText() { return tr('common.delete') }, danger: true,
 })
 if (!ok) return
 deleting.value = true
@@ -1539,10 +1539,14 @@ try { await chat.deleteActiveCharacter() } catch (err) { toastFn(err.message, 'e
 }
 
 async function removeAvatar() {
-showSettings.value = false
-const ok = await confirmFn({ title:'移除头像', message:'确定要移除当前角色的头像吗？', okText:'移除' })
-if (!ok) return
-await chat.uploadAvatar(null)
+  showSettings.value = false
+  const ok = await confirmFn({
+    get title() { return tr('chat.removeAvatar') },
+    get message() { return tr('chat.removeAsk') },
+    get okText() { return tr('common.remove') },
+  })
+  if (!ok) return
+  await chat.uploadAvatar(null)
 }
 
 // ══════════════════════════════════════════════════
@@ -1642,18 +1646,7 @@ const flatItems = computed(() => {
 function timeLabel(iso) {
   if (!iso) return ''
   const { d, now } = chatDisplayTime(iso, 'private')
-  const diff = now - d
-  const hh = d.getHours().toString().padStart(2,'0'); const mm = d.getMinutes().toString().padStart(2,'0')
-  const time = hh + ':' + mm
-  if (d.toDateString() === now.toDateString()) return time
-  const y = new Date(now); y.setDate(y.getDate()-1)
-  if (d.toDateString() === y.toDateString()) return '昨天 ' + time
-  y.setDate(y.getDate()-1)
-  if (d.toDateString() === y.toDateString()) return '前天 ' + time
-  if (Math.floor(diff/86400000) < 7 && d.getDay() !== now.getDay()) {
-    return ['周日','周一','周二','周三','周四','周五','周六'][d.getDay()] + ' ' + time
-  }
-  return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()+' '+time
+  return chatDividerTime(d, now)
 }
 
 // ══════════════════════════════════════════════════
@@ -1982,9 +1975,9 @@ function dismissUndoBubble(e) {
 async function undoLastRound() {
   showUndoBubble.value = false
   const ok = await confirmFn({
-    title: '撤回对话',
-    message: '确定撤回上一轮对话吗？\n你最后一条消息和角色的回复都会被删除。\n\n💡 提示：长按发送键可快速撤回。',
-    okText: '撤回',
+    get title() { return tr('chat.undoTitle') },
+    get message() { return tr('chat.undoAsk') },
+    get okText() { return tr('chat.undoNow') },
   })
   if (!ok) return
   try {
@@ -1993,6 +1986,12 @@ async function undoLastRound() {
   } catch (err) {
     toastFn(err.message, 'error')
   }
+}
+
+function sendOnEnter(event) {
+  if (event.isComposing || event.keyCode === 229) return
+  event.preventDefault()
+  send()
 }
 
 async function send() {
@@ -2067,6 +2066,8 @@ function renderContent(text) {
 }
 /* 内容层抬到背景层之上（同为定位元素后按 DOM 顺序绘制） */
 .chat-header, .message-list, .guesses-row, .input-area { position: relative; }
+/* Place the floating control below the complete header, even if the meetup wraps. */
+.mode-switch-anchor { position: relative; flex: 0 0 0; z-index: 2; }
 .empty-state { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; }
 .empty-icon { font-size:56px; }
 .empty-state h2 { font-size:18px; color:var(--text-secondary); font-weight:400; }
@@ -2271,7 +2272,7 @@ function renderContent(text) {
 /* 候选词进入/离开：仅 opacity 过渡，不触发布局合成层竞争 */
 .guesses-fade-enter-active,
 .guesses-fade-leave-active {
-  transition: opacity 0.2s ease;
+  transition: opacity 0.3s ease;
 }
 .guesses-fade-enter-from,
 .guesses-fade-leave-to {
@@ -2492,30 +2493,12 @@ function renderContent(text) {
   transform: scale(0.96);
 }
 
-.undo-bubble-enter-active { transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
-.undo-bubble-leave-active { transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1); }
+.undo-bubble-enter-active { transition: all .3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.undo-bubble-leave-active { transition: all .3s cubic-bezier(0.4, 0, 0.2, 1); }
 .undo-bubble-enter-from { opacity: 0; transform: translateY(8px) scale(0.92); }
 .undo-bubble-leave-to   { opacity: 0; transform: translateY(8px) scale(0.92); }
 
-/* ── 毛玻璃角色设置面板 ── */
-.settings-overlay { position:fixed; inset:0; background:transparent; display:flex; align-items:flex-start; justify-content:flex-end; z-index:1000; padding:60px 24px 0 0; }
-.settings-panel {
-  width:280px;
-  background: var(--bg-secondary);
-  border-radius:16px;
-  border:1px solid var(--glass-border);
-  box-shadow: 0 8px 32px rgba(0,0,0,0.14);
-  overflow:hidden;
-}
-
-/* 设置面板滑入动画 */
-.panel-slide-enter-active { transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1); }
-.panel-slide-leave-active { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
-.panel-slide-enter-from { opacity:0; transform: translateX(16px); }
-.panel-slide-leave-to   { opacity:0; transform: translateX(16px); }
-.sph { padding:14px 16px; border-bottom:1px solid var(--glass-border); display:flex; align-items:center; justify-content:space-between; }
-.sph span { font-size:14px; font-weight:600; color:var(--text-bright); }
-
+/* 角色设置菜单 */
 .sp-section { padding:14px 16px; }
 .sp-label { font-size:12px; color:var(--text-secondary); display:block; margin-bottom:10px; }
 .avatar-row { display:flex; align-items:center; gap:14px; }

@@ -1,0 +1,15 @@
+{
+  "components/keepsakes/KeepsakeBox.vue": [
+    "detail|remove|message||移出后不再提醒，题字和回礼也会删除。要继续吗？",
+    "label|dates|label||一周后",
+    "label|dates|label||三天后",
+    "label|remove|title||移出纪念盒",
+    "notice|refresh||toast|这件纪念物的来源已不可用",
+    "notice|save||toast|已收进纪念盒",
+    "notice|save||toast|角色题字暂时不可用，已用预设短笺保存"
+  ],
+  "components/keepsakes/KeepsakeEntry.vue": [
+    "display|label|||纪念盒",
+    "display|label|||纪念盒里有回礼可以拆开"
+  ]
+}

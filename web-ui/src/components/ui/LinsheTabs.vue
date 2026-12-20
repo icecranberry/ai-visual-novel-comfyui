@@ -8,6 +8,7 @@
       { 'ls-tabs--disabled': disabled }
     ]"
     role="tablist"
+    :aria-orientation="stacked ? 'vertical' : undefined"
     :aria-disabled="disabled || undefined"
   >
     <div
@@ -69,11 +70,25 @@ const props = defineProps({
   options: { type: Array, default: () => [] },
   /** sm / md，与 LinsheButton 尺寸对齐 */
   size: { type: String, default: 'md' },
+  stackBelow: { type: Number, default: 0 },
   disabled: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['update:modelValue', 'close'])
 const tabList = ref(null)
+const stacked = ref(false)
+// Opt in per tab list. A narrow modal may have much less space than its viewport.
+watchPostEffect(onCleanup => {
+  const limit = props.stackBelow
+  const list = tabList.value
+  if (!limit || !list) { stacked.value = false; return }
+  const measure = () => { stacked.value = list.clientWidth < limit }
+  measure()
+  if (typeof ResizeObserver !== 'function') return
+  const observer = new ResizeObserver(measure)
+  observer.observe(list)
+  onCleanup(() => observer.disconnect())
+})
 const focusableValue = computed(() => (props.options.find(option => !option.disabled && option.value === props.modelValue)
   ?? props.options.find(option => !option.disabled))?.value)
 
@@ -96,7 +111,8 @@ defineExpose({ focusTab })
 
 function navigate(event, option) {
   if (props.disabled) return
-  const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End']
+  const nextKey = stacked.value ? 'ArrowDown' : 'ArrowRight'
+  const keys = [stacked.value ? 'ArrowUp' : 'ArrowLeft', nextKey, 'Home', 'End']
   if (!keys.includes(event.key)) return
   event.preventDefault()
   const enabled = props.options.filter((item) => !item.disabled)
@@ -107,7 +123,7 @@ function navigate(event, option) {
       ? 0
       : event.key === 'End'
         ? enabled.length - 1
-        : (index + (event.key === 'ArrowRight' ? 1 : -1) + enabled.length) %
+        : (index + (event.key === nextKey ? 1 : -1) + enabled.length) %
           enabled.length
   const target = enabled[next]
   tabList.value?.children[props.options.indexOf(target)]?.querySelector('.ls-tabs__item')?.focus()
@@ -129,6 +145,7 @@ function navigate(event, option) {
   background: var(--bg-sunken);
   border-radius: var(--radius-md);
 }
+.ls-tabs[aria-orientation="vertical"] { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); }
 .ls-tabs__entry { display: contents; }
 
 .ls-tabs__item {
@@ -153,6 +170,16 @@ function navigate(event, option) {
     background-color var(--dur-fast) ease,
     color var(--dur-fast) ease,
     box-shadow var(--dur-fast) ease;
+}
+
+/* Allow standard labels to use a second line. Folder names keep their own scroll track. */
+.ls-tabs--default .ls-tabs__item,
+.ls-tabs--film .ls-tabs__item {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  text-wrap: balance;
+  line-height: 1.3;
 }
 
 .ls-tabs__item:hover:not(.ls-tabs__item--active) {
@@ -407,9 +434,33 @@ function navigate(event, option) {
 .ls-tabs--comic.ls-tabs--md .ls-tabs__item:has(.ls-tabs__badge) { padding-right: 48px; }
 .ls-tabs--comic .ls-tabs__badge { position: absolute; right: 8px; top: 8px; padding: 3px 5px; border: 1px solid var(--media-ink); background: var(--media-light); color: var(--media-ink); transform: rotate(5deg); }
 @media (max-width: 767px) { .ls-tabs--comic.ls-tabs--md .ls-tabs__item:has(.ls-tabs__badge) { padding: 9px 4px; gap: 3px; } .ls-tabs--comic .ls-tabs__badge { position: static; font-size: 9px; padding: 1px 4px; transform: none; } }
+/* Let translated edition names and update badges share the available space. */
+.ls-tabs--comic.ls-tabs--sm { grid-auto-columns: max-content; }
+.ls-tabs--comic.ls-tabs--md { grid-auto-columns: minmax(0, 1fr); }
+.ls-tabs--comic.ls-tabs--md .ls-tabs__item {
+  white-space: normal;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  line-height: 1.25;
+}
+@container media-category (max-width: 520px) {
+  .ls-tabs--comic.ls-tabs--md { gap: 6px; }
+  .ls-tabs--comic.ls-tabs--md .ls-tabs__item,
+  .ls-tabs--comic.ls-tabs--md .ls-tabs__item:has(.ls-tabs__badge) {
+    padding: 8px 3px;
+    gap: 4px;
+    min-height: 44px;
+    align-items: center;
+    font-size: 13px;
+  }
+  .ls-tabs--comic .ls-tabs__eyebrow { display: none; }
+  .ls-tabs--comic .ls-tabs__badge { position: static; font-size: 10px; padding: 1px 4px; transform: none; }
+}
 /* Opt-in photographic control rail; other tab variants keep their own skin. */
 .ls-tabs--film { background:var(--studio-bg); border:1px solid var(--studio-line); border-radius:5px; gap:3px; padding:4px; }
 .ls-tabs--film .ls-tabs__item { min-height:38px; border-radius:3px; color:var(--studio-muted); font-weight:600; transition:background-color .3s,color .3s,box-shadow .3s; }
+.ls-tabs--film.ls-tabs--sm .ls-tabs__item { padding-inline: 4px; }
 .ls-tabs--film .ls-tabs__item:hover:not(.ls-tabs__item--active) { color:var(--studio-ink); background:var(--studio-paper); }
 .ls-tabs--film .ls-tabs__item--active { color:var(--studio-ink); background:var(--studio-paper); box-shadow:0 1px 3px var(--studio-shadow),inset 0 -2px var(--studio-accent); }
 .ls-tabs--film .ls-tabs__item--active::after { display:none; }

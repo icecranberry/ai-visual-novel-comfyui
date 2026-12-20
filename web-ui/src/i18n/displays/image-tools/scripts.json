@@ -1,0 +1,19 @@
+{
+  "components/town/TownImageEditor.vue": [
+    "display|cropHint|||{0} · 按住左键拖动可连续抠白 · 右键拖动画布",
+    "display|cropHint|||拖动移动截取框 · 拖右下角手柄调大小 · 框内即最终成图范围",
+    "display|cropHint|||按住左键拖动可连续抠白 · 右键拖动画布",
+    "display|cropHint|||滚轮缩放 · 拖动画布查看",
+    "display|cropHint|||调低强度即可恢复 · 拖动画布查看 · 滚轮缩放",
+    "display|gapError|||图片较大，请使用不超过 1600 万像素的图片查找留白；仍可手动抠白。",
+    "display|gapError|||留白查找失败，请重试",
+    "display|gapStatus|||将抠去 {0} 处",
+    "display|gapStatus|||暂无待抠区域，可调高强度",
+    "display|gapStatus|||未发现可抠留白",
+    "display|gapStatus|||正在分析留白…",
+    "display|gapStatus|||等待分析",
+    "display|savedTip|||点击的位置已经是透明区域",
+    "error|onerror||Error|图片加载失败，请重新打开图片",
+    "other|onerror||fail|留白查找失败，请重试；仍可使用手动抠白。"
+  ]
+}

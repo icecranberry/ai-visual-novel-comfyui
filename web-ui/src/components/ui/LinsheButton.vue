@@ -372,4 +372,14 @@ const endJelly = (event) => {
   .ls-btn--jelly-leave { animation: none; }
   .ls-btn__spinner { animation-duration: 1.5s; }
 }
+
+/* Let translated labels grow vertically without changing icon targets or button skins. */
+.ls-btn:not(:lang(zh), .ls-btn--icon) {
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  hyphens: auto;
+  text-align: center;
+}
 </style>

@@ -64,9 +64,15 @@
         <!-- 空态（加载中不渲染，避免误报「还没有日程」） -->
         <div v-else-if="!store.loading" class="sched-placeholder">
           <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" opacity="0.2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          <p>今天还没有角色日程</p>
-          <span class="ph-hint">生成日程后，这里会显示每位角色的今日动向。</span>
-          <linshe-button class="btn-glass" variant="secondary" @click="regenerateAll">为所有角色生成日程</linshe-button>
+          <template v-if="store.overviewState === 'error'">
+            <p>{{ $ui('日程加载失败') }}</p>
+            <linshe-button variant="secondary" @click="store.fetchOverview()">{{ tr('global.retry') }}</linshe-button>
+          </template>
+          <p v-else-if="store.overviewState === 'disabled'">{{ $ui('日程功能已关闭') }}</p>
+          <template v-else>
+            <p>{{ $ui('还没有角色，去酒馆招募一位角色吧。') }}</p>
+            <linshe-button variant="secondary" @click="router.push('/tavern')">{{ tr('nav.tavern') }}</linshe-button>
+          </template>
         </div>
       </div>
 
@@ -91,16 +97,16 @@
             <div class="sidebar-scan-label">日程生成中</div>
             <div class="sidebar-scan-phrase">
               <Transition name="phrase" mode="out-in">
-                <p :key="currentSidebarTipIndex">{{ sidebarTips[currentSidebarTipIndex] }}</p>
+                <p :key="currentSidebarTipIndex">{{ $ui(sidebarTips[currentSidebarTipIndex]) }}</p>
               </Transition>
             </div>
             <div class="sidebar-scan-sub">
               <template v-if="sidebarScanContext === 'reset' && store.resetTask">
-                {{ store.resetTask.stageLabel || '编排日程' }} <b>{{ store.resetTask.currentName || '...' }}</b>
+                {{ $ui(store.resetTask.stageLabel || '编排日程') }} <b>{{ store.resetTask.currentName || '...' }}</b>
                 <span class="sidebar-scan-count">({{ store.resetTask.current }}/{{ store.resetTask.total }})</span>
               </template>
               <template v-else>
-                正在为 <b>{{ detailChar?.display_name || '...' }}</b> 重新编排日程
+                {{ $ui('正在为 {0} 重新编排日程', [detailChar?.display_name || '…']) }}
               </template>
             </div>
           </div>
@@ -129,7 +135,7 @@
     />
 
     <!-- ═══ 日程设置弹窗 ═══ -->
-    <linshe-modal v-model="settingsOpen" title="日程设置">
+    <linshe-modal v-model="settingsOpen" title="日程设置" panel-class="sched-settings" :transition-ms="300">
       <div class="sched-settings-body">
         <div class="sched-settings-slider-heading">
           <label for="schedule-refresh-days">日程刷新周期</label>
@@ -207,143 +213,116 @@
       </Transition>
     </Teleport>
 
-    <!-- ═══ 改变日程方向输入弹窗 ═══ -->
-    <Teleport to="body">
-      <Transition name="modal">
-        <div v-if="showRegenerateModal" class="reset-overlay reset-confirm-overlay" @click.self="showRegenerateModal = false">
-          <div class="reset-dialog" @click.stop>
-            <div class="reset-dialog-header">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="1,4 1,10 7,10" />
-                <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15" />
-              </svg>
-              <span>为 {{ detailChar?.display_name || '...' }} 编排日程</span>
-              <linshe-button class="reset-header-clear" variant="icon" size="sm" tone="danger" title="清空日程" @click="onClearFromModal">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-              </linshe-button>
-            </div>
-            <div class="reset-dialog-desc">
-              <p>定向规划{{ detailChar?.display_name || '...' }}今天的行程。留空则正常随机规划。</p>
-              <linshe-input
-                type="textarea"
-                v-model="regenerateDirection"
-                class="regenerate-textarea"
-                placeholder="例如：今天做一场深夜直播、去鸽川区摆摊接客、宅在宿舍打一天游戏、去幻月游戏押注..."
-                rows="3"
-                ref="regenerateTextareaRef"
-                @keydown.enter.exact="confirmRegenerateWithDirection"
-              />
-            </div>
-            <div class="reset-dialog-actions">
-              <linshe-button class="reset-btn-bg" variant="secondary" style="flex: 1" @click="confirmRegenerateRandom">随机日程规划</linshe-button>
-              <linshe-button class="reset-btn-confirm" variant="primary" @click="confirmRegenerateWithDirection" :disabled="!regenerateDirection.trim()">按此方向生成</linshe-button>
-            </div>
+    <!-- 单个角色和全部角色的输入彼此独立，进行中仍可将进度放回后台。 -->
+    <linshe-modal v-model="showRegenerateModal" panel-class="sched-plan"
+      :title="$ui('为 {0} 编排日程', [detailChar?.display_name || '…'])" :z-index="1200" :transition-ms="300">
+      <template #header-extra>
+        <linshe-button class="reset-header-clear" variant="icon" touch-target size="sm" tone="danger" title="清空日程" aria-label="清空日程" @click="onClearFromModal">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        </linshe-button>
+      </template>
+      <div class="reset-dialog-desc">
+        <p>{{ $ui('定向规划{0}今天的行程。留空则正常随机规划。', [detailChar?.display_name || '…']) }}</p>
+        <linshe-input
+          type="textarea"
+          v-model="regenerateDirection"
+          class="regenerate-textarea"
+          placeholder="例如：今天做一场深夜直播、去鸽川区摆摊接客、宅在宿舍打一天游戏、去幻月游戏押注..."
+          :rows="4" :aria-label="$ui('编排日程')"
+          ref="regenerateTextareaRef"
+          @keydown.enter.exact="onPlanEnter($event, confirmRegenerateWithDirection)"
+        />
+      </div>
+      <template #footer>
+        <div class="reset-dialog-actions">
+          <linshe-button class="reset-btn-bg" variant="secondary" @click="confirmRegenerateRandom">随机日程规划</linshe-button>
+          <linshe-button class="reset-btn-confirm" variant="primary" @click="confirmRegenerateWithDirection" :disabled="!regenerateDirection.trim()">按此方向生成</linshe-button>
+        </div>
+      </template>
+    </linshe-modal>
+
+    <linshe-modal v-model="showResetConfirm" panel-class="sched-plan"
+      title="全部重置" :z-index="1200" :transition-ms="300">
+      <div class="reset-dialog-desc">
+        <p>{{ $ui('将重新生成全部 {0} 个角色的日程表。可输入方向来影响生成结果，留空则随机生成。', [store.characters.length]) }}</p>
+        <linshe-input
+          type="textarea"
+          v-model="resetDirection"
+          class="regenerate-textarea"
+          placeholder="例如：今天全员的日程围绕夏日祭展开、让所有人过一天悠闲的周末..."
+          :rows="4" :aria-label="$ui('编排日程')"
+          ref="resetDirectionTextareaRef"
+          @keydown.enter.exact="onPlanEnter($event, confirmResetAll)"
+        />
+      </div>
+      <template #footer>
+        <div class="reset-dialog-actions">
+          <linshe-button class="reset-btn-bg" variant="secondary" @click="confirmResetRandom">随机日程规划</linshe-button>
+          <linshe-button class="reset-btn-confirm" variant="primary" @click="confirmResetAll" :disabled="!resetDirection.trim()">按此方向生成</linshe-button>
+        </div>
+      </template>
+    </linshe-modal>
+
+    <linshe-modal :visible="!!store.resetTask && !store.resetTask.backgrounded"
+      :title="store.resetTask?.phase === 'complete' ? $ui('重置完成') : store.resetTask?.phase === 'cancelled' ? $ui('已取消') : $ui('重置世界线中...')"
+      panel-class="sched-plan sched-progress" :z-index="1200" :transition-ms="300"
+      :show-close="false" :close-on-backdrop="false" :close-on-escape="false">
+      <div v-if="store.resetTask" aria-live="polite">
+        <!-- 进度条 -->
+        <div class="reset-progress-bar-wrap">
+          <div class="reset-progress-bar">
+            <div
+              class="reset-progress-fill"
+              :style="{ width: resetProgressPct + '%' }"
+              :class="{ done: store.resetTask.phase === 'complete', cancelled: store.resetTask.phase === 'cancelled' }"
+            ></div>
+          </div>
+          <span class="reset-progress-text">{{ store.resetTask.current }} / {{ store.resetTask.total }}</span>
+        </div>
+
+        <!-- 当前任务 -->
+        <div class="reset-current-task" v-if="store.resetTask.phase === 'running'">
+          <div class="loader-ring-sm"></div>
+          <span>{{ $ui(store.resetTask.stageLabel || '正在生成日程') }} <b>{{ store.resetTask.currentName }}</b>…</span>
+        </div>
+        <div class="reset-current-task done" v-else-if="store.resetTask.phase === 'complete'">
+          <span>✅ 全部 {{ store.resetTask.total }} 个角色日程已更新</span>
+        </div>
+        <div class="reset-current-task cancelled" v-else-if="store.resetTask.phase === 'cancelled'">
+          <span>本轮未发布，原日程保持不变</span>
+        </div>
+
+        <!-- 错误列表 -->
+        <div v-if="store.resetTask.errors.length > 0" class="reset-errors">
+          <div v-for="(e, i) in store.resetTask.errors" :key="i" class="reset-error-item">
+            <span class="reset-error-name">{{ e.name || $ui('本轮日程') }}</span>
+            <span class="reset-error-msg">{{ scheduleError(e.error) }}</span>
           </div>
         </div>
-      </Transition>
-    </Teleport>
-
-    <!-- ═══ 重置世界线确认弹窗 ═══ -->
-    <Teleport to="body">
-      <Transition name="modal">
-        <div v-if="showResetConfirm" class="reset-overlay reset-confirm-overlay" @click.self="showResetConfirm = false">
-          <div class="reset-dialog" @click.stop>
-            <div class="reset-dialog-header">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="1,4 1,10 7,10" />
-                <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
-              </svg>
-              <span>全部重置</span>
-            </div>
-            <div class="reset-dialog-desc">
-              <p>将重新生成全部 <b>{{ store.characters.length }}</b> 个角色的日程表。可输入方向来影响生成结果，留空则随机生成。</p>
-              <linshe-input
-                type="textarea"
-                v-model="resetDirection"
-                class="regenerate-textarea"
-                placeholder="例如：今天全员的日程围绕夏日祭展开、让所有人过一天悠闲的周末..."
-                rows="3"
-                ref="resetDirectionTextareaRef"
-                @keydown.enter.exact="confirmResetAll"
-              />
-            </div>
-            <div class="reset-dialog-actions">
-              <linshe-button class="reset-btn-bg" variant="secondary" style="flex: 1" @click="confirmResetRandom">随机日程规划</linshe-button>
-              <linshe-button class="reset-btn-confirm" variant="primary" @click="confirmResetAll" :disabled="!resetDirection.trim()">按此方向生成</linshe-button>
-            </div>
-          </div>
+      </div>
+      <template #footer>
+        <div v-if="store.resetTask" class="reset-dialog-actions">
+          <template v-if="store.resetTask.phase === 'running'">
+            <linshe-button class="reset-btn-cancel" variant="secondary" @click="cancelReset" :disabled="resetCancelling">{{ resetCancelling ? '取消中...' : '取消重置' }}</linshe-button>
+            <linshe-button class="reset-btn-bg" variant="secondary" @click="dismissResetProgress" :disabled="resetCancelling">后台静默生成</linshe-button>
+          </template>
+          <template v-else>
+            <linshe-button v-if="store.resetTask.errors.length" variant="secondary" @click="retryReset">继续安排</linshe-button>
+            <linshe-button class="reset-btn-confirm" variant="primary" @click="finishReset">完成</linshe-button>
+          </template>
         </div>
-      </Transition>
-    </Teleport>
-
-    <!-- ═══ 重置世界线进度弹窗 ═══ -->
-    <Teleport to="body">
-      <Transition name="modal">
-        <div v-if="store.resetTask && !store.resetTask.backgrounded" class="reset-overlay">
-          <div class="reset-dialog reset-progress-dialog" @click.stop>
-            <div class="reset-dialog-header">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" :stroke="store.resetTask.phase === 'complete' ? '#52c41a' : 'var(--accent)'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="1,4 1,10 7,10" />
-                <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
-              </svg>
-              <span>{{ store.resetTask.phase === 'complete' ? '重置完成' : store.resetTask.phase === 'cancelled' ? '已取消' : '重置世界线中...' }}</span>
-            </div>
-
-            <!-- 进度条 -->
-            <div class="reset-progress-bar-wrap">
-              <div class="reset-progress-bar">
-                <div
-                  class="reset-progress-fill"
-                  :style="{ width: resetProgressPct + '%' }"
-                  :class="{ done: store.resetTask.phase === 'complete', cancelled: store.resetTask.phase === 'cancelled' }"
-                ></div>
-              </div>
-              <span class="reset-progress-text">{{ store.resetTask.current }} / {{ store.resetTask.total }}</span>
-            </div>
-
-            <!-- 当前任务 -->
-            <div class="reset-current-task" v-if="store.resetTask.phase === 'running'">
-              <div class="loader-ring-sm"></div>
-              <span>{{ store.resetTask.stageLabel || '正在生成日程' }} <b>{{ store.resetTask.currentName }}</b>…</span>
-            </div>
-            <div class="reset-current-task done" v-else-if="store.resetTask.phase === 'complete'">
-              <span>✅ 全部 {{ store.resetTask.total }} 个角色日程已更新</span>
-            </div>
-            <div class="reset-current-task cancelled" v-else-if="store.resetTask.phase === 'cancelled'">
-              <span>本轮未发布，原日程保持不变</span>
-            </div>
-
-            <!-- 错误列表 -->
-            <div v-if="store.resetTask.errors.length > 0" class="reset-errors">
-              <div v-for="(e, i) in store.resetTask.errors" :key="i" class="reset-error-item">
-                <span class="reset-error-name">{{ e.name }}</span>
-                <span class="reset-error-msg">{{ e.error }}</span>
-              </div>
-            </div>
-
-            <!-- 操作按钮 -->
-            <div class="reset-dialog-actions">
-              <template v-if="store.resetTask.phase === 'running'">
-                <linshe-button class="reset-btn-cancel" variant="secondary" @click="cancelReset" :disabled="resetCancelling">{{ resetCancelling ? '取消中...' : '取消重置' }}</linshe-button>
-                <linshe-button class="reset-btn-bg" variant="secondary" @click="dismissResetProgress" :disabled="resetCancelling">后台静默生成</linshe-button>
-              </template>
-              <template v-else>
-                <linshe-button v-if="store.resetTask.errors.length" variant="secondary" @click="retryReset">继续安排</linshe-button>
-                <linshe-button class="reset-btn-confirm" variant="primary" @click="finishReset">完成</linshe-button>
-              </template>
-            </div>
-          </div>
-        </div>
-      </Transition>
-    </Teleport>
+      </template>
+    </linshe-modal>
     <CharacterAvatarMenu ref="avatarMenu" :open-schedule="openAvatarSchedule" />
   </div>
 </template>
 
 <script setup lang="ts">
+import { uiText } from '../i18n/display.js'
+import { msg as tr, locale } from '../i18n/index.js'
 import { ref, computed, onMounted, onUnmounted, inject, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useScheduleStore } from '../stores/schedule.js'
+import { useScheduleStore, hasScheduleActivity } from '../stores/schedule.js'
 import { useDiaryStore } from '../stores/diary.js'
 import { useChatStore } from '../stores/chat.js'
 import { useSettingsStore } from '../stores/settings.js'
@@ -362,6 +341,17 @@ import LinsheInput from '../components/ui/LinsheInput.vue'
 import LinsheModal from '../components/ui/LinsheModal.vue'
 import LinsheSlider from '../components/ui/LinsheSlider.vue'
 import LinsheSwitch from '../components/ui/LinsheSwitch.vue'
+
+function onPlanEnter(event: KeyboardEvent, submit: () => void) {
+  if (event.isComposing || event.keyCode === 229) return
+  event.preventDefault()
+  if ((event.target as HTMLTextAreaElement).value.trim()) submit()
+}
+
+function scheduleError(text: string) {
+  if (!text) return uiText('未知错误')
+  return ['未知错误', '生成已中断，可继续已保存的进度', '生成失败，原日程保持不变'].includes(text) ? uiText(text) : text
+}
 
 const store = useScheduleStore()
 const diaryStore = useDiaryStore()
@@ -471,19 +461,19 @@ const enrichedChars = computed(() => {
     .sort((a, b) => {
       if (a.pinned && !b.pinned) return -1
       if (!a.pinned && b.pinned) return 1
-      return (a.display_name || '').localeCompare(b.display_name || '', 'zh-CN')
+      return (a.display_name || '').localeCompare(b.display_name || '', locale.value)
     })
     .map(c => {
     const raw = c.current_activity || ''
     const sep = raw.indexOf(' · ')
-    const location = sep > -1 ? raw.slice(0, sep) : raw
-    const behavior = sep > -1 ? raw.slice(sep + 3) : raw
-    const noSchedule = raw === '未设置日程'
+    const behavior = sep > -1 ? raw.slice(0, sep) : raw
+    const location = sep > -1 ? raw.slice(sep + 3) : ''
+    const noSchedule = !hasScheduleActivity(c)
     return {
       ...c,
-      _location: noSchedule ? '未知地点' : (location || '未知地点'),
-      _behavior: noSchedule ? '自由行动' : (behavior || '暂无信息'),
-      _description: c._desc || (!noSchedule ? behavior : '') || (!noSchedule ? raw : '') || (noSchedule ? '没有日程，自由行动中...' : ''),
+      _location: (!noSchedule && location) || tr('schedule.unknown'),
+      _behavior: noSchedule ? tr('schedule.free') : (behavior || tr('schedule.noInfo')),
+      _description: c._desc || (!noSchedule ? behavior : '') || (!noSchedule ? raw : '') || (noSchedule ? tr('schedule.freeHint') : ''),
       _hasEvent: false,
       _nextActivity: null,
     }
@@ -662,7 +652,7 @@ onMounted(async () => {
         if (!status.active) {
           store.resetTask.phase = 'cancelled'
           store.resetTask.processing = false
-          store.resetTask.errors.push({ name: '本轮日程', error: status.error || '生成已中断，可继续已保存的进度' })
+          store.resetTask.errors.push({ name: '', error: status.error || '生成已中断，可继续已保存的进度' })
         }
         // 刷新恢复后默认显示进度弹窗（非后台）
         store.resetTask.backgrounded = false
@@ -980,7 +970,8 @@ async function onClearFromModal() {
     await store.fetchOverview(true)
     const idx = store.characters.findIndex(c => c.id === detailChar.value.id)
     if (idx > -1) {
-      store.characters[idx].current_activity = '未设置日程'
+      store.characters[idx].has_activity = false
+      store.characters[idx].current_activity = ''
       store.characters[idx].is_sleeping = false
     }
     toastFn?.('已清空日程')
@@ -1043,13 +1034,6 @@ watch(peekOpen, (v) => {
     peekTooltipVisible.value = false
   }
 })
-
-async function regenerateAll() {
-  for (const c of store.characters) {
-    // regenerateSchedule 内部已静默刷新，这里不额外调 fetchOverview
-    try { await store.regenerateSchedule(c.id) } catch { /* continue */ }
-  }
-}
 
 function handleResetClick() {
   // 对应 is-disabled 态：重置进行中且未转后台时不可点击
@@ -1147,7 +1131,7 @@ function finishReset() {
   background: var(--glass-bg);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   will-change: transform;
 }
 .header-hidden { transform: translateY(-100%); }
@@ -1433,61 +1417,27 @@ function finishReset() {
 .modal-enter-active, .modal-leave-active { transition: opacity 0.2s; }
 .modal-enter-from, .modal-leave-to { opacity: 0; }
 
-/* ── 重置世界线弹窗 ── */
-.reset-confirm-overlay.modal-enter-active,
-.reset-confirm-overlay.modal-leave-active { transition-duration: 0.3s; }
-.reset-overlay {
-  position: fixed; inset: 0; z-index: 1200;
-  background: rgba(0,0,0,0.3); backdrop-filter: blur(4px);
-  display: flex; align-items: center; justify-content: center; padding: 20px;
-}
-.reset-dialog {
-  background: var(--bg-secondary); border: 1px solid var(--border);
-  border-radius: 16px; width: 100%; max-width: 440px;
-  overflow: hidden;
-  box-shadow: 0 8px 40px rgba(0,0,0,0.1);
-}
-.reset-progress-dialog { max-width: 460px; }
-.reset-dialog-header {
-  display: flex; align-items: center; gap: 10px;
-  padding: 18px 20px 14px;
-  font-size: 1rem; font-weight: 700; color: var(--text-bright);
-}
-.reset-dialog-desc {
-  margin: 0; padding: 0 20px;
-  font-size: 0.88rem; color: var(--text-secondary); line-height: 1.6;
-}
+/* 编排日程与重置进度共用弹窗基座。 */
 .reset-dialog-desc p {
   margin: 0 0 10px;
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
 }
-
-/* ── 日程方向输入弹窗 ── */
-.regenerate-textarea {
-  width: 100%;
-  padding: 10px 12px;
-  box-sizing: border-box;
-}
+.regenerate-textarea { width: 100%; }
 .reset-dialog-actions {
-  display: flex; gap: 12px; padding: 16px 20px;
-  border-top: 1px solid var(--glass-border);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  gap: 10px;
 }
-.reset-btn-cancel {
-  flex: 1;
-}
-.reset-btn-confirm {
-  flex: 1;
-}
-.reset-btn-bg {
-  flex: 1;
-}
-.reset-header-clear {
-  margin-left: auto;
-}
+.reset-dialog-actions .ls-btn { min-width: 0; }
 
 /* 进度条 */
 .reset-progress-bar-wrap {
   display: flex; align-items: center; gap: 12px;
-  padding: 0 20px 14px;
+  padding-bottom: 14px;
 }
 .reset-progress-bar {
   flex: 1; height: 8px;
@@ -1509,7 +1459,7 @@ function finishReset() {
 /* 当前任务 */
 .reset-current-task {
   display: flex; align-items: center; gap: 10px;
-  padding: 0 20px 10px;
+  padding-bottom: 10px;
   font-size: 0.85rem; color: var(--text-secondary);
 }
 .reset-current-task b { color: var(--text-bright); }
@@ -1523,7 +1473,7 @@ function finishReset() {
 
 /* 错误列表 */
 .reset-errors {
-  margin: 0 20px 6px; padding: 10px 12px;
+  margin: 0 0 6px; padding: 10px 12px;
   background: color-mix(in srgb, var(--danger) 5%, transparent); border-radius: 10px;
   max-height: 120px; overflow-y: auto;
 }
@@ -1532,7 +1482,7 @@ function finishReset() {
   font-size: 0.78rem;
 }
 .reset-error-name { color: var(--danger); flex-shrink: 0; font-weight: 600; }
-.reset-error-msg { color: var(--text-secondary); word-break: break-all; }
+.reset-error-msg { color: var(--text-secondary); overflow-wrap: anywhere; }
 
 /* ── Responsive ── */
 @media (max-width: 767px) {
@@ -1557,8 +1507,6 @@ function finishReset() {
     grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
     gap: 8px; padding: 80px 10px 8px;
   }
-  .reset-dialog { max-width: 94vw; border-radius: 12px; }
-
 
   /* 移动端：扫描面板缩为底部横条（绝对定位，不挤压 card-grid）*/
   .sched-sidebar {

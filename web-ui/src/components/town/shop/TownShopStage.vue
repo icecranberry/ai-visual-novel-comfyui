@@ -64,6 +64,7 @@
 </template>
 
 <script setup>
+import { useDisplayMessage } from '../../../i18n/display.js'
 // 小镇内的店铺舞台：不跳奇遇页，所有成交都在这里走 quote  execute。
 // 各店专属面板由 TownBuildingFeatureContent 按 templateId 分发到 shop/panels/（签筒/抽奖机/格子货架/衣柜/相框墙）。
 import { computed, inject, ref, watch } from 'vue'
@@ -76,7 +77,7 @@ const props = defineProps({
   mapId: { type: Number, default: null },
   worldId: { type: String, default: '' },
   worldEpoch: { type: Number, default: 0 },
-  buildingName: { type: String, default: '店铺' },
+  buildingName: { type: String, default: '' },
   /** 从对话窗直接点某一项时带上，留空则先给木牌菜单 */
   featureId: { type: String, default: '' },
 })
@@ -85,11 +86,11 @@ const toast = inject('toast')
 
 const features = ref([])
 const loading = ref(false)
-const error = ref('')
+const error = useDisplayMessage()
 const active = ref(null)
 const refreshing = ref(false)
 // 成交反馈：付钱/服务完成后展示「拿到了什么」，6 秒后自动收起
-const feedback = ref('')
+const feedback = useDisplayMessage()
 let feedbackTimer = null
 
 const title = computed(() => props.buildingName || '店铺')
@@ -163,7 +164,7 @@ async function load() {
     features.value = (view.features || [])
     const wanted = props.featureId ? features.value.find(f => f.featureId === props.featureId) : null
     active.value = wanted || (features.value.length === 1 ? features.value[0] : null)
-  } catch (err) { error.value = showError(err); features.value = []; active.value = null }
+  } catch (err) { error.value = () => showError(err); features.value = []; active.value = null }
   finally { loading.value = false }
 }
 function backToMenu() { active.value = features.value.length === 1 ? features.value[0] : null }
@@ -183,7 +184,7 @@ function feedbackText(operation) {
 }
 function onCompleted(operation) {
   emit('changed')
-  feedback.value = feedbackText(operation)
+  feedback.value = () => feedbackText(operation)
   clearTimeout(feedbackTimer)
   feedbackTimer = setTimeout(() => { feedback.value = '' }, 6000)
   load()
@@ -209,10 +210,10 @@ watch(() => [props.open, props.locationKey, props.featureId], ([open]) => {
 
 <style scoped>
 /* 弹出门：遮罩淡入，店铺框体按 x/y 轴错位果冻弹入（同 LinsheButton 口径）；离开整体缩下淡出 */
-.ss-fade-enter-active { transition: opacity .18s ease; }
+.ss-fade-enter-active { transition: opacity .3s ease; }
 .ss-fade-enter-active .ss-frame { animation: ss-jelly .3s cubic-bezier(.3, 1.15, .4, 1); }
-.ss-fade-leave-active { transition: opacity .26s ease .04s; }
-.ss-fade-leave-active .ss-frame { transition: transform .26s ease, opacity .26s ease; }
+.ss-fade-leave-active { transition: opacity .3s ease; }
+.ss-fade-leave-active .ss-frame { transition: transform .3s ease, opacity .3s ease; }
 .ss-fade-enter-from, .ss-fade-leave-to { opacity: 0; }
 .ss-fade-leave-to .ss-frame { transform: scale(.94) translateY(10px); opacity: 0; }
 @keyframes ss-jelly {
@@ -222,8 +223,8 @@ watch(() => [props.open, props.locationKey, props.featureId], ([open]) => {
   100% { transform: scale(1); }
 }
 /* 菜单 ↔ 功能面板内容切换：旧块淡出、新块上滑入场 */
-.ss-swap-enter-active { transition: opacity .24s ease, transform .24s cubic-bezier(.22,.61,.36,1); }
-.ss-swap-leave-active { transition: opacity .14s ease; }
+.ss-swap-enter-active { transition: opacity .3s ease, transform .3s cubic-bezier(.22,.61,.36,1); }
+.ss-swap-leave-active { transition: opacity .3s ease; }
 .ss-swap-enter-from { opacity: 0; transform: translateY(10px); }
 .ss-swap-leave-to { opacity: 0; }
 /* 成交反馈横幅：金底像素卡，顶部滑入 */

@@ -5,7 +5,7 @@
  *
  * 流程:
  *   1. vite build (web-ui → agent-core/public)
- *   2. PyInstaller 打包 邻舍.EXE
+ *   2. PyInstaller 打包 Linshe Global
  *   3. 复制启动器和依赖到项目根目录
  */
 
@@ -78,7 +78,7 @@ function exec(cmd, args, opts = {}) {
 async function main() {
   console.clear();
   console.log();
-  console.log(`  ${C.bold}邻舍.EXE — 构建 & 打包${C.reset}`);
+  console.log(`  ${C.bold}Linshe Global — 构建 & 打包${C.reset}`);
   console.log(`  ${C.dim}${"=".repeat(40)}${C.reset}`);
   console.log();
 
@@ -121,7 +121,7 @@ async function main() {
     fail("启动器或依赖复制失败");
     process.exit(1);
   }
-  ok("邻舍.EXE.exe 和依赖已复制到项目根目录");
+  ok("Linshe Global.exe 和依赖已复制到项目根目录");
 
   console.log();
   console.log(`  ${C.bold}${C.green}✨ 构建完成${C.reset}`);

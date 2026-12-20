@@ -5,7 +5,7 @@
         <img :src="image.url" :width="image.width" :height="image.height" alt="天使发来的图片" loading="lazy" @load="$emit('loaded')" @error="failed[image.url] = true" />
       </div>
       <p v-else class="image-error" role="alert">图片暂时无法加载。<linshe-button variant="link" tone="muted" size="sm" @click="failed[image.url] = false">重新加载</linshe-button></p>
-      <figcaption v-if="image.width && image.height">{{ image.width }} × {{ image.height }} · 点击放大</figcaption>
+      <figcaption v-if="!failed[image.url] && image.width && image.height">{{ image.width }} × {{ image.height }} · 点击放大</figcaption>
     </figure>
   </TransitionGroup>
   <Teleport to="body">

@@ -15,12 +15,12 @@
     <!-- 生效态摘要：让"当前到底用的是哪套配置"一眼可见 -->
     <div v-if="health && mode !== 'compact'" class="mh-chips">
       <span class="mh-chip" :class="{ bad: !health.llm.ready }">
-        对话模型：{{ health.llm.ready ? '已配置' : '未配置' }}
+        <span>对话模型：</span>{{ health.llm.ready ? '已配置' : '未配置' }}
       </span>
-      <span class="mh-chip">智能匹配：{{ health.embedding.label }}</span>
+      <span class="mh-chip">智能匹配：{{ embeddingLabel }}</span>
       <span class="mh-chip">结果排序：{{ rerankerLabel }}</span>
       <span class="mh-chip" :class="{ bad: !health.vectorService.reachable }">
-        向量服务：{{ health.vectorService.reachable ? '正常' : '不可达' }}
+        <span>向量服务：</span>{{ health.vectorService.reachable ? '正常' : '不可达' }}
       </span>
       <span class="mh-chip">在用记忆：{{ health.counts.active }} 条</span>
       <span class="mh-chip" :class="{ bad: health.counts.embeddingFailed > 0 }">
@@ -46,6 +46,8 @@
 </template>
 
 <script setup>
+import { uiText } from '../i18n/display.js'
+import { msg, locale } from '../i18n/index.js'
 import { computed, onMounted, ref } from 'vue'
 import LinsheButton from './ui/LinsheButton.vue'
 import { getMemoryHealth } from '../api/index.js'
@@ -59,7 +61,35 @@ const health = ref(null)
 const loading = ref(false)
 const error = ref('')
 
-const issues = computed(() => health.value?.issues || [])
+const embeddingLabel = computed(() => {
+  const source = health.value?.embedding
+  if (source?.source === 'user') return uiText('自定义模型')
+  if (source?.source === 'builtin') return uiText('内置默认服务')
+  if (source?.source === 'local') return uiText('本地模型')
+  return source?.label
+})
+
+// Only these issue codes contain fixed interface text. Keep provider errors verbatim.
+const issues = computed(() => (health.value?.issues || []).map(issue => {
+  const { code, title, detail, where } = issue
+  if (code === 'consolidation-last-failed') {
+    return {
+      ...issue,
+      title: issue.jobType ? uiText('上次整理任务失败：{0}', [issue.jobType]) : title,
+      detail: detail === '见整理任务队列。' ? uiText(detail) : detail,
+      where: uiText(where),
+    }
+  }
+  if (!['memory-off', 'llm-missing', 'vector-down', 'embed-failed', 'consolidation-pending'].includes(code)) return issue
+  return {
+    ...issue,
+    title: code === 'embed-failed'
+      ? uiText('{0} 条记忆的向量索引失败', [health.value.counts.embeddingFailed])
+      : uiText(title),
+    detail: uiText(detail),
+    where: uiText(where),
+  }
+}))
 const level = computed(() => {
   if (error.value) return 'error'
   if (!health.value) return 'loading'
@@ -67,15 +97,12 @@ const level = computed(() => {
 })
 
 const headline = computed(() => {
-  if (error.value) return '读不到记忆配置'
-  if (!health.value) return '正在检查记忆配置…'
-  const map = {
-    ok: '记忆运行正常',
-    off: '记忆系统已关闭',
-    warn: '记忆已开启，但有配置需要处理',
-    error: '记忆已开启，但有环节没配好',
-  }
-  return map[health.value.level] || '记忆状态未知'
+  if (error.value) return msg('memory.readError', '读不到记忆配置')
+  if (!health.value) return msg('memory.check', '正在检查记忆配置…')
+  const status = health.value.level
+  return ['ok','off','warn','error'].includes(status)
+    ? msg('memory.' + status)
+    : msg('memory.unknown', '记忆状态未知')
 })
 
 const subline = computed(() => issues.value[0]?.title || '')
@@ -98,8 +125,7 @@ function formatTime(value) {
   const iso = String(value).includes('T') ? value : `${String(value).replace(' ', 'T')}Z`
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''
-  const pad = (n) => String(n).padStart(2, '0')
-  return `${date.getMonth() + 1}/${date.getDate()} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+  return date.toLocaleString(locale.value, { month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit' })
 }
 
 async function load() {

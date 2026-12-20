@@ -1,13 +1,13 @@
 <template>
-  <linshe-modal :model-value="modelValue" :title="title" wide :transition-ms="300" @update:model-value="close">
+  <linshe-modal :model-value="modelValue" :title="title ?? $ui('背景取景')" wide :transition-ms="300" @update:model-value="close">
     <div class="bg-crop-editor">
       <linshe-tabs v-model="ratio" size="sm" :disabled="saving" :options="ratios" aria-label="背景裁剪比例" />
       <p class="bg-crop-tip">拖动图片调整取景，滚轮或双指缩放。框内就是保存后的画面。</p>
       <div class="bg-crop-stage">
         <div ref="frame" class="bg-crop-frame" :class="{ 'is-saving': saving }" :style="{ aspectRatio: aspect, width: `min(100%, ${aspect * 420}px, ${aspect * 48}dvh)` }" tabindex="0" role="group" aria-label="背景取景，方向键移动，加减键缩放" @pointerdown="pointerDown" @pointermove="pointerMove" @pointerup="pointerEnd" @pointercancel="pointerEnd" @lostpointercapture="pointerEnd" @wheel.prevent="wheel" @keydown="keyMove">
-          <img ref="image" :src="src" :style="imageStyle" alt="待裁剪的背景" draggable="false" @load="loaded" @error="error = '图片读取失败，请重新选择'" />
+          <img ref="image" :src="src" :style="imageStyle" alt="待裁剪的背景" draggable="false" @load="loaded" @error="failed" />
           <div v-if="ready" class="bg-crop-grid" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-          <span v-else class="bg-crop-loading">{{ error || '读取图片中…' }}</span>
+          <span v-else class="bg-crop-loading">{{ $ui(error || '读取图片中…') }}</span>
         </div>
       </div>
       <div class="bg-crop-tools">
@@ -17,7 +17,7 @@
         <linshe-button size="sm" variant="ghost" :disabled="saving" @click="reset">重置取景</linshe-button>
       </div>
       <p class="bg-crop-tip">默认匹配当前聊天窗口；其他屏幕比例可能会裁去部分边缘。</p>
-      <p v-if="error && ready" class="bg-crop-error" role="alert">{{ error }}</p>
+      <p v-if="error && ready" class="bg-crop-error" role="alert">{{ $ui(error) }}</p>
     </div>
     <template #footer>
       <linshe-button variant="ghost" :disabled="saving" @click="close">取消</linshe-button>
@@ -33,12 +33,12 @@ import LinsheTabs from './ui/LinsheTabs.vue'
 import LinsheButton from './ui/LinsheButton.vue'
 import { backgroundCrop } from '../utils/backgroundCrop.js'
 
-const props = defineProps({ modelValue: Boolean, src: { type: String, default: '' }, title: { type: String, default: '背景取景' }, aspectRatio: { type: Number, default: 16 / 9 }, saving: Boolean })
+const props = defineProps({ modelValue: Boolean, src: { type: String, default: '' }, title: String, aspectRatio: { type: Number, default: 16 / 9 }, saving: Boolean })
 const emit = defineEmits(['update:modelValue', 'save'])
 const image = ref(null), frame = ref(null)
 const width = ref(0), height = ref(0), zoom = ref(1), centerX = ref(.5), centerY = ref(.5), ratio = ref('window'), error = ref('')
 const pointers = new Map()
-const ratios = [{ label: '当前窗口', value: 'window' }, { label: '横屏', value: 'wide' }, { label: '竖屏', value: 'tall' }, { label: '原图比例', value: 'original' }]
+const ratios = computed(() => [{ label: '当前窗口', value: 'window' }, { label: '横屏', value: 'wide' }, { label: '竖屏', value: 'tall' }, { label: '原图比例', value: 'original' }])
 const ready = computed(() => width.value > 0 && height.value > 0)
 const aspect = computed(() => ratio.value === 'wide' ? 16 / 9 : ratio.value === 'tall' ? 9 / 16 : ratio.value === 'original' && ready.value ? width.value / height.value : props.aspectRatio)
 const crop = computed(() => backgroundCrop(width.value, height.value, aspect.value, zoom.value, centerX.value, centerY.value))
@@ -46,6 +46,7 @@ const imageStyle = computed(() => !ready.value ? { opacity: 0 } : { width: `${wi
 function reset() { zoom.value = 1; centerX.value = .5; centerY.value = .5; pointers.clear() }
 watch(() => props.src, () => { width.value = 0; height.value = 0; error.value = ''; ratio.value = 'window'; reset() })
 watch(ratio, reset)
+function failed() { error.value = '图片读取失败，请重新选择' }
 function loaded() { width.value = image.value.naturalWidth; height.value = image.value.naturalHeight; error.value = ''; reset() }
 function close() { if (!props.saving) { pointers.clear(); emit('update:modelValue', false) } }
 function keepCenter() { centerX.value = (crop.value.x + crop.value.w / 2) / width.value; centerY.value = (crop.value.y + crop.value.h / 2) / height.value }

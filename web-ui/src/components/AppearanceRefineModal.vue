@@ -2,11 +2,10 @@
   <!-- ── 修正外观弹窗：上传 / 粘贴 / 拖拽参考图，邻舍分析后重写「## 你的外观」──
        整卡文本由 basePrompt prop 传入（可以是待确认的草稿卡，不要求角色已入库）；
        应用结果通过 @applied 回传重组后的整卡，落库/回填由父级决定。 -->
-  <linshe-modal v-model="visibleModel" :title="sceneLabel ? `修正「${sceneLabel === '工装' ? '默认' : sceneLabel}」外观 — ${displayName || ''}` : `修正外观 — ${displayName || ''}`" wide :transition-ms="300">
+  <linshe-modal v-model="visibleModel" :title="sceneLabel ? `修正「${sceneName(sceneLabel)}」外观 — ${displayName || ''}` : `修正外观 — ${displayName || ''}`" wide :transition-ms="300">
     <div class="refine-body" :class="{ 'is-dragging': refineDragging }" @dragover.prevent="refineDragging = true" @dragleave="onRefineDragLeave" @drop.prevent="onRefineDrop">
       <p class="refine-intro">
-        提供一张该角色的参考图，邻舍会观察图片并重写<b v-if="sceneLabel">「{{ sceneLabel === '工装' ? '默认' : sceneLabel }}」</b><template v-else>人格卡里的「## 你的外观」</template>的外观描述，
-        生成「名字 + 五官 + 衣着」的生图描述。支持点击上传、Ctrl+V 粘贴、拖拽到窗口<template v-if="characterId">，或从最近图片中挑选并截取</template>。
+        {{ $ui('参考图用于重写「{0}」的外观，生成包含名字、五官与衣着的生图描述。', [sceneLabel ? sceneName(sceneLabel) : $ui('人格卡里的外观描述')]) }}
       </p>
 
       <!-- 上传 / 预览 -->
@@ -64,7 +63,7 @@
     </div>
 
     <template #footer>
-      <span class="outfit-save-hint">{{ applyHint }}</span>
+      <span class="outfit-save-hint">{{ $ui(applyHint) }}</span>
       <div style="flex:1"></div>
       <linshe-button
         variant="secondary"
@@ -75,7 +74,7 @@
         {{ refineAnalyzing ? '正在修正外观' : refineResult ? '重新生成' : '开始分析' }}
       </linshe-button>
       <linshe-button v-if="!autoApply" variant="primary" :disabled="!refineResult || refineAnalyzing" @click="applyRefineResult">
-        {{ applyText }}
+        {{ $ui(applyText) }}
       </linshe-button>
     </template>
   </linshe-modal>
@@ -94,6 +93,7 @@
 </template>
 
 <script setup>
+import { sceneName } from '../i18n/character.js'
 import { ref, computed, watch, inject, onMounted, onUnmounted } from 'vue'
 import * as api from '../api/index.js'
 import { normalizeImage } from '../utils/imageUpload.js'

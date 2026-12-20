@@ -3,7 +3,7 @@ import { shallowRef } from 'vue'
 /**
  * 右键 / 长按菜单。菜单是纯数据，由 LinsheContextMenu 统一渲染与执行。
  *
- * 条目字段（除 run 外，都可以写成值或 `ctx => 值`，在菜单打开那一刻求值）：
+ * 条目字段（除 run 外，都可以写成值或 `ctx => 值`，除显示文字外，在菜单打开时求值）：
  *   label     文字
  *   when      条件，false 时不出现
  *   enabled   默认 true，false 时置灰
@@ -35,7 +35,7 @@ export function resolveMenu(items, ctx) {
       continue
     }
     const entry = {
-      label: resolve(item.label, ctx),
+      get label() { return resolve(item.label, ctx) },
       enabled: item.enabled === undefined ? true : !!resolve(item.enabled, ctx),
       danger: !!resolve(item.danger, ctx),
       source: item,

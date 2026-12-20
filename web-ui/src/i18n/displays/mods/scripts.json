@@ -1,0 +1,56 @@
+{
+  "api/mods.js": [
+    "error|inspectFile||Error|单个代码扩展 ZIP 不能超过 2.5 MB",
+    "error|inspectFile||Error|单个内容包不能超过 256 KiB，代码扩展请从「导入 Mod」选择 ZIP",
+    "error|onerror||Error|文件读取失败",
+    "other|downloadTransfer||Error|导出失败，请刷新后重试",
+    "other|onerror||Error|读取失败，请重新选择文件",
+    "other|readTransfers||Error|一次可选择 1–144 个文件，总计不超过 12 MiB"
+  ],
+  "components/mods/ModWorkshop.vue": [
+    "detail|status|note||本地开发",
+    "display|action|||查看冲突",
+    "display|action|||预览安装",
+    "display|warning|||部分仓库暂时无法读取，请稍后刷新。",
+    "other|note|||同 ID 来源冲突"
+  ],
+  "components/mods/NavOrder.vue": [
+    "notice|save||toast|导航顺序已保存"
+  ],
+  "views/ModPage.vue": [
+    "notice|||toast|扩展页面已停用或未加载"
+  ],
+  "views/ModsView.vue": [
+    "detail|items|text||空列表",
+    "display|actionLabel|||确认",
+    "display|label|||空列表",
+    "error|selectPackage||Error|一次最多导入 80 个 Mod",
+    "error|selectPackage||Error|整组 Mod 不能超过 4 MiB",
+    "label|sections|label||字段修改",
+    "label|showMore|label||停用所有内容包",
+    "label|showMore|label||导出与备份",
+    "label|showMore|label||开发工具",
+    "label|showMore|label||试运行",
+    "label|tabs|label||市场",
+    "label|worldOptions|label||全部世界观",
+    "notice|applyCommand||toast|Mod 清单已更新",
+    "notice|applyCommand||toast|偏好顺序已保存，实际加载仍遵循前置关系",
+    "notice|applyCommand||toast|已恢复上一步配置",
+    "other|actionLabel|disableAll||停用所有内容包",
+    "other|actionLabel|installMany||一起安装并启用",
+    "other|actionLabel|installMany||确认导入并替换",
+    "other|actionLabel|install||安装并启用",
+    "other|actionLabel|reset||确认重置",
+    "other|actionLabel|undo||确认恢复",
+    "other|dialogTitle|details||Mod 详情",
+    "other|dialogTitle|development||Mod 详情",
+    "other|dialogTitle|disableAll||停用所有内容包",
+    "other|dialogTitle|install||安装预览",
+    "other|dialogTitle|install||替换 Mod",
+    "other|dialogTitle|remove||卸载 Mod",
+    "other|dialogTitle|reset||重置清单",
+    "other|from|||无覆盖",
+    "other|toggleMod||Error|清单已变化，请刷新后重试",
+    "other|to|||无覆盖"
+  ]
+}

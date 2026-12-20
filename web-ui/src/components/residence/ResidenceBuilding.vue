@@ -8,7 +8,7 @@
       :tabindex="fallback ? -1 : 0"
       :aria-hidden="fallback"
       :aria-label="
-        inside ? '左右键转动房间，上下键切换房间，回车返回公寓' : '左右键旋转公寓，上下键选房，回车' + floorAction
+        inside ? '左右键转动房间，上下键切换房间，回车返回公寓' : placing ? $ui('左右键旋转公寓，上下键选房，回车入住') : $ui('左右键旋转公寓，上下键选房，回车进屋')
       "
       @keydown.left.prevent="scene?.rotate(-0.14)"
       @keydown.right.prevent="scene?.rotate(0.14)"
@@ -97,7 +97,7 @@
       </div>
     </div>
     <div v-if="inside && !fallback" class="window-bar">
-      <linshe-select v-model="mode" size="sm" :options="weatherOptions" aria-label="窗外天气" />
+      <linshe-select v-model="mode" size="sm" wrap-selection-label :options="weatherOptions" aria-label="窗外天气" />
       <linshe-button size="sm" variant="chip" :active="closeUp" @click="closeUp = !closeUp">
         {{ closeUp ? '全景' : '窗边' }}
       </linshe-button>
@@ -115,7 +115,7 @@
       </linshe-button>
     </div>
     <linshe-button v-if="mode !== 'auto' && !inside" class="preview-end" size="sm" @click="mode = 'auto'">
-      {{ sky.text }}预览 · 恢复预报
+      {{ $ui('{0}预览 · 恢复预报', [weatherTerm(sky.text)]) }}
     </linshe-button>
     <div class="building-controls">
       <div v-if="rooms.length > 6 && !inside" class="building-option">
@@ -134,7 +134,7 @@
             : '平面楼层图'
           : inside
             ? closeUp ? '拖动左右窗帘 · 轻点玻璃开关窗' : '拖动帘布 · 轻点玻璃开窗 · 点物件看日程'
-            : rooms.length ? `单击楼层${floorAction} · 拖动旋转` : '拖动旋转'
+            : rooms.length ? (placing ? $ui('单击楼层入住 · 拖动旋转') : $ui('单击楼层进屋 · 拖动旋转')) : '拖动旋转'
       }}</span>
       <div v-if="rooms.length" class="building-info">
         <linshe-button variant="icon" size="sm" touch-target aria-label="上一间" @click="navigate(-1)">
@@ -173,6 +173,8 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
 import LinsheButton from '../ui/LinsheButton.vue'
 import LinsheSelect from '../ui/LinsheSelect.vue'
+import { uiText } from '../../i18n/display.js'
+import { useCatalogTerms } from '../../i18n/catalogs.js'
 import { atmosphere, conditions, roomSettings, saveSettings } from './weather.js'
 import LinsheTabs from '../ui/LinsheTabs.vue'
 import { floorPlan, roomAddress } from './floorPlan.js'
@@ -190,10 +192,10 @@ const props = defineProps({
   lives: { type: Map, required: true },
 })
 const emit = defineEmits(['activate', 'focus-room', 'place', 'update:split', 'update:previewId', 'inspect', 'focus-person'])
-const modes = [
-  { value: 'split', label: '分栋' },
-  { value: 'single', label: '单栋' },
-]
+const modes = computed(() => [
+  { value: 'split', label: uiText('分栋') },
+  { value: 'single', label: uiText('单栋') },
+])
 const host = ref(null),
   marker = ref(null),
   fallback = ref(false),
@@ -203,11 +205,11 @@ const night = computed(() => {
   return hour >= 18 || hour < 6
 })
 const hovering = computed(() => hoverId.value != null)
-const floorAction = computed(() => props.placing ? '入住' : '进屋')
+const weatherTerm = useCatalogTerms('weather')
 const current = computed(
   () => props.rooms.find((room) => room.id === (hoverId.value ?? props.activeId)) ?? props.rooms[0],
 )
-const plaqueAction = computed(() => (props.placing ? '入住' : '进入') + (current.value?.name ?? ''))
+const plaqueAction = computed(() => uiText(props.placing ? '入住{0}' : '进入{0}', [current.value?.name ?? '']))
 const pins = shallowRef([])
 const glowMask = `floor-glow-${useId()}`
 const outlined = computed(() =>
@@ -223,8 +225,10 @@ const sky = computed(() => atmosphere(props.weather, mode.value))
 const weatherOptions = computed(() => conditions.map(({ value, label }) => ({
   value,
   label: value === 'auto'
-    ? props.weather ? '预报 · ' + [props.weather.text, props.weather.wind].filter(Boolean).join(' ') : '暂无预报'
-    : '预览 · ' + label,
+    ? props.weather
+      ? uiText('预报 · {0}', [[props.weather.text, props.weather.wind].filter(Boolean).map(weatherTerm).join(' ')])
+      : uiText('暂无预报')
+    : uiText('预览 · {0}', [weatherTerm(label)]),
 })))
 function settingsFor(id) {
   return { ...roomSettings(id, props.lives.get(id)?.light === 'dim'), ...overrides.value[id] }
@@ -745,7 +749,7 @@ onBeforeUnmount(() => {
   z-index: 1;
 }
 .window-bar :deep(.ls-select-wrapper) { width: 147px; min-width: 70px; }
-.window-bar :deep(.ls-btn) { white-space: nowrap; flex-shrink: 0; padding: 5px 7px; }
+.window-bar :deep(.ls-btn) { padding: 5px 7px; }
 .is-interior .building-hint {
   top: 54px;
   left: 50%;

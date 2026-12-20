@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue'
+import { uiText, useDisplayMessage } from '../i18n/display.js'
 import * as api from '../api/index.js'
 
 const PAGE_SIZE = 5
@@ -7,7 +8,7 @@ const PAGE_SIZE = 5
 export function useNewspaperFeed(client = api) {
   const papers = ref([])
   const loading = ref(false)
-  const error = ref('')
+  const error = useDisplayMessage()
   const initialized = ref(false)
   const hasMore = ref(true)
   let editions = []
@@ -39,7 +40,7 @@ export function useNewspaperFeed(client = api) {
       hasMore.value = cursor < editions.length
       initialized.value = true
     } catch (err) {
-      if (requestGeneration === generation) error.value = err.message || '报纸加载失败，请重试'
+      if (requestGeneration === generation) error.value = err.message || (() => uiText('报纸加载失败，请重试'))
     } finally {
       if (requestGeneration === generation) loading.value = false
     }

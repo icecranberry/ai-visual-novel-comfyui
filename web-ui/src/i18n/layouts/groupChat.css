@@ -1,0 +1,43 @@
+/* The group drawer lives above the app banner and below the stacked modals. */
+:root .gc-drawer-overlay .gc-drawer {
+  height: min(100dvh, var(--visible-window-height, 100dvh));
+  margin-top: var(--visible-window-top, 0px);
+}
+:root .gc-drawer .gc-avatar-row,
+:root .gc-drawer .gc-member-title,
+:root .ga-group .ga-group-head {
+  flex-wrap: wrap;
+  row-gap: 5px;
+}
+:root .gc-drawer .gc-temp-val,
+:root .ga-group .ga-group-count {
+  white-space: nowrap;
+}
+:root .gc-drawer .gc-member-title > :first-child {
+  flex: 1 1 10em;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+:root .gc-drawer .gc-member-hint { line-height: 1.5; overflow-wrap: anywhere; }
+:root .gc-drawer .gc-drawer-actions > * { flex: 1 1 auto; min-width: 0; }
+:root .gc-drawer .gc-member-check { min-width: 0; }
+:root .chat-view .input-area .mention-panel {
+  max-width: calc(100% - 32px);
+  max-height: min(240px, 38dvh, calc(var(--visible-window-height, 100dvh) * .38));
+}
+:root .chat-view .mention-item > span { min-width: 0; overflow-wrap: anywhere; }
+:root .ga-filters > * { max-width: 100%; overflow-wrap: anywhere; }
+:root .ga-filters .ga-filter-count { flex: none; }
+@media (max-height: 480px) {
+  :root .gc-drawer .gc-drawer-head { padding-block: max(4px, env(safe-area-inset-top)) 4px; }
+  :root .gc-drawer .gc-drawer-body { padding-block: 9px; }
+  :root .gc-drawer .gc-drawer-foot {
+    padding-block: 6px max(6px, env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+}
+@media (min-width: 520px) and (max-height: 480px) {
+  :root .gc-drawer .gc-drawer-foot { flex-direction: row; align-items: stretch; }
+  :root .gc-drawer .gc-record-actions { display: flex; flex: 1 1 40%; min-width: 0; }
+  :root .gc-drawer .gc-drawer-actions { flex: 1 1 60%; gap: 6px; }
+}

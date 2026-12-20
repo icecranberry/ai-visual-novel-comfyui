@@ -9,7 +9,7 @@
           <div v-else-if="error" class="wardrobe-status" role="alert"><span>{{ error }}</span><studio-button size="sm" variant="ghost" @click="load">重试</studio-button></div>
           <template v-else>
             <div v-for="(option, index) in options" :id="`${menuId}-${index}`" :key="option.value" class="wardrobe-option" :class="{ selected: option.value === modelValue, highlighted: index === activeIndex }" role="option" tabindex="-1" :aria-selected="option.value === modelValue" @mouseenter="activeIndex = index" @click="select(option.value)">
-              <span class="wardrobe-number" aria-hidden="true">{{ String(index + 1).padStart(2, '0') }}</span><span class="wardrobe-label">{{ option.label }}<small v-if="option.name">{{ option.name }}</small></span><span v-if="option.value === modelValue" class="wardrobe-check" aria-hidden="true">✓</span>
+              <span class="wardrobe-number" aria-hidden="true">{{ String(index + 1).padStart(2, '0') }}</span><span class="wardrobe-label">{{ $ui(option.label) }}<small v-if="option.name">{{ option.name }}</small></span><span v-if="option.value === modelValue" class="wardrobe-check" aria-hidden="true">✓</span>
             </div>
           </template>
         </div>
@@ -21,13 +21,14 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { listSceneOutfits } from '../../api/index.js'
+import { uiText, useDisplayMessage } from '../../i18n/display.js'
 import { studioOutfitOptions } from '../../utils/studioWardrobe.js'
 import StudioButton from './StudioButton.vue'
 
 const props = defineProps({ characterId: { type: [Number, String], required: true }, modelValue: { type: String, default: 'work' } })
 const emit = defineEmits(['update:modelValue', 'open'])
 const menuId = `studio-wardrobe-${useId()}`
-const anchor = ref(null), panel = ref(null), open = ref(false), loading = ref(false), error = ref('')
+const anchor = ref(null), panel = ref(null), open = ref(false), loading = ref(false), error = useDisplayMessage()
 const options = ref([]), activeIndex = ref(-1), panelStyle = ref({})
 const activeId = computed(() => open.value && activeIndex.value >= 0 ? `${menuId}-${activeIndex.value}` : undefined)
 let requestVersion = 0
@@ -43,7 +44,7 @@ async function load() {
     // A missing outfit may fall back for this actor, but must not erase the slot preference.
     activeIndex.value = Math.max(0, options.value.findIndex(option => option.value === props.modelValue))
   } catch {
-    if (version === requestVersion) error.value = '服装读取失败'
+    if (version === requestVersion) error.value = () => uiText('服装读取失败')
   } finally {
     if (version === requestVersion) {
       loading.value = false
@@ -95,6 +96,18 @@ function onOutside(event) {
 }
 function onOtherOpen(event) { if (event.detail !== menuId) close() }
 function onEscape(event) { if (open.value && event.key === 'Escape') { event.stopPropagation(); close(true) } }
+// The translated rows can reflow while a menu is open.
+watch(panel, (node, _, cleanup) => {
+  if (!node || typeof ResizeObserver === 'undefined') return
+  const observer = new ResizeObserver(position)
+  observer.observe(node)
+  cleanup(() => observer.disconnect())
+})
+watch(activeIndex, async index => {
+  await nextTick()
+  if (!open.value || index < 0) return
+  panel.value?.querySelectorAll('[role="option"]')[index]?.scrollIntoView({ block: 'nearest' })
+})
 watch(open, value => {
   if (value) {
     nextTick(position)

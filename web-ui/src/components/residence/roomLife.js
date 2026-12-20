@@ -1,3 +1,4 @@
+import { uiText } from '../../i18n/display.js'
 import { residencePresence } from '../../../../agent-core/src/shared/residencePresence.js'
 
 // Matching key fobs and slippers use character IDs so a new time slot or a
@@ -29,10 +30,10 @@ function activityCues(state, item) {
   if (state === 'sleep') notes.push('夜灯亮着 · 拖鞋在床边')
   if (state === 'away') notes.push('拖鞋留在玄关')
   if (inside && !notes.length) notes.push('钥匙已挂好')
-  return { inside, reading, tea, music, trace: notes.join(' · ') }
+  return { inside, reading, tea, music, trace: notes.map(note => uiText(note)).join(' · ') }
 }
 
-const labels = {
+const presenceNames = {
   awake: '在房间',
   sleep: '睡眠中',
   private: '室内休整',
@@ -57,9 +58,9 @@ export function roomLife(room, activities, characters) {
       state,
       color: colors[color],
       ...activityCues(state, item),
-      name: character?.display_name || '角色',
+      name: character?.display_name || uiText('未命名角色'),
       avatar: character?.avatar_path,
-      label: item?.woken && state === 'awake' ? '临时醒来' : labels[state],
+      label: uiText(item?.woken && state === 'awake' ? '临时醒来' : presenceNames[state]),
     }
   })
   const awake = people.filter((person) => person.state === 'awake')
@@ -68,7 +69,8 @@ export function roomLife(room, activities, characters) {
   const present = awake.length + sleepers.length + resting
   const uncertain = people.some((person) => person.state === 'unknown' || person.state === 'pending')
   const light = awake.length ? 'on' : sleepers.length || resting ? 'dim' : 'off'
-  let summary = !people.length ? '空房间' : uncertain ? '位置待确认' : '全员在外'
-  if (present) summary = present === sleepers.length ? present + ' 人睡眠中' : present + ' 人在房间'
+  const summary = present
+    ? uiText(present === sleepers.length ? '{0} 人睡眠中' : '{0} 人在房间', [present])
+    : uiText(!people.length ? '空房间' : uncertain ? '位置待确认' : '全员在外')
   return { people, awake, sleepers, present, light, summary }
 }

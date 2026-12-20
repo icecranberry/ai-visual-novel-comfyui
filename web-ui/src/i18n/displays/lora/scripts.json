@@ -1,0 +1,13 @@
+{
+  "components/GlobalLoraLibraryModal.vue": [
+    "notice|save||toast|LoRA 库已保存"
+  ],
+  "components/GlobalLoraModal.vue": [
+    "label|presetOptions|closeLabel||删除预设「{0}」",
+    "label|sceneOptions|label||小镇立绘",
+    "other|addPreset||toastFn|已新增预设「{0}」",
+    "other|applied||applyChanges|已切换到「{0}」",
+    "other|deletePreset||toastFn|已删除预设「{0}」",
+    "other|saved||applyChanges|LoRA 设置已保存"
+  ]
+}

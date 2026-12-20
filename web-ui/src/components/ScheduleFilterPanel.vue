@@ -59,7 +59,7 @@
           <span class="li-name">{{ c.display_name }}</span>
           <span class="li-status">{{ statusText(c) }}</span>
         </div>
-        <span class="li-summary">{{ activitySummary(c) }}</span>
+        <span class="li-summary" :title="activitySummary(c)">{{ activitySummary(c) }}</span>
       </div>
 
       <div v-if="characters.length === 0" class="list-empty">
@@ -71,6 +71,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import { locale } from '../i18n/index.js'
 import LinsheButton from './ui/LinsheButton.vue'
 
 const props = defineProps<{
@@ -83,21 +84,21 @@ defineEmits(['filter', 'search', 'select-char'])
 
 const searchText = ref('')
 
-const WD = ['周日','周一','周二','周三','周四','周五','周六']
-const now = new Date()
-const timeText = `${WD[now.getDay()]} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`
+const timeText = computed(() => new Intl.DateTimeFormat(locale.value, {
+  weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+}).format(new Date()))
 
 const available = computed(() => props.characters.filter(c => !c.is_sleeping && c.reply_delay === 0).length)
 const busy = computed(() => props.characters.filter(c => !c.is_sleeping && c.reply_delay > 0).length)
 const sleeping = computed(() => props.characters.filter(c => c.is_sleeping && !c.is_temp_woken).length)
 const drowsy = computed(() => props.characters.filter(c => c.is_temp_woken).length)
 
-const summaries = [
+const summaries = computed(() => [
   { key: 'all',       label: '全部', count: props.characters.length, color: '#8c8074' },
   { key: 'available', label: '空闲', count: available.value,         color: '#52c41a' },
   { key: 'delayed',   label: '忙碌', count: busy.value,             color: '#faad14' },
   { key: 'sleeping',  label: '睡眠', count: sleeping.value,         color: '#bfbfbf' },
-]
+])
 
 const filters = [
   { key: 'all',       label: '全部' },
@@ -123,9 +124,8 @@ function statusText(c: any) {
 }
 
 function activitySummary(c: any) {
-  const a = c.current_activity || ''
-  // 去掉地点前缀，只保留简短摘要
-  return a.length > 10 ? a.slice(0, 10) + '...' : a
+  return c.has_activity === false || c.current_activity === '未设置日程'
+    ? '' : (c.current_activity || '').split(' · ')[0]
 }
 </script>
 

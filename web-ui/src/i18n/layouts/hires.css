@@ -1,0 +1,46 @@
+.hires-dialog .modal-footer .lora-civitai-label {
+  white-space: normal;
+  flex: 1 1 11rem;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.hires-dialog .hires-params > *,
+.hires-dialog .lora-dropdown-item > span,
+.hires-dialog .lora-trigger-row > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.hires-dialog .hires-setup,
+.hires-dialog .hires-hint,
+.hires-dialog .lora-dropdown,
+.hires-dialog .lora-dropdown-item > span,
+.hires-dialog .hires-section .fl {
+  overflow-wrap: anywhere;
+}
+.hires-dialog .hires-params > .form-group {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.hires-dialog .lora-item-card .lora-trigger-row { flex-wrap: wrap; }
+.hires-dialog .lora-item-card .lora-trigger-row .fi { flex: 1 1 12rem; }
+@media (max-width: 530px) {
+  .hires-dialog .hires-section .lora-item-row,
+  .hires-dialog .hires-section .lora-trigger-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline-end: 0;
+    gap: 6px;
+  }
+  .hires-dialog .lora-path-group .lora-inline-label {
+    padding-inline-end: 36px;
+    min-height: 28px;
+  }
+  .hires-dialog .lora-trigger-row .fi,
+  .hires-dialog .lora-item-row .fi { width: 100%; }
+  .hires-dialog .lora-autocomplete-wrap .lora-dropdown {
+    position: relative;
+    margin-top: 4px;
+    top: 0;
+  }
+}

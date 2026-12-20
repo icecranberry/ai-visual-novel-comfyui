@@ -6,6 +6,38 @@ const buffer = (w, h) => {
   b.height = h
   return b
 }
+// Keep the inscription between the fish and the underline on the back texture.
+function writeNote(ctx, text, family) {
+  const value = text.trim().replace(/\s+/g, ' ')
+  if (!value) return
+  const parts = typeof Intl.Segmenter === 'function'
+    ? Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(value), part => part.segment)
+    : Array.from(value)
+  const words = []
+  for (const glyph of parts) {
+    if (/^[\p{Script=Latin}\p{Script=Cyrillic}\d’'-]/u.test(glyph) && /^[\p{Script=Latin}\p{Script=Cyrillic}\d’'-]/u.test(words.at(-1) || '')) words[words.length - 1] += glyph
+    else words.push(glyph)
+  }
+  for (let size = 120; size >= 12; size -= 3) {
+    ctx.font = size + 'px ' + family
+    const rows = []
+    let row = ''
+    for (const word of words) {
+      if (row && ctx.measureText(row + word).width > 660) {
+        rows.push(row.trim())
+        row = ''
+      }
+      if (row || word !== ' ') row += word
+    }
+    if (row) rows.push(row)
+    const step = size * 1.17
+    if (size > 12 && (step * rows.length > 308 || rows.some(line => ctx.measureText(line).width > 680))) continue
+    ctx.textBaseline = 'middle'
+    rows.forEach((line, i) => ctx.fillText(line, 0, 12 + (i - (rows.length - 1) / 2) * step, 680))
+    break
+  }
+}
+
 export function createCupPainter(canvas, { stroke: points, motif, handwriting, sourceDay }, font) {
   const c = canvas.getContext('2d'),
     sketch = geometry(points)
@@ -25,21 +57,14 @@ export function createCupPainter(canvas, { stroke: points, motif, handwriting, s
     f.textAlign = 'center'
     f.fillStyle = '#cb503c'
     f.font = 'bold 43px monospace'
-    f.fillText(sourceDay, 400, 789)
+    f.fillText(sourceDay, 400, 789, 670)
     b.clearRect(0, 0, 800, 880)
     b.save()
     b.translate(400, 404)
     b.rotate(-0.09)
     b.fillStyle = '#163848'
     b.textAlign = 'center'
-    const glyphs = Array.from(handwriting)
-    const lines = Math.ceil(glyphs.length / 6)
-    const columns = Math.ceil(glyphs.length / lines)
-    const step = lines === 3 ? 116 : 148
-    b.font = (lines === 3 ? 101 : 121) + 'px ' + font
-    for (let i = 0; i < lines; i++) {
-      b.fillText(glyphs.slice(i * columns, (i + 1) * columns).join(''), 0, 52 + (i - (lines - 1) / 2) * step, 680)
-    }
+    writeNote(b, handwriting, font)
     b.lineJoin = b.lineCap = 'round'
     path(b, 'M-152 203 Q-45 173 175 199 M51 222 Q100 211 155 219', '#cb503c', 10)
     path(b, 'M-98 -204 Q-36 -295 73 -229 L125 -274 L115 -156 L68 -191 Q-31 -116 -98 -204Z', '#163848', 10, '#ffcc88')

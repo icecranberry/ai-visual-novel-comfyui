@@ -1,4 +1,7 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { uiText } from '../i18n/display.js'
+import { godNote } from '../i18n/god.js'
+import { outfitLabel } from '../i18n/character.js'
 import { getGodAngel, getGodAngelImageJobs, getGodAngelImageJob, generateGodAngelImage, saveGodAngelAvatar, saveGodAngelStanding, removeGodAngelStanding } from '../api/index.js'
 
 // 资料卡和独立日程入口共用天使媒体任务，始终使用神说接口。
@@ -17,14 +20,19 @@ export function useGodAngelMedia(props, publish, { dirty = ref(false), confirm =
   const standingRunning = computed(() => outfitsRunning.value || starting.value.standing || jobs.value.find(j => j.kind === 'standing' && j.status === 'running'))
   const peekRunning = computed(() => starting.value.peek || jobs.value.find(j => j.kind === 'peek' && j.status === 'running'))
   const peekJob = computed(() => jobs.value.find(j => j.id === peekId.value))
+  const progress = computed(() => {
+    const text = outfitsRunning.value?.result?.progress
+    const match = text?.match(/^正在生成(.+)形象$/)
+    return match ? uiText('正在生成{0}形象', [match[1]]) : text
+  })
   const standingCtl = computed(() => ({ funcOpen: standingOpen.value,
     get requirement() { return standingRequirement.value }, set requirement(value) { standingRequirement.value = value }, hasPrompt: !!selectedStanding.value?.prompt_text,
     busy: !!standingRunning.value || standingUploading.value, busyForChar: !!standingRunning.value,
     generating: !!standingRunning.value, uploading: standingUploading.value, displayUrl: selectedStanding.value?.image_url,
     scenes: standingScenes.value, sceneIndex: standingSceneIndex.value, hasScenes: standingScenes.value.length > 1,
-    sceneLabel: selectedStanding.value?.scene === 'work' ? '默认' : selectedStanding.value?.sceneLabel,
+    sceneLabel: outfitLabel(selectedStanding.value?.scene, selectedStanding.value?.sceneLabel),
     autoplayEnabled: props.visible && !avatarOpen.value && !lightboxVisible.value && !standingRunning.value,
-    loadingText: outfitsRunning.value?.result?.progress || (outfitsRunning.value ? '正在设计服装与形象…' : '正在描绘天使的形象…'), tip: '羽翼、光环与服装都会参考已保存的人设。',
+    loadingText: progress.value || (outfitsRunning.value ? '正在设计服装与形象…' : '正在描绘天使的形象…'), tip: '羽翼、光环与服装都会参考已保存的人设。',
     toggleFunc: () => { standingOpen.value = !standingOpen.value }, onStageClick: () => { if (!standingOpen.value) standingOpen.value = true; else if (selectedStanding.value?.image_url) showImage(selectedStanding.value.image_url) },
     generate: () => generateStanding(), regenerate: () => generateStanding(true), uploadFile: uploadStanding, remove: removeStanding,
     prevScene: () => shiftScene(-1), nextScene: () => shiftScene(1), nextExistingScene: () => shiftScene(1, true),
@@ -42,20 +50,19 @@ export function useGodAngelMedia(props, publish, { dirty = ref(false), confirm =
       if (changed && (standing.status === 'done' || standing.kind === 'outfits')) {
         const angel = await getGodAngel()
         if (disposed || request !== mediaRequest || !props.visible) return
-        publish(angel); if (standing.status === 'failed') error.value = standing.error; else if (standing.result?.note) error.value = standing.result.note
+        publish(angel); if (standing.status === 'failed') error.value = standing.error; else if (standing.result?.note) error.value = godNote(standing.result.note)
       } else if (changed && standing.status === 'failed') error.value = standing.error
     } catch (err) { if (!disposed && request === mediaRequest) error.value = err.message }
     finally { if (request === mediaRequest) mediaLoading.value = false }
   }
   watch(() => props.visible, visible => { if (visible) { error.value = ''; standingSceneIndex.value = 0; void refreshMedia() } else { ++mediaRequest; avatarOpen.value = false; peekOpen.value = false; lightboxVisible.value = false } }, { immediate: true })
   watch(() => props.visible && jobs.value.some(j => j.status === 'running'), (running, _, onCleanup) => { if (!running) return; const timer = setInterval(refreshMedia, 1500); onCleanup(() => clearInterval(timer)) })
-  // 嵌套图片层先消费 Esc，避免独立 Modal 和灯箱各自响应同一次按键。
+  // The picker and film close through LinsheModal. Only the standalone lightbox
+  // needs to keep this Escape out of the underlying profile or schedule drawer.
   function nestedEscape(event) {
-    if (event.key !== 'Escape' || !props.visible || (!lightboxVisible.value && !avatarOpen.value && !peekOpen.value)) return
+    if (event.key !== 'Escape' || event.isComposing || !props.visible || !lightboxVisible.value) return
     event.preventDefault(); event.stopImmediatePropagation()
-    if (lightboxVisible.value) lightboxVisible.value = false
-    else if (avatarOpen.value) cancelAvatar()
-    else peekOpen.value = false
+    lightboxVisible.value = false
   }
   onMounted(() => window.addEventListener('keydown', nestedEscape, true))
   onBeforeUnmount(() => { disposed = true; ++mediaRequest; ++avatarToken; window.removeEventListener('keydown', nestedEscape, true) })
@@ -120,7 +127,11 @@ export function useGodAngelMedia(props, publish, { dirty = ref(false), confirm =
   }
   async function removeStanding() {
     const scene = selectedStanding.value.scene
-    if (!await confirm({ title: '移除天使形象？', message: '这会移除当前展示的形象，人设与外观描述会保留。', okText: '移除形象' })) return
+    if (!await confirm({
+    get title() { return uiText('移除天使形象？') },
+    get message() { return uiText('这会移除当前展示的形象，人设与外观描述会保留。') },
+    get okText() { return uiText('移除形象') },
+  })) return
     try { publish(await removeGodAngelStanding(scene)) } catch (err) { error.value = err.message }
   }
   async function peek(index) {

@@ -8,14 +8,14 @@ from PySide6.QtCore import QObject, Signal
 
 
 DEFAULT_CONFIG = {
-    "repo_url": "https://github.com/icecranberry/galgame-with-comfyUI.git",
+    "repo_url": "https://github.com/icecranberry/linshe-global.git",
     "comfyui_exe": "",
     "auto_open_browser": True,
     "check_comfyui_before_start": True,
     "current_tag": "",
     "last_fetch_date": "",
     "version_display": "",  # 持久化版本信息，启动即可显示
-    "use_mirror": True,  # 使用国内镜像源加速 npm/pip 依赖下载
+    "use_mirror": False,  # 使用国内镜像源加速 npm/pip 依赖下载
     "extra_lora_folders": "",  # 额外 LoRA 文件夹路径，多个用;分隔；留空则仅从 ComfyUI/models/loras 读取
     # --- MaiBot ---
     "maibot_autostart": False,  # 点击一键启动邻舍时同时启动 MaiBot

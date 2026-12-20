@@ -2,8 +2,8 @@
   <!-- 报纸不铺满视口（不再套 LinsheModal 外壳）：四周留一圈衬底，纸面浮起带投影；
        关闭钮浮在报头右上角；0.3s 渐入渐出由 Transition 兜住，关闭动画走完才卸载。 -->
   <Teleport to="body">
-    <Transition name="np-window">
-      <div v-if="visible" class="np-overlay" @click.self="closeWindow">
+    <Transition name="np-window" @after-leave="emit('close')">
+      <div v-if="visible" class="np-overlay" role="dialog" aria-modal="true" :aria-label="paperName(paper)" @click.self="closeWindow">
         <div
           v-if="!detailArticle"
           class="np-close"
@@ -36,39 +36,19 @@
           </div>
         </div>
 
-
-        <!-- 加载骨架 -->
-        <div v-if="loading" class="np-gate">
-          <div class="np-skeletons">
-            <div class="skeleton np-sk-line"></div>
-            <div class="skeleton np-sk-block"></div>
-            <div class="skeleton np-sk-block"></div>
-          </div>
-        </div>
-
-        <!-- 还没印好 -->
-        <div v-else-if="!paper" class="np-gate">
-          <div class="empty np-empty">
-            <div class="np-empty-icon">📰</div>
-            <p class="np-empty-title">今天的报纸还没印好</p>
-            <p class="np-empty-hint">每天零点由镇口公告站准时印发</p>
-            <linshe-button size="sm" :loading="urging" @click="urgePrint">催一下印刷机</linshe-button>
-          </div>
-        </div>
-
         <!-- 报纸版面：一整版铺满视口，内容压在一页内 -->
         <article v-else ref="paperEl" class="np-paper" :class="{ 'is-past-view': !isToday }">
       <!-- 报头 -->
       <header class="np-masthead">
         <div class="np-mast-row">
           <span class="np-mast-side">镇口公告站 · 编印</span>
-          <h1 class="np-mast-name">{{ paper.name || '邻舍日报' }}</h1>
+          <h1 class="np-mast-name">{{ paperName(paper) }}</h1>
           <span class="np-mast-side np-mast-side-right">第 {{ paper.edition }} 期</span>
         </div>
         <div class="np-dateline">
-          <span>{{ formatDate(paper.publish_date) }}</span>
+          <span>{{ paperDate(paper.publish_date) }}</span>
           <span class="np-dateline-dot">◆</span>
-          <span>{{ NEWSPAPER_TAGLINE }}</span>
+          <span>{{ $ui('今日事 · 早知道') }}</span>
           <span class="np-dateline-end">头版 · 共 {{ totalCount }} 条</span>
         </div>
         <!-- 期号切换条：目标期信息直接写在按钮上，一眼可点 -->
@@ -79,7 +59,7 @@
             title="查看更早的一期"
             :disabled="!olderTarget || navLoading"
             @click="navEdition(1)"
-          >‹ 上一期<span v-if="olderTarget && !olderTarget.today" class="np-ed-switch-target"> · {{ editionShortLabel(olderTarget) }}</span></linshe-button>
+          >‹ 上一期<span v-if="olderTarget && !olderTarget.today" class="np-ed-switch-target"> · {{ issueLabel(olderTarget) }}</span></linshe-button>
           <span class="np-edition-current">{{ currentLabel }}</span>
           <linshe-button
             variant="chip"
@@ -87,13 +67,13 @@
             title="查看更新的一期"
             :disabled="!newerTarget || navLoading"
             @click="navEdition(-1)"
-          >下一期<span v-if="newerTarget" class="np-ed-switch-target"> · {{ newerTarget.today ? '今天' : editionShortLabel(newerTarget) }}</span> ›</linshe-button>
+          >下一期<span v-if="newerTarget" class="np-ed-switch-target"> · {{ newerTarget.today ? '今天' : issueLabel(newerTarget) }}</span> ›</linshe-button>
         </nav>
 
       </header>
 
       <!-- 版面：三栏（左 = 异闻+前半新闻 / 中 = 人物特稿 / 右 = 后半新闻） -->
-      <div class="np-sheet" :class="{ 'np-sheet--nolead': !paper.character_event }">
+      <div class="np-sheet" :style="{ '--stories': leftItems.length }" :class="{ 'np-sheet--nolead': !paper.character_event }">
         <div class="np-col">
           <section
             v-if="paper.world_state"
@@ -133,7 +113,7 @@
               @click="openDetail({ kind: 'item', index: i })"
               @keydown.enter="openDetail({ kind: 'item', index: i })"
             >
-              <span class="np-cat">{{ item.category }}</span>
+              <span class="np-cat">{{ paperSection(item.category) }}</span>
               <h4 class="np-article-title np-clamp-2">{{ item.title }}</h4>
               <figure v-if="item.image" class="np-figure np-figure-wrap">
                 <img :src="item.image" :alt="item.title" loading="lazy" />
@@ -200,7 +180,7 @@
               @click="openDetail({ kind: 'item', index: i + leftItems.length })"
               @keydown.enter="openDetail({ kind: 'item', index: i + leftItems.length })"
             >
-              <span class="np-cat">{{ item.category }}</span>
+              <span class="np-cat">{{ paperSection(item.category) }}</span>
               <h4 class="np-article-title np-clamp-2">{{ item.title }}</h4>
               <figure v-if="item.image" class="np-figure np-figure-wrap">
                 <img :src="item.image" :alt="item.title" loading="lazy" />
@@ -225,7 +205,7 @@
       <!-- 报尾 -->
       <footer class="np-colophon">
         <div class="np-colophon-start">
-          <span>《{{ paper.name }}》 · {{ totalCount }} 条今日预告</span>
+          <span>{{ $ui('《{0}》 · {1} 条今日预告', [paperName(paper), totalCount]) }}</span>
           <linshe-button
             v-if="isToday"
             variant="link"
@@ -262,6 +242,7 @@
                 tabindex="0"
                 @click="closeDetail"
                 @keydown.enter="closeDetail"
+                @keydown.space.prevent="closeDetail"
               >‹ 返回头版</span>
               <!-- 世界异闻专有：开关今天的影响（消除后异闻文本保留在版面上，但不再影响任何角色）；历史期只读 -->
               <linshe-button
@@ -277,7 +258,7 @@
             <h2 class="np-detail-title">{{ detailArticle.title }}</h2>
             <div v-if="detailArticle.author" class="np-detail-byline">
               <img v-if="detailArticle.avatar" :src="detailArticle.avatar" alt="" class="np-lead-avatar" />
-              特约记者 · {{ detailArticle.author }}
+              {{ $ui('特约记者 · {0}', [detailArticle.author]) }}
             </div>
             <div class="np-detail-body">
               <figure v-if="detailArticle.image" class="np-detail-figure" @click="zoomSrc = detailArticle.image">
@@ -334,7 +315,9 @@ import ImageLightbox from './ImageLightbox.vue'
 import { useArticleClip } from '../composables/useArticleClip.js'
 import { playNewspaperFlipSound } from '../utils/newspaperSound.js'
 
-const NEWSPAPER_TAGLINE = '今日事 · 早知道'
+import { paperDate, issueLabel, paperName, paperSection } from '../i18n/newspaper.js'
+import { characterLabel } from '../i18n/index.js'
+
 const POLL_INTERVAL_MS = 20000
 
 const props = defineProps({
@@ -394,17 +377,7 @@ function adjacentEdition(dir) {
 const olderTarget = computed(() => adjacentEdition(1))
 const newerTarget = computed(() => adjacentEdition(-1))
 
-function editionShortLabel(e) {
-  if (!e) return ''
-  const d = new Date(`${e.publish_date}T00:00:00`)
-  const dateStr = Number.isNaN(d.getTime()) ? e.publish_date : `${d.getMonth() + 1}月${d.getDate()}日`
-  return `第${e.edition}期 · ${dateStr}`
-}
-const currentLabel = computed(() => {
-  const p = paper.value
-  if (!p) return ''
-  return `第${p.edition}期 · ${isToday.value ? '今天' : formatDate(p.publish_date)}`
-})
+const currentLabel = computed(() => issueLabel(paper.value, isToday.value))
 
 /** 期号导航：dir=1 更旧，dir=-1 更新（越过最新一期即回到今天） */
 async function navEdition(dir) {
@@ -450,7 +423,7 @@ async function dismissWorld() {
 
 // 特稿主角：优先取活角色（带头像），角色后来被删则回退印报时的身份快照
 const leadAuthorName = computed(() =>
-  paper.value?.character?.display_name || paper.value?.character_event?.character_name || '')
+  characterLabel(paper.value?.character) || paper.value?.character_event?.character_name || '')
 const leadAuthorAvatar = computed(() =>
   paper.value?.character?.avatar_path || paper.value?.character_event?.character_avatar || '')
 
@@ -501,7 +474,7 @@ const detailArticle = computed(() => {
   if (d.kind === 'item') {
     const it = items.value[d.index]
     if (!it) return null
-    return { kind: 'item', cat: it.category, title: it.title, content: it.content, image: it.image, index: d.index, author: '', avatar: '' }
+    return { kind: 'item', cat: paperSection(it.category), title: it.title, content: it.content, image: it.image, index: d.index, author: '', avatar: '' }
   }
   return null
 })
@@ -543,14 +516,17 @@ function closeDetail() {
 
 function closeWindow() {
   visible.value = false
-  emit('close')
 }
 
 // Esc 分层关：大图 → 详情页 → 整份报纸（原 LinsheModal 的职责收编到这里）
+// ImageLightbox can emit hide on document before the event reaches window.
+const zoomEscapes = new WeakSet()
+function rememberZoom(e) {
+  if (e.key === 'Escape' && zoomSrc.value) zoomEscapes.add(e)
+}
 function onWindowKeydown(e) {
-  if (e.key !== 'Escape') return
-  if (deleting.value) return
-  if (zoomSrc.value) { zoomSrc.value = ''; return }
+  if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || !visible.value) return
+  if (deleting.value || zoomEscapes.has(e) || zoomSrc.value) return
   if (detail.value) { closeDetail(); return }
   closeWindow()
 }
@@ -559,14 +535,6 @@ function onWindowKeydown(e) {
 function localDateKey(d = new Date()) {
   const p = n => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
-}
-
-function formatDate(dateStr) {
-  if (!dateStr) return ''
-  const d = new Date(`${dateStr}T00:00:00`)
-  if (Number.isNaN(d.getTime())) return dateStr
-  const weekdays = ['日', '一', '二', '三', '四', '五', '六']
-  return `${d.getMonth() + 1}月${d.getDate()}日 · 星期${weekdays[d.getDay()]}`
 }
 
 function hasMissingImage(p) {
@@ -662,6 +630,8 @@ async function deleteTodayPaper() {
 watch(visible, async (open) => {
   if (open) {
     // 报纸浮现的同一拍翻一页
+    window.addEventListener('keydown', rememberZoom, true)
+    window.addEventListener('keydown', onWindowKeydown)
     playNewspaperFlipSound()
     loading.value = true
     viewDate.value = props.initialDate && props.initialDate !== localDateKey() ? props.initialDate : ''
@@ -677,17 +647,18 @@ watch(visible, async (open) => {
       loading.value = false
     }
     fetchEditions()
-    window.addEventListener('keydown', onWindowKeydown)
   } else {
     clearInterval(pollTimer)
     pollTimer = null
     closeDetail()
+    window.removeEventListener('keydown', rememberZoom, true)
     window.removeEventListener('keydown', onWindowKeydown)
   }
 })
 
 onBeforeUnmount(() => {
   clearInterval(pollTimer)
+  window.removeEventListener('keydown', rememberZoom, true)
   window.removeEventListener('keydown', onWindowKeydown)
 })
 </script>
@@ -791,7 +762,7 @@ onBeforeUnmount(() => {
 .np-window-enter-active .np-gate,
 .np-window-leave-active .np-paper,
 .np-window-leave-active .np-gate {
-  transition: transform 0.34s var(--ease-out);
+  transition: transform 0.3s var(--ease-out);
   will-change: transform;
 }
 .np-window-enter-active .np-close,
@@ -1287,6 +1258,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-wrap: wrap;
   padding-bottom: 10px;
   border-bottom: 3px double rgba(58, 42, 26, 0.75);
 }

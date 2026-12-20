@@ -10,7 +10,8 @@ export function searchClothes(entries, query, { rank = false } = {}) {
     const names = [entry.tag, entry.label, ...(entry.aliases || [])].map(normalize)
     if (rank && names.includes(term)) exact.push(entry)
     else if (names.join(' ').includes(term)) (rank ? nearby : rest).push(entry)
-    else if (normalize(entry.description || '').includes(term)) rest.push(entry)
+    else if (normalize(entry.description || '').includes(term) ||
+      (entry.originalDescription && normalize(entry.originalDescription).includes(term))) rest.push(entry)
   }
   return rank ? exact.concat(nearby, rest) : rest
 }

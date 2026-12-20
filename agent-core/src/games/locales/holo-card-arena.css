@@ -1,0 +1,52 @@
+/* Keep the original skewed tabs. Longer names can wrap without moving the close control off screen. */
+.sheet-head h2, #series-studio-title, #card-studio-title { min-width: 0; overflow-wrap: anywhere; }
+.sheet-head .utility { flex-shrink: 0; }
+#sheet #manager-tabs button, #arena-modes .plain, #game #nav button span,
+#game .shop-creator-action, .arena-ready-actions button, .sheet-head button:not(.utility) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  line-height: 1.13;
+  letter-spacing: normal;
+}
+#game #nav button { min-width: 0; padding-inline: 3px; }
+#game #arena-modes button { padding-inline: 4px; }
+#game #phone-replay:not([hidden]) { white-space: normal; line-height: 1.1; overflow-wrap: anywhere; }
+#game #scene-heading { min-width: 0; overflow-wrap: anywhere; }
+#sheet :is(.catalog-count, .team-summary, .team-actions) { flex-wrap: wrap; }
+@media (max-width: 600px) {
+  #sheet:is([data-sheet="catalog"],[data-sheet="team"],[data-sheet="bag"]) .sheet-head {
+    gap: 6px;
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    flex-shrink: 0;
+  }
+  #sheet:is([data-sheet="catalog"],[data-sheet="team"],[data-sheet="bag"]) #sheet-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  #sheet #manager-tabs { width: 100%; min-width: 0; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+  #sheet #manager-tabs button { padding-inline: 4px; font-size: 13px; }
+  #game #nav button span { font-size: clamp(11px,3.5vw,15px); }
+  #game #phone-replay:not([hidden]) { font-size: 10px; }
+  #game #arena-modes button, #game .arena-ready-actions button { font-size: 12px; }
+  #game .shop-creator-action { font-size: 13px; }
+  #sheet-title, .sheet-head h2 { line-height: 1.15; font-size: 19px; }
+  #card-studio .sheet-head, #series-studio .sheet-head { gap: 8px; flex-shrink: 0; }
+  #card-studio .card-studio-header-actions { flex: none; }
+  #card-studio .sheet-head h2 { font-size: 16px; }
+}
+@media (max-width: 490px) {
+  #card-studio .sheet-head { display: grid; grid-template-columns: minmax(0,1fr) auto; }
+  #card-studio .card-studio-header-actions .plain { padding-inline: 5px; max-width: 95px; line-height: 1.15; white-space: normal; }
+  #card-studio .sheet-head #card-studio-title { letter-spacing: -.02em; font-size: 15px; }
+  #card-studio .card-studio-header-actions { gap: 4px; }
+}
+#sheet[data-sheet="audio"] .volume {
+  grid-template-columns: 5em minmax(0, 1fr) 4ch;
+  column-gap: 8px;
+}
+#sheet[data-sheet="audio"] .volume span { word-break: keep-all; }

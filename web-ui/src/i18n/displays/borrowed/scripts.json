@@ -1,0 +1,12 @@
+{
+  "components/EmojiManagerModal.vue": [
+    "other|selectedCharacterName|||请选择角色"
+  ],
+  "components/photoStudio/BorrowedCamera.vue": [
+    "display|placeholder|||待取景",
+    "display|placeholder|||留白",
+    "other|placeholder|blank||留白",
+    "other|placeholder|queued||已排队",
+    "other|placeholder|rendering||冲印中"
+  ]
+}

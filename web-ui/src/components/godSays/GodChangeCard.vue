@@ -1,6 +1,6 @@
 <template>
-  <section class="god-change" :aria-label="work.title">
-    <div class="heading"><h3>{{ work.title }}</h3><span>{{ statusLabel(work) }} · {{ done }} / {{ work.items.length }}</span></div>
+  <section class="god-change" :aria-label="title || work.title">
+    <div class="heading"><h3>{{ title || work.title }}</h3><span>{{ statusLabel(work) }} · {{ done }} / {{ work.items.length }}</span></div>
     <p v-if="work.status === 'pending'" class="note">请核对以下内容。确认后保存这一版。</p>
     <div class="items">
       <article v-for="({ item, name, characterId, avatar }, index) in displayItems" :key="index" class="item">
@@ -14,7 +14,7 @@
           </div>
           <span>{{ statusLabel(item) }}</span>
         </div>
-        <div v-for="field in godChangeFields(item)" :key="field.key" class="field">
+        <div v-for="field in godDisplayFields(item)" :key="field.key" class="field">
           <span class="field-label">{{ field.label }}</span>
           <template v-if="field.kind === 'image'">
             <p v-if="field.before" class="before">原图</p>
@@ -28,7 +28,7 @@
           </template>
         </div>
         <p v-if="item.error" class="error">{{ item.error }}</p>
-        <p v-if="item.result?.note" class="note">{{ item.result.note }}</p>
+        <p v-if="item.result?.note" class="note">{{ godNote(item.result.note) }}</p>
       </article>
     </div>
     <div v-if="work.version && work.status === 'pending'" class="actions">
@@ -42,12 +42,13 @@
 </template>
 <script setup>
 import { computed, ref } from 'vue'
+import { uiText } from '../../i18n/display.js'
 import LinsheButton from '../ui/LinsheButton.vue'
 import GodMessageImages from './GodMessageImages.vue'
 import { decideGodChange, stopGodBatch } from '../../api/index.js'
 import { useChatStore } from '../../stores/chat.js'
-import { godChangeFields } from '../../utils/godChangeFields.js'
-const props = defineProps({ work: { type: Object, required: true } })
+import { godDisplayFields, godNote } from '../../i18n/god.js'
+const props = defineProps({ title: String, work: { type: Object, required: true } })
 const emit = defineEmits(['updated'])
 const chat = useChatStore()
 const failedAvatars = ref(new Set())
@@ -58,7 +59,8 @@ const displayItems = computed(() => {
     const character = characterId == null ? null : characters.get(String(characterId))
     return {
       item, characterId,
-      name: item.label || item.before?.display_name || character?.display_name || item.before?.target?.name || item.args?.name || '变更内容',
+      name: item.name === 'recut_expression_standings' && item.label === '角色及玩家的表情立绘'
+        ? uiText(item.label) : item.label || item.before?.display_name || character?.display_name || item.before?.target?.name || item.args?.name || '变更内容',
       avatar: character?.avatar_path || '',
     }
   })
@@ -69,7 +71,7 @@ const statusText = { pending: '待确认', awaiting_confirmation: '待确认', a
 function statusLabel(entry) {
   if (entry.status === 'pending' && !props.work.version) return '等待处理'
   if (entry.status === 'done' && (entry.result?.status === 'accepted' || entry.items?.some(item => item.result?.status === 'accepted'))) return '已提交'
-  return statusText[entry.status] || entry.status
+  return uiText(statusText[entry.status]) || entry.status
 }
 const done = computed(() => props.work.items.filter(i => i.status === 'done').length)
 async function stop() {

@@ -114,7 +114,7 @@ v-for="edge in ['start', 'end']" :key="edge" :x="(edge === 'start' ? start : end
         </div>
       </Transition>
       <p class="voice-preview-source" role="status">本次试听：<strong>{{ auditionSource }}</strong></p>
-      <div class="voice-presets"><linshe-button v-for="line in testLines" :key="line.label" variant="chip" size="sm" :active="text === line.value" :disabled="busy" @click="text = line.value">{{ line.label }}</linshe-button></div>
+      <div class="voice-presets"><linshe-button v-for="(line, index) in testLines" :key="index" variant="chip" size="sm" :active="text === line[previewLanguage]" :disabled="busy" @click="chooseLine(index)">{{ line.label }}</linshe-button></div>
       <linshe-input v-model="text" type="textarea" :rows="3" maxlength="1000" :disabled="busy" aria-label="自定义试听台词" />
       <div class="voice-inline-action"><linshe-button :loading="busy && operation === 'preview'" :disabled="busy || !canPreview" @click="preview">{{ previewJob?.status === 'completed' ? '重新生成试听' : '生成试听' }}</linshe-button><linshe-button v-if="busy && operation === 'preview'" variant="ghost" size="sm" @click="cancelPreview">取消试听</linshe-button><span class="voice-hint" role="status">{{ previewJob ? statusLabels[previewJob.status] : previewHint }}</span></div>
       </section>
@@ -139,6 +139,8 @@ v-for="edge in ['start', 'end']" :key="edge" :x="(edge === 'start' ? start : end
 
 <script setup>
 import { computed, inject, ref, watch, nextTick, onBeforeUnmount } from 'vue'
+import { uiText } from '../i18n/display.js'
+import { locale } from '../i18n/index.js'
 import LinsheModal from './ui/LinsheModal.vue'
 import LinsheButton from './ui/LinsheButton.vue'
 import LinsheInput from './ui/LinsheInput.vue'
@@ -160,7 +162,11 @@ const confirm = inject('confirm')
 const voices = ref([]), binding = ref(null), selected = ref(''), original = ref(null), sample = ref(null)
 const sourceName = ref(''), voicesLoading = ref(true)
 const start = ref(0), end = ref(10), dragging = ref(''), sourceAudio = ref(null)
-const name = ref('日常')
+const customName = ref(null)
+const name = computed({
+  get: () => customName.value ?? (props.character ? nextVoiceName() : ''),
+  set: value => { customName.value = value },
+})
 const voiceDefaults = { speed: 1, language: 'zh' }
 const materialMode = ref('upload'), baseVoiceId = ref(''), baseVoices = ref([])
 const materialModes = [{ label: '录制 / 上传', value: 'upload' }, { label: '基础声音', value: 'base' }]
@@ -191,8 +197,9 @@ function randomizeVoice() {
 }
 function formatVoiceControl(key) {
   const value = voiceControls.value[key]
-  if (key === 'speed') return `${value.toFixed(2)} 倍`
-  return `${value > 0 ? '+' : ''}${value}${key === 'pitch' ? ' 半音' : key === 'resonance' ? '%' : ' dB'}`
+  if (key === 'speed') return `${value.toLocaleString(locale.value, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} 倍`
+  const amount = value.toLocaleString(locale.value, { signDisplay: 'exceptZero' })
+  return key === 'pitch' ? uiText('{0} 半音', [amount]) : amount + (key === 'resonance' ? '%' : ' dB')
 }
 function voiceDraft() {
   const { speed, ...effects } = voiceControls.value
@@ -225,11 +232,20 @@ const previewAudio = ref(null), playbackHint = ref('')
 function chooseFile() { uploadPicker.value?.querySelector('input')?.click() }
 let previewTask, session = 0
 const testLines = [
-  { label: '日常问候', value: '今天过得怎么样？坐下来，和我聊聊吧。' },
-  { label: '疑问句', value: '你说的那家咖啡馆，真的就在街角吗？' },
-  { label: '稍长对白', value: '我原本想等雨停了再出门，后来发现，和你一起撑伞走回家也是件很开心的事。' },
+  { label: '日常问候', zh: '今天过得怎么样？坐下来，和我聊聊吧。', en: 'How was your day? Sit down and tell me about it.' },
+  { label: '疑问句', zh: '你说的那家咖啡馆，真的就在街角吗？', en: 'Is that café you mentioned really just around the corner?' },
+  { label: '稍长对白', zh: '我原本想等雨停了再出门，后来发现，和你一起撑伞走回家也是件很开心的事。', en: 'I was going to wait for the rain to stop, but walking home with you under one umbrella turned out to be lovely.' },
 ]
-const text = ref(testLines[0].value)
+// Local IndexTTS supports Chinese and English. A user edit, even clearing
+// the field, is independent of the language used for built-in examples.
+const previewLanguage = computed(() => locale.value === 'zh-CN' ? 'zh' : 'en')
+const lineIndex = ref(0)
+const customLine = ref(null)
+const text = computed({
+  get: () => customLine.value ?? testLines[lineIndex.value][previewLanguage.value],
+  set: value => { customLine.value = value },
+})
+function chooseLine(index) { lineIndex.value = index; customLine.value = null }
 const statusLabels = { queued: '正在排队，等待显存可用…', generating: '正在生成试听…', completed: '合成试听已完成', failed: '试听失败，可以重试', cancelled: '已取消' }
 const sourceModes = [{ label: '已存音色', value: 'existing' }, { label: '新声音', value: 'new' }]
 const sourceMode = computed({
@@ -271,7 +287,7 @@ async function loadVoice([open, characterId]) {
   voicesLoading.value = true
   advancedOpen.value = false; resetParameters()
   resetVoiceControls(); materialMode.value = 'upload'; baseVoiceId.value = ''; baseVoices.value = []
-  text.value = testLines[0].value
+  chooseLine(0)
   error.value = ''; notice.value = ''; original.value = null; sample.value = null; previewId.value = null
   voices.value = []; binding.value = null; selected.value = ''; sourceName.value = ''
   busy.value = true
@@ -290,7 +306,7 @@ async function loadVoice([open, characterId]) {
     voices.value = list.filter(voice => voice.character_id === characterId)
     binding.value = voices.value.some(voice => voice.id === bound?.voice_id) ? bound : null
     selected.value = binding.value?.voice_id || ''
-    name.value = nextVoiceName()
+    customName.value = null
     baseVoices.value = [...builtins.map(voice => ({ ...voice, source: 'builtin' })), ...shared.map(voice => ({ ...voice, source: 'shared' }))]
     baseVoiceId.value = baseVoices.value[0]?.id || ''
   } catch (e) { if (current === session) error.value = e.message }
@@ -316,7 +332,7 @@ function openRecorder() {
   return recorderPanel.value?.open()
 }
 function nextVoiceName() {
-  const base = `${props.character.display_name} · 日常`
+  const base = uiText('{0} · 日常', [props.character.display_name])
   let value = base, suffix = 2
   while (voices.value.some(voice => voice.name === value)) value = `${base} ${suffix++}`
   return value
@@ -328,11 +344,11 @@ function importRecording(file) {
     const result = await uploadVoice(file)
     if (!current()) return
     stopSpeech(); sample.value = null; previewId.value = null
-    if (selected.value || !original.value) name.value = nextVoiceName()
+    if (selected.value || !original.value) customName.value = null
     selected.value = ''
     materialMode.value = 'upload'
     resetVoiceControls()
-    sourceName.value = `${file.name || '新录音'} · ${new Date().toLocaleTimeString('zh-CN', { hour12: false })}`
+    sourceName.value = `${file.name || uiText('新录音')} · ${new Date().toLocaleTimeString(locale.value, { hour12: false })}`
     original.value = result; start.value = 0; end.value = Math.min(result.duration, 12)
     notice.value = '已切换到新素材。接下来的试听使用这段声音，保存后自动用于聊天朗读。'
   })
@@ -387,7 +403,7 @@ function preview() {
           if (signal.aborted || !current()) throw new DOMException('已取消试听', 'AbortError')
           sample.value = prepared
         }
-        return ttsApi('/preview', { character_id: props.character.id, voice_id: selected.value || undefined, sample_id: sample.value?.id, text: text.value, ...voiceDefaults, ...voiceDraft() })
+        return ttsApi('/preview', { character_id: props.character.id, voice_id: selected.value || undefined, sample_id: sample.value?.id, text: text.value, ...voiceDefaults, ...voiceDraft(), ...(customLine.value === null ? { language: previewLanguage.value } : {}) })
       },
       wait: waitSpeech,
       cancel: job => ttsApi(`/jobs/${job.id}/cancel`, {}),

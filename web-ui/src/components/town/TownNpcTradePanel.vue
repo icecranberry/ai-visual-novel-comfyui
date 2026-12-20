@@ -1,6 +1,6 @@
 <template>
   <TownPaperPanel
-:open="open" :title="`${displayName}  ${isNpc ? '货摊' : '交易'}`" :busy="!!busy" :refreshing="loading"
+:open="open" :title="isNpc ? $ui('{0}的货摊', [displayName]) : $ui('与{0}交易', [displayName])" :busy="!!busy" :refreshing="loading"
     :refresh-disabled="loading || !!busy" @refresh="refresh" @close="$emit('close')"
 >
     <p v-if="error" class="tnt-error" role="alert">{{ error }}</p>
@@ -98,6 +98,7 @@ variant="primary" :disabled="!!busy || loading || detailGood.sold || !canAfford(
 </template>
 
 <script setup>
+import { useDisplayMessage } from '../../i18n/display.js'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import LinsheButton from '../ui/LinsheButton.vue'
 import TownPaperPanel from './TownPaperPanel.vue'
@@ -111,7 +112,7 @@ const props = defineProps({ npcId: Number, actorKey: String, displayName: String
 const emit = defineEmits(['close', 'traded', 'service'])
 
 const catalog = ref(null), stock = ref(null), detailGood = ref(null)
-const loading = ref(false), busy = ref(null), error = ref(''), notice = ref(''), rolling = ref(false)
+const loading = ref(false), busy = ref(null), error = useDisplayMessage(), notice = useDisplayMessage(), rolling = ref(false)
 const wallet = ref(null)
 const loaded = ref(false)
 let generation = 0
@@ -161,7 +162,7 @@ async function refresh() {
     loaded.value = true
     getTownWallet().then(data => { if (current === generation) wallet.value = data }).catch(() => {})
     backpack.fetchItems().catch(() => {})
-  } catch (e) { if (current === generation) error.value = message(e) }
+  } catch (e) { if (current === generation) error.value = () => message(e) }
   finally { if (current === generation) loading.value = false }
 }
 
@@ -173,13 +174,13 @@ async function buy(good) {
     const result = await buyNpcStock(props.npcId, good.id, { worldId: props.worldId, worldEpoch: props.worldEpoch })
     if (current !== generation) return
     const spent = result.money?.amount ?? good.price
-    notice.value = result.alreadyOwned
+    notice.value = () => result.alreadyOwned
       ? `「${good.title}」已经在背包里了，这次没有重复扣款。`
       : `「${good.title}」已放进背包，花了 ${spent} 金币。可以在酒馆背包里把它送给角色。`
     backpack.fetchItems().catch(() => {})
     emit('traded')
     await refresh()
-  } catch (e) { if (current === generation) error.value = message(e) }
+  } catch (e) { if (current === generation) error.value = () => message(e) }
   finally { if (current === generation) busy.value = null }
 }
 
@@ -203,11 +204,11 @@ async function buyTemplate(spec) {
       templateId: spec.templateId })
     const result = await executeTownLifeCommand(command)
     if (current !== generation) return
-    notice.value = `买下了「${spec.name}」，花了 ${result.price} 金币，已放进背包。`
+    notice.value = () => `买下了「${spec.name}」，花了 ${result.price} 金币，已放进背包。`
     backpack.fetchItems().catch(() => {})
     emit('traded')
     await refresh()
-  } catch (e) { if (current === generation) error.value = message(e) }
+  } catch (e) { if (current === generation) error.value = () => message(e) }
   finally { if (current === generation) busy.value = null }
 }
 
@@ -291,8 +292,8 @@ h3 { font-size: 15px; margin: 14px 0 6px; font-weight: 600; }
 .detail-kind { margin-top: 6px; font-size: 12px; color: var(--accent); font-weight: 600; }
 .detail-desc { margin: 10px 0 0; font-size: 13px; line-height: 1.7; color: var(--text-primary); text-align: center; }
 .detail-actions { display: flex; gap: 10px; margin-top: 14px; justify-content: center; }
-.detail-fade-enter-active, .detail-fade-leave-active { transition: opacity .22s ease; }
-.detail-fade-enter-active .item-detail-dialog, .detail-fade-leave-active .item-detail-dialog { transition: transform .22s ease; }
+.detail-fade-enter-active, .detail-fade-leave-active { transition: opacity .3s ease; }
+.detail-fade-enter-active .item-detail-dialog, .detail-fade-leave-active .item-detail-dialog { transition: transform .3s ease; }
 .detail-fade-enter-from, .detail-fade-leave-to { opacity: 0; }
 .detail-fade-enter-from .item-detail-dialog, .detail-fade-leave-to .item-detail-dialog { transform: scale(.95) translateY(12px); }
 p { margin: 6px 0; overflow-wrap: anywhere; font-size: 13px; }

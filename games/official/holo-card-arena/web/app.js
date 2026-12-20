@@ -825,7 +825,12 @@
     clearTimeout(noticeTimer)
     noticeTimer = setTimeout(() => notice.classList.remove('on'), seriesId ? 3200 : 2700)
   }
+  // System editions have immutable names. User-created editions remain editable.
+  const systemSeriesLabels = { '始发站': '始发站', '航向标': '航向标' }
   function setState(s) {
+    s.series = s.series.map(item => item.origin === 'system' && Object.hasOwn(systemSeriesLabels, item.name)
+      ? { ...item, name: systemSeriesLabels[item.name] }
+      : item)
     if (!s.cardsDelta || s.cards.length || s.cardsVersion !== p.s?.cardsVersion) {
       // Keep stale content visible while refreshing; do not throw away its nodes.
       for (const cached of catalogPages.values()) cached.fetched = 0

@@ -1,0 +1,67 @@
+/* Keep the form reachable even in landscape and with a soft keyboard. */
+.ms-modal-panel :is(.ms-intro, .ms-layout, .ms-footer),
+.avatar-settings { overflow-wrap: anywhere; }
+.ms-modal-panel :is(.ms-intro, .ms-list-head, .ms-label-row, .ms-form-head, .ms-footer-tools, .ms-footer-save) {
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.ms-modal-panel .ms-intro > div { flex: 1 1 240px; }
+.ms-modal-panel .ms-form-head > div { flex: 1 1 160px; }
+.ms-modal-panel .ms-form-head > *,
+.ms-modal-panel .ms-list-head > *,
+.ms-modal-panel .ms-assistant-actions > *,
+.ms-modal-panel .ms-footer > * { min-width: 0; max-width: 100%; }
+.ms-modal-panel .ms-layout .ms-list-head > .ls-btn { margin-inline-start: auto; }
+.ms-modal-panel .ms-item .ms-item-main { flex: 1; }
+.ms-modal-panel .ms-item .ms-item-main > span { overflow-wrap: anywhere; }
+.ms-modal-panel .ms-list .ms-item:has(.ms-paused) { flex-wrap: wrap; }
+.ms-modal-panel .ms-list .ms-item:has(.ms-paused) .ms-item-main { flex-basis: 100px; }
+.ms-modal-panel .ms-draft-preview > * { max-width: 100%; }
+.ms-modal-panel .ms-form .ms-basics { grid-template-columns: minmax(0,1fr) 76px; }
+.ms-modal-panel .ms-row #media-prompt { max-height: max(155px, 42dvh); }
+.ms-modal-panel .ms-footer .ms-hint { margin-right: 4px; }
+.avatar-settings, .avatar-settings .avatar-create, .avatar-settings .avatar-progress {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.avatar-settings .avatar-library-heading { flex-wrap: wrap; gap: 6px 16px; }
+.avatar-settings .avatar-create-actions > * { min-width: 0; max-width: 100%; }
+.avatar-settings .avatar-intro > div { flex: 1 1 245px; min-width: 0; }
+.avatar-settings .avatar-intro { flex-wrap: wrap; }
+@media (max-width: 650px), (max-height: 560px) {
+  .linshe-modal.ms-modal-panel .modal-body.ms-modal-body {
+    display: block;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .ms-modal-panel .ms-modal-body .ms-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overflow: visible;
+  }
+  .ms-modal-panel .ms-sidebar .ms-list {
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 2px 2px 6px;
+  }
+  .ms-modal-panel .ms-sidebar .ms-item { max-width: min(220px, 85%); }
+  .ms-modal-panel .ms-layout .ms-form { overflow: visible; padding-inline: 0; }
+  .ms-modal-panel .ms-layout .ms-sidebar, .ms-modal-panel .ms-layout .ms-form { flex: none; }
+  .ms-modal-panel .ms-modal-body .ms-intro { margin-bottom: 12px; padding-bottom: 12px; }
+  .ms-modal-panel .ms-footer .ms-hint { display: none; }
+  .ms-modal-panel .ms-assistant textarea { min-height: 8em; }
+  .avatar-settings .avatar-create textarea { min-height: 6em; }
+}
+@media (max-width: 450px) {
+  .ms-modal-panel .ms-form .ms-basics { grid-template-columns: minmax(0,1fr); }
+  .ms-modal-panel .ms-footer .ms-footer-save { flex: 1 1 200px; }
+  .ms-modal-panel .ms-footer .ms-footer-save > * { flex: 1 1 min-content; }
+  .ms-modal-panel .ms-footer .ms-footer-tools:has(.ms-hint) { display: none; }
+  .ms-modal-panel .ms-footer { gap: 8px; }
+}
+@media (max-height: 450px) {
+  .ms-modal-panel .ms-modal-body .ms-intro { display: none; }
+  .ms-modal-panel .ms-footer { gap: 6px; }
+}

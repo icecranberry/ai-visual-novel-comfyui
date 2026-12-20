@@ -1,3 +1,4 @@
+import { queryTokens, foldMemoryText, enableEntityLookup } from './internationalMemory.js';
 import { getDb } from '../db/index.js';
 import { vectorSearch } from './vectorClient.js';
 import { getMemorySettings, isMemoryV3Enabled } from './memory/memoryConfig.js';
@@ -210,21 +211,22 @@ function entitySearch(query, conversationIds, limit, { includeHistorical = false
 }
 
 function matchEntities(db, tokens) {
-  const conditions = [];
-  const params = [];
-  for (const token of tokens) {
-    conditions.push(`(name = ? OR name LIKE ? OR aliases LIKE ? OR ? LIKE '%' || name || '%')`);
-    params.push(token, `%${token}%`, `%${token}%`, token);
-  }
   try {
-    const rows = db.prepare(`SELECT id, name, aliases FROM memory_entities WHERE ${conditions.join(' OR ')} LIMIT 48`).all(...params);
+    enableEntityLookup(db);
+    const conditions = tokens.map(() =>
+      '(instr(primary_name, ?) OR instr(other_names, ?) OR (primary_name <> \'\' AND instr(?, primary_name)))');
+    const params = tokens.flatMap(token => [token, token, token]);
+    const rows = db.prepare(`WITH normalized AS MATERIALIZED (
+      SELECT id, name, aliases, global_fold(name) AS primary_name, global_fold(aliases) AS other_names
+      FROM memory_entities
+    ) SELECT * FROM normalized WHERE ${conditions.join(' OR ')} LIMIT 48`).all(...params);
     return rows
       .map(row => {
-        const aliases = parseTags(row.aliases);
+        const aliases = parseTags(row.aliases).map(foldMemoryText).filter(Boolean);
         let score = 1;
         for (const token of tokens) {
-          if (row.name === token) score = Math.max(score, 5);
-          else if (row.name.includes(token) || token.includes(row.name)) score = Math.max(score, 3);
+          if (row.primary_name === token) score = Math.max(score, 5);
+          else if (row.primary_name && (row.primary_name.includes(token) || token.includes(row.primary_name))) score = Math.max(score, 3);
           else if (aliases.some(alias => alias.includes(token) || token.includes(alias))) score = Math.max(score, 2);
         }
         return { id: row.id, name: row.name, score };
@@ -312,17 +314,6 @@ export function formatRow(row, source, score) {
   };
 }
 
-function queryTokens(query) {
-  const raw = String(query || '').toLowerCase().match(/[\p{Script=Han}]{2,}|[a-z0-9_+-]{2,}/gu) || [];
-  const tokens = new Set();
-  for (const token of raw) {
-    tokens.add(token);
-    if (/^[\p{Script=Han}]+$/u.test(token) && token.length > 2) {
-      for (let i = 0; i < token.length - 1; i++) tokens.add(token.slice(i, i + 2));
-    }
-  }
-  return [...tokens].slice(0, 24);
-}
 
 // 审计里保存的查询文本长度。curation 检索的"查询"是整段 40 条消息的 transcript，
 // 原样落库既让 memory_retrieval_audits 迅速膨胀，也把大段对话原文写进审计表。

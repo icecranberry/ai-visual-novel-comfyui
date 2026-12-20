@@ -4,10 +4,10 @@
     <!-- ── 角色详情弹窗 ── -->
     <Transition name="modal-fade" :duration="300">
       <div v-if="visible && !showLoraModal && !showOutfitModal && !showRefineModal && !showClothingLibrary && !showVoiceModal" class="modal-overlay" :class="{ 'detail-inline': inlineLayout }" @mousedown="onOverlayMouseDown" @click.self="onOverlayClick">
-        <div class="modal-panel modal-wide detail-panel">
+        <div class="modal-panel modal-wide detail-panel" :class="{ 'angel-profile': profileAdapter }">
           <div class="modal-header">
             <div class="detail-title-row">
-              <h3>{{ character?.display_name }}</h3>
+              <h3>{{ profileAdapter?.displayName || character?.display_name }}</h3>
               <div v-if="character?.is_oath" class="detail-oath-seal" role="button" tabindex="0" title="已誓约 · 点击解除誓约" aria-label="已誓约，点击解除誓约" @click="removeOath" @keydown.enter.prevent="removeOath" @keydown.space.prevent="removeOath">
                 <svg class="detail-oath-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="15" r="7" /><path d="m8 4 2-2h4l2 2-4 5-4-5Zm0 0h8" /></svg>
                 <span>已誓约</span>
@@ -25,7 +25,7 @@
                 @click="$emit('open-avatar-editor', character)" @keydown.enter.prevent="$emit('open-avatar-editor', character)" @keydown.space.prevent="$emit('open-avatar-editor', character)"
               >
                 <img v-if="character?.avatar_path" :src="character.avatar_path" class="detail-avatar-img" alt="" />
-                <span v-else class="detail-avatar-fallback">{{ character?.display_name?.charAt(0) }}</span>
+                <span v-else class="detail-avatar-fallback">{{ (profileAdapter?.displayName || character?.display_name)?.charAt(0) }}</span>
                 <span class="detail-avatar-corner" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 16 11-11a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4ZM13 7l3 3" /></svg></span>
               </div>
               <div class="detail-name-row">
@@ -88,7 +88,7 @@
                     <span class="rel-text">{{ rel.relationship_text }}</span>
                   </div>
                   <div v-if="detail.relationships.length > 5" class="detail-rel-more" @click="$emit('open-relation-graph', character)">
-                    共 {{ detail.relationships.length }} 条关系，查看全部 &rarr;
+                    {{ $ui('共 {0} 条关系，查看全部 →', [detail.relationships.length]) }}
                   </div>
                 </div>
                 <!-- 折叠时不渲染任何内容（否则会错误地露出「还没有关系」的空状态引导） -->
@@ -174,13 +174,13 @@
                                 v-if="activeSceneOutfit.scene !== 'work'" variant="secondary" size="sm"
                                 :disabled="!!outfitGenerating || outfitBatchRunning || standingBusy || !workOutfitText"
                                 :loading="outfitGenerating === activeSceneOutfit.scene"
-                                :title="`按默认外观重新设计${activeSceneOutfit.sceneLabel}，并生成对应形象`"
+                                :title="`按默认外观重新设计${outfitLabel(activeSceneOutfit.scene, activeSceneOutfit.sceneLabel)}，并生成对应形象`"
                                 @click="generateOtherSceneOutfits(activeSceneOutfit.scene)"
-                              >重新生成{{ activeSceneOutfit.sceneLabel }}</linshe-button>
+                              >{{ $ui('重新生成{0}', [outfitLabel(activeSceneOutfit.scene, activeSceneOutfit.sceneLabel)]) }}</linshe-button>
                             </div>
                             <linshe-input
                               v-model="activeSceneOutfit.description" type="textarea" rows="10" :disabled="outfitBatchRunning || !!outfitGenerating"
-                              :aria-label="`${activeSceneOutfit.scene === 'work' ? '默认' : activeSceneOutfit.sceneLabel}外观描述`"
+                              :aria-label="`${outfitLabel(activeSceneOutfit.scene, activeSceneOutfit.sceneLabel)}外观描述`"
                               :placeholder="activeSceneOutfit.scene === 'work' ? '常态外观描述（中英混合），生图时作为基础外观' : '这套服装的外观描述（中英混合）'"
                               @input="detail.dirty = true"
                             />
@@ -233,12 +233,16 @@
             </div>
 
             <!-- 角色立绘：窄视口收在正文末尾，宽视口是主面板左侧悬浮窗 -->
+            <div v-if="!profileAdapter" class="recruit-appearance-hint">
+                外观 tag 参考
+                <a :href="`https://animadex.net/?mode=characters&q=${encodeURIComponent(character?.name).replaceAll('_', '+')}`" target="_blank" :title="character?.name">animadex · {{ character?.display_name || character?.name }}</a>
+              </div>
             <CharacterStandingPanel v-if="inlineLayout" inline :character="character" :ctl="displayStandingPanel" />
           </div>
 
           <!-- 操作栏 sticky footer -->
           <div class="modal-footer">
-            <div class="detail-actions">
+            <div class="detail-actions" :class="{ 'with-resident-tools': !profileAdapter }">
               <slot name="footer-leading" />
               <linshe-button v-if="!profileAdapter" variant="danger" @click="deleteChar">&#x1F5D1; 删除角色</linshe-button>
               <linshe-button v-if="!profileAdapter" variant="secondary" :title="`声音 · ${voiceLabel}`" @click="showVoiceModal = true">声音设置</linshe-button>
@@ -246,10 +250,6 @@
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 16 11-11a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /><path d="m13 7 3 3M19 13v6m-3-3h6M6 2v6M3 5h6" /></svg>
                 修正外观
               </linshe-button>
-              <div v-if="!profileAdapter" class="recruit-appearance-hint">
-                外观 tag 参考
-                <a :href="`https://animadex.net/?mode=characters&q=${encodeURIComponent(character?.name).replaceAll('_', '+')}`" target="_blank" :title="character?.name">animadex · {{ character?.display_name || character?.name }}</a>
-              </div>
               <linshe-button variant="primary" :class="{ 'detail-save-right': profileAdapter }" :loading="profileSaving" :disabled="!detail.dirty || outfitBatchRunning || !!outfitGenerating" @click="saveCharDetail">保存</linshe-button>
             </div>
           </div>
@@ -317,7 +317,7 @@
     <linshe-modal :visible="showLoraModal" :title="`LoRA 设置 — ${character?.display_name || ''}`" wide :z-index="11000" @close="closeLoraModal" panel-class="character-lora-modal">
       <template #title>
         <div class="modal-heading-content">
-            <h3>LoRA 设置 — {{ character?.display_name }}</h3>
+            <h3>{{ $ui('LoRA 设置 — {0}', [character?.display_name]) }}</h3>
 
           </div>
       </template>
@@ -401,15 +401,7 @@
 
               <!-- ── 自定义工作流 ── -->
               <div class="form-group">
-              <label class="lora-check-label" @click.stop>
-                <span class="lora-checkbox-wrap">
-                  <input type="checkbox" v-model="customWorkflowEnabled" class="lora-checkbox" />
-                  <span class="lora-checkmark">
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
-                  </span>
-                </span>
-                <span class="lora-check-text">启用自定义工作流</span>
-              </label>
+              <linshe-switch v-model="customWorkflowEnabled" size="sm" :aria-label="$ui('启用自定义工作流')" :on-text="$ui('启用自定义工作流')" />
                 <Transition name="lora-expand">
                   <div v-if="customWorkflowEnabled" class="lora-workflow-select">
                     <linshe-select v-model="editingCustomWorkflow" :options="customWorkflowOptions" placeholder="请选择自定义工作流（放在workflows文件夹下）" />
@@ -420,15 +412,7 @@
 
               <!-- ── 单独画师串 ── -->
               <div class="form-group">
-                <label class="lora-check-label" @click.stop>
-                  <span class="lora-checkbox-wrap">
-                    <input type="checkbox" v-model="artistOverrideEnabled" class="lora-checkbox" />
-                    <span class="lora-checkmark">
-                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
-                    </span>
-                  </span>
-                  <span class="lora-check-text">单独设置画师串</span>
-                </label>
+                <linshe-switch v-model="artistOverrideEnabled" size="sm" :aria-label="$ui('单独设置画师串')" :on-text="$ui('单独设置画师串')" />
                 <Transition name="lora-expand">
                   <div v-if="artistOverrideEnabled" class="lora-workflow-select">
                     <linshe-input v-model="artistOverride" class="fi" placeholder="该角色专属画师串，留空则不注入画师串" />
@@ -441,7 +425,7 @@
             <div class="modal-actions" style="margin-top:16px">
               <span class="lora-civitai-label">LoRA 获取：</span>
               <a :href="civitaiRedSearchUrl" target="_blank" rel="noopener noreferrer" class="lora-civitai-link">
-                CivitAI.red 搜索：{{ civitaiDisplayName }}
+                {{ $ui('CivitAI.red 搜索：{0}', [civitaiDisplayName]) }}
               </a>
               <div style="flex:1"></div>
               <linshe-button variant="primary" @click="saveLora" :disabled="loraLoading">
@@ -456,7 +440,7 @@
     <linshe-modal :visible="showOutfitModal" :title="`外观 / 形态 — ${character?.display_name || ''}`" wide :z-index="11000" @close="closeOutfitModal" panel-class="character-outfit-modal">
       <template #title>
         <div class="modal-heading-content">
-          <h3>外观 / 形态 — {{ character?.display_name }}</h3>
+          <h3>{{ $ui('外观 / 形态 — {0}', [character?.display_name]) }}</h3>
 
         </div>
       </template>
@@ -477,10 +461,7 @@
                       <label class="fl lora-inline-label">名称</label>
                       <linshe-input v-model="item.name" class="fi" placeholder="如：机甲形态 / 女仆装 / 常服" />
                     </div>
-                    <label class="outfit-enabled-label">
-                      <input type="checkbox" v-model="item.enabled" @change="onOutfitEnabledChange(idx)" />
-                      <span>启用中</span>
-                    </label>
+                    <linshe-switch v-model="item.enabled" size="sm" :aria-label="$ui('启用')" :on-text="$ui('启用中')" :off-text="$ui('未启用')" @change="onOutfitEnabledChange(idx)" />
                   </div>
                   <div class="lora-trigger-row">
                     <label class="fl lora-inline-label">外观描述</label>
@@ -524,9 +505,9 @@
       :display-name="character?.display_name || ''"
       :base-prompt="refineBasePrompt"
       :default-image-url="defaultStandingUrl"
-      :scene-label="refineSceneOutfit?.sceneLabel || '外观'"
+      :scene-label="refineSceneLabel"
       :apply-text="`应用到「${refineSceneLabel}」并保存`"
-      apply-hint="应用后写回该场景并自动保存"
+      :apply-hint="$ui('应用后写回该场景并自动保存')"
       @applied="onAppearanceRefined"
     />
 
@@ -547,6 +528,8 @@ import LinsheCloseButton from "./ui/LinsheCloseButton.vue"
 
 import PersonaUpgradeTools from './PersonaUpgradeTools.vue'
 import { splitPersonaForEditing as splitPersona } from '../../../agent-core/src/shared/personaSectionUtils.js'
+import { uiText } from '../i18n/display.js'
+import { outfitLabel, outfitProgress } from '../i18n/character.js'
 import VoiceManagerModal from './VoiceManagerModal.vue'
 import { ttsApi } from '../api/tts.js'
 import { ref, reactive, computed, watch, inject, onMounted, onUnmounted } from 'vue'
@@ -572,17 +555,18 @@ const props = defineProps({
   profileAdapter: { type: Object, default: null },
 })
 const showVoiceModal = ref(false)
-const voiceLabel = ref('未设置')
+const voiceName = ref(''), voiceStatus = ref('未设置')
+const voiceLabel = computed(() => voiceName.value || uiText(voiceStatus.value))
 async function refreshVoiceLabel() {
   const id = props.character?.id
   if (!id || props.profileAdapter) return
   try {
     const binding = await ttsApi(`/characters/${id}`)
-    if (props.character?.id === id) voiceLabel.value = binding?.name || '未设置'
-  } catch { if (props.character?.id === id) voiceLabel.value = '待检查' }
+    if (props.character?.id === id) { voiceName.value = binding?.name || ''; voiceStatus.value = '未设置' }
+  } catch { if (props.character?.id === id) { voiceName.value = ''; voiceStatus.value = '待检查' } }
 }
 watch([() => props.visible, () => props.character?.id], ([visible]) => {
-  if (visible) { voiceLabel.value = '读取中'; refreshVoiceLabel() }
+  if (visible) { voiceName.value = ''; voiceStatus.value = '读取中'; refreshVoiceLabel() }
 }, { immediate: true })
 watch(() => props.visible, visible => { if (!visible) showVoiceModal.value = false })
 
@@ -676,7 +660,7 @@ function workOutfitDesc() {
 const activeSceneOutfit = computed(() => detail.sceneOutfits[detail.sceneTab] || null)
 const showClothingLibrary = ref(false)
 const clothingLibraryScene = ref('work')
-const clothingLibrarySceneLabel = computed(() => clothingLibraryScene.value === 'work' ? '默认' : detail.sceneOutfits.find(outfit => outfit.scene === clothingLibraryScene.value)?.sceneLabel || '外观')
+const clothingLibrarySceneLabel = computed(() => outfitLabel(clothingLibraryScene.value, uiText('外观')))
 function openClothingLibrary() {
   if (!props.character || !activeSceneOutfit.value || outfitBatchRunning.value || outfitGenerating.value) return
   clothingLibraryScene.value = activeSceneOutfit.value.scene
@@ -689,7 +673,7 @@ function applyClothingLibrary({ characterId, scene, appearance }) {
   target.description = appearance
   if (!target.name) target.name = target.sceneLabel
   detail.dirty = true
-  toastFn(`已回填「${scene === 'work' ? '默认' : target.sceneLabel}」，点击保存后生效`, 'success')
+  toastFn(`已回填「${outfitLabel(scene, target.sceneLabel)}」，点击保存后生效`, 'success')
 }
 watch(() => [props.visible, props.character?.id], () => { showClothingLibrary.value = false })
 
@@ -707,7 +691,7 @@ function selectEditorSection(key) {
 }
 const sceneTabOptions = computed(() => detail.sceneOutfits.map((outfit, index) => ({
   value: index,
-  label: outfit.scene === 'work' ? '默认' : outfit.sceneLabel,
+  label: outfitLabel(outfit.scene, outfit.sceneLabel),
   title: outfit.description.trim() ? '已填写外观描述' : '尚未填写外观描述',
 })))
 
@@ -947,11 +931,16 @@ defineExpose({ refreshRelationships, isDirty: computed(() => detail.dirty) })
 async function requestClose() {
   if (personaBusy.value) return
   if (profileSaving.value) return
-  if (props.profileAdapter && detail.dirty && !await confirmFn({ title: '放弃修改？', message: '未保存的人设与外观修改将丢失。', okText: '放弃修改', danger: true })) return
+  if (props.profileAdapter && detail.dirty && !await confirmFn({
+    get title() { return uiText('放弃修改？') },
+    get message() { return uiText('未保存的人设与外观修改将丢失。') },
+    get okText() { return uiText('放弃修改') },
+    danger: true,
+  })) return
   emit('close')
 }
 function onProfileEscape(event) {
-  if (!props.profileAdapter || !props.visible || event.key !== 'Escape' || showClothingLibrary.value || showRefineModal.value) return
+  if (event.defaultPrevented || event.isComposing || !props.profileAdapter || !props.visible || event.key !== 'Escape' || showClothingLibrary.value || showRefineModal.value) return
   void requestClose()
 }
 onMounted(() => window.addEventListener('keydown', onProfileEscape))
@@ -1336,7 +1325,7 @@ async function removeOutfit(idx) {
   if (item.id) {
     const ok = await confirmFn({
       title: '移除外观',
-      message: `确定移除「${item.name || '未命名外观'}」吗？`,
+      get message() { return uiText('确定移除「{0}」吗？', [item.name || uiText('未命名外观')]) },
       okText: '移除',
     })
     if (!ok) return
@@ -1408,7 +1397,7 @@ watch(() => props.visible, visible => { if (!visible) showRefineModal.value = fa
 // 于是后端重写出来的外观段就是这一套，应用时写回同一套。
 const refineSceneIdx = ref(0)
 const refineSceneOutfit = computed(() => detail.sceneOutfits[refineSceneIdx.value] || null)
-const refineSceneLabel = computed(() => refineSceneOutfit.value?.scene === 'work' ? '默认' : (refineSceneOutfit.value?.sceneLabel || '外观'))
+const refineSceneLabel = computed(() => outfitLabel(refineSceneOutfit.value?.scene, uiText('外观')))
 const refineBasePrompt = computed(() => {
   const desc = String(refineSceneOutfit.value?.description || '').trim()
   if (!desc) return fullPrompt.value
@@ -1495,7 +1484,7 @@ watch(standingScenes, (scenes, previous) => {
 }, { flush: 'sync' })
 const sceneGenerating = ref(false)
 const currentStandingScene = computed(() => standingScenes.value[standingSceneIdx.value] || null)
-const currentSceneLabel = computed(() => currentStandingScene.value?.scene === 'work' ? '默认' : (currentStandingScene.value?.sceneLabel || ''))
+const currentSceneLabel = computed(() => outfitLabel(currentStandingScene.value?.scene, currentStandingScene.value?.sceneLabel))
 const currentSceneKey = computed(() => currentStandingScene.value?.scene || null)
 const currentSceneImage = computed(() => currentStandingScene.value?.image_url || '')
 const standingHasScenes = computed(() => standingScenes.value.length > 0)
@@ -1561,7 +1550,8 @@ const STANDING_TIPS = [
   '正在擦拭相框…',
   '正在向馆长申请展厅…',
 ]
-const standingTip = ref(STANDING_TIPS[0])
+const standingTipIndex = ref(0)
+const standingTip = computed(() => uiText(STANDING_TIPS[standingTipIndex.value]))
 let _standingTipTimer = null
 
 function stopStandingTips() {
@@ -1574,11 +1564,11 @@ function stopStandingTips() {
 watch(standingBusyForChar, (busy) => {
   stopStandingTips()
   if (busy) {
-    standingTip.value = STANDING_TIPS[0]
+    standingTipIndex.value = 0
     let idx = 0
     _standingTipTimer = setInterval(() => {
       idx = (idx + 1) % STANDING_TIPS.length
-      standingTip.value = STANDING_TIPS[idx]
+      standingTipIndex.value = idx
     }, 2200)
   }
 })
@@ -1781,7 +1771,7 @@ const standingPanel = reactive({
   busyForChar: standingBusyForChar,
   // 批量任务的当前阶段由后台决定，不能使用正在浏览的场景名。
   loadingText: computed(() => activeOutfitBatch.value
-    ? (activeOutfitBatch.value.progress?.stage || '正在准备服装与形象…')
+    ? outfitProgress(activeOutfitBatch.value.progress)
     : `正在生成「${currentSceneLabel.value}」形象…`),
   uploading: standingUploading,
   tip: standingTip,
@@ -2009,9 +1999,7 @@ const displayStandingPanel = computed(() => props.profileAdapter?.standing || st
   border-top: 1px solid var(--glass-border);
   background: inherit;
 }
-/* 撑满 footer：全局 .modal-footer 是 justify-content:flex-end 的 flex 容器，
-   不撑满会把「删除角色」和「保存」挤到右下角；撑满后由 .recruit-appearance-hint 的
-   margin-left:auto 把「说明 + 保存」推到右端，与左侧「删除角色」分列两端 */
+/* 参考链接随正文滚动，底栏留给编辑操作。 */
 .detail-actions { flex: 1; min-width: 0; display: flex; align-items: center; margin-top: 0; gap: 10px; }
 /* 系统角色（天使等）无外观 tag 提示，保存按钮自行靠右，保持左操作右保存 */
 .detail-save-right { margin-left: auto; }
@@ -2082,11 +2070,11 @@ const displayStandingPanel = computed(() => props.profileAdapter?.standing || st
 
 /* ═══ Lora 设置 ═══ */
 .lora-body-card { background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 14px; padding: 18px; }
-.lora-expand-enter-active { transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1); overflow: hidden; }
-.lora-expand-leave-active { transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1); overflow: hidden; }
+.lora-expand-enter-active { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); overflow: hidden; }
+.lora-expand-leave-active { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); overflow: hidden; }
 .lora-expand-enter-from { opacity: 0; max-height: 0; transform: translateY(-6px); }
-.lora-expand-enter-to { opacity: 1; max-height: 180px; transform: translateY(0); }
-.lora-expand-leave-from { opacity: 1; max-height: 180px; transform: translateY(0); }
+.lora-expand-enter-to { opacity: 1; max-height: 85dvh; transform: translateY(0); }
+.lora-expand-leave-from { opacity: 1; max-height: 85dvh; transform: translateY(0); }
 .lora-expand-leave-to { opacity: 0; max-height: 0; transform: translateY(-6px); }
 .form-group { margin-bottom: 16px; }
 .form-group .fl { display: block; margin-bottom: 6px; }
@@ -2094,14 +2082,6 @@ const displayStandingPanel = computed(() => props.profileAdapter?.standing || st
 .lora-workflow-select { margin-top: 8px; }
 .lora-workflow-select .fi { width: 100%; }
 .lora-separator { border-top: 1px solid var(--border); margin: 24px 0 20px; }
-.lora-check-label { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
-.lora-checkbox { position: absolute; opacity: 0; width: 0; height: 0; }
-.lora-checkbox-wrap { position: relative; width: 18px; height: 18px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
-.lora-checkmark { width: 18px; height: 18px; border-radius: 4px; border: 1.5px solid var(--glass-border); background: var(--bg-primary); display: flex; align-items: center; justify-content: center; transition: all 0.15s; cursor: pointer; }
-.lora-checkmark svg { opacity: 0; transform: scale(0.5); transition: all 0.15s; }
-.lora-checkbox:checked + .lora-checkmark { background: var(--accent); border-color: var(--accent); }
-.lora-checkbox:checked + .lora-checkmark svg { opacity: 1; transform: scale(1); }
-.lora-check-text { font-size: 13px; font-weight: 600; color: var(--text-primary); }
 .lora-list { display: flex; flex-direction: column; gap: 10px; }
 .lora-item-card { position: relative; background: var(--bg-primary); border: 1px solid var(--glass-border); border-radius: 12px; padding: 10px 32px 10px 12px; }
 .lora-remove-btn { position: absolute; top: 6px; right: 6px; z-index: 1; }
@@ -2155,9 +2135,6 @@ const displayStandingPanel = computed(() => props.profileAdapter?.standing || st
 
 /* ═══ 外观 / 形态设置 ═══ */
 .outfit-intro { margin: 0 0 12px; font-size: 12px; color: var(--text-secondary); line-height: 1.6; }
-.outfit-enabled-label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); cursor: pointer; user-select: none; flex-shrink: 0; padding-bottom: 6px; }
-.outfit-enabled-label input { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
-.outfit-enabled-label span { font-weight: 600; }
 .outfit-deleted { opacity: 0.4; }
 .outfit-deleted input, .outfit-deleted textarea { text-decoration: line-through; }
 .float-badge-name { max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

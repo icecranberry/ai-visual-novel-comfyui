@@ -14,7 +14,7 @@
         <dt>前置</dt><dd>{{ dependencies }}</dd>
       </template>
     </dl>
-    <p v-if="row.approved && (row.blocked || codeErrors[row.id])" class="problem">{{ row.blocked || codeErrors[row.id] }}</p>
+    <p v-if="row.approved && (row.blocked || codeErrors[row.id])" class="problem">{{ modReason(row.blocked || codeErrors[row.id]) }}</p>
     <p v-if="row.errors" class="problem">运行出错 {{ row.errors }} 次，最近一次在 {{ row.lastError }}。</p>
     <div v-if="row.token && pages.length" class="links">
       <linshe-button v-for="page in pages" :key="page.slug" size="sm" @click="$emit('navigate', page.path)">打开{{ page.title }}</linshe-button>
@@ -25,12 +25,12 @@
       <mod-github-source :source="row.origin" />
       <p>{{ row.id }} · {{ row.author || '未署名' }} · {{ extensionParts(row) }}</p>
       <code>SHA-256 {{ row.sha256 }}</code>
-      <p v-if="row.backupKeys?.length">可备份的设置 {{ row.backupKeys.join('、') }}</p>
-      <p v-if="row.filters.length">处理点 {{ row.filters.join('、') }}</p>
-      <p v-if="row.events.length">监听 {{ row.events.join('、') }}</p>
-      <p v-if="row.methods.length">操作 {{ row.methods.join('、') }}</p>
-      <p v-if="row.provides?.length">供其他扩展查询 {{ row.provides.join('、') }}</p>
-      <p v-if="row.hooks?.length">后端开放处理点 {{ row.hooks.join('、') }}</p>
+      <p v-if="row.backupKeys?.length">可备份的设置 {{ modList(row.backupKeys) }}</p>
+      <p v-if="row.filters.length">处理点 {{ modList(row.filters) }}</p>
+      <p v-if="row.events.length">监听 {{ modList(row.events) }}</p>
+      <p v-if="row.methods.length">操作 {{ modList(row.methods) }}</p>
+      <p v-if="row.provides?.length">供其他扩展查询 {{ modList(row.provides) }}</p>
+      <p v-if="row.hooks?.length">后端开放处理点 {{ modList(row.hooks) }}</p>
       <p v-for="line in clientInfo" :key="line">{{ line }}</p>
       <details :key="row.sha256" @toggle="readSources($event, row)">
         <summary>查看代码</summary>
@@ -50,7 +50,7 @@
     </details>
     <div class="links">
       <linshe-button v-if="row.origin" size="sm" variant="link" :disabled="busy || locked" @click="$emit('repository', { ...row.origin, target: 'code:' + row.id })">检查更新</linshe-button>
-      <linshe-button size="sm" variant="link" :disabled="busy || locked" :aria-label="'导出 ' + row.name + ' ZIP'" @click="$emit('share', row.id)">导出 ZIP</linshe-button>
+      <linshe-button size="sm" variant="link" :disabled="busy || locked" :aria-label="$ui('导出 {0} ZIP', [row.name])" @click="$emit('share', row.id)">导出 ZIP</linshe-button>
       <linshe-button v-if="project" size="sm" variant="link" :disabled="busy" @click="$emit('publish', project)">{{ project.published ? '发布更新' : '发布 Mod' }}</linshe-button>
       <linshe-button v-if="row.library && !row.approved" variant="primary" size="sm" :disabled="busy || locked" @click="confirm('approve')">允许运行</linshe-button>
       <linshe-button v-if="row.library" variant="danger" size="sm" class="uninstall" :disabled="busy || locked" @click="confirm('remove')">卸载</linshe-button>
@@ -59,7 +59,7 @@
   <p v-else class="message">此 Mod 已移除。</p>
   <linshe-modal v-model="confirming" :title="pending?.title" :close-disabled="busy" @after-leave="finish">
     <template v-if="pending">
-      <p class="message">「{{ pending.name }}」{{ pending.message }}</p>
+      <p class="message">{{ pending.message }}</p>
       <p v-if="error" role="alert" class="message problem">{{ error }}</p>
     </template>
     <template #footer>
@@ -70,6 +70,8 @@
 </template>
 
 <script setup>
+import { uiText } from '../../i18n/display.js'
+import { modList, modReason } from '../../i18n/mods.js'
 import { computed, inject, ref, shallowRef, watch } from 'vue'
 import { editCode, reviewCode } from '../../api/mods.js'
 import { codeState as state, codeClients, codePages, codeErrors } from '../../stores/modCode.js'
@@ -88,7 +90,7 @@ const toast = inject('toast')
 const row = computed(() => state.value.entries.find(entry => entry.id === props.selectedId))
 const client = computed(() => codeClients.value.find(item => item.id === props.selectedId && item.token === row.value?.token))
 const pages = computed(() => codePages.value.filter(page => page.id === props.selectedId))
-const dependencies = computed(() => Object.entries(row.value?.dependencies ?? {}).map(([id, version]) => id + ' ' + version).join('、'))
+const dependencies = computed(() => modList(Object.entries(row.value?.dependencies ?? {}).map(([id, version]) => id + ' ' + version)))
 const clientInfo = computed(() => {
   if (!client.value) return []
   const points = new Map()
@@ -100,14 +102,14 @@ const clientInfo = computed(() => {
   const lines = []
   function list(label, values) {
     const names = [...values]
-    if (names.length) lines.push(label + ' ' + names.join('、'))
+    if (names.length) lines.push(uiText(label) + ' ' + modList(names))
   }
   list('前端入口', [...views.keys()].filter(key => !key.startsWith('page.')))
   list('一级导航', pages.filter(page => roots.has(page.key)).map(page =>
-    page.key + (page.nav.allowSections ? '（允许其他扩展添加子页）' : '')))
+    page.key + (page.nav.allowSections ? ' ' + uiText('（允许其他扩展添加子页）') : '')))
   list('子页', pages.filter(page => page.nav?.parent).map(page => {
     const parent = roots.get(page.nav.parent)
-    const status = !parent ? '（等待主模块）' : parent.id === id || parent.nav.allowSections ? '' : '（未开放）'
+    const status = !parent ? ' ' + uiText('（等待主模块）') : parent.id === id || parent.nav.allowSections ? '' : ' ' + uiText('（未开放）')
     return page.key + ' → ' + page.nav.parent + status
   }))
   list('前端查询', interfaces.providers.keys())
@@ -115,7 +117,7 @@ const clientInfo = computed(() => {
   list('前端处理器', filters.keys())
   list('开放插槽', [...interfaces.outlets].map(([name, version]) => name + ' v' + version))
   list('插入组件', interfaces.contributions.map(({ target, version }) =>
-    target + ' v' + version + (points.get(target) === version ? '' : points.has(target) ? '（版本不符）' : '（等待提供方）')))
+    target + ' v' + version + (points.get(target) === version ? '' : points.has(target) ? ' ' + uiText('（版本不符）') : ' ' + uiText('（等待提供方）'))))
   return lines
 })
 
@@ -140,12 +142,18 @@ const confirming = ref(false), busy = ref(false), error = ref(''), pending = sha
 function confirm(action) {
   const { id, name, enabled, token } = row.value
   const [title, message] = {
-    remove: ['确认卸载', '将被移除，保留已保存的设置。依赖它的 Mod 会暂停。'],
-    revoke: ['撤销授权', '将停止运行，依赖它的 Mod 也会暂停。'],
-    approve: ['允许运行', (enabled ? '将在满足依赖后启动。' : '将保持停用。') + '权限包括' + extensionPermissions([row.value]) + '。'],
-    clear: ['清除存储', '的标准存储将被清空，无法撤销。自建表和文件会保留。'],
+    remove: ['确认卸载', '「{0}」将被移除，保留已保存的设置。依赖它的 Mod 会暂停。'],
+    revoke: ['撤销授权', '「{0}」将停止运行，依赖它的 Mod 也会暂停。'],
+    approve: ['允许运行', enabled ? '「{0}」将在满足依赖后启动。权限包括{1}。' : '「{0}」将保持停用。权限包括{1}。'],
+    clear: ['清除存储', '「{0}」的标准存储将被清空，无法撤销。自建表和文件会保留。'],
   }[action]
-  pending.value = { id, name, token, action, title, message, revision: state.value.revision }
+  // Keep the reviewed permission flags and revision together while the language changes.
+  const { client, server } = row.value
+  pending.value = {
+    id, name, token, action, revision: state.value.revision,
+    get title() { return uiText(title) },
+    get message() { return uiText(message, [name, extensionPermissions([{ client, server }])]) },
+  }
   confirming.value = true
 }
 async function submit() {

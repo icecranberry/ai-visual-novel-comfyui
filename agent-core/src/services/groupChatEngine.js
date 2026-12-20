@@ -1,3 +1,5 @@
+import { detectMentionAll } from '../shared/groupMentions.js';
+import { chatLanguageRule, selectedChatLocale } from './chatLanguage.js';
 import { notifyCode } from '../mods/codeBus.js';
 import { randomUUID } from 'node:crypto';
 import { chatModBlock, retainedModBlock } from '../mods/prompts.js';
@@ -131,11 +133,7 @@ export function detectMentions(text, members) {
 
 // ── @全体成员（@所有人 / @全员）──
 /** 与单人 @点名 区分：命中即要求本轮每一位群成员都发言 */
-const MENTION_ALL_RE = /@\s*(?:全体成员|所有人|全员|全体)/;
-
-export function detectMentionAll(text) {
-  return MENTION_ALL_RE.test(String(text || ''));
-}
+export { detectMentionAll };
 
 // ── 上下文组装 ──
 
@@ -361,7 +359,7 @@ export function buildRecentGroupLogBlock(db, characterId, chatUserName) {
       const source = r.role === 'user'
         ? (String(r.content || '').match(USER_WRAPPER_RE)?.[1] ?? String(r.content || ''))
         : String(r.content || '').trim();
-      const text = stripBracePromptBlocks(stripImagePromptLines(source, { allowUnbraced: r.role !== 'user' }));
+      const text = stripBracePromptBlocks(stripImagePromptLines(source, { allowUnbraced: false }));
       return text ? (speaker ? `[${speaker}]: ${text}` : text) : '';
     }).filter(Boolean);
     if (logLines.length > 0) lines.push(`[最近的聊天记录]\n${logLines.join('\n')}`);
@@ -485,7 +483,8 @@ function buildTranscript(db, conversationId, mask) {
     }
     const script = raw.content.trim();
     if (!script) continue;
-    const text = stripImagePromptLines(script).trim();
+    // 历史可能混有多种语言。已记录的图片行保留花括号，普通长句不能按当前语言重新判定。
+    const text = stripImagePromptLines(script, { allowUnbraced: false }).trim();
     if (text) segments.push(text);
     // 纯发图轮仍可结束此前的用户发言，但图片占位与生成完成时间都不算发言时间。
     const spokenAt = raw.spokenAt ?? lastUserSpokenAt;
@@ -504,7 +503,7 @@ function buildTranscript(db, conversationId, mask) {
  * @param {string[]} directiveBlocks - 本轮动态指令块
  * @param {ReturnType<typeof buildTranscript>} [groupTranscript] - 本轮已组装的历史，供世界书与消息共用
  */
-export function buildGroupContext(group, directiveBlocks = [], groupTranscript) {
+export function buildGroupContext(group, directiveBlocks = [], groupTranscript, locale = selectedChatLocale()) {
   const db = getDb();
   const conversationId = groupConvId(group.id);
 
@@ -534,7 +533,7 @@ export function buildGroupContext(group, directiveBlocks = [], groupTranscript) 
     content: `<group_transcript>\n${transcript || ''}\n</group_transcript>`,
   });
 
-  const directive = [`<time_context>${getTimeTag(sceneTime())}</time_context>`, ...directiveBlocks].filter(Boolean).join('\n');
+  const directive = [`<time_context>${getTimeTag(sceneTime())}</time_context>`, ...directiveBlocks, chatLanguageRule(locale)].filter(Boolean).join('\n');
   const worldRulePrefix = getWorldSetting()
     ? '请遵循 <world_setting> 中的世界观设定。\n\n'
     : '';
@@ -607,13 +606,13 @@ const MAX_GROUP_IMAGE_PROMPT_CHARS = 2000;
 /**
  * 兜底提取任意位置的 {...}。群聊协议将花括号保留给生图，因此即使模型把它
  * 单独换行或粘在台词后面，也不能让其中内容进入聊天气泡。
- * 没有花括号时，按中文群聊约定将长英文正文直接转为生图。
+ * 只在中文群聊的本轮输出中，兼容缺少花括号的英文画面描述。
  */
-export function extractEmbeddedGroupImagePrompt(body) {
+export function extractEmbeddedGroupImagePrompt(body, { allowUnbraced = true } = {}) {
   const source = String(body || '');
   const matches = [...source.matchAll(EMBEDDED_IMG_RE)];
   if (matches.length === 0) {
-    const prompt = extractUnbracedGroupImagePrompt(source);
+    const prompt = allowUnbraced ? extractUnbracedGroupImagePrompt(source) : null;
     return prompt ? { prompt, text: '' } : null;
   }
 
@@ -653,7 +652,7 @@ export function mergeGroupContinuationEmoji(rec, continuation, emojiMap = new Ma
 }
 
 /** 解析一行剧本。返回 {speaker, text, imagePrompt} 或 null（无效行） */
-export function parseScriptLine(line, membersByName) {
+export function parseScriptLine(line, membersByName, options) {
   const trimmed = line.trim();
   if (!trimmed) return null;
   if (/^\[?END\]?$/i.test(trimmed)) return { end: true };
@@ -662,7 +661,7 @@ export function parseScriptLine(line, membersByName) {
   if (!m) {
     // 防御：模型把生图规范原文当成一条消息输出（多为半截、花括号未闭合）→ 整行丢弃
     if (isImageRuleEchoStart(trimmed)) return null;
-    const embeddedImage = extractEmbeddedGroupImagePrompt(trimmed);
+    const embeddedImage = extractEmbeddedGroupImagePrompt(trimmed, options);
     if (embeddedImage) {
       if (!embeddedImage.prompt) {
         return embeddedImage.text ? { continuation: embeddedImage.text } : null;
@@ -687,7 +686,7 @@ export function parseScriptLine(line, membersByName) {
   if (/^\[?发了一张图片\]?$/.test(body)) return null;
   if (/^<image_sent\s*\/>$/i.test(body)) return null;
 
-  const embeddedImage = extractEmbeddedGroupImagePrompt(body);
+  const embeddedImage = extractEmbeddedGroupImagePrompt(body, options);
   if (embeddedImage) {
     const visibleText = embeddedImage.text
       .replace(/\[[^\]]*(?:拍|自拍|照片|图片|手机|镜头|发来)[^\]]*\]/g, '')
@@ -1084,7 +1083,9 @@ async function _runGroupRound(groupId, { trigger = 'user', userMessage = '', emi
       groupId: Number(groupId), conversationId, memberIds: group.members.map(m => Number(m.id)) });
     if (modBlock) directiveBlocks.push(modBlock);
   }
-  const originalMsgs = buildGroupContext(group, directiveBlocks, groupTranscript);
+  const locale = selectedChatLocale();
+  const imageOptions = { allowUnbraced: !locale || locale === 'zh-CN' };
+  const originalMsgs = buildGroupContext(group, directiveBlocks, groupTranscript, locale);
   const loreHistory = mask ? history.filter(mask.keep) : history;
   const groupPersonaIndex = originalMsgs.findIndex(m=>m.role==='system' && m.content.startsWith('<group_info>'));
   const groupPersona = originalMsgs[groupPersonaIndex]?.content || '';
@@ -1240,7 +1241,7 @@ async function _runGroupRound(groupId, { trigger = 'user', userMessage = '', emi
           continue;
         }
         pendingBraceLine = '';
-        handleParsed(parseScriptLine(candidate, membersByName));
+        handleParsed(parseScriptLine(candidate, membersByName, imageOptions));
         if (ended) break;
       }
       if (ended) break;
@@ -1253,7 +1254,7 @@ async function _runGroupRound(groupId, { trigger = 'user', userMessage = '', emi
       const closeCount = (tail.match(/\}/g) || []).length;
       // 流结束仍未闭合的 {prompt 直接丢弃，优先避免提示词泄漏到聊天区。
       if (tail.trim() && openCount <= closeCount) {
-        handleParsed(parseScriptLine(tail, membersByName));
+        handleParsed(parseScriptLine(tail, membersByName, imageOptions));
       }
     }
   } catch (err) {

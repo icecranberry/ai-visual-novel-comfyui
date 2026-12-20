@@ -8,7 +8,7 @@
     >
       <linshe-button
         variant="icon"
-        class="viewer-close"
+        class="viewer-close" :aria-label="$msg('common.close')"
         :class="{ 'viewer-close-compact': compact }"
         @click="requestClose"
       >&times;</linshe-button>

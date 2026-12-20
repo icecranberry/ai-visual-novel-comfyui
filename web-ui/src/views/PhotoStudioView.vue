@@ -13,17 +13,17 @@
       </div>
     </header>
     <Transition name="studio-content" mode="out-in">
-    <div v-if="showHistory" key="history" class="studio-history"><div class="history-heading"><h2>拍摄记录</h2><span>{{ jobs.length }} / 30</span></div><div v-if="jobs.length" class="history-grid"><article v-for="job in jobs" :key="job.id" class="history-item"><img v-if="job.output_url" :src="finishedUrl(job)" :alt="`${jobCharacters(job)} · ${job.pose_name}`" @click="openPhoto(finishedUrl(job))" /><div v-else class="history-pending">{{ job.status === 'running' ? '冲印中…' : '拍摄失败' }}</div><div class="history-caption"><strong>{{ jobCharacters(job) }}</strong><span>{{ job.pose_name }}<template v-if="job.width && job.height"> · {{ job.width }} × {{ job.height }}</template></span><div v-if="job.status === 'done' && job.output_url" class="studio-finish-entry"><studio-button variant="finish-entry" size="compact" @click="editFinish(job)">装裱</studio-button><studio-button v-if="finishes[job.id] || job.finish" variant="ghost" size="sm" @click="openPhoto(job.output_url)">原片</studio-button></div><div v-if="job.finish_error" class="studio-finish-retry"><span>原片已保留 · 装裱未完成</span><studio-button variant="link" size="compact" :loading="retryingFinish === job.id" :disabled="!!retryingFinish" @click="retryFinish(job)">重试装裱</studio-button></div><studio-button v-if="job.pose3d" variant="link" size="compact" :loading="openingPosePhoto === job.id" :disabled="!!openingPosePhoto" @click="reusePhotoPose3D(job)">复用 3D 姿势</studio-button><small v-if="job.error">{{ job.error }}</small></div></article></div><div v-else class="studio-empty">第一张照片还在等你拍摄。</div></div>
+    <div v-if="showHistory" key="history" class="studio-history"><div class="history-heading"><h2>拍摄记录</h2><span>{{ jobs.length }} / 30</span></div><div v-if="jobs.length" class="history-grid"><article v-for="job in jobs" :key="job.id" class="history-item"><img v-if="job.output_url" :src="finishedUrl(job)" :alt="`${jobCharacters(job)} · ${historyPose(job)}`" @click="openPhoto(finishedUrl(job))" /><div v-else class="history-pending">{{ job.status === 'running' ? '冲印中…' : '拍摄失败' }}</div><div class="history-caption"><strong>{{ jobCharacters(job) }}</strong><span>{{ historyPose(job) }}<template v-if="job.width && job.height"> · {{ job.width }} × {{ job.height }}</template></span><div v-if="job.status === 'done' && job.output_url" class="studio-finish-entry"><studio-button variant="finish-entry" size="compact" @click="editFinish(job)">装裱</studio-button><studio-button v-if="finishes[job.id] || job.finish" variant="ghost" size="sm" @click="openPhoto(job.output_url)">原片</studio-button></div><div v-if="job.finish_error" class="studio-finish-retry"><span>原片已保留 · 装裱未完成</span><studio-button variant="link" size="compact" :loading="retryingFinish === job.id" :disabled="!!retryingFinish" @click="retryFinish(job)">重试装裱</studio-button></div><studio-button v-if="job.pose3d" variant="link" size="compact" :loading="openingPosePhoto === job.id" :disabled="!!openingPosePhoto" @click="reusePhotoPose3D(job)">复用 3D 姿势</studio-button><small v-if="job.error">{{ job.error }}</small></div></article></div><div v-else class="studio-empty">第一张照片还在等你拍摄。</div></div>
     <section v-else key="viewfinder" class="studio-body">
       <aside ref="posePanel" class="studio-pose" tabindex="-1">
-        <div class="rail-title"><div><h2><span class="panel-number" aria-hidden="true">01</span>姿势底稿</h2></div><Transition name="studio-content"><div v-if="currentPhoto" class="pose-finish-entry"><studio-button variant="finish-entry" size="compact" :disabled="!!revealPhase" @click="editFinish(currentPhoto)">装裱相片</studio-button></div></Transition></div><div class="studio-pose-modes"><studio-button variant="chip" size="compact" :active="!isPose3D" @click="poseOpen = true">姿势图库</studio-button><studio-button variant="chip" size="compact" :active="isPose3D" @click="openPose3D">3D 摄影棚 ↗</studio-button></div><div class="pose-card" :class="{ 'is-pose3d': isPose3D }" @click="openSelectedPose" @keydown.enter.prevent="openSelectedPose" @keydown.space.prevent="openSelectedPose" role="button" tabindex="0" :aria-label="isPose3D ? '编辑 3D 姿势与机位' : '打开全屏姿势图库'"><img v-if="selectedPose" :src="posePreview" :alt="selectedPose.name" /><div v-else class="pose-placeholder">姿势图库加载中…</div></div><div class="pose-caption"><strong>{{ selectedPose?.name || '请选择一个已识别的姿势' }}</strong><span v-if="selectedPose">{{ selectedPose.category }} · {{ selectedPose.system }}</span></div><div class="studio-pose-tools">
+        <div class="rail-title"><div><h2><span class="panel-number" aria-hidden="true">01</span>姿势底稿</h2></div><Transition name="studio-content"><div v-if="currentPhoto" class="pose-finish-entry"><studio-button variant="finish-entry" size="compact" :disabled="!!revealPhase" @click="editFinish(currentPhoto)">装裱相片</studio-button></div></Transition></div><div class="studio-pose-modes"><studio-button variant="chip" size="compact" :active="!isPose3D" @click="poseOpen = true">姿势图库</studio-button><studio-button variant="chip" size="compact" :active="isPose3D" @click="openPose3D">3D 摄影棚 ↗</studio-button></div><div class="pose-card" :class="{ 'is-pose3d': isPose3D }" @click="openSelectedPose" @keydown.enter.prevent="openSelectedPose" @keydown.space.prevent="openSelectedPose" role="button" tabindex="0" :aria-label="isPose3D ? '编辑 3D 姿势与机位' : '打开全屏姿势图库'"><img v-if="selectedPose" :src="posePreview" :alt="poseTitle" /><div v-else class="pose-placeholder">姿势图库加载中…</div></div><div class="pose-caption"><strong>{{ poseTitle || '请选择一个已识别的姿势' }}</strong><span v-if="selectedPose">{{ poseMeta(selectedPose, 'category') }} · {{ poseMeta(selectedPose, 'system') }}</span></div><div class="studio-pose-tools">
           <studio-button size="compact" :disabled="recognizedPoses.length < 2" @click="randomizePose">随机姿势</studio-button>
-          <studio-button size="compact" :title="background ? `${background.label}：${background.description}` : '默认白色背景，点击更换'" @click="backgroundOpen = true"><span class="studio-background-label">{{ background ? background.label : '白色背景 ↗' }}</span></studio-button>
+          <studio-button size="compact" :title="background ? `${backgroundLabel}\n${backgroundField(background, 'description')}` : '默认白色背景，点击更换'" @click="backgroundOpen = true"><span class="studio-background-label">{{ background ? backgroundLabel : '白色背景 ↗' }}</span></studio-button>
         </div>
         <div class="studio-settings"><h3>画幅设定<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5" /></svg></h3><linshe-tabs class="size-ratios" variant="film" v-model="aspectRatio" size="sm" :options="aspectRatioOptions" aria-label="照片比例"><template #option="{ option }"><span class="ratio-option"><svg viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect :x="(28 - option.iconWidth) / 2" :y="(24 - option.iconHeight) / 2" :width="option.iconWidth" :height="option.iconHeight" rx="2" :stroke-dasharray="option.value === 'custom' ? '3 2' : undefined" /></svg><span>{{ option.label }}</span></span></template></linshe-tabs><div class="size-controls" aria-label="成片尺寸"><div class="size-control"><div><span>宽度</span><strong>{{ width }} px</strong></div><linshe-slider variant="film" :model-value="width" :min="dimensionControls.width.min" :max="dimensionControls.width.max" :step="dimensionControls.width.step" aria-label="成片宽度" @update:model-value="setWidth" /></div><div class="size-control"><div><span>高度</span><strong>{{ height }} px</strong></div><linshe-slider variant="film" :model-value="height" :min="dimensionControls.height.min" :max="dimensionControls.height.max" :step="dimensionControls.height.step" aria-label="成片高度" @update:model-value="setHeight" /></div></div></div>
       </aside>
       <section class="studio-darkroom">
-<div class="film-frame-edge" aria-hidden="true"><span>35 / STUDIO</span><i></i><span>▸ 01</span></div><div v-if="currentCapability && !currentCapability.available" class="studio-error" role="status">{{ currentCapability.error || currentCapability.reason }}</div><div v-if="pose3DError" class="studio-error" role="alert">{{ pose3DError }}</div><div class="portrait-mat">
+<div class="film-frame-edge" aria-hidden="true"><span>35 / STUDIO</span><i></i><span>▸ 01</span></div><div v-if="currentCapability && !currentCapability.available" class="studio-error" role="status" :title="studioStatusDetail(currentCapability.error || currentCapability.reason)">{{ studioStatus(currentCapability.error || currentCapability.reason) }}</div><div v-if="pose3DError" class="studio-error" role="alert">{{ pose3DError }}</div><div class="portrait-mat">
 <div class="mat-patina" aria-hidden="true">
   <svg class="mat-stamp" viewBox="0 0 144 144" fill="none" focusable="false">
     <circle cx="72" cy="72" r="63" stroke="currentColor" stroke-width="2.5" />
@@ -36,7 +36,7 @@
   </svg>
 </div>
 <span class="film-margin-note" aria-hidden="true"><span>SIDE A</span><span>FILM CLUB</span></span><Transition name="studio-exposure" mode="out-in">
-<div v-if="((activeJob || shooting) && !groupPhotos.length) || (revealPhase && !presentedPhotos.length)" key="developing" class="developing-state" role="status"><div class="spinner"></div><h3>{{ activeJob ? stageLabel(activeJob.stage) : '正在架好相机' }}</h3><p>{{ activeJob ? `正在为 ${jobCharacters(activeJob)} 冲印 ${activeJob.pose_name}` : shootCharactersLabel }}</p><div class="develop-track" role="progressbar" :aria-label="activeJob ? stageLabel(activeJob.stage) : '正在架好相机'" :aria-valuenow="studioProgress" aria-valuemin="0" aria-valuemax="100"><span :style="{ transform: `scaleX(${studioProgress / 100})` }"></span></div></div><StudioPhotoDeck v-else-if="presentedPhotos.length" key="photos" :photos="finishedPresentedPhotos" :index="presentedIndex" :flash="photoReveal" @update:index="!revealPhase && (groupIndex = $event)" @preview="openPhoto" @load="revealPhoto" @error="photoRevealFailed" /><div v-else key="empty" class="empty-negative">
+<div v-if="((activeJob || shooting) && !groupPhotos.length) || (revealPhase && !presentedPhotos.length)" key="developing" class="developing-state" role="status"><div class="spinner"></div><h3>{{ activeJob ? stageLabel(activeJob.stage) : '正在架好相机' }}</h3><p>{{ activeJob ? `正在为 ${jobCharacters(activeJob)} 冲印 ${historyPose(activeJob)}` : shootCharactersLabel }}</p><div class="develop-track" role="progressbar" :aria-label="activeJob ? stageLabel(activeJob.stage) : '正在架好相机'" :aria-valuenow="studioProgress" aria-valuemin="0" aria-valuemax="100"><span :style="{ transform: `scaleX(${studioProgress / 100})` }"></span></div></div><StudioPhotoDeck v-else-if="presentedPhotos.length" key="photos" :photos="finishedPresentedPhotos" :index="presentedIndex" :flash="photoReveal" @update:index="!revealPhase && (groupIndex = $event)" @preview="openPhoto" @load="revealPhoto" @error="photoRevealFailed" /><div v-else key="empty" class="empty-negative">
 <svg class="negative-mark" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
   <g transform="rotate(9 48 48)" opacity=".35"><path d="M25 14h51v67H25z" /><path d="M30 20h41v44H30z" /></g>
   <g transform="rotate(-9 44 48)">
@@ -56,10 +56,10 @@
 <div v-if="revealPhase" class="shutter-sweep photo-reveal-curtain" :class="`is-${revealPhase}`" aria-hidden="true"><i @animationend="revealCurtainEnded"></i><i></i><span>EXPOSED</span></div>
 <div v-if="photoFlash" class="studio-shutter-flash" aria-hidden="true"></div>
 <Transition name="studio-content"><studio-button v-if="currentPhoto && (finishes[currentPhoto.id] || currentPhoto.finish)" class="portrait-original" variant="finish-entry" size="sm" @click="openPhoto(currentPhoto.output_url)">原片</studio-button></Transition>
-<Transition name="studio-content"><div v-if="currentPhoto?.finish_error" class="portrait-finish-retry studio-finish-retry"><span>原片已保留 · 装裱未完成</span><studio-button variant="link" size="compact" :loading="retryingFinish === currentPhoto.id" :disabled="!!retryingFinish" @click="retryFinish(currentPhoto)">重试装裱</studio-button></div></Transition>
+<Transition name="studio-content"><div v-if="currentPhoto?.finish_error" class="portrait-finish-retry studio-finish-retry"><span>原片已保留 · 装裱未完成</span><studio-button variant="finish-entry" size="sm" :loading="retryingFinish === currentPhoto.id" :disabled="!!retryingFinish" @click="retryFinish(currentPhoto)">重试装裱</studio-button></div></Transition>
 </div>
 <div class="portrait-actions">
-<div class="portrait-selection"><span class="next-shot">下一张</span><strong>{{ shootCharactersLabel }}</strong><span>{{ selectedPose?.name || '尚未选姿势' }} · {{ width }} × {{ height }}</span></div><div class="mobile-studio-links"><studio-button variant="link" size="sm" @click="jumpToPanel(characterPanel)">选角色 ↗</studio-button><studio-button variant="link" size="sm" @click="jumpToPanel(posePanel)" title="调整姿势与画幅">姿势 ↗</studio-button></div><div class="studio-shutter">
+<div class="portrait-selection"><span class="next-shot">下一张</span><strong>{{ shootCharactersLabel }}</strong><span>{{ poseTitle || '尚未选姿势' }} · {{ width }} × {{ height }}</span></div><div class="mobile-studio-links"><studio-button variant="link" size="sm" @click="jumpToPanel(characterPanel)">选角色 ↗</studio-button><studio-button variant="link" size="sm" @click="jumpToPanel(posePanel)" title="调整姿势与画幅">姿势 ↗</studio-button></div><div class="studio-shutter" :class="{ 'has-burst-count': burstCount > 1 && !canStopBurst && !activeJob && !shooting }">
   <studio-button variant="primary" size="lg" joined :burst-count="!canStopBurst && !activeJob && !shooting ? burstCount : 1" :exposing="shutterPulse" :disabled="shootDisabled" :loading="shooting && !canStopBurst" :title="canStopBurst ? '停止后续连拍，当前照片继续冲印' : undefined" @click="shoot">
     <Transition name="shutter-action" mode="out-in">
       <span :key="canStopBurst ? 'stop' : activeJob ? 'printing' : shooting || burstRunning ? 'preparing' : 'ready'" class="shutter-action-content">
@@ -72,16 +72,16 @@
   </studio-button>
   <StudioBurstControl v-model="burstCount" :disabled="burstRunning || shooting || !!activeJob" />
 </div>
-</div><div v-if="lastFailure && !activeJob" class="studio-error" role="status"><span>{{ lastFailure }}</span><studio-button variant="ghost" size="sm" @click="lastFailure = ''">知道了</studio-button></div>
+</div><div v-if="lastFailure && !activeJob" class="studio-error" role="status"><span>{{ studioStatus(lastFailure) }}</span><studio-button variant="ghost" size="sm" @click="lastFailure = ''">知道了</studio-button></div>
 </section>
       <aside ref="characterPanel" class="studio-characters" tabindex="-1">
         <div class="rail-title"><div><h2><span class="panel-number" aria-hidden="true">02</span>入镜人物</h2></div><span class="rail-count">{{ sortedCharacters.length }}</span></div>
         <div class="character-slot-tools"><linshe-tabs v-model="characterSlot" variant="film" size="sm" :options="characterSlotOptions" aria-label="选择主角或搭档" /></div>
         <div class="character-grid">
-          <div class="character-choice character-random" :class="{ selected: randomSlotSelected, 'is-disabled': !characters.length }" role="button" :tabindex="characters.length ? 0 : -1" :aria-pressed="randomSlotSelected" :aria-disabled="!characters.length" :aria-label="`随机${characterSlot === 'first' ? '主角' : '搭档'}，拍摄时随机选择`" title="拍摄时随机选择角色" @click="selectRandomCharacter" @keydown.enter.prevent="selectRandomCharacter" @keydown.space.prevent="selectRandomCharacter">
+          <div class="character-choice character-random" :class="{ selected: randomSlotSelected, 'is-disabled': !characters.length }" role="button" :tabindex="characters.length ? 0 : -1" :aria-pressed="randomSlotSelected" :aria-disabled="!characters.length" :aria-label="`随机${msg(characterSlot === 'first' ? 'studio.main' : 'studio.partner')}，拍摄时随机选择`" title="拍摄时随机选择角色" @click="selectRandomCharacter" @keydown.enter.prevent="selectRandomCharacter" @keydown.space.prevent="selectRandomCharacter">
             <div class="character-face">
               <span><svg class="random-character-mark" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="30" cy="21" r="8" /><path d="M15 48v-4a15 15 0 0 1 23-13M40 15h12m-5-5 5 5-5 5M38 39h14m-5-5 5 5-5 5M48 52H36m5-5-5 5 5 5" /></svg></span>
-              <i v-if="randomSlotSelected">{{ characterSlot === 'first' ? '主角' : '搭档' }}</i>
+              <i v-if="randomSlotSelected">{{ msg(characterSlot === 'first' ? 'studio.main' : 'studio.partner') }}</i>
             </div>
             <div class="character-contact"><span class="contact-number" aria-hidden="true">00</span><span v-if="randomSlotSelected" class="character-outfit">{{ customOutfits[characterSlot] ? '本次搭配' : outfitLabels[slotOutfits[characterSlot] || 'work'] }}</span></div>
             <span class="character-name">随机角色</span>
@@ -97,7 +97,7 @@
           </studio-outfit-picker>
         </div>
         <mod-slot name="studio" :context="modStudio" />
-        <div class="studio-wardrobe-tools"><studio-button size="compact" block @click="clothingOpen = true">服装 tag 库 · {{ characterSlot === 'first' ? '主角' : '搭档' }}<span v-if="customOutfits[characterSlot]" class="studio-wardrobe-selected">· 已选择</span></studio-button></div>
+        <div class="studio-wardrobe-tools"><studio-button size="compact" block @click="clothingOpen = true">服装 tag 库 · {{ msg(characterSlot === 'first' ? 'studio.main' : 'studio.partner') }}<span v-if="customOutfits[characterSlot]" class="studio-wardrobe-selected">· 已选择</span></studio-button></div>
         <StudioPromptTools v-model="polishPrompt" v-model:instruction="polishInstruction" v-model:expanded="polishSettingsOpen" :disabled="shooting || !!activeJob" :can-preview="canUseCharacters && !!selectedPose" :has-photo="!!currentPhoto" @preview="previewPrompt" @photo-prompt="showPhotoPrompt" />
         <div v-if="duoPose" class="reference-hint">双人姿势使用主角 + 搭档；随机角色会在拍摄时选取。</div><div v-if="!characters.length" class="rail-empty">没有可选择的角色</div>
       </aside>
@@ -122,7 +122,7 @@
       <div class="pose-library">
         <div class="library-tools">
           <div class="pose-search-upload">
-            <studio-input v-model="query" placeholder="搜索动作、分类或编号…/粘贴或者上传图片自定义姿势" aria-label="搜索姿势" />
+            <studio-input v-model="query" :placeholder="compactPoseFilters ? $ui('搜索姿势') : $ui('搜索动作、分类或编号…/粘贴或者上传图片自定义姿势')" title="搜索动作、分类或编号…/粘贴或者上传图片自定义姿势" aria-label="搜索姿势" />
             <studio-button :loading="describingPose" @click="poseFileInput?.click()">
               <svg v-if="!describingPose" class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5" /></svg>
               {{ describingPose ? '识别中…' : '上传图片' }}
@@ -143,7 +143,14 @@
               </div>
             </div>
           </CollapseTransition>
-          <div class="library-system-row">
+          <div v-if="compactPoseFilters" class="pose-compact-filters">
+            <linshe-select v-model="systemFilter" :options="systemOptions" aria-label="姿势体系" />
+            <linshe-select v-model="angleFilter" :options="angleOptions" aria-label="相机角度" />
+            <Transition name="studio-content">
+              <linshe-select v-if="systemFilter" v-model="categoryFilter" :options="categoryOptions" aria-label="姿势分类" />
+            </Transition>
+          </div>
+          <div v-else class="library-system-row">
             <studio-filter-options v-model="systemFilter" :options="systemOptions" label="姿势体系" />
             <Transition name="studio-content">
               <div v-if="systemFilter" class="library-system-categories">
@@ -151,17 +158,17 @@
               </div>
             </Transition>
           </div>
-          <studio-filter-options v-model="angleFilter" :options="angleOptions" label="相机角度" />
+          <studio-filter-options v-if="!compactPoseFilters" v-model="angleFilter" :options="angleOptions" label="相机角度" />
         </div>
         <Transition name="studio-content" mode="out-in" @after-enter="checkPoseScroll">
           <div ref="poseScrollRoot" :key="`${query}:${systemFilter}:${categoryFilter}:${angleFilter}`" class="pose-gallery-grid" @scroll.passive="checkPoseScroll">
-            <article v-for="pose in visiblePoses" :key="pose.id" :aria-label="`${pose.name}，${pose.category}，${pose.angle}，已识别`" class="pose-option" :class="{ selected: pose.id === poseId }" role="button" tabindex="0" :aria-pressed="pose.id === poseId" @click="selectPose(pose)" @keydown.enter.prevent="selectPose(pose)" @keydown.space.prevent="selectPose(pose)">
+            <article v-for="pose in visiblePoses" :key="pose.id" :aria-label="$ui('{0}，{1}，{2}，已识别', [poseText(pose.name), poseText(pose.category), poseText(pose.angle)])" class="pose-option" :class="{ selected: pose.id === poseId }" role="button" tabindex="0" :aria-pressed="pose.id === poseId" @click="selectPose(pose)" @keydown.enter.prevent="selectPose(pose)" @keydown.space.prevent="selectPose(pose)">
               <div class="pose-option-image">
                 <img :src="poseAsset(pose.thumbnail)" alt="" loading="lazy" decoding="async" />
-                <span>{{ pose.angle }}</span><i v-if="pose.id === poseId">✓</i>
+                <span>{{ poseText(pose.angle) }}</span><i v-if="pose.id === poseId">✓</i>
               </div>
-              <div class="pose-option-heading"><small>{{ pose.id.split('_').slice(-2, -1)[0] || 'POSE' }}</small><strong>{{ pose.name }}</strong></div>
-              <span>{{ pose.category }} · {{ pose.group }}</span>
+              <div class="pose-option-heading"><small>{{ pose.id.split('_').slice(-2, -1)[0] || 'POSE' }}</small><strong>{{ poseText(pose.name) }}</strong></div>
+              <span>{{ poseText(pose.category) }} · {{ pose.group }}</span>
             </article>
             <div v-if="!filteredPoses.length" class="studio-empty">没有匹配的姿势，试试调整筛选。</div>
           </div>
@@ -179,6 +186,11 @@
 </template>
 
 <script setup>
+import { locale, msg } from '../i18n/index.js'
+import { uiText, useDisplayMessage } from '../i18n/display.js'
+import { studioStatus, studioStatusDetail } from '../i18n/studio.js'
+import { useCatalogTerms, useCatalogText } from '../i18n/catalogs.js'
+import LinsheSelect from '../components/ui/LinsheSelect.vue'
 import ModSlot from '../components/mods/ModSlot.vue'
 import { studioContext, validStudioFrame } from '../utils/modStudio.js'
 import { codeReady, filterStudioFrame } from '../stores/modCode.js'
@@ -261,10 +273,10 @@ async function loadFinishes(required = false) {
   } catch (error) { if (required) throw error }
 }
 onMounted(loadFinishes)
-const finishedPresentedPhotos = computed(() => presentedPhotos.value.map(photo => ({ ...photo, output_url: finishedUrl(photo), finish: finishes.value[photo.id] || photo.finish || null })))
+const finishedPresentedPhotos = computed(() => presentedPhotos.value.map(photo => ({ ...photo, pose_name: historyPose(photo), output_url: finishedUrl(photo), finish: finishes.value[photo.id] || photo.finish || null })))
 const saved = (() => { try { return JSON.parse(sessionStorage.getItem('photo-studio-selection') || '{}') } catch { return {} } })()
 const pose3DStorageKey = 'photo-studio-3d-pose-v1'
-const pose3DOpen = ref(false), pose3DEverOpened = ref(false), pose3DPreparing = ref(false), pose3DError = ref('')
+const pose3DOpen = ref(false), pose3DEverOpened = ref(false), pose3DPreparing = ref(false), pose3DError = useDisplayMessage()
 const pose3DInitial = ref(null), openingPosePhoto = ref('')
 const studioPose3D = ref((() => {
   try {
@@ -274,7 +286,7 @@ const studioPose3D = ref((() => {
 })())
 watch(studioPose3D, value => {
   try { localStorage.setItem(pose3DStorageKey, JSON.stringify(value)) }
-  catch { pose3DError.value = '这次姿势仍可拍摄，但本地空间不足，未能自动保存。' }
+  catch { pose3DError.value = () => uiText('这次姿势仍可拍摄，但本地空间不足，未能自动保存。') }
 })
 const checkingPose3D = ref(false)
 async function refreshPose3DCapability() {
@@ -320,14 +332,14 @@ const customPose = ref((() => {
     return value && typeof value.posePrompt === 'string' && [1, 2].includes(value.personCount) && typeof value.imageUrl === 'string' && value.imageUrl.startsWith('/images/photo_studio/pose-ref-') ? value : null
   } catch { return null }
 })())
-const poseFileInput = ref(null), describingPose = ref(false), poseUploadError = ref('')
+const poseFileInput = ref(null), describingPose = ref(false), poseUploadError = useDisplayMessage()
 const poseDescriptionOpen = ref(false), poseDescriptionInput = ref(null)
 const poseDescription = ref(typeof customPose.value?.description === 'string' ? customPose.value.description : '')
 watch(poseDescription, value => { if (customPose.value) customPose.value.description = value }, { flush: 'sync' })
 let poseRequest
 watch(customPose, value => {
   try { localStorage.setItem(customPoseKey, JSON.stringify(value)) }
-  catch { poseUploadError.value = '自动保存失败，当前编辑仍可用于本次拍摄' }
+  catch { poseUploadError.value = () => uiText('自动保存失败，当前编辑仍可用于本次拍摄') }
 }, { deep: true, flush: 'sync' })
 function uploadPose(event) {
   const file = event.target.files?.[0]
@@ -363,7 +375,7 @@ async function recognizePose(source, direction = '') {
     poseId.value = 'custom-upload'
     persistSelection()
   } catch (error) {
-    if (!controller.signal.aborted && !disposed) poseUploadError.value = error.message || '姿势识别失败，请重试'
+    if (!controller.signal.aborted && !disposed) poseUploadError.value = error.message || (() => uiText('姿势识别失败，请重试'))
   } finally {
     if (poseRequest === controller) { poseRequest = null; describingPose.value = false }
   }
@@ -425,6 +437,8 @@ watch(polishPrompt, enabled => {
 }, { flush: 'sync' })
 const backgroundOpen = ref(false)
 const background = ref(saved.background && ['library', 'custom'].includes(saved.background.source) ? saved.background : null)
+const { field: backgroundField } = useCatalogText('backgrounds', () => background.value?.source === 'library')
+const backgroundLabel = computed(() => background.value?.source === 'custom' ? uiText('自定义背景') : backgroundField(background.value, 'label'))
 const shutterPulse = ref(false)
 let promptRevision = 0, shutterTimer
 const outfitLabels = STUDIO_OUTFIT_LABELS
@@ -432,22 +446,56 @@ const initialFrame = filterStudioFrame(initialPhotoStudioFrame(saved), saved, va
 const width = ref(initialFrame.width), height = ref(initialFrame.height), characterSlot = ref('first')
 const aspectRatio = ref(initialFrame.aspectRatio)
 const poseOpen = ref(false), photoOpen = ref(false), showHistory = ref(false), photoFlash = ref(false), photoReveal = ref(false)
+// Keep source values for pose IDs, role count, saved jobs and submissions.
+const poseText = useCatalogTerms('poses')
+const compactQuery = globalThis.window?.matchMedia?.('(max-width: 960px), (max-height: 680px)')
+const compactPoseFilters = ref(!!compactQuery?.matches)
+function updatePoseFilters() { compactPoseFilters.value = !!compactQuery?.matches }
+onMounted(() => compactQuery?.addEventListener?.('change', updatePoseFilters))
+onBeforeUnmount(() => compactQuery?.removeEventListener?.('change', updatePoseFilters))
 const poseScrollRoot = ref(null)
 let pagingPoses = false
 const query = ref(''), systemFilter = ref(''), categoryFilter = ref(''), angleFilter = ref('')
 const lightboxImages = ref([]), lightboxIndex = ref(0), visiblePoseCount = ref(240)
 let flashTimer, shutterFlashTimer, presentationTimer, revealSound, resolvePresentation, disposed = false
 const revealPhase = ref(''), revealPhotoId = ref(''), presentedPhotos = ref([]), presentedIndex = ref(0)
-const characterSlotOptions = [{ label: '主角', value: 'first' }, { label: '搭档', value: 'second' }]
-const aspectRatioOptions = PHOTO_ASPECT_RATIOS.map(value => {
+const characterSlotOptions = computed(() => [
+  { label: msg('studio.main', '主角'), value: 'first' },
+  { label: msg('studio.partner', '搭档'), value: 'second' },
+])
+const aspectRatios = PHOTO_ASPECT_RATIOS.map(value => {
   const [w, h] = value.split(':').map(Number)
   const scale = 20 / Math.max(w, h)
   return { label: value, value, iconWidth: w * scale, iconHeight: h * scale }
 })
-aspectRatioOptions.push({ label: '自定义', value: 'custom', iconWidth: 19, iconHeight: 19 })
+const aspectRatioOptions = computed(() => [...aspectRatios,
+  { label: msg('studio.custom', '自定义'), value: 'custom', iconWidth: 19, iconHeight: 19 },
+])
 const isPose3D = computed(() => poseId.value === 'pose-3d' && !!studioPose3D.value)
 const currentCapability = computed(() => isPose3D.value ? capability.value?.pose3d : capability.value)
 const selectedPose = computed(() => isPose3D.value ? { id: 'pose-3d', name: studioPose3D.value.name || '3D 姿势', category: '自由机位', system: '单人', posePrompt: studioPose3D.value.posePrompt } : poseId.value === 'custom-upload' && customPose.value ? { id: 'custom-upload', name: '自定义姿势', category: '上传参考图', system: customPose.value.personCount === 2 ? '双人' : '单人', posePrompt: customPose.value.posePrompt } : catalog.value.find(item => item.id === poseId.value))
+function poseMeta(pose, field) {
+  if (pose.id === 'custom-upload' || pose.id === 'pose-3d') return uiText(pose[field])
+  return poseText(pose[field])
+}
+const poseTitle = computed(() => {
+  const pose = selectedPose.value
+  if (!pose) return ''
+  if (pose.id === 'pose-3d' && studioPose3D.value.name) {
+    // Names emitted by StudioPose3D include a preset key. Saved camera names
+    // are separate, editable fields and are never translated.
+    const name = studioPose3D.value.name
+    return name.startsWith('3D · ') ? '3D · ' + uiText(name.slice(5)) : name
+  }
+  return poseMeta(pose, 'name')
+})
+function historyPose(job) {
+  const label = job.pose_name || ''
+  if (job.pose_id === 'custom-upload' || job.pose_id === 'pose-3d') {
+    return label.split(' · ').map(part => uiText(part)).join(' · ')
+  }
+  return label.split(' · ').map(poseText).join(' · ')
+}
 const posePreview = computed(() => isPose3D.value ? studioPose3D.value.controlImage : selectedPose.value?.id === 'custom-upload' ? customPose.value?.imageUrl : selectedPose.value ? poseAsset(selectedPose.value.thumbnail) : '')
 const recognizedPoses = computed(() => catalog.value.filter(item => !!item.posePrompt))
 const selectedCharacter = computed(() => characters.value.find(item => Number(item.id) === Number(characterId.value)))
@@ -498,24 +546,34 @@ watch([activeJob, shooting], ([job, submitting]) => {
 }, { immediate: true })
 const currentPhoto = computed(() => groupPhotos.value[groupIndex.value] || jobs.value.find(item => item.id === selectedJobId.value && item.status === 'done') || jobs.value.find(item => item.status === 'done'))
 const displayPhotos = computed(() => groupPhotos.value.length ? groupPhotos.value : currentPhoto.value ? [currentPhoto.value] : [])
-const characterCollator = new Intl.Collator('zh-u-co-pinyin', { sensitivity: 'base', numeric: true })
-const sortedCharacters = computed(() => [...characters.value].sort((a, b) => characterCollator.compare(a.display_name || a.name || '', b.display_name || b.name || '') || Number(a.id) - Number(b.id)))
+const characterCollator = computed(() => new Intl.Collator(locale.value, { sensitivity: 'base', numeric: true }))
+const sortedCharacters = computed(() => [...characters.value].sort((a, b) => characterCollator.value.compare(a.display_name || a.name || '', b.display_name || b.name || '') || Number(a.id) - Number(b.id)))
 const duoPose = computed(() => !!selectedPose.value?.system?.includes('双人') || /^pair/i.test(selectedPose.value?.id || ''))
 const shootCharactersLabel = computed(() => {
   const first = selectedCharacter.value?.display_name || selectedCharacter.value?.name || (characters.value.length ? '随机主角' : '尚未选人')
   if (!duoPose.value) return first
-  return `${first} + ${selectedSecondCharacter.value?.display_name || selectedSecondCharacter.value?.name || '随机搭档'}`
+  return `${first} + ${selectedSecondCharacter.value?.display_name || selectedSecondCharacter.value?.name || uiText('随机搭档')}`
 })
-const systemOptions = computed(() => [{ label: '全部体系', value: '' }, ...unique('system').map(value => ({ label: value, value }))])
-const categoryOptions = computed(() => [{ label: '全部分类', value: '' }, ...unique('category').map(value => ({ label: value, value }))])
-const angleOptions = computed(() => [{ label: '全部角度', value: '' }, ...unique('angle').map(value => ({ label: value, value }))])
-const filteredPoses = computed(() => { const term = query.value.trim().toLowerCase(); return recognizedPoses.value.filter(item => (!systemFilter.value || item.system === systemFilter.value) && (!categoryFilter.value || item.category === categoryFilter.value) && (!angleFilter.value || item.angle === angleFilter.value) && (!term || `${item.name} ${item.category} ${item.group} ${item.system} ${item.id}`.toLowerCase().includes(term))) })
+const systemOptions = computed(() => [{ label: '全部体系', value: '' }, ...unique('system').map(value => ({ label: poseText(value), value }))])
+const categoryOptions = computed(() => [{ label: '全部分类', value: '' }, ...unique('category').map(value => ({ label: poseText(value), value }))])
+const angleOptions = computed(() => [{ label: '全部角度', value: '' }, ...unique('angle').map(value => ({ label: poseText(value), value }))])
+const filteredPoses = computed(() => {
+  const term = query.value.trim().toLowerCase()
+  return recognizedPoses.value.filter(item => {
+    if (systemFilter.value && item.system !== systemFilter.value) return false
+    if (categoryFilter.value && item.category !== categoryFilter.value) return false
+    if (angleFilter.value && item.angle !== angleFilter.value) return false
+    if (!term) return true
+    const terms = [item.name, item.category, item.system, item.angle]
+    return [...terms.map(poseText), ...terms, item.group, item.id].join(' ').toLowerCase().includes(term)
+  })
+})
 const visiblePoses = computed(() => filteredPoses.value.slice(0, visiblePoseCount.value))
 const canUseCharacters = computed(() => characters.value.length >= (duoPose.value ? 2 : 1) && (!characterId.value || !!selectedCharacter.value) && (!duoPose.value || !secondCharacterId.value || !!selectedSecondCharacter.value))
 const shotUnavailable = computed(() => shooting.value || pose3DPreparing.value || !!activeJob.value || !currentCapability.value?.available || !selectedPose.value?.posePrompt?.trim() || !canUseCharacters.value)
 const shootDisabled = computed(() => !canStopBurst.value && (burstRunning.value || shotUnavailable.value))
 const dimensionControls = computed(() => photoDimensionControls(aspectRatio.value))
-function unique(field) { return [...new Set(catalog.value.filter(item => field === 'system' || !systemFilter.value || item.system === systemFilter.value).map(item => item[field]))].sort((a, b) => a.localeCompare(b, 'zh')) }
+function unique(field) { return [...new Set(catalog.value.filter(item => field === 'system' || !systemFilter.value || item.system === systemFilter.value).map(item => item[field]))].sort((a, b) => characterCollator.value.compare(poseText(a), poseText(b))) }
 async function loadMorePoses() {
   if (disposed || !poseOpen.value || pagingPoses || visiblePoseCount.value >= filteredPoses.value.length) return
   pagingPoses = true
@@ -680,7 +738,7 @@ function characterOutfit(character, slot = outfitSlot(character)) {
   const scene = slotOutfits.value[slot] || 'work'
   return Array.isArray(character.outfitScenes) && !character.outfitScenes.includes(scene) ? 'work' : scene
 }
-function outfitLabel(character) { return customOutfits.value[outfitSlot(character)] ? '本次搭配' : outfitLabels[characterOutfit(character)] }
+function outfitLabel(character) { return customOutfits.value[outfitSlot(character)] ? '本次搭配' : uiText(outfitLabels[characterOutfit(character)]) }
 function selectOutfitCharacter(character) {
   selectCharacter(character)
 }
@@ -756,7 +814,7 @@ async function shoot() {
   try {
     const input = await preparedShotInput()
     if (!disposed) await burst.start(count, () => input)
-  } catch (error) { if (!disposed) pose3DError.value = error.message || '姿势导出失败，请重新打开摄影棚' }
+  } catch (error) { if (!disposed) pose3DError.value = error.message || (() => uiText('姿势导出失败，请重新打开摄影棚')) }
   finally { pose3DPreparing.value = false }
 }
 watch(exposure, () => {

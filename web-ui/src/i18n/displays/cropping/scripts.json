@@ -1,0 +1,19 @@
+{
+  "components/BackgroundCropper.vue": [
+    "label|ratios|label||原图比例",
+    "label|ratios|label||当前窗口",
+    "label|ratios|label||横屏",
+    "label|ratios|label||竖屏"
+  ],
+  "components/ChatBgPanel.vue": [
+    "notice|generateBg||toast|背景已生成，确认取景后应用",
+    "notice|saveBg||toast|已恢复默认背景",
+    "notice|saveBg||toast|背景已更新",
+    "notice|saveCrop||toast|Galgame 背景已更新",
+    "notice|saveCrop||toast|聊天背景已更新"
+  ],
+  "utils/imageUpload.js": [
+    "error|normalizeImage||Error|图片处理失败，请重试",
+    "error|onerror||Error|图片无法读取，请转换为 JPG 或 PNG 后重试"
+  ]
+}

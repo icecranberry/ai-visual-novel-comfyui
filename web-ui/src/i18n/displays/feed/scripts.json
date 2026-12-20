@@ -1,0 +1,117 @@
+{
+  "components/DiaryBookOverlay.vue": [
+    "display|coverHint|||{0}.{1}.{2} 周{3}",
+    "display|coverHint|||我的日记",
+    "display|navHint|||左右滑动也能翻页",
+    "display|navHint|||已经是最新的一篇",
+    "display|navHint|||本子里只有这一篇",
+    "display|navHint|||翻页中…",
+    "display|navHint|||这是最早的一篇",
+    "notice|onGenerate||toast|开始写今天的日记",
+    "notice|onGenerate||toast|日记生成启动失败",
+    "notice|onGenerate||toast|正在重新写这一篇日记",
+    "other|labelOf|||{0}{1}年{2}月{3}日 · {4}",
+    "other|prefix|||今天 · "
+  ],
+  "components/LetterDetail.vue": [
+    "display|statusLabel|||已回复",
+    "display|statusLabel|||正在回信...",
+    "display|statusLabel|||退回"
+  ],
+  "components/MailboxModal.vue": [
+    "detail|confirmed|message||确定要删除这封信件吗？此操作无法撤销。",
+    "display|statusTimeText|||回信中",
+    "display|statusTimeText|||回信失败",
+    "display|statusTimeText|||已回信 · {0}",
+    "display|statusTimeText|||等待回信",
+    "label|confirmed|title||删除信件",
+    "other|estimateReply|||{0}分钟后",
+    "other|estimateReply|||{0}小时后",
+    "other|estimateReply|||随时"
+  ],
+  "components/MomentCard.vue": [
+    "detail|ok|message||确定要删除这条朋友圈吗？",
+    "display|emptyImageText|||图片没生成出来",
+    "label|ok|title||删除朋友圈",
+    "other|onCopy||toastFn|配图加载失败",
+    "other|sendComment||toastFn|评论发送失败"
+  ],
+  "components/MomentExportModal.vue": [
+    "label|limits|label||不限",
+    "label|modes|label||仅插画",
+    "label|modes|label||双份",
+    "label|qualities|label||均衡 JPG",
+    "label|qualities|label||无损 PNG",
+    "label|qualities|label||高清 JPG",
+    "label|scopes|label||全部动态",
+    "label|scopes|label||赞过的动态",
+    "label|styles|label||PNG 贴纸拼贴",
+    "label|styles|label||白色遮挡",
+    "label|styles|label||马赛克",
+    "label|styles|label||黑色遮挡",
+    "other|partLabels|breast||乳房",
+    "other|partLabels|genitals||阴部"
+  ],
+  "components/MomentExportPreview.vue": [
+    "notice|copyCurrent||toast|已复制高清图片"
+  ],
+  "components/MomentTimeline.vue": [
+    "notice|chooseDate||toast|{0} 没有符合条件的动态，已定位到 {1}"
+  ],
+  "components/ShareCard.vue": [
+    "other|copyPoster||toastFn|分享图生成失败",
+    "other|copyPoster||toastFn|复制失败，已保存分享图到下载",
+    "other|downloadPoster||toastFn|分享图下载失败",
+    "other|renderPoster||toastFn|分享图生成失败"
+  ],
+  "components/UserMomentComposer.vue": [
+    "error|generateAutoImage||Error|最多配 {0} 张图片，无法自动配图",
+    "error|generateAutoImage||Error|自动配图生成失败",
+    "other|addFiles||toastFn|最多配 {0} 张图片",
+    "other|send||toastFn|发布失败",
+    "other|setMentionText||toastFn|正文最多 {0} 字"
+  ],
+  "composables/useMomentStickers.js": [
+    "other|importPng|name||PNG 贴纸"
+  ],
+  "stores/diary.js": [
+    "display|error|||上次日记没有写完，请重试",
+    "display|error|||日记加载失败",
+    "display|error|||日记生成启动失败",
+    "display|error|||日记生成失败"
+  ],
+  "utils/momentShareRenderer.js": [
+    "label|MOMENT_SHARE_STYLES|label||刊风",
+    "label|MOMENT_SHARE_STYLES|label||拼贴",
+    "label|MOMENT_SHARE_STYLES|label||杂志",
+    "label|MOMENT_SHARE_STYLES|label||沉浸",
+    "label|MOMENT_SHARE_STYLES|label||简约",
+    "label|MOMENT_SHARE_STYLES|label||胶片",
+    "other|buildModel|name||邻友",
+    "other|drawCoverByline||fillText|邻舍.EXE",
+    "other|drawCoverFooter||fillText|邻舍.EXE",
+    "other|drawWatermark||fillText|来自邻舍.EXE",
+    "other|filmLayoutA||fillText|邻舍.EXE",
+    "other|filmLayoutB||fillText|邻舍.EXE",
+    "other|filmLayoutC||fillText|邻舍.EXE",
+    "other|renderEditorial||fillText|邻舍.EXE"
+  ],
+  "views/MailboxView.vue": [
+    "detail|confirmed|message||确定要删除这封信件吗？此操作无法撤销。",
+    "display|statusTimeText|||回信中",
+    "display|statusTimeText|||回信失败",
+    "display|statusTimeText|||已回信 · {0}",
+    "display|statusTimeText|||等待回信",
+    "label|confirmed|title||删除信件",
+    "other|estimateReply|||{0}分钟后",
+    "other|estimateReply|||{0}小时后",
+    "other|estimateReply|||随时"
+  ],
+  "views/MomentsView.vue": [
+    "detail|accepted|message||是否补全今日所有角色未发的朋友圈？（如果已经挂机一整天了那就不需要）",
+    "label|accepted|cancelText||否",
+    "notice|afterExportLeave||toast|找不到这条动态",
+    "notice|onCopyCard||toast|已复制动态图片",
+    "notice|startBackfill||toast|补发启动失败"
+  ]
+}

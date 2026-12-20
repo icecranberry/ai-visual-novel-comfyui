@@ -13,7 +13,9 @@
         <Transition name="step-slide" mode="out-in">
           <!-- Step 1: Selection -->
           <div v-if="step === 'select'" key="select" class="gift-step">
-            <p class="gift-subtitle">为 <em>{{ characterName }}</em> 挑选一份礼物</p>
+            <i18n-t keypath="gift.recipient" tag="p" class="gift-subtitle" scope="global">
+              <template #name><em>{{ characterName }}</em></template>
+            </i18n-t>
 
             <div class="gift-options">
               <div
@@ -86,7 +88,7 @@
               </div>
             </div>
 
-            <Transition name="btn-appear">
+            <Transition name="btn-appear" @after-enter="revealNext">
                 <div v-if="selectedType && step === 'select'" class="gift-next-btn" :class="nextBtnClass" role="button" tabindex="0" @click="step = 'confirm'" @keydown.enter.prevent="step = 'confirm'" @keydown.space.prevent="step = 'confirm'">
                 <svg class="gift-btn-deco deco-sparkle-1" viewBox="0 0 16 16" width="10" height="10"><path d="M8 0v16M0 8h16" stroke="currentColor" stroke-width="0.8" opacity="0.2"/><circle cx="8" cy="8" r="1" fill="currentColor" opacity="0.25"/></svg>
                 <svg class="gift-btn-deco deco-sparkle-2" viewBox="0 0 12 12" width="8" height="8"><path d="M6 0v12M0 6h12" stroke="currentColor" stroke-width="0.6" opacity="0.15"/></svg>
@@ -103,9 +105,10 @@
                 <svg viewBox="0 0 64 64" width="52" height="52"><path d="M32 50Q14 36 10 26Q6 16 16 12Q24 10 32 20Q40 10 48 12Q58 16 54 26Q50 36 32 50Z" fill="var(--accent)" opacity="0.1"/><path d="M32 46Q16 34 12 25Q8 16 18 12Q26 10 32 20Q38 10 46 12Q56 16 52 25Q48 34 32 46Z" fill="none" stroke="var(--accent)" stroke-width="1.8" opacity="0.5"/><rect x="24" y="24" width="16" height="16" rx="3" fill="var(--accent-light)" opacity="0.7"/><rect x="22" y="20" width="20" height="6" rx="2" fill="var(--accent)" opacity="0.8"/><rect x="31" y="20" width="2" height="20" rx="1" fill="#e8a090"/><path d="M28 18Q32 12 36 18" fill="none" stroke="var(--accent)" stroke-width="1.5"/></svg>
               </div>
             </div>
-            <p class="confirm-question">
-              准备把<span class="confirm-gift-label">「{{ giftLabel }}」</span>送给{{ characterName }}吗？
-            </p>
+            <i18n-t keypath="gift.confirm" tag="p" class="confirm-question" scope="global">
+              <template #gift><span class="confirm-gift-label">{{ giftLabel }}</span></template>
+              <template #name>{{ characterName }}</template>
+            </i18n-t>
             <p class="confirm-hint">{{ confirmHint }}</p>
             <div class="gift-line-field">
               <div class="gift-line-heading">
@@ -248,6 +251,11 @@ function formatCd(seconds) {
   return [h, m, sec].map(v => String(v).padStart(2, '0')).join(':')
 }
 
+function revealNext(button) {
+  if (!modalVisible.value || step.value !== 'select') return
+  button.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+}
+
 function selectGift(type) {
   // gift-card 改为 div 后的禁用守卫（原 :disabled="cooldowns[type] > 0" / "!ringAvailable"）
   if (type === 'ring' && !ringAvailable.value) return
@@ -270,7 +278,7 @@ function doSend() {
   to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 .gift-title {
-  font-size: 16px; font-weight: 600; color: #2c2c2c;
+  font-size: 16px; font-weight: 600; color: var(--text-bright);
   display: flex; align-items: center; gap: 7px;
 }
 .gift-title-icon { flex-shrink: 0; }
@@ -278,7 +286,7 @@ function doSend() {
 .gift-step { min-height: 200px; }
 
 .gift-subtitle {
-  font-size: 13px; color: #9c9286;
+  font-size: 13px; color: var(--text-secondary);
   margin: 0 0 16px; text-align: center;
   letter-spacing: 0.3px;
 }
@@ -331,6 +339,7 @@ function doSend() {
 .gift-card.locked { opacity: 0.65; cursor: not-allowed; border-color: #e8e2da; background: #faf8f6; }
 .gift-card.locked .gift-card-icon svg { filter: grayscale(0.3); }
 
+.gift-card-icon svg { width: 100%; height: 100%; }
 .gift-card-icon {
   width: 42px; height: 42px;
   display: flex; align-items: center; justify-content: center;
@@ -340,14 +349,14 @@ function doSend() {
 .gift-card.selected .gift-card-icon { transform: scale(1.1); }
 
 .gift-card-title {
-  font-size: 15px; font-weight: 600; color: #333;
+  font-size: 15px; font-weight: 600; color: var(--text-bright);
   margin-bottom: 3px;
   transition: color 0.2s;
 }
 .gift-card.selected .gift-card-title { color: var(--accent); }
 
 .gift-card-desc {
-  font-size: 11px; color: #b0a89c;
+  font-size: 11px; color: var(--text-secondary);
   line-height: 1.3; text-align: center;
   margin-bottom: 8px; min-height: 2.6em;
 }
@@ -360,7 +369,7 @@ function doSend() {
   font-size: 12px; color: var(--accent); font-weight: 500;
   display: flex; align-items: center; gap: 3px;
 }
-.gift-cd { font-size: 11px; color: #bbb; }
+.gift-cd { font-size: 11px; color: var(--text-secondary); }
 .gift-oath-done { font-size: 11px; color: #c4a46c; font-weight: 500; white-space: nowrap; }
 .gift-oath-need { font-size: 11px; color: #c4a46c; white-space: nowrap; }
 
@@ -512,7 +521,7 @@ function doSend() {
   50% { transform: scale(1.06); }
 }
 .confirm-question {
-  font-size: 16px; color: #333; font-weight: 500;
+  font-size: 16px; color: var(--text-bright); font-weight: 500;
   text-align: center; line-height: 1.6;
   margin-bottom: 10px;
 }
@@ -520,7 +529,7 @@ function doSend() {
   color: var(--accent); font-weight: 600;
 }
 .confirm-hint {
-  font-size: 13px; color: #b0a89c;
+  font-size: 13px; color: var(--text-secondary);
   text-align: center; line-height: 1.5;
   margin-bottom: 14px;
 }
@@ -532,13 +541,13 @@ function doSend() {
   margin-bottom: 7px;
 }
 .gift-line-heading label {
-  color: #5d554d; font-size: 13px; font-weight: 600;
+  color: var(--text-primary); font-size: 13px; font-weight: 600;
 }
 .gift-line-heading label span {
-  color: #aaa097; font-size: 11px; font-weight: 400; margin-left: 4px;
+  color: var(--text-secondary); font-size: 11px; font-weight: 400; margin-left: 4px;
 }
 .gift-line-count {
-  color: #aaa097; font-size: 11px; font-variant-numeric: tabular-nums;
+  color: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums;
 }
 .gift-line-input {
   box-sizing: border-box; width: 100%; min-height: 70px;
@@ -546,7 +555,7 @@ function doSend() {
   font-size: 14px;
 }
 .gift-line-help {
-  margin: 5px 2px 0; color: #aaa097; font-size: 11px; line-height: 1.4;
+  margin: 5px 2px 0; color: var(--text-secondary); font-size: 11px; line-height: 1.4;
 }
 .confirm-actions {
   display: flex; gap: 10px; width: 100%;
@@ -554,7 +563,7 @@ function doSend() {
 .confirm-back {
   flex: 1; padding: 12px;
   border-radius: 12px; border: 1.5px solid #e8e2da;
-  background: #fff; color: #9c9286;
+  background: #fff; color: var(--text-secondary);
   font-size: 14px; font-weight: 500;
   cursor: pointer; transition: all 0.2s;
   text-align: center; user-select: none;
@@ -603,7 +612,7 @@ function doSend() {
 
 
 .step-slide-enter-active { transition: all 0.3s cubic-bezier(0.22, 0.61, 0.36, 1); }
-.step-slide-leave-active { transition: all 0.2s ease; }
+.step-slide-leave-active { transition: all 0.3s ease; }
 .step-slide-enter-from { opacity: 0; transform: translateY(14px); }
 .step-slide-leave-to { opacity: 0; transform: translateY(-10px); }
 

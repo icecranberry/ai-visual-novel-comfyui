@@ -1,0 +1,94 @@
+/* Management and review surfaces. Leave the contents of third-party views alone. */
+:root .mods-wrap .mods-title h2 { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+:root .mods-page .mods-tabs .tab-label { min-width: 0; max-width: 100%; line-height: 1.4; }
+:root .mods-page .mods-tabs .tab-label > svg { flex: none; }
+:root .mods-page .mods-search > .ls-input { text-overflow: ellipsis; }
+:root .mods-page .list-issues { overflow-wrap: anywhere; }
+:root .mods-page .mod-card .actions { min-width: 0; }
+:root .mod-body .conflict .write > * { min-width: 0; }
+:root .mod-body .scope, :root .mod-body .ops { min-width: 0; }
+@container (max-width: 368px) {
+  :root .mods-page .mods-tabs .tab-label { gap: 4px; font-size: var(--fs-base); }
+  :root .mods-page .mods-tabs .tab-label > svg { display: none; }
+  :root .mods-page .installed .mod-card .summary { grid-column: 1 / -1; }
+  :root .mods-page .installed .mod-card .toggle {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    min-height: 36px;
+    gap: 8px 16px;
+  }
+}
+@media (max-width: 570px) {
+  :root .mod-body .conflict .write {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px 10px;
+    padding-top: 16px;
+  }
+  :root .mod-body .conflict .write > span:first-child {
+    grid-column: 1 / -1;
+    color: var(--text-secondary);
+  }
+  :root .mod-body .conflict .write > span:nth-child(2) { grid-column: 1; }
+  :root .modal-panel .extension .access {
+    grid-template-columns: minmax(0,1fr);
+    gap: 4px;
+    margin-block: 0;
+  }
+  :root .modal-panel .extension .access dt:not(:first-child) { margin-top: 8px; }
+}
+@media (max-width: 480px) {
+  :root .nav-editor .list li {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+    gap: 3px 6px;
+    padding-block: 10px;
+  }
+  :root .nav-editor .list .name { grid-column: 3 / -1; }
+  :root .nav-editor .list li > button:first-of-type { grid-column: 1 / 4; justify-self: end; }
+  :root .nav-editor .list li > button { grid-row: 2; }
+  :root .layouts .list article .line:last-child { row-gap: 6px; }
+}
+@container (max-width: 368px) {
+  :root .mods-title .guide { margin-right: 4px; }
+  :root .mods-title { display: grid; grid-template-columns: 38px minmax(0,1fr) auto; gap: 8px; }
+  :root .mods-title h2 { grid-column: 2; }
+  :root .mods-title h2:first-child { grid-column: 1 / 3; }
+  :root .mods-title > .guide { grid-column: 3; }
+  :root .mods-title > button:nth-last-of-type(2) { grid-column: 1 / 3; justify-self: start; }
+}
+/* These forms live in a wide modal even on large screens. Measure the panel itself. */
+:root .mod-body .playground, :root .mod-body .stage { container-type: inline-size; min-width: 0; }
+:root .mod-body .playground .setup, :root .mod-body .stage .fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+:root .mod-body :is(.setup,.fields) > label {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+:root .mod-body :is(.setup,.fields) .phrase { grid-column: 1 / -1; }
+:root .mod-body :is(.setup,.fields) > :last-child { grid-column: auto; justify-self: end; }
+:root .mod-body .stage .fields > :last-child { grid-column: 1 / -1; }
+@container (max-width: 550px) {
+  :root .mod-body .playground .results, :root .mod-body .stage .readouts { grid-template-columns: minmax(0,1fr); }
+  :root .mod-body .stage .fields > .ls-tabs { grid-column: 1 / -1; }
+}
+@container (max-width: 380px) {
+  :root .mod-body .playground .setup, :root .mod-body .stage .fields { grid-template-columns: minmax(0,1fr); }
+  :root .mod-body :is(.setup,.fields) > :last-child { justify-self: start; }
+}
+:root .modal-panel .transfer { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+:root .modal-panel .transfer label.line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  min-width: 0;
+}
+:root .modal-panel .transfer .list article { grid-template-columns: minmax(0, 1fr) auto; }
+:root .modal-panel .transfer .item-name { min-width: 0; }
+:root .modal-panel .transfer .result > p { margin-block: 6px; }
+:root .modal-panel .transfer .result > :last-child { margin-bottom: 0; }
+:root .modal-panel .publish-guide li code { white-space: nowrap; }

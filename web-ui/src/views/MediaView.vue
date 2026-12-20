@@ -155,11 +155,7 @@
                   v-if="auto.minutes > 0 && nextInText"
                   class="frequency-countdown"
                 >
-                  {{
-                    nextInText === '即将'
-                      ? '即将更新'
-                      : '下次约 ' + nextInText + '后'
-                  }}
+                  {{ nextInText }}
                 </span>
               </div>
             </div>
@@ -174,8 +170,7 @@
               {{ isFavorites ? '我的收藏' : activeCategory === 'digital' ? '本期刊物' : '街巷热议' }}
             </h2>
             <span v-if="!loading" class="toolbar-count">
-              <b>{{ total }}</b>
-              篇
+              <b>{{ $ui('{0} 篇', [total]) }}</b>
             </span>
             <span class="toolbar-rule" aria-hidden="true" />
           </div>
@@ -190,9 +185,7 @@
         </template>
         <template v-else>
           <span class="batch-count">
-            已选
-            <b>{{ selectedPostIds.size }}</b>
-            项
+            <b>{{ $ui('已选 {0} 项', [selectedPostIds.size]) }}</b>
           </span>
           <media-game-button
             size="sm"
@@ -339,7 +332,7 @@
                   }"
                   role="button"
                   tabindex="0"
-                  :aria-label="(batchMode ? '选择：' : '阅读：') + p.title"
+                  :aria-label="$ui(batchMode ? '选择：{0}' : '阅读：{0}', [p.title])"
                   @keydown.enter.self.prevent="onCardClick(p)"
                   @keydown.space.self.prevent="onCardClick(p)"
                   @click="onCardClick(p)"
@@ -377,7 +370,7 @@
                     />
                     <div v-else class="cover-ph">
                       <span v-if="p.outlet_name" class="cover-ph-outlet">
-                        {{ p.outlet_name }}
+                        {{ outletName(p) }}
                       </span>
                       <span class="cover-ph-title">{{ p.title }}</span>
                     </div>
@@ -415,7 +408,7 @@
                       >
                         {{ p.author_name }}
                       </span>
-                      <span v-if="p.board_name" class="post-board" :title="p.board_name">
+                      <span v-if="p.board_name" class="post-board" :title="boardName(p)">
                         <svg
                           class="post-board-frame"
                           viewBox="0 0 100 36"
@@ -436,7 +429,7 @@
                         >
                           <path d="M3 7 5 2 M9 10 14 6" />
                         </svg>
-                        <span class="post-board-label">{{ p.board_name }}</span>
+                        <span class="post-board-label">{{ boardName(p) }}</span>
                       </span>
                     </div>
                     <h3 class="post-title">{{ p.title }}</h3>
@@ -611,7 +604,9 @@
 </template>
 
 <script setup>
-import { ref, computed, inject, watch, onMounted, onUnmounted } from 'vue'
+import { ref, computed, inject, provide, watch, onMounted, onUnmounted } from 'vue'
+import { uiText, useDisplayMessage } from '../i18n/display.js'
+import { useMediaText, mediaCount as formatNum, mediaError, mediaInterval } from '../i18n/media.js'
 import * as api from '../api/index.js'
 import MediaGameButton from '../components/media/MediaGameButton.vue'
 import LinsheTabs from '../components/ui/LinsheTabs.vue'
@@ -632,6 +627,7 @@ import { useMediaStore } from '../stores/media.js'
 import NewspaperFeed from '../components/media/NewspaperFeed.vue'
 import { useNewspaperStore } from '../stores/newspaper.js'
 
+const { outletName, tagline, boardName } = useMediaText()
 const isMobile = inject('isMobile')
 const toggleMobileSidebar = inject('toggleMobileSidebar')
 const toastFn = inject('toast')
@@ -665,7 +661,7 @@ const posts = ref([])
 const total = ref(0)
 const loading = ref(true)
 /** 帖子列表加载失败的原因（空串=正常）。用于把"请求失败"与"真的没有内容"区分开 */
-const loadError = ref('')
+const loadError = useDisplayMessage()
 const loadingMore = ref(false)
 const refreshing = ref(false)
 const showSettings = ref(false)
@@ -674,6 +670,7 @@ const detailPost = ref(null)
 const detailVisible = ref(false)
 /** 图片放大（点版式里的图 → 与《邻舍日报》详情同口径） */
 const zoomSrc = ref('')
+provide('mediaZoomActive', computed(() => !!zoomSrc.value))
 /** 正在重新生图的帖子 id（按钮转圈用） */
 const regeneratingId = ref(null)
 /** 有操作在进行中（防止并发点） */
@@ -703,7 +700,7 @@ async function toggleFavorite(post) {
     }
     toastFn?.(result.is_favorite ? '已加入我的收藏' : '已取消收藏', 'success')
   } catch (err) {
-    toastFn?.('收藏操作失败：' + (err?.message || ''), 'error')
+    toastFn?.([uiText('收藏操作失败：'), mediaError(err?.message)].filter(Boolean).join(' '), 'error')
   } finally {
     favoritePending.value.delete(post.id)
   }
@@ -717,7 +714,7 @@ const activeBoard = ref(null)
 // 报刊类不混进「社交平台」（社交平台 = 瀑布流帖子流）：《邻舍日报》是整版报纸、
 // 周刊/海报是按期出刊，三者形态完全不同，混在一个流里既乱又难找。
 // 分类由 layout 推导（weekly/poster → 数字报刊；feed → 社交平台），加新媒体时自动归类。
-const CATEGORIES = [
+const categoryDefinitions = [
   {
     key: 'traditional',
     label: '传统报纸',
@@ -802,7 +799,7 @@ async function onCategoryChange(key) {
 // 档位表以后端下发的 MEDIA_AUTO_STEPS 为准（前后端口径唯一）；
 // 这里留一份**兜底副本**：后端还没重启 / 接口临时不通时，控件至少是可用的、不显示空白。
 // 改档位时记得两边一起改（后端口径在 services/mediaService.js）。
-const FALLBACK_AUTO_STEPS = [
+const defaultSteps = [
   { minutes: 0, label: '关闭', hint: '不自动抓帖，只有你点「刷新」时才生成。' },
   { minutes: 720, label: '12 小时', hint: '一天两批，几乎不占算力。' },
   { minutes: 240, label: '4 小时', hint: '一天六批，内容慢慢积累。' },
@@ -819,7 +816,17 @@ const FALLBACK_AUTO_STEPS = [
 
 const freqOpen = ref(false)
 const freqSaving = ref(false)
-const steps = ref(FALLBACK_AUTO_STEPS)
+const sourceSteps = ref(defaultSteps)
+const steps = computed(() => sourceSteps.value.map(step => {
+  const known = defaultSteps.find(s => s.minutes === step.minutes)
+  return {
+    ...step,
+    label: step.minutes === 0 ? uiText('自动更新关闭') : step.minutes % 60 === 0
+      ? mediaInterval(step.minutes / 60, 'hour')
+      : mediaInterval(step.minutes, 'minute'),
+    hint: known && step.hint === known.hint ? uiText(known.hint) : step.hint,
+  }
+}))
 const auto = ref({ minutes: 20, nextInMs: null, generating: false })
 /** 倒计时每秒刷新用的时间戳（只用来触发 nextInText 重算） */
 const nowTick = ref(Date.now())
@@ -848,7 +855,7 @@ const currentStep = computed(() => steps.value[stepIdx.value] || null)
 const autoLabel = computed(() => {
   const s = currentStep.value
   if (!s) return '—'
-  return s.minutes === 0 ? '关闭' : s.label
+  return s.label
 })
 
 /** 距下次自动抓帖的倒计时文案 */
@@ -856,14 +863,15 @@ const nextInText = computed(() => {
   const ms = auto.value.nextInMs
   if (ms == null) return ''
   // 服务刚启动（lastAutoAt=0）或刚到点时 nextInMs=0 → 马上就会抓，别显示「0 秒」
-  if (ms <= 0) return '即将'
+  if (ms <= 0) return uiText('即将更新')
   // 依赖 nowTick 让文案每秒重算
   const left = Math.max(0, ms - (nowTick.value - _autoSyncAt))
-  if (left <= 1000) return '即将'
+  if (left <= 1000) return uiText('即将更新')
   const min = Math.floor(left / 60000)
-  if (min >= 60) return `${(min / 60).toFixed(1)} 小时`
-  if (min >= 1) return `${min} 分钟`
-  return `${Math.round(left / 1000)} 秒`
+  const time = min >= 60 ? mediaInterval(min / 60, 'hour')
+    : min >= 1 ? mediaInterval(min, 'minute')
+    : mediaInterval(Math.round(left / 1000), 'second')
+  return uiText('下次约 {0}后', [time])
 })
 let _autoSyncAt = Date.now()
 
@@ -871,7 +879,7 @@ async function loadAuto() {
   try {
     const d = await api.getMediaAuto()
     // 后端下发的档位表优先；为空则保留兜底副本，避免滑块变成空的
-    if (Array.isArray(d.steps) && d.steps.length) steps.value = d.steps
+    if (Array.isArray(d.steps) && d.steps.length) sourceSteps.value = d.steps
     if (d.auto) {
       auto.value = d.auto
       _autoSyncAt = Date.now()
@@ -901,7 +909,7 @@ async function applyFreq(i) {
       auto.value = d.auto
       _autoSyncAt = Date.now()
     }
-    if (d.steps) steps.value = d.steps
+    if (d.steps) sourceSteps.value = d.steps
     toastFn?.(
       s.minutes === 0
         ? '已关闭自动抓帖（仍可手动刷新）'
@@ -912,19 +920,19 @@ async function applyFreq(i) {
     console.error('[media] 保存自动频率失败:', err)
     auto.value = { ...auto.value, minutes: prev }
     // 404 = 后端还没重启（这条路由是新增的），提示要说清楚，别让用户以为是网络问题
-    toastFn?.('保存失败' + '：' + (err?.message || ''), 'error')
+    toastFn?.([uiText('保存失败'), mediaError(err?.message)].filter(Boolean).join(' · '), 'error')
   } finally {
     freqSaving.value = false
   }
 }
 
 const categoryOptions = computed(() =>
-  CATEGORIES.map((c, index) => ({
+  categoryDefinitions.map((c, index) => ({
     value: c.key,
-    label: c.label,
+    label: uiText(c.label),
     eyebrow: '0' + (index + 1) + ' / ' + ['PAPER', 'MAGAZINE', 'SOCIAL'][index],
     badge: categoryUnread.value[c.key] ? '更新' : '',
-    title: c.hint
+    title: uiText(c.hint)
   }))
 )
 const outletOptions = computed(() => [
@@ -932,14 +940,15 @@ const outletOptions = computed(() => [
   { value: 'favorites', label: '我的收藏', title: activeCategory.value === 'digital' ? '收藏的数字报刊' : '收藏的社交帖子' },
   ...filteredOutlets.value.map((o) => ({
     value: o.id,
-    label: (o.icon ? o.icon + ' ' : '') + o.name + ' · ' + (o.post_count || 0),
-    title: o.tagline || o.name
+    label: (o.icon ? o.icon + ' ' : '') + outletName(o) + ' · ' + (o.post_count || 0),
+    title: tagline(o) || outletName(o)
   }))
 ])
+const selectedOutlet = computed(() => outlets.value.find(o => o.id === activeOutlet.value))
 const boardOptions = computed(() =>
   boardChips.value.map((b) => ({
     value: b.id ?? 'all',
-    label: b.name + ' · ' + b.post_count
+    label: (b.id == null ? b.name : boardName(selectedOutlet.value, b)) + ' · ' + b.post_count
   }))
 )
 // 板块 chip：首位「全部」，其余为当前媒体的板块
@@ -1022,12 +1031,6 @@ function onSectionError({ sectionKey, error }) {
   toastFn?.(`「${sectionKey}」正文生成失败：${error}`, 'error')
 }
 
-function formatNum(n) {
-  const v = Number(n) || 0
-  if (v >= 10000) return (v / 10000).toFixed(1).replace(/\.0$/, '') + '万'
-  return String(v)
-}
-
 function openPost(p) {
   detailPost.value = p
   detailVisible.value = true
@@ -1082,15 +1085,15 @@ function onCardClick(p) {
 async function batchDelete() {
   const ids = [...selectedPostIds.value]
   if (!ids.length || batchBusy.value) return
-  const message = `确定删除选中的 ${ids.length} 条内容吗？\n其中的文章与配图会一并删除，且不可恢复。`
+  const message = () => uiText("确定删除选中的 {0} 条内容吗？\n其中的文章与配图会一并删除，且不可恢复。", [ids.length])
   const ok = confirmFn
     ? await confirmFn({
         title: '批量删除',
-        message,
+        get message() { return message() },
         okText: '删除',
         danger: true
       })
-    : window.confirm(message)
+    : window.confirm(message())
   if (!ok) return
   batchBusy.value = true
   try {
@@ -1104,7 +1107,7 @@ async function batchDelete() {
     // 必须重载：本地移除会让 loadMore 的 offset 基准失真（与相册同因）
     await reloadAll()
   } catch (err) {
-    toastFn?.('批量删除失败' + '：' + (err?.message || ''), 'error')
+    toastFn?.([uiText('批量删除失败'), mediaError(err?.message)].filter(Boolean).join(' · '), 'error')
   } finally {
     batchBusy.value = false
   }
@@ -1127,7 +1130,7 @@ async function batchRegenerate() {
     exitBatchMode()
     await loadPage(0)
   } catch (err) {
-    toastFn?.('批量重新生图失败' + '：' + (err?.message || ''), 'error')
+    toastFn?.([uiText('批量重新生图失败'), mediaError(err?.message)].filter(Boolean).join(' · '), 'error')
   } finally {
     batchBusy.value = false
   }
@@ -1145,7 +1148,7 @@ async function regenerateImage(p) {
     await api.regenerateMediaPostImage(p.id)
     toastFn?.('已重新排队生图，稍候…', 'success')
   } catch (err) {
-    toastFn?.('重新生图失败' + '：' + (err?.message || ''), 'error')
+    toastFn?.([uiText('重新生图失败'), mediaError(err?.message)].filter(Boolean).join(' · '), 'error')
   } finally {
     regeneratingId.value = null
     busyPostId.value = null
@@ -1158,23 +1161,16 @@ async function removePost(p) {
   // 用 postKind 而不是裸 layout：迁移后两个刊的 layout 都是 portal，
   // 拿 layout 判断会把所有刊都说成「周刊」（海报也不例外）。
   const kind = postKind(p)
-  const label =
-    kind === 'feed'
-      ? '这条内容'
-      : kind === 'poster'
-        ? '这一期海报'
-        : kind === 'portal'
-          ? '这一期刊物'
-          : '这一期周刊'
-  const msg = `确定删除${label}吗？\n\n「${p.title}」\n\n配图文件会一并删除，且不可恢复。`
+  const label = { feed: '这条内容', poster: '这一期海报', portal: '这一期刊物', weekly: '这一期周刊' }[kind]
+  const msg = () => uiText("确定删除{0}吗？\n\n「{1}」\n\n配图文件会一并删除，且不可恢复。", [uiText(label), p.title])
   const ok = confirmFn
     ? await confirmFn({
         title: '删除',
-        message: msg,
+        get message() { return msg() },
         okText: '删除',
         danger: true
       })
-    : window.confirm(msg)
+    : window.confirm(msg())
   if (!ok) return
 
   busyPostId.value = p.id
@@ -1187,7 +1183,7 @@ async function removePost(p) {
     await reloadOutlets() // 标签上的计数要跟着变
     toastFn?.('已删除', 'success')
   } catch (err) {
-    toastFn?.('删除失败' + '：' + (err?.message || ''), 'error')
+    toastFn?.([uiText('删除失败'), mediaError(err?.message)].filter(Boolean).join(' · '), 'error')
   } finally {
     busyPostId.value = null
   }
@@ -1269,7 +1265,7 @@ async function loadPage(offset = 0) {
     if (seq !== loadSeq) return
     // 不能只是清空 posts —— 那会让"请求失败"看起来像"这里真的没有内容"。
     // 记下错误，交给空状态渲染成「加载失败 + 重试」。
-    loadError.value = err?.message || '请求失败'
+    loadError.value = () => mediaError(err?.message) || uiText('请求失败')
     if (offset === 0) {
       posts.value = []
       total.value = 0
@@ -1333,7 +1329,7 @@ async function onRefresh() {
     }, 60_000)
   } catch (err) {
     console.error('[media] 刷新失败:', err)
-    toastFn?.('刷新失败：' + (err?.message || ''), 'error')
+    toastFn?.([uiText('刷新失败：'), mediaError(err?.message)].filter(Boolean).join(' '), 'error')
     refreshing.value = false
   }
 }
@@ -1353,7 +1349,7 @@ watch(() => mediaStore.refreshSignal, async () => {
     // 先取最新未读状态，再决定加载哪个分类，避免先加载当前列表而消费其更新。
     await Promise.all([reloadOutlets(), refreshMediaUnread(), loadAuto(), newspaperStore.fetchToday()])
     if (disposed) return
-    const category = chooseMediaRefreshCategory(CATEGORIES.map(c => c.key), categoryUnread.value, activeCategory.value)
+    const category = chooseMediaRefreshCategory(categoryDefinitions.map(c => c.key), categoryUnread.value, activeCategory.value)
     newspaperRefreshKey.value++
     if (category !== activeCategory.value) await onCategoryChange(category)
     else await loadPage(0)
@@ -1392,7 +1388,7 @@ onMounted(async () => {
   await Promise.all([reloadOutlets(), loadAuto(), newspaperStore.fetchToday(), refreshMediaUnread()])
   if (disposed) return
   if (!activeCategory.value) {
-    activeCategory.value = chooseMediaCategory(CATEGORIES.map(c => c.key), categoryUnread.value)
+    activeCategory.value = chooseMediaCategory(categoryDefinitions.map(c => c.key), categoryUnread.value)
   }
   await loadPage(0)
   if (disposed) return

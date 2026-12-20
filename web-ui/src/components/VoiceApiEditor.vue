@@ -50,6 +50,7 @@
 </template>
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { uiText } from '../i18n/display.js'
 import LinsheButton from './ui/LinsheButton.vue'
 import LinsheInput from './ui/LinsheInput.vue'
 import LinsheTabs from './ui/LinsheTabs.vue'
@@ -71,7 +72,12 @@ const sampleOptions = computed(() => samples.value.map(s => ({ value: s.id, labe
 const selectedSample = computed(() => samples.value.find(s => s.id === referenceId.value))
 const cloneOptions = computed(() => (selectedSample.value?.clones || []).map(c => ({ value: c.voice, label: `${c.name} · ${c.model}` })))
 const referenceReady = computed(() => !!selectedSample.value)
-const text = ref('今天过得怎么样？坐下来，和我聊聊吧。'), audioUrl = ref(''), error = ref(''), notice = ref('')
+const customLine = ref(null)
+const text = computed({
+  get: () => customLine.value ?? uiText('今天过得怎么样？坐下来，和我聊聊吧。'),
+  set: value => { customLine.value = value },
+})
+const audioUrl = ref(''), error = ref(''), notice = ref('')
 let session = 0, task
 const busy = computed(() => loading.value || saving.value || previewing.value || uploading.value || cloning.value)
 watch(busy, value => emit('busy', value), { immediate: true })

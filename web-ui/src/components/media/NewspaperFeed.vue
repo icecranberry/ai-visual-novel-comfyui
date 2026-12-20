@@ -11,7 +11,7 @@
     </TransitionGroup>
     <NewspaperPreview v-if="empty && !loading && !error" @open="emit('open', null)" />
     <div ref="sentinel" class="edition-status" role="status" aria-live="polite">
-      <span v-if="loading">正在翻找{{ initialized ? '更早的' : '最近的' }}报纸…</span>
+      <span v-if="loading">{{ initialized ? $ui('正在翻找更早的报纸…') : $ui('正在翻找最近的报纸…') }}</span>
       <template v-else-if="error">
         <span>{{ error }}</span>
         <media-game-button size="sm" @click="loadMore">重新加载</media-game-button>

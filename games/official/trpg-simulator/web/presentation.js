@@ -1,6 +1,24 @@
 /* Rendering only. Game state, persistence and RPC remain in app.js. */
 (() => {
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // Keep RPC identifiers in the original catalog. Only localize their labels.
+  const skillLabels = {
+    '侦查': '侦查',
+    '图书馆': '图书馆',
+    '聆听': '聆听',
+    '话术': '话术',
+    '说服': '说服',
+    '心理学': '心理学',
+    '格斗': '格斗',
+    '闪避': '闪避',
+    '急救': '急救',
+    '神秘学': '神秘学',
+    '锁匠': '锁匠',
+    '潜行': '潜行',
+    '幸运': '幸运',
+    '理智': '理智',
+  };
+  const skillName = value => Object.hasOwn(skillLabels, value) ? skillLabels[value] : value;
   const pictureVersions = new Map();
   const image = value => /^\/(?:images|avatars|game-media)\/[\w./%?=& -]+$/.test(value || '')
     ? pictureVersions.get(value.split('?')[0]) || value : '';
@@ -46,7 +64,7 @@
     const skillValue = Number.isFinite(roll.skill)
       ? `（技能值 ${roll.skill}${roll.itemBonus ? '，含道具加成' : ''}）` : '';
     const formula = d20
-      ? `<span class="roll-formula">骰面 ${face} ${roll.modifier >= 0 ? '+' : '−'} ${esc(roll.skillName)}修正 ${Math.abs(roll.modifier)}${skillValue || ' '}= ${score}</span>` : '';
+      ? `<span class="roll-formula">骰面 ${face} ${roll.modifier >= 0 ? '+' : '−'} ${esc(skillName(roll.skillName))}修正 ${Math.abs(roll.modifier)}${skillValue || ' '}= ${score}</span>` : '';
     const selection = d20 && ['advantage', 'disadvantage'].includes(roll.mode)
       ? `<span>${modeLabels[roll.mode]}${rolling ? '' : ` · ${roll.rolls.join('／')}`}</span>` : '';
     const itemBonus = roll.itemBonus ? `${esc(roll.itemBonus.itemName)} +${roll.itemBonus.bonus} · ` : '';
@@ -58,7 +76,7 @@
     return `<article class="roll-card ${tone}"${key}>
       <div class="roll-card-copy">
         <span class="roll-overline">${secret ? '暗骰 · ' : esc(roll.name) + ' · '}${diceNotation(roll)}</span>
-        <h3>${esc(roll.skillName)}</h3>
+        <h3>${esc(skillName(roll.skillName))}</h3>
         <p>${checks}${status ? `<span>${status}</span>` : ''}</p>
       </div>
       <div class="roll-card-score">
@@ -248,7 +266,7 @@
         <label class="item-full">描述<textarea name="desc" rows="2" maxlength="600" data-network></textarea></label>
         <div class="item-grant-field" data-grant-effect="hp">${amount('hp', 'HP', -100, 100, 2)}</div>
         <div class="item-grant-field" data-grant-effect="san" hidden>${amount('san', 'SAN', -100, 100, 2)}</div>
-        <div class="item-grant-field" data-grant-effect="tool" hidden><label for="grant-skill">技能</label><select id="grant-skill" class="trpg-select" name="skill" data-network>${optionList(ui.catalog.skills.map(skill => ({ value: skill, label: skill })), '锁匠')}</select></div>
+        <div class="item-grant-field" data-grant-effect="tool" hidden><label for="grant-skill">技能</label><select id="grant-skill" class="trpg-select" name="skill" data-network>${optionList(ui.catalog.skills.map(skill => ({ value: skill, label: skillName(skill) })), '锁匠')}</select></div>
         <div class="item-grant-field" data-grant-effect="tool" hidden>${amount('bonus', '加值', 1, 99, 15)}</div>
       </div>
       <div class="dialog-footer">
@@ -267,7 +285,7 @@
       ${declaration ? `<p class="field-note">${esc(actor.name)} · ${esc(declaration.reason)}</p>`
         : pinnedActor ? '' : `<h3>调查员</h3>${choices('check-target', actorOptions(actors), target?.name, '检定对象')}`}
       <h3>检定技能</h3><p class="field-note check-skill-hint">检定按角色卡上所选技能的数值判定。找线索用「侦查」，听门后的动静用「聆听」。</p>
-      ${choices('skill', ui.catalog.skills.map(value => ({ value, label: value })), skill, '选择技能')}
+      ${choices('skill', ui.catalog.skills.map(value => ({ value, label: skillName(value) })), skill, '选择技能')}
       <h3>难度</h3>${choices('difficulty', Object.entries(difficultyLabels).map(([value, label]) => ({ value, label })), 'regular', '检定难度')}
       <h3>骰型</h3>${choices('check-dice', [{ value: 'd20', label: 'D20' }, { value: 'd100', label: 'D100' }], dice, '检定骰型')}
       <h3 data-d20 ${dice === 'd20' ? '' : 'hidden'}>掷骰方式</h3><div data-d20 ${dice === 'd20' ? '' : 'hidden'}>${choices('check-mode', Object.entries(modeLabels).map(([value, label]) => ({ value, label })), 'normal', 'D20 掷骰方式')}</div>
@@ -443,7 +461,7 @@
       </div>`).join('')}`;
   }
   function cards(state) {
-    return `<section class="character-records"><div class="panel-heading"><span class="eyebrow">THE PEOPLE AT THIS TABLE</span><h2>调查员档案</h2></div>${state.investigators.map(c => `<article class="character-sheet"><header>${avatar(c)}<div><h3>${esc(c.name)}</h3><span>${c.outOfAction ? '已退场' : c.player ? '由你扮演' : '正在调查'}</span></div></header><div class="attribute-grid">${Object.entries(c.attributes).map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div><dl class="skill-list">${Object.entries(c.skills).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('')}</dl><p>HP ${c.hp}/${c.maxHp} &nbsp; SAN ${c.san}/${c.maxSan} &nbsp; MP ${c.mp}</p><p>随身物品 · ${esc(c.inventory.map(item => item.name).join('、') || '暂无记录')}</p></article>`).join('')}</section>`;
+    return `<section class="character-records"><div class="panel-heading"><span class="eyebrow">THE PEOPLE AT THIS TABLE</span><h2>调查员档案</h2></div>${state.investigators.map(c => `<article class="character-sheet"><header>${avatar(c)}<div><h3>${esc(c.name)}</h3><span>${c.outOfAction ? '已退场' : c.player ? '由你扮演' : '正在调查'}</span></div></header><div class="attribute-grid">${Object.entries(c.attributes).map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div><dl class="skill-list">${Object.entries(c.skills).map(([k, v]) => `<div><dt>${esc(skillName(k))}</dt><dd>${v}</dd></div>`).join('')}</dl><p>HP ${c.hp}/${c.maxHp} &nbsp; SAN ${c.san}/${c.maxSan} &nbsp; MP ${c.mp}</p><p>随身物品 · ${esc(c.inventory.map(item => item.name).join('、') || '暂无记录')}</p></article>`).join('')}</section>`;
   }
   function turnButton(action, label, classes, attributes = '') {
     return button(action, `<span class="turn-button-label"><span>${label}</span></span><span class="turn-button-wait" aria-hidden="true">正在推演…</span>`,
@@ -472,7 +490,7 @@
     const hidden = nextFrame && !ui.thinking || ui.tab !== 'narrative' && !needsPlayback && !state.pendingCheck && !state.outcome;
     return `<footer class="composer" ${hidden ? 'hidden' : ''}>
       ${Number.isInteger(state.clockRemaining) && state.clockRemaining > 0 && !state.outcome ? `<p class="archive-note">倒计时剩余 ${state.clockRemaining} 回合</p>` : ''}
-      ${state.pendingCheck ? `<div class="check-request"><div><span>${esc(state.investigators.find(c => c.name === state.pendingCheck.targetChar)?.name)} · 请求检定</span><strong>${esc(state.pendingCheck.skill)} · ${esc(difficultyLabels[state.pendingCheck.difficulty] || state.pendingCheck.difficulty)}${state.pendingCheck.mode && state.pendingCheck.mode !== 'normal' ? ` · ${esc(modeLabels[state.pendingCheck.mode])}` : ''}</strong><small>${esc(state.pendingCheck.reason)}</small></div>${state.mode === 'keeper' ? button('roll', `掷 ${(state.pendingCheck.dice || 'd100').toUpperCase()}`, 'primary', 'data-network') : ''}</div>` : ''}
+      ${state.pendingCheck ? `<div class="check-request"><div><span>${esc(state.investigators.find(c => c.name === state.pendingCheck.targetChar)?.name)} · 请求检定</span><strong>${esc(skillName(state.pendingCheck.skill))} · ${esc(difficultyLabels[state.pendingCheck.difficulty] || state.pendingCheck.difficulty)}${state.pendingCheck.mode && state.pendingCheck.mode !== 'normal' ? ` · ${esc(modeLabels[state.pendingCheck.mode])}` : ''}</strong><small>${esc(state.pendingCheck.reason)}</small></div>${state.mode === 'keeper' ? button('roll', `掷 ${(state.pendingCheck.dice || 'd100').toUpperCase()}`, 'primary', 'data-network') : ''}</div>` : ''}
       ${replacement && !state.ended ? `<details class="replacement"><summary>有人退场 · 引入替补</summary>${choices('replacement', eligible.map(c => ({ value: c.name, label: c.name })), ui.replacementName, '选择替补')}${turnButton('replacement', '邀请加入', 'quiet-action')}</details>` : ''}
       ${state.ended ? '<p class="archive-note">本局已落幕。留下的线索与故事，仍可随时翻阅。</p>' : `
         ${!available ? '' : own?.outOfAction ? '<p class="archive-note">你已退场，可以继续旁观调查。</p>' : `

@@ -1,8 +1,8 @@
 <template>
   <Teleport to="body">
-    <Transition name="confirm">
+    <Transition name="confirm" @after-leave="afterLeave">
       <div v-if="visible" class="confirm-overlay" @click.self="onCancel">
-        <div class="confirm-card" ref="cardEl">
+        <div class="confirm-card" ref="cardEl" tabindex="-1" role="alertdialog" aria-modal="true" :aria-labelledby="titleId" :aria-describedby="messageId">
           <!-- 图标区：danger 用三角警告，普通用圆点信息 -->
           <div class="confirm-icon" :class="{ 'is-danger': danger }">
             <svg v-if="danger" viewBox="0 0 24 24" fill="none">
@@ -19,8 +19,8 @@
             </svg>
           </div>
           <div class="confirm-body">
-            <div class="confirm-title">{{ title }}</div>
-            <div class="confirm-message">{{ message }}</div>
+            <div :id="titleId" class="confirm-title">{{ title }}</div>
+            <div :id="messageId" class="confirm-message">{{ message }}</div>
           </div>
           <div class="confirm-actions">
             <linshe-button class="confirm-btn" @click="onCancel">{{ cancelText }}</linshe-button>
@@ -33,44 +33,66 @@
 </template>
 
 <script setup>
-import { ref, nextTick } from 'vue'
+import { msg } from '../i18n/index.js'
+import { computed, ref, shallowRef, nextTick, onBeforeUnmount, useId } from 'vue'
+import { nextModalLayer, registerModal } from './ui/modalStack.js'
 import LinsheButton from './ui/LinsheButton.vue'
 
 const visible = ref(false)
-const title = ref('')
-const message = ref('')
-const okText = ref('确定')
-const cancelText = ref('取消')
-const danger = ref(false)
+const options = shallowRef({})
+const title = computed(() => options.value.title || msg('common.check'))
+const message = computed(() => options.value.message || msg('common.ask'))
+const okText = computed(() => options.value.okText || msg('common.confirm'))
+const cancelText = computed(() => options.value.cancelText || msg('common.cancel'))
+const danger = computed(() => options.value.danger !== false)
 const cardEl = ref(null)
 
+const titleId = useId()
+const messageId = useId()
 let resolvePromise = null
+let unregister, previousFocus
 
 function show(opts) {
-  title.value = opts.title || '确认操作'
-  message.value = opts.message || '确定要执行此操作吗？'
-  okText.value = opts.okText || '确定'
-  cancelText.value = opts.cancelText || '取消'
-  danger.value = opts.danger !== false
-  visible.value = true
-  // 下一帧 animate card scale
-  nextTick(() => {
-    if (cardEl.value) cardEl.value.classList.add('in')
-  })
-  return new Promise((resolve) => {
-    resolvePromise = resolve
-  })
-}
-
-function onOk() {
-  visible.value = false
-  resolvePromise?.(true)
-}
-
-function onCancel() {
-  visible.value = false
   resolvePromise?.(false)
+  previousFocus ??= document.activeElement
+  options.value = opts
+  visible.value = true
+  nextTick(() => {
+    const panel = cardEl.value
+    if (!panel || !visible.value) return
+    panel.classList.add('in')
+    unregister?.()
+    const overlay = panel.parentElement
+    const layer = nextModalLayer(panel.ownerDocument, Number(getComputedStyle(overlay).zIndex) || 20000)
+    overlay.style.zIndex = String(layer)
+    unregister = registerModal({ panel, layer: () => layer, suspended: () => false, escape: onCancel })
+    panel.focus({ preventScroll: true })
+  })
+  return new Promise(resolve => { resolvePromise = resolve })
 }
+
+function finish(result) {
+  if (!visible.value) return
+  visible.value = false
+  resolvePromise?.(result)
+  resolvePromise = null
+}
+
+function onOk() { finish(true) }
+function onCancel() { finish(false) }
+
+function afterLeave() {
+  if (visible.value) return
+  unregister?.()
+  unregister = null
+  if (previousFocus?.isConnected && document.activeElement === document.body) previousFocus.focus({ preventScroll: true })
+  previousFocus = null
+}
+
+onBeforeUnmount(() => {
+  unregister?.()
+  resolvePromise?.(false)
+})
 
 defineExpose({ show })
 </script>
@@ -78,7 +100,8 @@ defineExpose({ show })
 <style scoped>
 /* ── 遮罩：加强纵深隔离 ── */
 .confirm-overlay {
-  position: fixed; inset: 0; z-index: 20000;
+  position: fixed; inset: var(--visible-window-top, 0px) 0 auto; z-index: 20000;
+  height: var(--visible-window-height, 100dvh);
   background: rgba(0, 0, 0, 0.32);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
@@ -87,6 +110,8 @@ defineExpose({ show })
 
 /* ── 卡片：更结实、层次分明 ── */
 .confirm-card {
+  outline: none;
+  max-height: calc(100% - 24px);
   width: 340px; max-width: calc(100vw - 32px);
   background: var(--popover-bg);
   backdrop-filter: blur(20px);
@@ -101,8 +126,8 @@ defineExpose({ show })
   gap: 16px;
   transform: scale(0.95);
   opacity: 0;
-  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
-              opacity 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+              opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .confirm-card.in {
   transform: scale(1);
@@ -125,6 +150,10 @@ defineExpose({ show })
 }
 
 .confirm-body {
+  max-width: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
   text-align: center;
 }
 .confirm-title {
@@ -140,20 +169,20 @@ defineExpose({ show })
 
 /* ── 操作按钮 ── */
 .confirm-actions {
-  display: flex; gap: 12px; margin-top: 4px; width: 100%;
+  display: flex; flex-wrap: wrap; flex: none; gap: 12px; margin-top: 4px; width: 100%;
 }
 /* 皮肤交给 LinsheButton，这里只保留布局 */
 .confirm-btn {
-  flex: 1;
+  flex: 1 1 90px; min-width: 0;
   min-height: 44px;  /* touch target: ≥44px */
 }
 
-/* ── Transition：进入弹性，退出更快 ── */
-.confirm-enter-active {
-  transition: opacity 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+@media (max-height: 420px) {
+  .confirm-card { padding: 16px; gap: 8px; }
+  .confirm-icon { width: 34px; height: 34px; }
 }
-.confirm-leave-active {
-  transition: opacity 0.18s cubic-bezier(0.4, 0, 0.2, 1);  /* exit faster than enter */
+.confirm-enter-active, .confirm-leave-active {
+  transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .confirm-enter-from,
 .confirm-leave-to { opacity: 0; }

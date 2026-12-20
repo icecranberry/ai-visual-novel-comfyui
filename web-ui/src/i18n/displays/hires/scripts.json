@@ -1,0 +1,13 @@
+{
+  "components/HiresFixModal.vue": [
+    "display|artistModeHint|||HiresFix 时不使用画师串",
+    "display|artistModeHint|||使用下方自定义的画师串，可覆盖原图画师串",
+    "display|artistModeHint|||继续使用原图中的画师串",
+    "label|artistModeOptions|label||指定",
+    "label|artistModeOptions|label||沿用原图",
+    "label|artistModeOptions|label||留空",
+    "label|samplingModeOptions|label||跟随原图",
+    "label|workflowModeOptions|label||基础版（默认）",
+    "other|save||toastFn|HiresFix 设置已保存"
+  ]
+}

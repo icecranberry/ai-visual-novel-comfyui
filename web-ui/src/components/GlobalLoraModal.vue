@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal :model-value="modelValue" title="LoRA 设置（全局画风）" wide :transition-ms="300" :close-disabled="Boolean(pendingAction)" @update:model-value="close">
+  <linshe-modal :model-value="modelValue" title="LoRA 设置（全局画风）" panel-class="global-lora-dialog" wide :transition-ms="300" :close-disabled="Boolean(pendingAction)" @update:model-value="close">
     <template #body-header>
       <div v-if="ready" class="lora-preset-toolbar" :aria-busy="pendingAction === 'switch'">
         <linshe-tabs
@@ -72,7 +72,7 @@
     </Transition>
     <TransitionGroup
       v-if="ready"
-      :key="loraRevision"
+      :key="'global-lora-list-' + loraRevision"
       name="lora-card"
       tag="div"
       class="lora-list"
@@ -195,6 +195,7 @@
 </template>
 
 <script setup>
+import { uiText, useDisplayMessage } from '../i18n/display.js'
 import { ref, computed, watch, inject, onBeforeUnmount, useId } from 'vue'
 import * as api from '../api/index.js'
 import LinsheButton from './ui/LinsheButton.vue'
@@ -220,7 +221,7 @@ const draftSnapshot = computed(() => JSON.stringify(activeItems.value))
 const dirty = computed(() => draftSnapshot.value !== appliedSnapshot.value)
 const loraRevision = ref(0)
 const ready = ref(false)
-const loadError = ref('')
+const loadError = useDisplayMessage()
 let loadController
 
 const library = ref({ loras: [], revision: 0 })
@@ -235,7 +236,7 @@ const availableLoras = computed(() => {
 const presets = ref([])
 const activePresetId = ref('')
 const presetTabs = ref(null)
-const presetOptions = computed(() => presets.value.map(({ id, name }) => ({ value: id, label: name, closeLabel: `删除预设「${name}」` })))
+const presetOptions = computed(() => presets.value.map(({ id, name }) => ({ value: id, label: name, title: name, closeLabel: `删除预设「${name}」` })))
 const pendingAction = ref('')
 const addPresetButton = ref(null)
 const addPresetVisible = ref(false)
@@ -286,7 +287,7 @@ async function loadSettings() {
     setAppliedSettings(data)
     ready.value = true
   } catch (error) {
-    if (!controller.signal.aborted) loadError.value = `读取全局 LoRA 失败。${error.message}`
+    if (!controller.signal.aborted) loadError.value = () => uiText('读取全局 LoRA 失败。{0}', [error.message])
   }
 }
 

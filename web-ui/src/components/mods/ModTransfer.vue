@@ -19,10 +19,10 @@
       </template>
       <div v-else-if="incoming && !local" class="line">
         <linshe-button :disabled="busy" @click="choose">选择文件</linshe-button>
-        <span>{{ files.length ? '已选 ' + files.length + ' 个文件' : '拖入内容包、扩展或组合 ZIP，可多选。' }}</span>
+        <span>{{ files.length ? $ui('已选 {0} 个文件', [files.length]) : '拖入内容包、扩展或组合 ZIP，可多选。' }}</span>
         <linshe-button v-if="!files.length" :disabled="busy" size="sm" variant="link" @click="legacy">逐项查看内容补丁</linshe-button>
       </div>
-      <linshe-tabs v-else-if="!incoming && rows.length" v-model="mode" size="sm" :options="modes" aria-label="导出用途" :disabled="busy" />
+      <linshe-tabs v-else-if="!incoming && rows.length" v-model="mode" size="sm" :stack-below="356" :options="modes" aria-label="导出用途" :disabled="busy" />
       <form v-if="incoming && !files.length && !repository && !local" class="repository" @submit.prevent="readRepo">
         <linshe-input ref="repoInput" v-model.trim="repo" :disabled="busy" aria-label="GitHub 仓库地址" placeholder="GitHub 仓库链接或 owner/repo" autocomplete="off" :maxlength="240" />
         <linshe-button type="submit" :disabled="disabled || busy || !repo">读取仓库</linshe-button>
@@ -45,10 +45,10 @@
         <template v-if="incoming && !local && !personal && upgrades.length && !repository?.target">
           <label class="line">
             <linshe-switch aria-label="仅更新已安装的 Mod" :model-value="updateOnly" :disabled="busy" @change="selectUpdates" />
-            仅更新已安装、内容有变化的 Mod（{{ upgrades.length }}）
+            {{ $ui('仅更新已安装、内容有变化的 Mod（{0}）', [upgrades.length]) }}
           </label>
           <p v-if="updateOnly" class="hint">保留原顺序、开关和仍可用的字段选择。也会列出同版本不同内容或较旧的包，请核对版本和摘要。</p>
-          <p v-if="updateOnly && entries.length > upgrades.length" class="hint">关闭「仅更新」可查看同一包中的其余 {{ entries.length - upgrades.length }} 项。</p>
+          <p v-if="updateOnly && entries.length > upgrades.length" class="hint">{{ $ui('关闭「仅更新」可查看同一包中的其余 {0} 项。', [entries.length - upgrades.length]) }}</p>
         </template>
         <p v-else-if="repository?.target && updateOnly" class="hint">仅更新此项，保留本机顺序、开关与字段选择。请核对版本和摘要。</p>
         <linshe-input
@@ -64,7 +64,7 @@
         </div>
         <div class="list">
           <p v-if="hidden" class="warn">
-            已选中 {{ hidden }} 个搜索结果以外的 Mod。
+            {{ $ui('已选中 {0} 个搜索结果以外的 Mod。', [hidden]) }}
             <linshe-button variant="link" size="sm" @click="search = ''">查看全部</linshe-button>
           </p>
           <p v-if="!matched.length" class="hint">没有匹配的 Mod。搜索不会清除已有选择。</p>
@@ -74,18 +74,18 @@
               <small>v{{ row.version }} · {{ row.type === 'code' ? extensionParts(row) : '内容包' }}</small>
               <small v-if="incoming" :class="{ warn: row.change === 'replace' }">{{ change(row) }}</small>
               <small v-else>{{ row.active ? '运行中' : '未运行' }}</small>
-              <small v-if="row.conflict" class="warn">{{ row.conflict }}</small>
+              <small v-if="row.conflict" class="warn">{{ modReason(row.conflict) }}</small>
             </div>
-            <linshe-switch v-if="!local" :aria-label="'选择' + row.name" :disabled="busy || !selectable(row)" :model-value="selected.includes(key(row))" @change="pick(row, $event)" />
+            <linshe-switch v-if="!local" :aria-label="$ui('选择{0}', [row.name])" :disabled="busy || !selectable(row)" :model-value="selected.includes(key(row))" @change="pick(row, $event)" />
             <details>
               <summary>{{ row.id }}{{ required(row) }}</summary>
               <p v-if="row.description">{{ row.description }}</p>
               <code>SHA-256 {{ row.sha256 }}</code>
-              <p v-if="personal && row.settings?.length">偏好键 {{ row.settings.join('、') }}</p>
+              <p v-if="personal && row.settings?.length">偏好键 {{ modList(row.settings) }}</p>
             </details>
           </article>
         </div>
-        <p v-if="missing.length" class="warn">未包含的前置 {{ missing.join('、') }}。依赖包需在目标端启用。</p>
+        <p v-if="missing.length" class="warn">{{ $ui('未包含的前置 {0}。依赖包需在目标端启用。', [modList(missing)]) }}</p>
         <template v-if="incoming">
           <label v-if="personal && picked.some(row => row.hasLore)" class="line">
             <linshe-switch aria-label="恢复世界观绑定和词条选择" :model-value="restoreWorld" :disabled="busy" @change="restoreWorld = $event" />
@@ -96,7 +96,7 @@
             恢复个人偏好
           </label>
           <template v-if="hasSettings && restore">
-            <linshe-tabs v-model="settingsMode" size="sm" :options="strategies" aria-label="扩展偏好合并方式" :disabled="busy" />
+            <linshe-tabs v-model="settingsMode" size="sm" :stack-below="368" :options="strategies" aria-label="扩展偏好合并方式" :disabled="busy" />
             <p :class="settingsMode === 'replace' ? 'warn' : 'hint'">{{ strategies.find(s => s.value === settingsMode).note }}</p>
           </template>
           <label v-if="!local && !updateOnly && selected.length" class="line">
@@ -110,11 +110,11 @@
           <div v-if="plan" ref="previewBox" class="result" aria-live="polite" tabindex="-1">
             <strong v-if="!local">导入预览 · {{ plan.rows.length }} 项</strong>
             <p v-if="plan.rows.some(row => row.type === 'content')">
-              所选内容包中 {{ plan.rows.filter(row => row.type === 'content' && plan.order.includes(row.id)).length }} 个会立即生效。
+              {{ $ui('所选内容包中 {0} 个会立即生效。', [plan.rows.filter(row => row.type === 'content' && plan.order.includes(row.id)).length]) }}
             </p>
             <template v-if="plan.stops.length">
-              <p class="warn">更新或恢复设置前需停用 {{ plan.stops.join('、') }}。</p>
-              <p v-if="plan.dependents.length">以下扩展依赖它们，也会暂停，开关保持不变。{{ plan.dependents.join('、') }}</p>
+              <p class="warn">{{ $ui('更新或恢复设置前需停用 {0}。', [modList(plan.stops)]) }}</p>
+              <p v-if="plan.dependents.length">以下扩展依赖它们，也会暂停，开关保持不变。 {{ modList(plan.dependents) }}</p>
               <p>停用会立即生效。取消导入或仅恢复同版设置后，需手动重新开启。</p>
             </template>
             <template v-if="changedCode.length">
@@ -125,14 +125,14 @@
               <p v-if="!local" class="warn">安装即允许所选版本在启用时运行。</p>
             </template>
             <p v-if="local" class="hint">启用后，刷新会加载 mods/local/{{ local.source }} 中同一 ID 的改动。</p>
-            <p v-if="plan.paused.length" class="warn">将暂停 {{ plan.paused.join('、') }}</p>
-            <p v-for="[id, reason] in plan.blocked" :key="id" class="warn">{{ id }} {{ reason }}</p>
+            <p v-if="plan.paused.length" class="warn">将暂停 {{ modList(plan.paused) }}</p>
+            <p v-for="[id, reason] in plan.blocked" :key="id" class="warn">{{ id }} {{ modReason(reason) }}</p>
             <p v-if="plan.conflicts.length">组合内有 {{ plan.conflicts.length }} 个字段冲突。导入后可在「已安装」查看冲突并指定来源。</p>
             <template v-if="plan.preferences.length">
               <p :class="{ warn: totals.replaced || totals.removed }">偏好记录 · 新增 {{ totals.added }}，冲突保留 {{ totals.kept }}，覆盖 {{ totals.replaced }}，移除 {{ totals.removed }}</p>
               <details>
                 <summary>查看 {{ plan.preferences.length }} 个扩展的偏好明细</summary>
-                <p v-if="plan.settings.length">将写入 {{ plan.settings.map(s => s.id + ' · ' + s.keys.join('、')).join('，') }}</p>
+                <p v-if="plan.settings.length">将写入 {{ modList(plan.settings.map(s => s.id + ' · ' + modList(s.keys))) }}</p>
                 <p v-for="pref in plan.preferences" :key="pref.id" :class="{ warn: pref.replaced || pref.removed }">
                   {{ pref.id }} · 新增 {{ pref.added }}，冲突保留 {{ pref.kept }}，覆盖 {{ pref.replaced }}，移除 {{ pref.removed }}
                 </p>
@@ -165,6 +165,8 @@
 </template>
 
 <script setup>
+import { uiText } from '../../i18n/display.js'
+import { modList, modReason } from '../../i18n/mods.js'
 import { computed, inject, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import LinsheButton from '../ui/LinsheButton.vue'
 import LinsheModal from '../ui/LinsheModal.vue'
@@ -229,15 +231,17 @@ const { search, matched } = useModSearch(rows)
 const personal = computed(() => incoming.value ? catalog.value?.personal : mode.value === 'private')
 const hidden = computed(() => selected.value.filter(id => !matched.value.some(row => key(row) === id)).length)
 const deps = row => Object.keys(row.dependencies ?? {})
-const required = row => deps(row).length ? ' 依赖 ' + deps(row).join('、') : ''
-const change = row => ({ add: '新增', same: '同版', replace: '替换 v' + row.previous })[row.change]
+const required = row => deps(row).length ? ' · ' + uiText('依赖 {0}', [modList(deps(row))]) : ''
+const change = row => ({ add: '新增', same: '同版', replace: uiText('替换 v{0}', [row.previous]) })[row.change]
 const replaces = computed(() => plan.value?.rows.some(row => row.change === 'replace'))
 const installLabel = computed(() => {
   if (local.value) return plan.value?.rows.some(row => row.previous) ? '切换并启用本地版' : '确认启用'
   if (plan.value?.preferences.some(p => p.removed || p.replaced)) return '确认覆盖偏好并安装'
   if (changedCode.value.length) {
-    const action = replaces.value ? '替换' : '安装'
-    return action + (changedCode.value.some(row => row.enabled) ? '并允许运行' : '并保持停用')
+    const enable = changedCode.value.some(row => row.enabled)
+    return replaces.value
+      ? uiText(enable ? '替换并允许运行' : '替换并保持停用')
+      : uiText(enable ? '安装并允许运行' : '安装并保持停用')
   }
   return replaces.value ? '确认替换并导入' : '确认导入'
 })
@@ -341,7 +345,7 @@ async function share(row) {
       single: true, revision: props.state.revision, codeRevision: codeState.value.revision,
       content: type === 'content' ? [id] : [], code: type === 'code' ? [id] : [],
     }, id + '.zip')
-    toast?.('已导出「' + row.name + '」' + (deps(row).length ? '，请另附前置 Mod' : '，不含个人设置'), 'success')
+    toast?.(uiText(deps(row).length ? '已导出「{0}」，请另附前置 Mod' : '已导出「{0}」，不含个人设置', [row.name]), 'success')
   } catch (err) { toast?.(err.message, 'error') }
   finally { busy.value = false }
 }

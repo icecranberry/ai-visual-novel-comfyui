@@ -56,33 +56,33 @@ class SseNotificationService : Service() {
         fun ensureChannels(ctx: Context) {
             val nm = ctx.getSystemService(NOTIFICATION_SERVICE) as NotificationManager
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_SERVICE, "后台连接", NotificationManager.IMPORTANCE_MIN).apply {
-                    description = "保持与邻舍服务端的通知连接（在此关闭可隐藏常驻通知，不影响推送）"
+                NotificationChannel(CHANNEL_SERVICE, ctx.getString(R.string.service_channel), NotificationManager.IMPORTANCE_MIN).apply {
+                    description = ctx.getString(R.string.service_description)
                     setShowBadge(false)
                 })
             nm.createNotificationChannel(
-                NotificationChannel(CAT_CHAT, "聊天消息", NotificationManager.IMPORTANCE_HIGH).apply {
-                    description = "角色主动聊天、延迟回复"
+                NotificationChannel(CAT_CHAT, ctx.getString(R.string.notify_chat), NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = ctx.getString(R.string.chat_description)
                 })
             nm.createNotificationChannel(
-                NotificationChannel(CAT_MOMENTS, "朋友圈新帖", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "角色发布新朋友圈"
+                NotificationChannel(CAT_MOMENTS, ctx.getString(R.string.notify_moments), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = ctx.getString(R.string.moments_description)
                 })
             nm.createNotificationChannel(
-                NotificationChannel(CAT_COMMENTS, "朋友圈评论", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "朋友圈评论区互动"
+                NotificationChannel(CAT_COMMENTS, ctx.getString(R.string.notify_comments), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = ctx.getString(R.string.comments_description)
                 })
             nm.createNotificationChannel(
-                NotificationChannel(CAT_GROUP, "群聊", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "群聊消息、新群创建"
+                NotificationChannel(CAT_GROUP, ctx.getString(R.string.notify_group), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = ctx.getString(R.string.group_description)
                 })
             nm.createNotificationChannel(
-                NotificationChannel(CAT_MAILBOX, "信箱", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "回信送达"
+                NotificationChannel(CAT_MAILBOX, ctx.getString(R.string.notify_mailbox), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = ctx.getString(R.string.mailbox_description)
                 })
             nm.createNotificationChannel(
-                NotificationChannel(CAT_EVENTS, "事件", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "事件发生与进展"
+                NotificationChannel(CAT_EVENTS, ctx.getString(R.string.notify_events), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = ctx.getString(R.string.events_description)
                 })
         }
     }
@@ -133,7 +133,7 @@ class SseNotificationService : Service() {
         )
         return NotificationCompat.Builder(this, CHANNEL_SERVICE)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("邻舍通知服务运行中")
+            .setContentTitle(getString(R.string.service_running))
             .setContentIntent(pi)
             .setOngoing(true)
             .setShowWhen(false)
@@ -235,65 +235,65 @@ class SseNotificationService : Service() {
 
         when (event) {
             "proactive_message" -> {
-                title = str(json, "display_name", "character_name").ifEmpty { "新消息" }
-                text = str(json, "content", "text").ifEmpty { "发来了一条消息" }
+                title = str(json, "display_name", "character_name").ifEmpty { getString(R.string.new_message) }
+                text = str(json, "content", "text").ifEmpty { getString(R.string.message_received) }
                 route = "/chat/${json.opt("character_id")}"
                 notifyId = "chat${json.opt("character_id")}".hashCode()
             }
             "delayed_reply" -> {
-                title = str(json, "display_name", "character_name").ifEmpty { "新消息" }
+                title = str(json, "display_name", "character_name").ifEmpty { getString(R.string.new_message) }
                 val msgs = json.optJSONArray("messages")
-                text = (msgs?.optJSONObject(0)?.optString("content") ?: "").ifEmpty { "发来了一条消息" }
+                text = (msgs?.optJSONObject(0)?.optString("content") ?: "").ifEmpty { getString(R.string.message_received) }
                 route = "/chat/${json.opt("character_id")}"
                 notifyId = "chat${json.opt("character_id")}".hashCode()
             }
             "new_post" -> {
                 val n = str(json, "display_name", "character_name")
-                title = if (n.isEmpty()) "新朋友圈" else "$n 发了一条朋友圈"
-                text = str(json, "content", "text").ifEmpty { "点击查看" }
+                title = if (n.isEmpty()) getString(R.string.new_post) else getString(R.string.posted_by, n)
+                text = str(json, "content", "text").ifEmpty { getString(R.string.tap_view) }
                 route = "/moments"
                 notifyId = "post${json.opt("id")}".hashCode()
             }
             "new_comment" -> {
                 val n = str(json, "display_name", "character_name", "commenter_name", "from_name")
-                title = if (n.isEmpty()) "朋友圈有新评论" else "$n 评论了朋友圈"
-                text = str(json, "content", "comment", "text").ifEmpty { "点击查看" }
+                title = if (n.isEmpty()) getString(R.string.new_comment) else getString(R.string.commented_by, n)
+                text = str(json, "content", "comment", "text").ifEmpty { getString(R.string.tap_view) }
                 route = "/moments"
                 notifyId = "comment${json.opt("post_id")}${json.opt("id")}".hashCode()
             }
             "group_message" -> {
                 val n = str(json, "speaker_name", "display_name")
-                title = if (n.isEmpty()) "群聊新消息" else "$n（群聊）"
-                text = str(json, "content", "text").ifEmpty { "发来了一条群消息" }
+                title = if (n.isEmpty()) getString(R.string.new_group_message) else getString(R.string.group_sender, n)
+                text = str(json, "content", "text").ifEmpty { getString(R.string.group_received) }
                 route = "/group/${json.opt("group_id")}"
                 notifyId = "group${json.opt("group_id")}".hashCode()
             }
             "group_created" -> {
                 val creator = str(json, "creator_name")
-                title = if (creator.isEmpty()) "新群聊" else "$creator 创建了群聊"
-                text = str(json, "name").ifEmpty { "点击查看" }
+                title = if (creator.isEmpty()) getString(R.string.new_group) else getString(R.string.created_by, creator)
+                text = str(json, "name").ifEmpty { getString(R.string.tap_view) }
                 route = "/group/${json.opt("id")}"
                 notifyId = "group${json.opt("id")}".hashCode()
             }
             "reply_ready" -> {
                 val n = str(json, "character_name", "display_name")
-                title = if (n.isEmpty()) "收到一封回信" else "$n 的回信"
-                text = str(json, "title").ifEmpty { "点击查看回信" }
+                title = if (n.isEmpty()) getString(R.string.new_letter) else getString(R.string.letter_from, n)
+                text = str(json, "title").ifEmpty { getString(R.string.read_letter) }
                 route = "/mailbox"
                 notifyId = "letter${json.opt("letter_id")}".hashCode()
             }
             "new_event" -> {
-                title = str(json, "title").ifEmpty { "新事件发生" }
-                text = str(json, "description", "content").ifEmpty { "点击查看" }
+                title = str(json, "title").ifEmpty { getString(R.string.new_event) }
+                text = str(json, "description", "content").ifEmpty { getString(R.string.tap_view) }
                 route = "/events"
                 notifyId = "event${json.opt("id")}$event".hashCode()
             }
             else -> {   // 事件系统
                 title = when (event) {
-                    "event_concluded" -> "事件已结束"
-                    else -> "事件已过期"
+                    "event_concluded" -> getString(R.string.event_end)
+                    else -> getString(R.string.event_expired)
                 }
-                text = str(json, "title", "name", "summary", "description", "content").ifEmpty { "点击查看" }
+                text = str(json, "title", "name", "summary", "description", "content").ifEmpty { getString(R.string.tap_view) }
                 route = "/events"
                 notifyId = "event${json.opt("id")}$event".hashCode()
             }

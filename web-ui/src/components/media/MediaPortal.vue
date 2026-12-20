@@ -16,8 +16,8 @@
       @keydown.space.self.prevent="openable && emit('open')"
     >
       <div class="po-head-left">
-        <span class="po-brand">{{ post.outlet_name || '数字报刊' }}</span>
-        <span class="po-issue">第 {{ data.issue }} 期</span>
+        <span class="po-brand">{{ outletName(post) || '数字报刊' }}</span>
+        <span class="po-issue">{{ $ui('第 {0} 期', [data.issue]) }}</span>
         <media-favorite-button v-if="showFavorite" class="po-favorite" :post="post" whole-issue :loading="favoriteBusy" @toggle="emit('favorite', $event)" />
       </div>
       <h1 class="po-title">{{ data.title }}</h1>
@@ -72,11 +72,12 @@
       <span v-if="data.credits?.editor">编辑：{{ data.credits.editor }}</span>
     </footer>
   </article>
-  <media-section-reader :visible="readerVisible" :post="post" :section="selectedSection" :body="selectedSection ? bodyOf(selectedSection) : null" :loading="!!pending[openKey]" :error="errors[openKey] || ''" :favorite-busy="favoriteBusy" @favorite="emit('favorite', $event)" @close="readerVisible = false" @retry="loadSection(selectedSection)" @zoom="emit('zoom', $event)" />
+  <media-section-reader :visible="readerVisible" :post="post" :section="selectedSection" :body="selectedSection ? bodyOf(selectedSection) : null" :loading="!!pending[openKey]" :error="mediaError(errors[openKey]) || ''" :favorite-busy="favoriteBusy" @favorite="emit('favorite', $event)" @close="readerVisible = false" @retry="loadSection(selectedSection)" @zoom="emit('zoom', $event)" />
 </template>
 
 <script setup>
 import { ref, computed } from 'vue'
+import { useMediaText, mediaError } from '../../i18n/media.js'
 import * as api from '../../api/index.js'
 import MediaGameButton from './MediaGameButton.vue'
 import MediaFavoriteButton from './MediaFavoriteButton.vue'
@@ -89,6 +90,7 @@ const props = defineProps({
   showFavorite: { type: Boolean, default: true },
 })
 const emit = defineEmits(['open', 'zoom', 'section-loaded', 'section-error', 'favorite'])
+const { outletName } = useMediaText()
 const data = computed(() => props.post?.payload || null)
 const openKey = ref('')
 const readerVisible = ref(false)

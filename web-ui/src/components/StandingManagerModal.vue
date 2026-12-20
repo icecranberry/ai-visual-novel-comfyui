@@ -62,6 +62,8 @@
 </template>
 
 <script setup>
+import { uiText } from '../i18n/display.js'
+import { portraitSpeechMessage } from '../i18n/character.js'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import LinsheModal from './ui/LinsheModal.vue'
 import LinsheButton from './ui/LinsheButton.vue'
@@ -107,13 +109,13 @@ async function fillTouchSpeech() {
   try {
     const result=await fillAllStandingTouchSpeech()
     const failures=Array.isArray(result.failed)?result.failed.length:Number(result.failed)||0
-    message.value=`已安排 ${result.started} 句反馈语音，跳过 ${result.skipped} 位无需生成或未配置声音的角色。${failures?` ${failures} 项未能提交，请进入角色详情查看并重试。`:''}`
+    message.value=`已安排 ${result.started} 句反馈语音，跳过 ${result.skipped} 位无需生成或未配置声音的角色。${failures?` ${uiText('{0} 项未能提交，请进入角色详情查看并重试。', [failures])}`:''}`
     await refresh()
   } catch(e) { error.value=e.message }
   finally { submitting.value='' }
 }
 function speechStatusText(speech) {
-  if(!speech.enabled||!speech.configured)return speech.reason||'未配置声音，已跳过'
+  if(!speech.enabled||!speech.configured)return portraitSpeechMessage(speech.reason)||'未配置声音，已跳过'
   const parts=[`语音 ${speech.ready} / ${speech.total}`]
   if(speech.pending)parts.push(`${speech.pending} 句生成中`)
   if(speech.failed)parts.push(`${speech.failed} 句失败，可重试`)
@@ -129,7 +131,7 @@ async function refresh() {
     const speechWasRunning = speechCounts.value.pending > 0
     const speechNowRunning = data.characters.some(row => row.touchSpeech?.pending > 0)
     const speechFailed = data.characters.reduce((sum,row) => sum+(row.touchSpeech?.failed||0),0)
-    const ended = standingTaskEndMessage(overview.value, data.characters) || (speechWasRunning&&!speechNowRunning ? speechFailed ? `反馈语音生成结束，${speechFailed} 句失败，可在角色详情中重试。` : '反馈语音已生成，可在角色详情中试听。' : '')
+    const ended = standingTaskEndMessage(overview.value, data.characters, uiText) || (speechWasRunning&&!speechNowRunning ? speechFailed ? `反馈语音生成结束，${speechFailed} 句失败，可在角色详情中重试。` : '反馈语音已生成，可在角色详情中试听。' : '')
     if (ended) message.value = ended
     overview.value = Object.fromEntries(data.characters.map(row => [row.id, row]))
     loaded.value = true
@@ -186,14 +188,14 @@ async function generate(mode) {
     const missingOutfitPolicy = await confirmStandingOutfits(() => preflightAllExpressionStandings(body))
     if (missingOutfitPolicy === null) return
     const result = await generateAllExpressionStandings({ ...body, missingOutfitPolicy })
-    const parts = [result.started.length ? `已提交 ${result.started.length} 位角色的${mode === 'all' ? '重新生成' : '补齐'}任务` : '没有需要提交的新任务']
+    const parts = [result.started.length ? `已提交 ${result.started.length} 位角色的${uiText(mode === 'all' ? '重新生成' : '补齐')}任务` : '没有需要提交的新任务']
     if (result.skippedBusy.length) parts.push(`${result.skippedBusy.length} 位已有任务，已跳过`)
     if (result.skippedComplete.length) parts.push(`${result.skippedComplete.length} 位立绘已齐全`)
     for (const failure of result.failed) {
       const character = props.characters.find(c => c.id === failure.characterId)
       parts.push(`${character?.display_name || character?.name || failure.characterId}：${failure.error}`)
     }
-    message.value = parts.join('；')
+    message.value = parts.join(' · ')
     await refresh()
   } catch (e) { error.value = e.message }
   finally { submitting.value = '' }

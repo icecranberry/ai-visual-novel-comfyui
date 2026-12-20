@@ -8,7 +8,7 @@
 </linshe-button>
   </div>
   <linshe-modal
-v-model="open" :title="character.display_name + ' · 重新生成人设'" wide :z-index="11000"
+v-model="open" :title="$ui('{0} · 重新生成人设', [character.display_name])" wide :z-index="11000"
     :close-disabled="saving" @after-leave="clearDraft"
 >
     <div v-if="source" class="source-status" role="status">
@@ -17,7 +17,7 @@ v-model="open" :title="character.display_name + ' · 重新生成人设'" wide :
     <div class="persona-stage" :class="{ 'is-loading': generating }">
       <pre v-if="draft || generating" class="persona-preview" :aria-hidden="generating">{{ draft?.persona || originalPersona }}</pre>
       <Transition name="persona-fade">
-        <RecruitScanOverlay v-if="generating" :text="progress" />
+        <RecruitScanOverlay v-if="generating" :text="$ui(progress)" />
       </Transition>
     </div>
     <p v-if="error" class="generation-error" role="alert">{{ error }}</p>
@@ -156,7 +156,7 @@ async function confirmReplacement() {
 .persona-preview { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; font: inherit; line-height: 1.7; }
 .source-status, .generation-error { font-size: var(--fs-sm); line-height: 1.5; }
 .source-status { margin-bottom: 10px; color: var(--text-secondary); }
-.generation-error { margin: 8px 0 0; color: var(--danger); }
+.generation-error { margin: 8px 0 0; color: var(--danger); overflow-wrap: anywhere; }
 .persona-fade-enter-active, .persona-fade-leave-active { transition: opacity .3s; }
 .persona-fade-enter-from, .persona-fade-leave-to { opacity: 0; }
 </style>

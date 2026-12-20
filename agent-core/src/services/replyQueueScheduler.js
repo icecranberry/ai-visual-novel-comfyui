@@ -1,3 +1,4 @@
+import { chatLanguageRule, selectedChatLocale } from './chatLanguage.js';
 import { appendWorldLanguageStyle, hasActiveWorldLanguageStyle } from './worldLanguageStyle.js';
 import { isMomentBackfillRunning } from './momentBackfill.js';
 /**
@@ -433,6 +434,7 @@ function buildDelayedReplyContext(entry, allPending, isSleepWakeup, dream, narra
     appointmentTurn.allowed && Number.isFinite(sentAt.getTime())
       ? `【最新一条消息发出时】${getTimeTag(sentAt, false)}。换算该条消息里的相对预约时间时以它的发出时间为准。` : '',
     appointmentTurn.context,
+    chatLanguageRule(selectedChatLocale()),
     worldSetting ? '请遵循 <world_setting> 中的世界观设定。' : '',
     '请按前述私聊格式回复刚收到的消息。',
   ].filter(Boolean).join('\n');

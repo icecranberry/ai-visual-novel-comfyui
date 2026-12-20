@@ -42,7 +42,7 @@ INSTALL_STEPS = [
     ),
     (
         "② 解压到邻舍根目录",
-        "将压缩包解压到邻舍根目录（与 邻舍.EXE.exe 同级），确保根目录下出现 MaiBot-Container 文件夹（里面包含 MaiBot 和 Snowluma）。",
+        "将压缩包解压到邻舍根目录（与 Linshe Global.exe 同级），确保根目录下出现 MaiBot-Container 文件夹（里面包含 MaiBot 和 Snowluma）。",
     ),
     (
         "③ 观看安装视频",
@@ -201,7 +201,7 @@ class MaiBotPage(QWidget):
         outer.addWidget(scroll)
 
         # 重新检测失败时的常驻提示（位于滚动区下方）
-        self._detect_hint = QLabel("仍未检测到 MaiBot-Container 文件夹，请确认已解压到邻舍根目录（与 邻舍.EXE.exe 同级）")
+        self._detect_hint = QLabel("仍未检测到 MaiBot-Container 文件夹，请确认已解压到邻舍根目录（与 Linshe Global.exe 同级）")
         self._detect_hint.setStyleSheet("color: #C88700; font-size: 12px;")
         self._detect_hint.hide()
         outer.addWidget(self._detect_hint)

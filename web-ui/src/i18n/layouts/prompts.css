@@ -1,0 +1,87 @@
+.modal-panel.preset-dialog .preset-manager,
+.modal-panel.preset-dialog .preset-detail-panel,
+.modal-panel.preset-dialog .preset-modal-body { min-width: 0; }
+.modal-panel.preset-dialog .preset-modal-body { container-type: inline-size; }
+.modal-panel.preset-dialog .preset-library-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 8px;
+}
+.modal-panel.preset-dialog .preset-library-tools .preset-picker { grid-column: 1 / -1; width: 100%; }
+.modal-panel.preset-dialog .preset-library-tools > .ls-btn,
+.modal-panel.preset-dialog .preset-toolbar .ls-btn,
+.modal-panel.preset-dialog .preset-list-tools > *,
+.modal-panel.preset-dialog .preset-footer > *,
+.modal-panel.preset-dialog .preset-editor > label {
+  min-width: 0;
+  max-width: 100%;
+}
+.modal-panel.preset-dialog .preset-library-tools > .ls-btn { width: 100%; align-self: stretch; }
+.modal-panel.preset-dialog .preset-list { overflow-y: auto; }
+.modal-panel.preset-dialog .preset-rows { min-height: min(140px, 30dvh); }
+.modal-panel.preset-dialog .preset-list-tools { flex: none; flex-wrap: wrap; }
+.modal-panel.preset-dialog .preset-list-tools > :first-child { flex: 1 1 10.5rem; }
+.modal-panel.preset-dialog .preset-list-tools .ls-btn { margin-inline-start: auto; }
+.modal-panel.preset-dialog .preset-preview > .preset-preview-output { min-height: max(132px, 24dvh); }
+.modal-panel.preset-dialog .preset-preview .preset-entry-status { flex-wrap: wrap; }
+.modal-panel.preset-dialog .preset-entry-status p { flex: 1 1 12rem; }
+.modal-panel.preset-dialog .preset-preview-heading { grid-template-columns: minmax(0, 1fr) minmax(8rem, 32%); }
+.modal-panel.preset-dialog .preset-preview > :not(.preset-preview-output),
+.modal-panel.preset-dialog .preset-editor > :not(.preset-content) { flex-shrink: 0; }
+.modal-panel.preset-dialog .preset-modal-body .preset-row-meta,
+.modal-panel.preset-dialog .preset-cache-info,
+.modal-panel.preset-dialog .preset-footer-state,
+.modal-panel.preset-dialog .preset-import-copy { overflow-wrap: anywhere; }
+.modal-panel.preset-dialog .preset-editor-heading .preset-toolbar { max-width: 100%; }
+@container (max-width: 815px) {
+  .preset-dialog .preset-manager .preset-import-welcome {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding: 12px 4px;
+  }
+  .preset-import-welcome .preset-injection-figure { max-width: 480px; width: 100%; justify-self: center; }
+  .modal-panel.preset-dialog .preset-detail-panel .preset-preview-heading { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .modal-panel.preset-dialog .preset-preview-heading .preset-cache-info {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+    text-align: start;
+    align-items: start;
+    flex-flow: row wrap;
+    justify-content: space-between;
+    gap: 4px 12px;
+  }
+}
+@media (max-width: 767px) {
+  .modal-panel.preset-dialog .modal-body.preset-modal-body { display: block; overflow-y: auto; }
+  .modal-panel.preset-dialog .preset-manager.is-preview .preset-preview { height: auto; overflow: visible; }
+  .modal-panel.preset-dialog .preset-preview .preset-preview-output {
+    flex: none;
+    height: clamp(150px, 44dvh, 420px);
+  }
+  .modal-panel.preset-dialog .preset-list { overflow: visible; }
+  .modal-panel.preset-dialog .preset-rows { min-height: 0; }
+  .modal-panel.preset-dialog .preset-footer .ls-btn { margin-inline-start: auto; }
+  .modal-panel.preset-dialog .preset-status { max-width: 100%; }
+}
+@media (max-height: 430px) {
+  .modal-panel.preset-dialog .preset-footer .preset-footer-state { flex: 1 1 7rem; }
+}
+
+.modal-panel.preset-dialog .preset-library-tools > .ls-btn { flex-shrink: 1; }
+.modal-panel.preset-dialog .preset-manager .preset-list-tools > :first-child { flex: 1 1 10.5rem; }
+.modal-panel.preset-dialog .preset-editor .preset-toolbar { gap: 6px; }
+@media (max-width: 440px) {
+  .modal-panel.preset-dialog .preset-editor-heading .preset-toolbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .modal-panel.preset-dialog .preset-editor-heading .preset-toolbar > .ls-btn {
+    width: 100%;
+    align-self: stretch;
+    padding-inline: 6px;
+    hyphens: manual;
+    text-wrap: wrap;
+  }
+  .modal-panel.preset-dialog .preset-list-tools .ls-btn { flex: 1 1 auto; }
+}

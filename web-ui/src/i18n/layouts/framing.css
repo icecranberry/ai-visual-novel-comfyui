@@ -1,0 +1,107 @@
+/* Keep translated names, captions and commands out of the preview. */
+.modal-film.studio-finish-panel .finish-heading {
+  flex-wrap: wrap;
+  gap: 3px 12px;
+}
+.modal-film.studio-finish-panel .finish-heading :is(.finish-title,.finish-status) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.modal-film.studio-finish-panel .finish-title svg { flex: none; }
+.modal-film.studio-finish-panel .finish-workspace :is(.finish-choice,.finish-mode,.finish-setting,.studio-button,.studio-button__content,.layer-label) {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.modal-film.studio-finish-panel .finish-workspace :is(.finish-setting,.finish-intensity-meta) { flex-wrap: wrap; gap: 6px; }
+.modal-film.studio-finish-panel .finish-workspace .finish-stage {
+  grid-template-columns: minmax(0,1fr);
+  grid-template-rows: minmax(0,1fr);
+  min-height: 170px;
+}
+.modal-film.studio-finish-panel .finish-workspace .finish-proof { overflow-y: auto; padding: 0 6px 6px 0; }
+.modal-film.studio-finish-panel .finish-workspace .finish-proof-actions {
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  grid-auto-rows: 1fr;
+  align-items: stretch;
+  gap: 6px;
+}
+.modal-film.studio-finish-panel .finish-workspace .finish-proof-actions .finish-proof-main-actions { display: contents; }
+.modal-film.studio-finish-panel .finish-workspace .finish-proof-actions .studio-button { padding-inline: 6px; }
+.modal-film.studio-finish-panel .finish-workspace .finish-proof .finish-reuse { grid-column: auto; justify-self: stretch; }
+.modal-film.studio-finish-panel .finish-workspace .studio-filter-layers {
+  flex: none;
+  width: 100%;
+  max-width: none;
+  margin-top: 10px;
+  max-height: none;
+  overflow: visible;
+}
+.modal-film.studio-finish-panel .finish-workspace .studio-filter-layers .layer-list { flex: auto; min-height: 0; max-height: 148px; }
+.modal-film.studio-finish-panel .finish-workspace .layer-row .layer-select { justify-content: start; text-align: start; }
+.modal-film.studio-finish-panel .finish-workspace .layer-select .layer-label { white-space: normal; overflow-wrap: anywhere; }
+.modal-film.studio-finish-panel .finish-workspace .finish-options { overflow-y: auto; }
+.modal-film.studio-finish-panel .finish-workspace .finish-options .finish-choice-panel { min-height: 160px; }
+.modal-film.studio-finish-panel .finish-workspace .finish-choices .finish-choice-image { grid-template-columns: minmax(0,1fr); }
+@container (max-width: 565px) {
+  .modal-film.studio-finish-panel .finish-workspace .finish-proof .finish-proof-actions { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (min-width: 1160px) {
+  .modal-film.studio-finish-panel .finish-workspace .finish-proof.has-filter-layers {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) 222px;
+    grid-template-rows: minmax(230px,1fr) auto;
+    gap: 6px 14px;
+  }
+  .modal-film.studio-finish-panel .finish-proof.has-filter-layers .finish-proof-actions { grid-column: 1/-1; }
+  .modal-film.studio-finish-panel .finish-proof.has-filter-layers .studio-filter-layers {
+    grid-area: 1 / 2;
+    align-self: start;
+    margin-top: 0;
+    max-height: 100%;
+    overflow-y: auto;
+  }
+  .modal-film.studio-finish-panel .finish-proof.has-filter-layers .studio-filter-layers .layer-list { max-height: none; min-height: 50px; }
+}
+@media (max-width: 760px) {
+  .modal-film.studio-finish-panel .finish-heading .finish-title { font-size: 20px; gap: 6px; }
+  .modal-film.studio-finish-panel .modal-workspace-body .finish-workspace { padding: 8px; gap: 10px; }
+  .modal-film.studio-finish-panel .finish-workspace .finish-choices .finish-choice { flex-basis: 100px; }
+  .modal-film.studio-finish-panel .finish-workspace .finish-choice-panel { gap: 8px; }
+  .modal-film.studio-finish-panel .finish-workspace .finish-mode .studio-button { padding: 6px 8px; }
+  .modal-film.studio-finish-panel .finish-workspace .finish-proof .finish-stage { height: clamp(148px,26dvh,275px); min-height: 148px; }
+  .modal-film.studio-finish-panel .finish-workspace .finish-options .finish-adjustments { min-height: 0; }
+  .modal-film.studio-finish-panel .finish-workspace .finish-options .finish-border-adjustment { min-height: 44px; }
+}
+/* On phones, keep a single vertical scroll between header and footer. */
+@media (max-width: 599px), (max-width: 760px) and (min-height: 601px) {
+  .modal-film.studio-finish-panel .modal-workspace-body .finish-workspace {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+  .modal-film.studio-finish-panel .finish-workspace :is(.finish-options,.finish-proof,.finish-options .finish-choice-panel) {
+    flex: none;
+    overflow: visible;
+    min-height: 0;
+  }
+  .modal-film.studio-finish-panel .finish-workspace .finish-options .finish-choice-panel { min-height: 0; }
+  .modal-film.studio-finish-panel .finish-workspace .finish-proof { padding: 0; }
+  .modal-film.studio-finish-panel .finish-workspace .finish-proof .finish-proof-actions { margin-top: 8px; }
+  .modal-film.studio-finish-panel .finish-workspace .finish-proof.has-filter-layers { padding: 0 6px 6px 0; }
+  .modal-film.studio-finish-panel .finish-workspace .finish-choices { overscroll-behavior-x: contain; }
+}
+@media (max-height: 550px) {
+  .modal-film.studio-finish-panel.linshe-modal.modal-full :is(.modal-header,.modal-footer) { padding: 4px 12px; }
+  .modal-film.studio-finish-panel .finish-heading .finish-title { font-size: 18px; }
+  .modal-film.studio-finish-panel .finish-heading .finish-title svg { height: 24px; width: 24px; }
+  .modal-film.studio-finish-panel .finish-footer-actions .studio-button { padding-block: 4px; min-height: 44px; }
+}
+@media (pointer: coarse) {
+  .modal-film.studio-finish-panel .finish-workspace .studio-button { min-height: 44px; }
+  .modal-film.studio-finish-panel .finish-workspace .layer-row .studio-button--icon-plain { min-width: 44px; }
+}

@@ -17,13 +17,14 @@
 
 <script setup>
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount, useId } from 'vue'
+import { msg } from '../../i18n/index.js'
 import StudioInput from './StudioInput.vue'
 defineOptions({ inheritAttrs: false })
-const props = defineProps({ modelValue: { type: [String, Number], default: '' }, options: { type: Array, default: () => [] }, searchable: Boolean, disabled: Boolean, label: { type: String, required: true }, placeholder: { type: String, default: '请选择' } })
+const props = defineProps({ modelValue: { type: [String, Number], default: '' }, options: { type: Array, default: () => [] }, searchable: Boolean, disabled: Boolean, label: { type: String, required: true }, placeholder: { type: String, default: undefined } })
 const emit = defineEmits(['update:modelValue'])
 const root = ref(null), trigger = ref(null), search = ref(null), list = ref(null), open = ref(false), query = ref(''), activeIndex = ref(-1)
 const listId = `studio-select-${useId()}`
-const selectedLabel = computed(() => props.options.find(option => option.value === props.modelValue)?.label || props.placeholder)
+const selectedLabel = computed(() => props.options.find(option => option.value === props.modelValue)?.label || (props.placeholder ?? msg('common.select', '请选择')))
 const filtered = computed(() => props.options.filter(option => option.label.toLowerCase().includes(query.value.trim().toLowerCase())))
 function close(restore = false) { open.value = false; if (restore) trigger.value?.focus() }
 async function toggle() {
@@ -40,6 +41,7 @@ async function toggle() {
 function choose(option) { if (props.disabled) return; emit('update:modelValue', option.value); close(true) }
 function revealActive() { nextTick(() => list.value?.children[activeIndex.value]?.scrollIntoView({ block: 'nearest' })) }
 function onKey(event) {
+  if (event.isComposing || event.keyCode === 229) return
   if (event.key === 'Escape' && open.value) { event.preventDefault(); event.stopPropagation(); close(true); return }
   if (event.key === 'Tab') { close(); return }
   if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {

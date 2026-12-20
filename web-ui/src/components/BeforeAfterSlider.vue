@@ -13,41 +13,45 @@
     @pointerup="onPointerUp"
     @pointercancel="onPointerUp"
   >
-    <!-- 缩放层：两张图 + 分割线跟随同一 transform，保证对比线与图像列严格对齐 -->
-    <div class="ba-zoom" :class="{ 'is-smooth': smoothZoom }" :style="zoomStyle">
-      <img class="ba-img ba-before" :src="before" alt="细化前" draggable="false" @load="fit" />
-      <img ref="afterEl" class="ba-img ba-after" :src="after" alt="细化后" draggable="false" :style="{ clipPath: `inset(0 0 0 ${pos}%)` }" @load="fit" />
+    <div class="ba-clip">
+      <!-- 缩放层：两张图 + 分割线跟随同一 transform，保证对比线与图像列严格对齐 -->
+      <div class="ba-zoom" :class="{ 'is-smooth': smoothZoom }" :style="zoomStyle">
+        <img class="ba-img ba-before" :src="before" alt="细化前" draggable="false" @load="fit" />
+        <img ref="afterEl" class="ba-img ba-after" :src="after" alt="细化后" draggable="false" :style="{ clipPath: `inset(0 0 0 ${pos}%)` }" @load="fit" />
+      </div>
+      <!-- 分割线放在缩放层之外：线宽 / 手柄尺寸不随缩放变化 -->
+      <div class="ba-divider" :style="dividerStyle">
+        <span class="ba-handle">
+          <svg class="ba-chevron ba-chevron-left" viewBox="0 0 10 10" fill="none" aria-hidden="true">
+            <path d="M6.5 1.5 3 5l3.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <svg class="ba-chevron ba-chevron-right" viewBox="0 0 10 10" fill="none" aria-hidden="true">
+            <path d="M3.5 1.5 7 5l-3.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+      </div>
     </div>
-    <!-- 分割线放在缩放层之外：线宽 / 手柄尺寸不随缩放变化 -->
-    <div class="ba-divider" :style="dividerStyle">
-      <span class="ba-handle">
-        <svg class="ba-chevron ba-chevron-left" viewBox="0 0 10 10" fill="none" aria-hidden="true">
-          <path d="M6.5 1.5 3 5l3.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <div class="ba-labels" :class="{ centered: fitMode === 'container' }">
+      <span class="ba-label ba-label-before">细化前</span>
+      <span class="ba-label ba-label-after">细化后</span>
+      <!-- 缩放指示 / 归位：仅在放大后出现，避免平时占画面 -->
+      <div
+        v-if="scale > 1"
+        class="ba-zoom-badge"
+        role="button"
+        tabindex="0"
+        :title="`当前缩放 ${Math.round(scale * 100)}%，点击恢复原始大小`"
+        :aria-label="`当前缩放 ${Math.round(scale * 100)}%，点击恢复原始大小`"
+        @pointerdown.stop
+        @click.stop="resetZoom"
+        @keydown.enter.prevent="resetZoom"
+        @keydown.space.prevent="resetZoom"
+      >
+        <svg class="ba-zoom-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 4 3 9 8 9"/>
         </svg>
-        <svg class="ba-chevron ba-chevron-right" viewBox="0 0 10 10" fill="none" aria-hidden="true">
-          <path d="M3.5 1.5 7 5l-3.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </span>
-    </div>
-    <span class="ba-label ba-label-before">Before</span>
-    <span class="ba-label ba-label-after">After</span>
-    <!-- 缩放指示 / 归位：仅在放大后出现，避免平时占画面 -->
-    <div
-      v-if="scale > 1"
-      class="ba-zoom-badge"
-      role="button"
-      tabindex="0"
-      :title="`当前缩放 ${Math.round(scale * 100)}%，点击恢复原始大小`"
-      :aria-label="`当前缩放 ${Math.round(scale * 100)}%，点击恢复原始大小`"
-      @pointerdown.stop
-      @click.stop="resetZoom"
-      @keydown.enter.prevent="resetZoom"
-      @keydown.space.prevent="resetZoom"
-    >
-      <svg class="ba-zoom-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 4 3 9 8 9"/>
-      </svg>
-      {{ Math.round(scale * 100) }}%
+        {{ Math.round(scale * 100) }}%
+      </div>
     </div>
   </div>
 </template>
@@ -91,14 +95,8 @@ let smoothTimer = 0
 
 // 展示高度上限（视口高度的占比）：宽度随图片比例自适应，高度受限，尽量大但不出弹窗/卡片
 const MAX_H_RATIO = 0.66
-// 窄屏断点：与样式表 @media (max-width: 767px) 保持一致
-const NARROW_QUERY = '(max-width: 767px)'
 let _ro = null
 let _maxW = 760  // 由 CSS 的 max-width 读回，保持单一来源
-
-function isNarrow() {
-  return window.matchMedia?.(NARROW_QUERY).matches ?? window.innerWidth <= 767
-}
 
 const zoomStyle = computed(() => ({
   transform: `translate3d(${tx.value}px, ${ty.value}px, 0) scale(${scale.value})`,
@@ -320,13 +318,15 @@ function fit() {
   const padY = cs ? (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) : 0
   // clientWidth 含内边距，直接拿来当可用宽会横向溢出（窄屏最明显）
   const parentW = parent && parent.clientWidth > 0 ? parent.clientWidth - padX : window.innerWidth
+  // 竖图在矮弹窗里可能窄于两个标签。仅让标签借用父级留白，滑动和缩放坐标仍然基于图片。
+  el.style.setProperty('--ba-parent-width', Math.max(0, parentW - 4) + 'px')
   const capW = Math.min(img.naturalWidth, parentW, _maxW)
 
   let capH = window.innerHeight * MAX_H_RATIO
-  if (props.fitMode === 'container' && isNarrow() && parent) {
-    // 窄屏弹窗给定了确定高度（卡片 100dvh + 预览区 flex:1），按真实剩余空间收敛
+  if (props.fitMode === 'container' && parent) {
+    // 弹窗给定了确定高度，按真实剩余空间收敛
     const availH = parent.clientHeight - padY
-    if (availH > 80) capH = Math.min(capH, availH)
+    if (availH > 0) capH = Math.min(capH, availH)
   }
 
   let w = capW
@@ -378,7 +378,6 @@ onBeforeUnmount(() => {
   width: 100%;
   max-width: 760px; /* 与脚本里的 _maxW 同源，改这里即改两处口径 */
   aspect-ratio: 4 / 3;
-  overflow: hidden;
   border-radius: 12px;
   border: 1px solid var(--glass-border);
   background: var(--glass-bg-strong);
@@ -391,6 +390,23 @@ onBeforeUnmount(() => {
 }
 .ba-slider.is-zoomed { cursor: grab; }
 .ba-slider.is-zoomed:active { cursor: grabbing; }
+.ba-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.ba-labels {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: max(100%, min(200px, var(--ba-parent-width, 100%)));
+  pointer-events: none;
+}
+.ba-labels.centered {
+  left: 50%;
+  transform: translateX(-50%);
+}
 .ba-zoom {
   position: absolute;
   inset: 0;
@@ -454,6 +470,7 @@ onBeforeUnmount(() => {
 .ba-label-before { left: 12px; }
 .ba-label-after { right: 12px; }
 .ba-zoom-badge {
+  pointer-events: auto;
   position: absolute;
   right: 12px;
   bottom: 12px;

@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal :model-value="modelValue" :title="`${worldName || '世界观'} · 语言风格`" wide :transition-ms="300" @update:model-value="requestClose">
+  <linshe-modal :model-value="modelValue" :title="`${worldName || $ui('世界观')} · 语言风格`" wide :transition-ms="300" @update:model-value="requestClose">
     <div class="language-style-editor">
       <div class="language-style-toolbar">
         <linshe-button variant="secondary" size="md" :loading="polishing" :disabled="saving || !draft.trim()" @click="polish">

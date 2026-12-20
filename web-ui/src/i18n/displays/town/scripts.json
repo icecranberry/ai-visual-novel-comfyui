@@ -1,0 +1,126 @@
+{
+  "components/town/TownAssetThumb.vue": [
+    "display|stateTitle|||点击选用"
+  ],
+  "components/town/TownCapabilityPicker.vue": [
+    "label|types|hint||打开货摊，买卖道具",
+    "label|types|hint||提供服务，玩家花钱买 TA 的服务",
+    "label|types|hint||玩家替 TA 干活，TA 付工资",
+    "label|types|label||交易",
+    "label|types|label||打工",
+    "label|types|label||服务"
+  ],
+  "components/town/TownInitWizard.vue": [
+    "label|STEP_LIST|label||建筑",
+    "label|listGroups|label||地砖",
+    "label|listGroups|label||道路",
+    "label|stepGroups|label||地砖",
+    "label|stepGroups|label||道路"
+  ],
+  "components/town/TownNpcChat.vue": [
+    "display|error|||小镇已变化，请关闭对话后重新选择邻居。",
+    "display|error|||居民正在提供工坊服务，请稍后重新打开对话。",
+    "display|error|||暂时无法读取对话，请重新读取后再发送。",
+    "display|error|||未能确认发送结果（{0}）。可重试同一条消息查看结果。",
+    "display|error|||这条消息尚未确认（{0}）。可重试同一条消息查看结果。",
+    "display|error|||这条消息未完成，请先重新读取记录，再手动发送新消息。",
+    "display|error|||邻居仍在回应，可稍后重试同一条消息。",
+    "display|giftError|||这次没有收到心意。",
+    "label|actions|label||讨一份心意",
+    "other|giftError|ECONOMY_DISABLED||小镇经济暂未开启。",
+    "other|giftError|GIFT_COOLDOWN||今天已经送过东西了，改天再来。",
+    "other|giftError|NOT_A_GIFT_GIVER||这位邻居没有随身带礼物的习惯。"
+  ],
+  "components/town/TownResidentActions.vue": [
+    "display|error|||结果尚未确认。可以重新读取；再次确认同一份邀请不会重复结算。",
+    "display|error|||这件事暂时没办成，请稍后重试。",
+    "display|menuTitle|||特殊奇遇",
+    "display|serviceMenuLabel|||那你能帮帮我吗？",
+    "other|error|INSUFFICIENT_FUNDS||可用金币不足，暂时办不了这一项。",
+    "other|error|NPC_NOT_FOUND||这位居民已经不在镇上了。",
+    "other|error|OFFER_NOT_FOUND||这个项目已经更新，请重新打开菜单。",
+    "other|error|REQUEST_EXPIRED||邀请已过期，请重新读取。",
+    "other|error|REQUEST_UNAVAILABLE||这件事的条件已变化，请重新读取邀请。",
+    "other|error|SERVICE_IMAGE_FAILED||画面没能画出来，请重试。",
+    "other|error|SERVICE_SESSION_NOT_FOUND||这段服务已经结束，请重新选择。",
+    "other|error|STALE_EPOCH||小镇已变化，请关闭对话后重新进入。",
+    "other|error|STORY_BUSY||这位角色的故事正在生成，稍后再来。"
+  ],
+  "components/town/TownServiceManager.vue": [
+    "other|messageFor|NPC_NOT_FOUND||这位居民已经不在镇上了。"
+  ],
+  "components/town/TownServiceStage.vue": [
+    "display|kindLabel|||打工",
+    "display|kindLabel|||服务",
+    "other|messageForCode|SERVICE_IMAGE_FAILED||画面没能画出来，请重试。"
+  ],
+  "town/dialogue/useTownCharacterChat.js": [
+    "display|error|||{0}。请关闭对话后重新选择邻居。",
+    "display|error|||暂时无法读取聊天记录，请重新读取后再发送。",
+    "display|error|||未能确认回复，请重新读取原聊天记录。",
+    "display|status|||{0}稍后会回复你，消息仍保存在原聊天记录中。",
+    "display|status|||当前小镇身份尚未就绪，请关闭后重新选择邻居。",
+    "display|status|||正在提供工坊服务，请稍后再交谈。"
+  ],
+  "town/renderers/Hd2dTownRenderer.js": [
+    "other|contextLost||onFailure|显卡连接中断，HD2D 已停止"
+  ],
+  "town/wanderTrail.js": [
+    "detail|entry|text||在{0}闲逛"
+  ],
+  "town/whiteGapDetection.js": [
+    "error|applyWhiteGapStrength||Error|留白检测结果与当前图片尺寸不一致",
+    "error|buildWhiteGapStrengthMap||Error|图片尺寸无效或过大，请使用不超过 1600 万像素的图片"
+  ],
+  "views/TownView.vue": [
+    "display|currentToolHint|||先在左侧素材库选一张素材",
+    "display|dialogueError|||人物信息暂时未能更新，请关闭后再试。",
+    "display|dialogueError|||小镇或人物已变化，请重新选择邻居。",
+    "display|dialogueError|||暂时没能停下脚步，请再点一次邻居。",
+    "display|formatActivityTime|||{0}月{1}日 {2}",
+    "display|lifeMoveError|||这个门口暂时走不过去，请稍后再试。",
+    "display|loadError|||世界暂时联系不上：",
+    "display|renameError|||小镇得有个名字。",
+    "display|renameError|||没能改名：{0}",
+    "display|travelErrorMessage|||世界已经更新，刷新页面后再出发。",
+    "display|travelErrorMessage|||场景已经变化，重新打开出行面板再试。",
+    "display|travelErrorMessage|||找不到那座小镇。",
+    "display|travelErrorMessage|||没能出发：{0}",
+    "display|travelErrorMessage|||那座小镇还没建成。",
+    "display|travelError|||暂时读不到地图目录，请稍后再试。",
+    "display|travelStatusLabel|||可前往",
+    "display|travelStatusLabel|||正在建成",
+    "display|travelStatusLabel|||此处",
+    "display|travelStatusLabel|||没建成",
+    "error|startTravel||Error|没能换到那座小镇",
+    "error|walkToSpot||Error|这个门口暂时走不过去，请稍后再试。",
+    "label|LIB_TABS|label||地砖",
+    "label|LIB_TABS|label||建筑",
+    "label|LIB_TABS|label||道路",
+    "label|TOOLS|label||POI 绑定（点建筑）",
+    "label|TOOLS|label||删除对象",
+    "label|TOOLS|label||地砖画笔（点涂/拖动刷矩形）",
+    "label|TOOLS|label||恢复可走",
+    "label|TOOLS|label||放置建筑/道具（点击处为朝向镜头的底角格）",
+    "label|TOOLS|label||道路画笔",
+    "label|TOOLS|label||阻挡涂刷（右键恢复可走）",
+    "other|TRAVEL_SCENE_SLOW|||新小镇的场景还在准备，画面可能慢半拍",
+    "other|buildingBadges|name||特殊建筑",
+    "other|detail|||座位 {0}/{1}",
+    "other|dialogueStatusLine|||在镇上生活",
+    "other|draw||fallbackRenderer|画面渲染中断，HD2D 已停止",
+    "other|draw||fillText|HD2D 渲染不可用，请点击重试",
+    "other|draw||fillText|正在唤醒这个世界…",
+    "other|draw||fillText|这片土地还在等待它的故事…",
+    "other|mapDisplayName|||邻舍小镇",
+    "other|name|||下一座小镇",
+    "other|residentCarry||carryMessage|已轻轻放回原处",
+    "other|residentCarry||carryMessage|没有拎稳，请再试一次",
+    "other|selectRenderer||fallbackRenderer|当前设备无法启用 HD2D，世界渲染不可用",
+    "other|startTravel||showTravelNotice|你已经在{0}了",
+    "other|travelAnnouncement|||正在前往{0}",
+    "other|travelArrival|||已抵达{0}",
+    "other|travelFlavor|||{0}×{1} 的小镇 · {2} 位居民住在那里",
+    "other|travelFlavor|||这里的地还没画好，等镇子建成再来。"
+  ]
+}

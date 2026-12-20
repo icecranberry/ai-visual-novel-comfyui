@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { githubTransport } from '../services/githubTransport.js';
 
-const REPO = 'https://api.github.com/repos/icecranberry/galgame-with-comfyUI';
+import { GLOBAL_REPOSITORY } from '../shared/globalEdition.js';
+const REPO = 'https://api.github.com/repos/' + GLOBAL_REPOSITORY;
 
 export function createGithubUpdateRoutes(transport = githubTransport) {
   const router = Router();
@@ -13,6 +14,11 @@ export function createGithubUpdateRoutes(transport = githubTransport) {
         signal: AbortSignal.timeout(14_000),
       });
       if (!response.ok) {
+        // Private or not yet tagged. Anonymous clients have no public updates.
+        if (path === 'refs/tags' && (response.status === 404 || response.status === 409)) {
+          await response.body?.cancel();
+          return res.json([]);
+        }
         await response.body?.cancel();
         if (response.status === 403 || response.status === 429) {
           return res.status(429).json({ error: 'GitHub 接口限流了，请稍后再刷新' });

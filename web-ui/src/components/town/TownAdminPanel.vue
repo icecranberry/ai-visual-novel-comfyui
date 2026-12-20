@@ -94,7 +94,7 @@
                   fill
                   :asset="detailNpc.portrait"
                   :show-name="false"
-                  @edit="openAssetManager(detailNpc.portrait, `${detailNpc.displayName} 立绘`)"
+                  @edit="openAssetManager(detailNpc.portrait, [detailNpc.displayName, $ui('立绘')].join(' · '))"
                 />
                 <span v-else class="ap-thumb-missing is-big">还没有立绘</span>
               </div>
@@ -139,7 +139,7 @@
                     fill
                     :asset="detailNpc.sprites[dir]"
                     :show-name="false"
-                    @edit="openAssetManager(detailNpc.sprites[dir], `${detailNpc.displayName} ${dir === 'down' ? '正面' : '背面'}小人`)"
+                    @edit="openAssetManager(detailNpc.sprites[dir], [detailNpc.displayName, dir === 'down' ? $ui('正面小人') : $ui('背面小人')].join(' · '))"
                   />
                   <div v-else class="ap-sprite"><span class="ap-sprite-missing">·</span></div>
                   <p v-if="detailNpc.sprites?.[dir]?.status === 'ready' && appearanceText(detailNpc.sprites[dir].appearanceStatus)" class="ap-asset-appearance" :aria-label="`${dir === 'down' ? '正面' : '背面'}小人外观状态`">{{ appearanceText(detailNpc.sprites[dir].appearanceStatus) }}</p>
@@ -204,7 +204,7 @@
                 fill
                 :asset="playerKit.portrait"
                 :show-name="false"
-                @edit="openAssetManager(playerKit.portrait, '我 · 立绘 · 图片管理')"
+                @edit="openAssetManager(playerKit.portrait, $ui('我 · {0} · 图片管理', [$ui('立绘')]))"
               />
               <div v-else class="ap-empty is-small">还没有立绘，点下方生成。</div>
               <div v-if="!playerKit.portrait?.id" class="ap-actions">
@@ -222,7 +222,7 @@
                     fill
                     :asset="playerKit.sprites[direction]"
                     :show-name="false"
-                    @edit="openAssetManager(playerKit.sprites[direction], `我 · ${direction === 'down' ? '正面' : '背面'}小人 · 图片管理`)"
+                    @edit="openAssetManager(playerKit.sprites[direction], $ui('我 · {0} · 图片管理', [direction === 'down' ? $ui('正面小人') : $ui('背面小人')]))"
                   />
                   <div v-else class="ap-empty is-small">还没有{{ direction === 'down' ? '正面' : '背面' }}小人</div>
                   <div v-if="!playerKit.sprites?.[direction]?.id" class="ap-actions is-column">
@@ -262,7 +262,7 @@
             />
             <div class="ap-npc-info">
               <div class="ap-npc-name">{{ c.displayName }}</div>
-              <div class="ap-npc-meta">spirit {{ c.spriteCount }}/2 · {{ c.townEnabled ? `已入住 · ${residentTownName(c)}` : '未入住' }}</div>
+              <div class="ap-npc-meta">{{ $ui('精灵图 {0}/2', [c.spriteCount]) }} · {{ c.townEnabled ? `已入住 · ${residentTownName(c)}` : '未入住' }}</div>
               <p v-if="(c.portrait?.status === 'ready' || c.spriteAssets?.down?.status === 'ready') && appearanceText(c.portrait?.status === 'ready' ? c.appearanceStatus?.portrait : c.appearanceStatus?.sprites?.down)" class="ap-asset-appearance">{{ appearanceText(c.portrait?.status === 'ready' ? c.appearanceStatus?.portrait : c.appearanceStatus?.sprites?.down) }}</p>
             </div>
             <span class="ap-row-arrow">›</span>
@@ -280,7 +280,7 @@
                   fill
                   :asset="detailChar.portrait"
                   :show-name="false"
-                  @edit="openAssetManager(detailChar.portrait, `${detailChar.displayName} 立绘`)"
+                  @edit="openAssetManager(detailChar.portrait, [detailChar.displayName, $ui('立绘')].join(' · '))"
                 />
                 <span v-else class="ap-thumb-missing is-big">还没有立绘</span>
               </div>
@@ -327,7 +327,7 @@
                     fill
                     :asset="detailChar.spriteAssets[dir]"
                     :show-name="false"
-                    @edit="openAssetManager(detailChar.spriteAssets[dir], `${detailChar.displayName} ${dir === 'down' ? '正面' : '背面'}小人`)"
+                    @edit="openAssetManager(detailChar.spriteAssets[dir], [detailChar.displayName, dir === 'down' ? $ui('正面小人') : $ui('背面小人')].join(' · '))"
                   />
                   <div v-else class="ap-sprite"><span class="ap-sprite-missing">·</span></div>
                   <p v-if="detailChar.spriteAssets?.[dir]?.status === 'ready' && appearanceText(detailChar.appearanceStatus?.sprites?.[dir])" class="ap-asset-appearance" :aria-label="`${dir === 'down' ? '正面' : '背面'}小人外观状态`">{{ appearanceText(detailChar.appearanceStatus?.sprites?.[dir]) }}</p>
@@ -359,7 +359,7 @@
             <span class="ap-setting-label">禁止居民发朋友圈</span>
             <linshe-switch
 v-model="settings.npcMomentsDisabled" size="sm" :disabled="settingsLocked"
-              on-text="开启" off-text="关闭" aria-label="禁止居民发朋友圈"
+              :on-text="$ui('已启用')" :off-text="$ui('已停用')" aria-label="禁止居民发朋友圈"
 />
           </div>
           <p class="ap-layout-desc">开启后居民不再自动发朋友圈，已有帖子保留；关闭即恢复正常发帖。</p>
@@ -411,7 +411,7 @@ v-model="settings.npcMomentsDisabled" size="sm" :disabled="settingsLocked"
             <p class="ap-layout-desc">重新布局会按这个尺寸重建正方形地图。</p>
             <div class="ap-setting">
               <span class="ap-setting-label">AI 优化</span>
-              <linshe-switch v-model="settings.aiLayoutOptimize" size="sm" :disabled="settingsLocked" on-text="开启" off-text="关闭" aria-label="AI优化布局" />
+              <linshe-switch v-model="settings.aiLayoutOptimize" size="sm" :disabled="settingsLocked" :on-text="$ui('已启用')" :off-text="$ui('已停用')" aria-label="AI优化布局" />
             </div>
             <p class="ap-layout-desc">开启后，重新布局会由 LLM 润色地点命名、氛围并推荐少量装饰地皮；AI 失败会自动回退原布局。</p>
             <div class="ap-density-field">
@@ -467,6 +467,7 @@ v-model="settings.npcMomentsDisabled" size="sm" :disabled="settingsLocked"
 <script setup>
 import LinsheCloseButton from "../ui/LinsheCloseButton.vue"
 
+import { uiText } from '../../i18n/display.js'
 import { ref, reactive, computed, onBeforeUnmount, watch, nextTick, inject } from 'vue'
 import * as api from '../../api/index.js'
 import { useTownStore } from '../../stores/town.js'
@@ -516,7 +517,7 @@ const resetBusy = ref(false)
 const resetError = ref('')
 const resetDone = ref(false)
 const resetDoneName = ref('')
-const resetTargetName = computed(() => town.currentMap?.name || '当前小镇')
+const resetTargetName = computed(() => town.currentMap?.name || uiText('当前小镇'))
 const layoutConfirm = ref(false)
 const relayoutBusy = ref(false)
 const relayoutError = ref('')
@@ -1137,7 +1138,7 @@ onBeforeUnmount(() => {
 .admin-slide-leave-active { transition: opacity 0.3s ease; }
 
 .admin-slide-enter-active .admin-panel,
-.admin-slide-leave-active .admin-panel { transition: transform 0.3s cubic-bezier(0.22, 0.61, 0.36, 1), opacity 0.24s ease; }
+.admin-slide-leave-active .admin-panel { transition: transform 0.3s cubic-bezier(0.22, 0.61, 0.36, 1), opacity 0.3s ease; }
 
 .admin-slide-enter-from,
 .admin-slide-leave-to { opacity: 0; }

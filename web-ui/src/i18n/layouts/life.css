@@ -1,0 +1,173 @@
+/* The same item panels work on both entry points. On phones keep the
+   sheet position and let the shared modal manage its safe area and focus. */
+@media (max-width: 760px), (max-height: 480px) {
+  .linshe-modal-overlay:has(> :is(.item-detail-modal, .item-recipient-modal)) {
+    align-items: flex-end;
+  }
+}
+:is(.backpack-workspace, .backpack-view, .backpack-recovery-modal) :is(.item-actions, .effect-name-line, .effect-list) {
+  flex-wrap: wrap;
+}
+:is(.backpack-workspace, .backpack-view, .backpack-recovery-modal) :is(.recovery-info, .effect-info, .effect-kind, .item-card, .item-name) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+:is(.backpack-workspace, .backpack-view) .effect-name-line :is(.effect-char, .effect-kind) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+:is(.backpack-workspace, .backpack-view) .effect-card .effect-item {
+  white-space: normal;
+}
+.backpack-view .bp-items-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(10rem, 100%), 1fr));
+}
+.backpack-workspace .backpack-body .items-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(11.25rem, 100%), 1fr));
+}
+@media (max-width: 460px) {
+  .backpack-view .backpack-topbar:has(.topbar-chest-timer) {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .backpack-view .backpack-topbar:has(.topbar-chest-timer) .topbar-title {
+    position: static;
+    transform: none;
+    margin-inline-end: auto;
+  }
+  .backpack-view .topbar-chest-timer { margin-inline-start: auto; }
+  :is(.backpack-workspace, .backpack-view) .effect-card { flex-wrap: wrap; }
+  :is(.backpack-workspace, .backpack-view) .effect-card .effect-info { flex: 1 1 7rem; }
+  :is(.backpack-workspace, .backpack-view) .effect-card .effect-remove { margin-inline-start: auto; }
+}
+
+.gift-modal .gift-step { overflow-wrap: anywhere; }
+.gift-modal .gift-card :is(.gift-oath-need, .gift-oath-done, .gift-card-title) {
+  white-space: normal;
+  text-align: center;
+}
+.gift-modal .gift-card .gift-card-footer { margin-top: auto; }
+.gift-modal .gift-line-heading { align-items: baseline; gap: 0.5rem; }
+.gift-modal .gift-line-heading .gift-line-count { flex: none; }
+.gift-modal .confirm-actions { flex-wrap: wrap; }
+.gift-modal .confirm-actions > :is(.confirm-back, .confirm-send) {
+  flex-basis: 7rem;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+}
+@media (max-width: 490px) {
+  .gift-modal .gift-step .gift-options { flex-direction: column; gap: 8px; }
+  .gift-modal .gift-options .gift-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 10px;
+    row-gap: 3px;
+    padding: 10px;
+  }
+  .gift-modal .gift-card .gift-card-icon { grid-row: 1 / 4; margin: 0; }
+  .gift-modal .gift-card :is(.gift-card-title, .gift-card-desc, .gift-card-footer) {
+    text-align: start;
+    min-height: 0;
+    justify-content: flex-start;
+    margin: 0;
+  }
+  .gift-modal .gift-card .gift-card-footer { grid-column: 2; }
+}
+
+.fs-overlay .fs-content .fs-status {
+  padding-inline: 12px;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+.fs-overlay .fs-stage .fs-item-name-row {
+  text-align: center;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+[data-theme="dark"] .backpack-workspace :is(.chest-panel, .active-effects),
+[data-theme="dark"] .gift-modal :is(.confirm-back, .gift-card, .gift-card.locked, .gift-card.is-oath) {
+  background: var(--bg-secondary);
+  border-color: var(--border);
+}
+[data-theme="dark"] .backpack-workspace .active-effects .effect-card {
+  --effect-surface: var(--bg-tertiary);
+  --effect-border: var(--border);
+  --effect-shadow: var(--bg-sunken);
+  box-shadow: 0 3px 0 var(--effect-shadow);
+}
+[data-theme="dark"] .gift-modal .gift-options .gift-card.selected {
+  background: var(--bg-tertiary);
+  border-color: var(--accent);
+}
+[data-theme="dark"] .gift-modal .gift-options .gift-card:not(.is-disabled):hover {
+  background: var(--bg-tertiary);
+}
+.gift-modal .gift-options .gift-card.cooldown,
+.gift-modal .gift-options .gift-card.locked { opacity: 0.82; }
+.gift-modal .gift-card :is(.gift-card-title, .gift-card-desc) { text-wrap: balance; }
+
+/* Give the name and the entire description the available height between
+   the revealed item and the action, including on short landscape screens. */
+.fs-overlay .fs-content { overflow: clip; }
+.fs-overlay .fs-content:has(.fs-item) {
+  padding-block: max(14px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-bottom));
+  gap: 18px;
+}
+.fs-overlay .fs-content .fs-stage:has(.fs-item) {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  min-height: 0;
+  flex: 1;
+}
+.fs-overlay .fs-content .fs-stage:has(.fs-item) .fs-chest-wrap {
+  position: absolute;
+  inset-inline: 0;
+  top: 35%;
+  transform: translateY(-50%);
+}
+.fs-overlay .fs-stage .fs-item {
+  position: relative;
+  top: auto;
+  min-height: 0;
+  max-height: 100%;
+  width: min(360px, 86vw);
+  padding-top: 12px;
+}
+.fs-overlay .fs-item .fs-item-float { flex: none; }
+.fs-overlay .fs-item .fs-item-copy {
+  min-height: 0;
+  width: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  overflow-wrap: anywhere;
+}
+.fs-overlay .fs-item-copy .fs-item-name-row { justify-content: center; }
+.fs-overlay .fs-item-copy .fs-item-desc { margin-inline: auto; }
+.fs-overlay .fs-content .fs-actions { position: static; flex: none; }
+@media (max-height: 480px) {
+  .fs-overlay .fs-content:has(.fs-item) {
+    padding-block: max(6px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+  .fs-overlay .fs-stage .fs-chest-wrap { max-width: 62dvh; }
+  .fs-overlay .fs-stage .fs-item-image { width: 30dvh; height: 30dvh; }
+  .fs-overlay .fs-item-copy .fs-item-name-row { margin-top: 6px; }
+}
+
+.backpack-workspace .chest-above { display: none; }
+@media (max-width: 760px) {
+  .backpack-workspace .chest-above { display: inline; }
+  .backpack-workspace .chest-left { display: none; }
+}
+[data-theme="dark"] .backpack-workspace .effects-empty { background: var(--bg-tertiary); }
+.backpack-view .bp-items-grid .item-card .item-actions > .ls-btn,
+.backpack-workspace .items-grid .item-card .item-actions > .ls-btn {
+  flex: 1 1 max-content;
+}
+.gift-modal .gift-step .gift-next-label { min-width: 0; text-align: center; }
+.gift-modal .gift-step .gift-next-btn { overflow: clip; }

@@ -10,7 +10,7 @@
     </header>
     <div v-if="tabs.length" ref="tabWrap" class="section-strip">
       <linshe-tabs
-        class="sections" :model-value="page.path" :options="tabs" :aria-label="root.title + '子页'"
+        class="sections" :model-value="page.path" :options="tabs" :aria-label="$ui('{0}子页', [root.title])"
         @update:model-value="path => router.push(path)"
       />
     </div>

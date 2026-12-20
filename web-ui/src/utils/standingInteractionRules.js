@@ -1,12 +1,12 @@
 export const STANDING_ACTION_LABELS = { pat: '轻拍头顶', stroke: '摸摸头', poke: '轻戳脸侧', overstimulated: '连续逗弄', feather: '羽毛轻触', plush: '递上玩偶' }
-const TEXT = {
+const TEXT = () => ({
   pat: ['轻轻拍了拍。', '一点轻柔的回应。', '星星落在指尖。'],
   stroke: ['轻轻顺了顺头发。', '慢慢放松下来。', '停留片刻的温柔。'],
   poke: ['咦，碰到啦。', '轻轻一戳。', '小小的惊讶。'],
   overstimulated: ['往旁边躲了一点。', '先歇一小会儿。', '这次被躲开啦。'],
   feather: ['羽毛轻轻扫过。', '忍不住往旁边躲。', '有点痒痒的。'],
   plush: ['把小玩偶递到面前。', '让小玩偶陪在身边。', '气氛缓和下来。'],
-}
+})
 export function createStandingInteractionEngine({ now = () => performance.now(), random = Math.random } = {}) {
   let level = 0, decayAt = now(), lastAt = -Infinity, recoveryUntil = 0
   let toolTimes = {}, history = {}
@@ -28,7 +28,7 @@ export function createStandingInteractionEngine({ now = () => performance.now(),
     }
     const key = !sleeping && level >= 3 && ['poke', 'feather'].includes(action) ? 'overstimulated' : action
     const custom = config.linesEnabled && config.lines?.[key]?.length ? config.lines[key] : null
-    const list = custom || TEXT[key]
+    const list = custom || TEXT()[key]
     let index = Math.min(list.length - 1, Math.floor(Math.max(0, random()) * list.length))
     const h = history[key]
     if (list.length > 1 && h?.index === index && h.count >= 2) index = (index + 1) % list.length

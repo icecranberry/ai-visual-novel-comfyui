@@ -12,6 +12,7 @@
  *   6. shallow clone 保留 .git → 覆盖预构建产物 → 压缩 zip
  */
 
+import { GLOBAL_REPOSITORY, GLOBAL_TITLE } from "../agent-core/src/shared/globalEdition.js";
 import { spawn, execSync } from "node:child_process";
 import { downloadGithubFile, isGithubDownload } from "./lib/github-download.mjs";
 import { createHash } from "node:crypto";
@@ -42,9 +43,9 @@ try {
   VERSION = tag.replace(/^v/, "");
 } catch {
   // 没有 tag 则用 dev
-  console.log(`  ${C.yellow}[WARN] 未找到 git tag，使用版本号: dev${C.reset}`);
+  console.warn("[WARN] No release tag yet. Using dev.");
 }
-const PROJECT_NAME = "邻舍.EXE";
+const PROJECT_NAME = GLOBAL_TITLE;
 const RELEASE_NAME = `${PROJECT_NAME}-v${VERSION}`;
 
 const CACHE_DIR = resolve(ROOT, "launcher", "build_cache");
@@ -282,7 +283,7 @@ async function copyRuntime(releaseDir, minGitZip) {
 async function main() {
   console.clear();
   console.log();
-  console.log(`  ${C.bold}邻舍.EXE — 完整 Release 打包${C.reset}`);
+  console.log(`  ${C.bold}Linshe Global — 完整 Release 打包${C.reset}`);
   console.log(`  ${C.dim}${"=".repeat(50)}${C.reset}`);
   console.log();
 
@@ -708,22 +709,13 @@ async function main() {
 
   // shallow clone 保留 .git/
   log("创建 shallow clone (保留 .git 用于版本更新)...");
-  const GITHUB_REPO_URL = "https://github.com/icecranberry/galgame-with-comfyUI.git";
+  const GITHUB_REPO_URL = "https://github.com/" + GLOBAL_REPOSITORY + ".git";
   // depth=50 覆盖足够历史，确保用户端 git describe / checkout tag 不出问题
   const cloneResult = await exec("git", ["clone", "--no-local", "--depth", "50", ROOT, RELEASE_DIR], { shell: false });
   let hasGit = cloneResult.ok;
 
   if (!hasGit) {
-    warn("git clone 失败，回退到文件复制（版本更新功能不可用）");
-    warn(`  错误: ${cloneResult.stderr.slice(0, 200)}`);
-    ensureDir(RELEASE_DIR);
-
-    // robocopy 排除目录
-    const robocopyExclude = [".git", "node_modules", "release", "__pycache__", ".cache", "_linshe_launcher", RUNTIME_DIR, CACHE_DIR];
-    // 运行时临时快照（如 agent-core/townstate.tmp.json）不属于发布内容，别带进用户包里
-    const robocopyExcludeFiles = ["*.tmp.json", "github-proxy*.json", "github-proxy*.json.*.tmp"];
-    const rcOk = await robocopy(ROOT, RELEASE_DIR, robocopyExclude, robocopyExcludeFiles);
-    if (!rcOk) { fail("文件复制失败!"); process.exit(1); }
+    throw new Error('发行包必须来自受控的 Git 快照，无法克隆时停止构建。');
   } else {
     // 修正 remote URL：clone 会把 origin 设为本机路径，客户电脑上不存在
     const remoteResult = await exec("git", ["remote", "set-url", "origin", GITHUB_REPO_URL], { cwd: RELEASE_DIR });
@@ -817,12 +809,12 @@ async function main() {
     "build_launcher.py", "--install-to", RELEASE_DIR,
   ], { cwd: launcherDir, print: true, shell: false });
   if (!launcherInstall.ok) throw new Error("启动器或依赖复制失败");
-  ok("邻舍.EXE.exe 和启动器依赖已复制到发布目录");
+  ok("Linshe Global.exe 和启动器依赖已复制到发布目录");
 
   // 安卓 APK 壳
   const APK_NAME = apkVersionName
-    ? `【非刚需，但体验明显提高】邻舍-v${apkVersionName}.apk`
-    : "【非刚需，但体验明显提高】邻舍.apk";
+    ? `Linshe-Global-v${apkVersionName}.apk`
+    : "Linshe-Global.apk";
   if (apkBuilt) {
     const { copyFileSync } = await import("node:fs");
     copyFileSync(apkBuilt, resolve(RELEASE_DIR, APK_NAME));
@@ -834,14 +826,14 @@ async function main() {
   // 使用说明
   const { writeFileSync } = await import("node:fs");
   writeFileSync(resolve(RELEASE_DIR, "使用说明.txt"), [
-    "邻舍.EXE",
+    "Linshe Global",
     "",
     "【首次使用，非常重要】",
     "！！！<<<ComfyUI内核版本需要更新到v0.23.0以上，否则不支持Anima>>>！！！",
     "anima_baseV10、qwen_image_vae、anima_baseV10_txt需要都在ComfyUI的models目录下的子文件夹内",
     "",
     "【使用步骤】",
-    "1. 双击运行 邻舍.EXE.exe",
+    "1. 双击运行 Linshe Global.exe",
     "   请完整解压发布包，保留 EXE 同级的 _linshe_launcher 依赖目录。",
     "   若启动仍提示 EPERM / lstat 盘符根目录，请退出启动器，在安装目录用 PowerShell 运行：",
     "   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\repair-portable-node.ps1",
@@ -905,7 +897,7 @@ async function main() {
   console.log(`  - .git/ (shallow, 约 5-10MB)`);
   console.log(`  - agent-core (预装依赖)`);
   console.log(`  - vector-service (含嵌入模型)`);
-  console.log(`  - 邻舍.EXE 启动器`);
+  console.log(`  - Linshe Global 启动器`);
   if (apkBuilt) console.log(`  - 邻舍-安卓 APK 壳`);
   console.log();
   console.log(`  用户解压后:`);

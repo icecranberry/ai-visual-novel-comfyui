@@ -1,0 +1,40 @@
+{
+  "components/mods/CodeLayouts.vue": [
+    "label|options|label||当前组合",
+    "notice|apply||toast|已应用扩展组合",
+    "notice|apply||toast|部分扩展未启动，请在列表查看原因",
+    "other|loadFile||Error|请选择含代码扩展的组合 ZIP。安装新扩展请使用「导入 Mod」。"
+  ],
+  "components/mods/CodeProfilePicker.vue": [
+    "other|choose||Error|每份清单最多 {0} 个扩展"
+  ],
+  "components/mods/CodeStage.vue": [
+    "label|characters|label||小满",
+    "label|characters|label||阿澈",
+    "label|shots|label||合照"
+  ],
+  "components/mods/ModCodePanel.vue": [
+    "notice|submit||toast|已卸载 Mod",
+    "notice|submit||toast|已更新 Mod",
+    "other|readSources||Error|版本已变更，请重新打开"
+  ],
+  "components/mods/ModPlayground.vue": [
+    "label|worlds|label||仅不限范围的词条",
+    "label|worlds|label||（当前）"
+  ],
+  "components/mods/ModTransfer.vue": [
+    "display|title|||检查更新"
+  ],
+  "components/mods/ModWorkshop.vue": [
+    "display|action|||检查更新"
+  ],
+  "components/mods/NavOrder.vue": [
+    "label|options|label||一级导航"
+  ],
+  "views/ModsView.vue": [
+    "label|showMore|label||发布 Mod",
+    "label|worldOptions|label||（当前）",
+    "other|actionLabel|remove||确认卸载",
+    "other|channel|both||私聊和群聊"
+  ]
+}

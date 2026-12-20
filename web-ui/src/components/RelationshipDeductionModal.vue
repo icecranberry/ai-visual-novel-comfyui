@@ -14,9 +14,9 @@
                   <div class="ded-col-header">
                     <div>
                       <span>推演结果</span>
-                      <p class="ded-col-subtitle">{{ mode === 'user' ? userName : character?.display_name }} → 小明，关系写“老板”时，代表小明是{{ mode === 'user' ? userName : character?.display_name }}的老板。</p>
+                      <p class="ded-col-subtitle">{{ $ui('{0} → 小明，关系写“老板”时，代表小明是{0}的老板。', [mode === 'user' ? userName : character?.display_name]) }}</p>
                     </div>
-                    <span class="ded-col-count">{{ suggestions.length }}条</span>
+                    <span class="ded-col-count">{{ suggestions.length }}</span>
                   </div>
                   <div class="ded-list">
                     <div
@@ -49,17 +49,17 @@
                   </div>
                 </div>
                 <div class="ded-col-ctrl">
-                  <button type="button" class="rel-button rel-icon ded-ctrl-right" title="全部导入右侧" :disabled="suggestions.length === 0" @click="importAll">
+                  <button type="button" class="rel-button rel-icon ded-ctrl-right" title="全部确认" :disabled="suggestions.length === 0" @click="importAll">
                     <svg class="ded-ctrl-icon" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" width="16" height="16"><path d="M415.744 937.179429a43.885714 43.885714 0 0 1 0-62.098286l363.154286-363.154286-363.154286-363.154286a43.885714 43.885714 0 0 1 62.025143-62.025142l394.24 394.166857a43.885714 43.885714 0 0 1 0 62.025143l-394.24 394.24a43.885714 43.885714 0 0 1-62.025143 0z" fill="currentColor"></path><path d="M261.558857 762.441143a43.885714 43.885714 0 0 1 0-62.098286L449.974857 512 261.558857 323.584a43.885714 43.885714 0 0 1 62.025143-62.098286l219.428571 219.428572a43.885714 43.885714 0 0 1 0 62.098285l-219.428571 219.428572a43.885714 43.885714 0 0 1-62.025143 0z" fill="currentColor"></path></svg>
                   </button>
-                  <button type="button" class="rel-button rel-icon ded-ctrl-left" title="全部推回左侧" :disabled="confirmed.length === 0" @click="pushAllBack">
+                  <button type="button" class="rel-button rel-icon ded-ctrl-left" title="全部放回推演结果" :disabled="confirmed.length === 0" @click="pushAllBack">
                     <svg class="ded-ctrl-icon" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" width="16" height="16"><path d="M415.744 937.179429a43.885714 43.885714 0 0 1 0-62.098286l363.154286-363.154286-363.154286-363.154286a43.885714 43.885714 0 0 1 62.025143-62.025142l394.24 394.166857a43.885714 43.885714 0 0 1 0 62.025143l-394.24 394.24a43.885714 43.885714 0 0 1-62.025143 0z" fill="currentColor"></path><path d="M261.558857 762.441143a43.885714 43.885714 0 0 1 0-62.098286L449.974857 512 261.558857 323.584a43.885714 43.885714 0 0 1 62.025143-62.098286l219.428571 219.428572a43.885714 43.885714 0 0 1 0 62.098285l-219.428571 219.428572a43.885714 43.885714 0 0 1-62.025143 0z" fill="currentColor"></path></svg>
                   </button>
                 </div>
                 <div class="ded-col ded-col-right">
                   <div class="ded-col-header">
                     <span>确认添加</span>
-                    <span class="ded-col-count">{{ confirmed.length }}条</span>
+                    <span class="ded-col-count">{{ confirmed.length }}</span>
                   </div>
                   <div class="ded-list">
                     <div
@@ -79,12 +79,12 @@
                         <input v-model="editText" class="rel-input" aria-label="关系描述" @keyup.enter="saveEdit(idx, 'right')" @blur="saveEdit(idx, 'right')" />
                       </div>
                       <div class="ded-item-actions" v-if="!saving">
-                        <div class="ded-act remove" role="button" tabindex="0" title="移回左侧" @click="removeFromConfirmed(idx)" @keydown.enter.prevent="removeFromConfirmed(idx)" @keydown.space.prevent="removeFromConfirmed(idx)">&larr;</div>
+                        <div class="ded-act remove" role="button" tabindex="0" title="放回推演结果" @click="removeFromConfirmed(idx)" @keydown.enter.prevent="removeFromConfirmed(idx)" @keydown.space.prevent="removeFromConfirmed(idx)">&larr;</div>
                         <div class="ded-act edit" role="button" tabindex="0" title="编辑" @click="startEdit(idx, 'right', item.relationship_text)" @keydown.enter.prevent="startEdit(idx, 'right', item.relationship_text)" @keydown.space.prevent="startEdit(idx, 'right', item.relationship_text)">&#9998;</div>
                       </div>
                     </div>
                     <div v-if="confirmed.length === 0" class="ded-empty">
-                      请从左侧推演结果中确认要添加的关系
+                      请从推演结果中选择要添加的关系
                     </div>
                   </div>
                 </div>

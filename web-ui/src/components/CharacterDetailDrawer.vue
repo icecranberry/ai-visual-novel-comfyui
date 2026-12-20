@@ -109,7 +109,7 @@ cx="40" cy="40" r="34" fill="none" stroke="var(--accent)"
                 <div class="dr-scan-label">{{ scanLabel }}</div>
                 <div class="dr-scan-phrase">
                   <Transition name="phrase" mode="out-in">
-                    <p :key="currentScanTip">{{ scanTips[currentScanTip] }}</p>
+                    <p :key="currentScanTip">{{ $ui(scanTips[currentScanTip]) }}</p>
                   </Transition>
                 </div>
               </div>

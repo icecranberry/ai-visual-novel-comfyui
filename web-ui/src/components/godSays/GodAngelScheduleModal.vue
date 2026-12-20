@@ -1,5 +1,6 @@
 <template>
   <AngelScheduleDrawer
+    ref="drawer"
     :open="visible"
     :char="character"
     :activities="activities"
@@ -10,7 +11,7 @@
     @peek-at="peekAt"
   />
   <AngelPeekFilm
-    :visible="visible && peekOpen"
+    :visible="visible && peekOpen" :suspended="lightboxVisible"
     :character="character"
     :activity="peekActivity"
     :loading="peekLoading"
@@ -18,6 +19,7 @@
     :image="peekImage"
     :busy="!!peekRunning"
     @close="closePeek"
+    @after-leave="drawer?.restoreFocus()"
     @retake="retake"
     @open-image="showImage(peekImage)"
   />
@@ -25,7 +27,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import ImageLightbox from '../ImageLightbox.vue'
 import AngelScheduleDrawer from './AngelScheduleDrawer.vue'
 import AngelPeekFilm from './AngelPeekFilm.vue'
@@ -35,6 +37,7 @@ const props = defineProps({ visible: Boolean, loading: Boolean, character: { typ
 const emit = defineEmits(['close', 'saved'])
 const { peekRunning, peekJob, peekOpen, peekIndex, peek, closePeek, lightboxVisible, lightboxImage } = useGodAngelMedia(props, angel => emit('saved', { ...angel, system_role: 'angel' }))
 
+const drawer = ref(null)
 const activities = computed(() => Array.isArray(props.character?.schedule) ? props.character.schedule : [])
 const peekActivity = computed(() => peekJob.value?.request?.activity || null)
 const peekLoading = computed(() => !peekJob.value || peekJob.value.status === 'running')

@@ -1016,9 +1016,10 @@ export const useChatStore = defineStore('chat', () => {
         for (const bid of bubbleIds) {
           let m = messages.value.find(x => x.id === bid)
           if (!m) {
-            m = { id: bid, role: 'assistant', type: 'text', content: '(连接断开，请重试)', created_at: new Date().toISOString() }
+            m = { id: bid, role: 'assistant', type: 'text', connectionFailure: true, content: '(连接断开，请重试)', created_at: new Date().toISOString() }
             messages.value.push(m)
           } else if (!m.content) {
+            m.connectionFailure = true
             m.content = '(连接断开，请重试)'
           }
         }

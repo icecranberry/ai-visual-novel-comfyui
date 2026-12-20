@@ -705,6 +705,7 @@ export function getAllOverview() {
       id: char.id,
       display_name: char.display_name,
       avatar_path: char.avatar_path,
+      has_activity: Boolean(activity),
       current_activity: activity ? `${activity.activity} · ${activity.location}` : '未设置日程',
       reply_delay: activity ? activity.replyDelay : 0,
       is_sleeping: sleeping,

@@ -48,9 +48,9 @@
           >
             <span class="ms-item-icon">{{ o.icon || '◈' }}</span>
             <span class="ms-item-main">
-              <strong>{{ o.name }}</strong>
+              <strong>{{ outletName(o) }}</strong>
               <span>
-                {{ o.board_count || 0 }} 板块 · {{ o.post_count || 0 }} 篇
+                {{ $ui('{0} 板块 · {1} 篇', [o.board_count || 0, o.post_count || 0]) }}
               </span>
             </span>
             <span v-if="!o.enabled" class="ms-paused">停用</span>
@@ -71,7 +71,7 @@
                 <span class="ms-eyebrow">
                   {{ isNew ? '创建内容源' : '编辑内容源' }}
                 </span>
-                <h3>{{ isNew ? (form.name || '给新媒体一个独特的声音') : form.name }}</h3>
+                <h3>{{ isNew ? (form.name || '给新媒体一个独特的声音') : formName }}</h3>
               </div>
               <linshe-switch
                 v-model="form.enabled"
@@ -105,7 +105,8 @@
                   <label for="media-name">媒体名称</label>
                   <linshe-input
                     id="media-name"
-                    v-model="form.name"
+                    :title="formName"
+                    v-model="formName"
                     maxlength="24"
                     placeholder="给这家媒体起个名字"
                   />
@@ -129,7 +130,9 @@
                 <label for="media-tagline">一句话介绍</label>
                 <linshe-input
                   id="media-tagline"
-                  v-model="form.tagline"
+                  type="textarea"
+                  :rows="2"
+                  v-model="formTagline"
                   maxlength="60"
                   placeholder="它关心什么，又为谁发声？"
                 />
@@ -160,8 +163,9 @@
                   <div class="ms-board-list">
                     <div v-for="b in boards" :key="b.id" class="ms-board-row">
                       <linshe-input
-                        :model-value="b.name"
-                        :aria-label="'板块名称：' + b.name"
+                        :model-value="boardName(currentOutlet, b)"
+                        :title="boardName(currentOutlet, b)"
+                        :aria-label="$ui('板块名称：{0}', [boardName(currentOutlet, b)])"
                         size="sm"
                         maxlength="16"
                         @change="renameBoard(b, $event.target.value)"
@@ -169,8 +173,8 @@
                       <linshe-button
                         variant="icon"
                         size="sm"
-                        :aria-label="'删除板块：' + b.name"
-                        :title="'删除板块：' + b.name"
+                        :aria-label="$ui('删除板块：{0}', [boardName(currentOutlet, b)])"
+                        :title="$ui('删除板块：{0}', [boardName(currentOutlet, b)])"
                         @click="removeBoard(b)"
                       >
                         ×
@@ -187,7 +191,7 @@
                       maxlength="16"
                       aria-label="新板块名称"
                       placeholder="添加一个新板块"
-                      @keyup.enter="addBoard"
+                      @keydown.enter="onBoardEnter"
                     />
                     <linshe-button
                       size="sm"
@@ -240,6 +244,8 @@
 
 <script setup>
 import { ref, computed, watch, inject, onBeforeUnmount } from 'vue'
+import { mediaError, useMediaText } from '../i18n/media.js'
+import { uiText, useDisplayMessage } from '../i18n/display.js'
 import * as api from '../api/index.js'
 import LinsheButton from './ui/LinsheButton.vue'
 import LinsheInput from './ui/LinsheInput.vue'
@@ -262,11 +268,11 @@ async function confirmRemoval(message) {
   return confirmFn
     ? await confirmFn({
         title: '确认删除',
-        message,
+        get message() { return message() },
         okText: '删除',
         danger: true
       })
-    : window.confirm(message)
+    : window.confirm(message())
 }
 const list = ref([])
 const boards = ref([])
@@ -275,11 +281,26 @@ const isNew = ref(false)
 const saving = ref(false)
 const newBoardName = ref('')
 const form = ref(null)
+const { outletName, tagline, boardName } = useMediaText(() => props.modelValue)
+const currentOutlet = computed(() => list.value.find(o => o.id === editingId.value))
+// Keep untouched API values in the form when the interface language changes.
+function editableField(key, display) {
+  return computed({
+    get() {
+      const current = currentOutlet.value
+      const raw = form.value?.[key]
+      return current && current[key] === raw ? display(current) : raw
+    },
+    set(value) { form.value[key] = value },
+  })
+}
+const formName = editableField('name', outletName)
+const formTagline = editableField('tagline', tagline)
 const assistantInput = ref(null)
 const assistantBrief = ref('')
 const assistantLayout = ref('portal')
 const assistantDraft = ref(null)
-const assistantError = ref('')
+const assistantError = useDisplayMessage()
 const designing = ref(false)
 const draftVersion = ref(0)
 let designController = null
@@ -302,6 +323,7 @@ function resetAssistant() {
 function focusNewForm(el) {
   if (!isNew.value) return
   el.scrollTop = 0
+  if (getComputedStyle(el).overflowY === 'visible') el.scrollIntoView({ block: 'start' })
   assistantInput.value?.focus()
 }
 
@@ -317,7 +339,7 @@ async function generateDraft() {
     assistantDraft.value = result.draft
     draftVersion.value++
   } catch (err) {
-    if (controller === designController && !controller.signal.aborted) assistantError.value = err?.message || '生成失败，请重试'
+    if (controller === designController && !controller.signal.aborted) assistantError.value = () => mediaError(err?.message) || uiText('生成失败，请重试')
   } finally {
     if (controller === designController) { designing.value = false; designController = null }
   }
@@ -438,16 +460,15 @@ async function save() {
     emit('changed')
   } catch (err) {
     console.error('[media-settings] 保存失败:', err)
-    toastFn?.('保存失败：' + (err?.message || ''), 'error')
+    toastFn?.([uiText('保存失败：'), mediaError(err?.message)].filter(Boolean).join(' '), 'error')
   } finally {
     saving.value = false
   }
 }
 
 async function removeOutlet() {
-  const name = form.value?.name || ''
   const ok = await confirmRemoval(
-    `确定删除「${name}」吗？\n该媒体下的板块与所有帖子会一并删除，且不可恢复。`
+    () => uiText('确定删除「{0}」吗？\n该媒体下的板块与所有帖子会一并删除，且不可恢复。', [formName.value])
   )
   if (!ok) return
   try {
@@ -459,7 +480,7 @@ async function removeOutlet() {
     await refreshList()
     emit('changed')
   } catch (err) {
-    toastFn?.('删除失败：' + (err?.message || ''), 'error')
+    toastFn?.([uiText('删除失败：'), mediaError(err?.message)].filter(Boolean).join(' '), 'error')
   }
 }
 
@@ -473,6 +494,12 @@ async function refreshList() {
 }
 
 // ── 板块 ──
+function onBoardEnter(event) {
+  if (event.isComposing || event.keyCode === 229) return
+  event.preventDefault()
+  addBoard()
+}
+
 async function addBoard() {
   const name = newBoardName.value.trim()
   if (!name || saving.value) return
@@ -490,19 +517,19 @@ async function addBoard() {
     await refreshList()
     emit('changed')
   } catch (err) {
-    toastFn?.('添加失败：' + (err?.message || ''), 'error')
+    toastFn?.([uiText('添加失败：'), mediaError(err?.message)].filter(Boolean).join(' '), 'error')
   }
 }
 
 async function renameBoard(b, name) {
   const nm = String(name || '').trim()
-  if (!nm || nm === b.name) return
+  if (!nm || nm === b.name || nm === boardName(currentOutlet.value, b)) return
   if (isNew.value) { b.name = nm; return }
   try {
     await api.updateMediaBoard(b.id, { name: nm })
     await reloadBoards()
   } catch (err) {
-    toastFn?.('改名失败：' + (err?.message || ''), 'error')
+    toastFn?.([uiText('改名失败：'), mediaError(err?.message)].filter(Boolean).join(' '), 'error')
     await reloadBoards()
   }
 }
@@ -510,7 +537,7 @@ async function renameBoard(b, name) {
 async function removeBoard(b) {
   if (isNew.value) { boards.value = boards.value.filter(board => board.id !== b.id); return }
   const ok = await confirmRemoval(
-    `删除板块「${b.name}」？\n该板块下的帖子不会被删除，只是变成未分类。`
+    () => uiText('删除板块「{0}」？\n该板块下的帖子不会被删除，只是变成未分类。', [boardName(currentOutlet.value, b)])
   )
   if (!ok) return
   try {
@@ -519,7 +546,7 @@ async function removeBoard(b) {
     await refreshList()
     emit('changed')
   } catch (err) {
-    toastFn?.('删除失败：' + (err?.message || ''), 'error')
+    toastFn?.([uiText('删除失败：'), mediaError(err?.message)].filter(Boolean).join(' '), 'error')
   }
 }
 </script>

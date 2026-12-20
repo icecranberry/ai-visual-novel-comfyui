@@ -5,6 +5,9 @@ import './styles/tokens.css'
 import './styles/base.css'
 import './styles/components.css'
 import './styles/animations.css'
+import './i18n/languages.css'
+import.meta.glob('./i18n/layouts/*.css', { eager:true })
+import { installLanguages } from './i18n/index.js'
 import { initTheme } from './theme.js'
 
 // 挂载前同步应用本地主题，避免首帧闪烁
@@ -63,5 +66,6 @@ const router = createRouter({ history: createWebHashHistory(), routes })
 const pinia = createPinia()
 
 const app = createApp(App).use(router).use(pinia)
+const languageReady = installLanguages(app)
 app.directive('context-menu', vContextMenu)
-router.isReady().then(() => app.mount('#app'))
+Promise.all([router.isReady(), languageReady]).then(() => app.mount('#app'))

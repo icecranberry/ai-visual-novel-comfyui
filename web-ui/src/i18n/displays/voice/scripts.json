@@ -1,0 +1,147 @@
+{
+  "api/tts.js": [
+    "error|ttsApi||Error|语音请求失败",
+    "error|uploadApiReference||Error|API 参考音频上传失败",
+    "error|uploadApiReference||Error|请选择 25MB 以内的音频",
+    "error|uploadVoice||Error|请选择 25MB 以内的音频",
+    "error|uploadVoice||Error|音频上传失败"
+  ],
+  "audio/voiceSamplePlayback.js": [
+    "error|compiledModule||Error|无法加载本地声音处理器",
+    "error|initialization||Error|样音加载失败",
+    "error|initialization||Error|请选择有效的参考片段",
+    "error|onprocessorerror||Error|本地声音处理器异常",
+    "error|timeout||Error|本地声音处理器启动超时，请重新播放"
+  ],
+  "components/LocalSpeechModels.vue": [
+    "display|notice|||IndexTTS 2.0 已就绪"
+  ],
+  "components/SpeechButton.vue": [
+    "display|label|||{0}，点击取消",
+    "display|label|||停止朗读",
+    "display|label|||朗读",
+    "display|label|||重试朗读",
+    "notice|showError||toast|请先为{0}配置声音：角色详情 → 声音设置",
+    "other|failure|||朗读失败，请重试"
+  ],
+  "components/SpeechSettings.vue": [
+    "display|error|||{0}；{1} 个文件暂未清理，请稍后重试",
+    "display|error|||服务已启动，但模型尚未就绪或版本不匹配",
+    "display|error|||服务未就绪或模型版本不匹配",
+    "display|gpuText|||{0} · 单模型轮流运行",
+    "display|gpuText|||{0} · 单模型轮流运行 · 装 comfy_guard 可同时运行",
+    "display|gpuText|||{0} · 生图与语音同时运行",
+    "display|gpuText|||显存调度 · 与本地显存无关",
+    "display|notice|||API 连接已保存，可在角色声音中生成试听",
+    "display|notice|||声音服务已重启，可以继续试听或朗读",
+    "display|notice|||已切回本地，继续使用原来的音色与参数",
+    "display|notice|||已切换 API，本地音色与参数仍保留",
+    "display|notice|||已清理 {0} 个语音文件，释放 {1} MB",
+    "display|notice|||正在等待当前任务结束并重启服务…",
+    "display|notice|||语音模型已释放，调度已恢复",
+    "label|modes|label||API 接入",
+    "label|modes|label||本地模型"
+  ],
+  "components/SystemAudioRecorder.vue": [
+    "notice|open||emit|无法打开置顶录音小窗，请使用支持此功能的 Chrome / Edge，或上传音频文件。"
+  ],
+  "components/SystemAudioRecorderControls.vue": [
+    "detail|labels|error||录音未完成",
+    "other|labels|idle||准备录音",
+    "other|labels|ready||录音已就绪",
+    "other|labels|recording||正在录制系统声音",
+    "other|labels|requesting||等待选择共享来源",
+    "other|labels|stopping||正在整理录音"
+  ],
+  "components/VoiceApiEditor.vue": [
+    "display|notice|||API 音色已保存，本地音色与参数保留不变",
+    "display|notice|||试听已生成，点击播放收听",
+    "display|notice|||音色 ID 已创建并填入，请试听后保存 API 音色",
+    "display|validationError|||语速必须在 0.25～4 倍之间",
+    "display|validationError|||附加参数不是有效的 JSON",
+    "display|validationError|||附加参数必须是 JSON 对象",
+    "label|localVoiceOptions|label||{0} · {1} 秒",
+    "label|sampleOptions|label||{0} · {1} 秒",
+    "label|sources|label||直接传 references",
+    "label|sources|label||音色 ID"
+  ],
+  "components/VoiceAudioPlayer.vue": [
+    "display|error|||暂时无法播放，请再次点击播放",
+    "display|error|||音频加载失败，请重新播放或更换音频"
+  ],
+  "components/VoiceLibraryModal.vue": [
+    "detail|deleteVoice|message||删除「{0}」？已生成的聊天语音会保留。",
+    "display|notice|||已删除音色「{0}」",
+    "display|notice|||已取消共享「{0}」",
+    "display|notice|||已将「{0}」加入基础声音",
+    "label|deleteVoice|title||删除音色",
+    "label|filters|label||已有声音",
+    "label|tabs|label||已存音色",
+    "label|tabs|label||角色声音",
+    "other|ownerName|||历史音色 · 归属未确定"
+  ],
+  "components/VoiceManagerModal.vue": [
+    "detail|deleteSelectedVoice|message||删除「{0}」？已生成的聊天语音会保留。",
+    "display|error|||浏览器暂停了循环试听，请手动点击播放",
+    "display|notice|||已保存音色设置，之后的聊天朗读将使用这组设置。",
+    "display|notice|||已切换到新素材。接下来的试听使用这段声音，保存后自动用于聊天朗读。",
+    "display|notice|||已删除音色「{0}」",
+    "display|playbackHint|||试听已生成，请点击播放按钮收听",
+    "display|previewHint|||请先在音色管理的全局设置中开启语音朗读",
+    "display|previewHint|||请先选取 1～15 秒参考片段",
+    "display|previewHint|||请输入试听台词",
+    "display|previewHint|||请选择基础声音，或上传 / 录制声音",
+    "display|previewHint|||首次生成需要加载模型，请稍候；试听不会更换当前声音",
+    "label|baseVoiceOptions|label||{0}（共享）",
+    "label|deleteSelectedVoice|title||删除音色",
+    "label|materialModes|label||基础声音",
+    "label|materialModes|label||录制 / 上传",
+    "label|parameterFields|hint||默认 0.8 · 范围 0.1～1.5，影响语调变化与稳定性",
+    "label|parameterFields|hint||默认 0.9 · 范围 0.1～1，影响采样候选范围",
+    "label|parameterFields|hint||默认 3 · 整数 1～5，较高时通常更慢",
+    "label|parameterFields|hint||默认 30 · 整数 0～100，0 表示不限制候选数量",
+    "label|parameterFields|label||候选数量",
+    "label|parameterFields|label||搜索束数",
+    "label|parameterFields|label||概率范围",
+    "label|parameterFields|label||采样温度",
+    "label|sourceModes|label||已存音色",
+    "label|sourceModes|label||新声音",
+    "label|testLines|label||日常问候",
+    "label|testLines|label||疑问句",
+    "label|testLines|label||稍长对白",
+    "label|voiceControlFields|hint||低沉 ↔ 高挑 · 保持共鸣不变",
+    "label|voiceControlFields|hint||厚重 ↔ 轻巧 · 保持音高不变",
+    "label|voiceControlFields|hint||收敛 ↔ 通透 · 调整高频的轻盈感",
+    "label|voiceControlFields|hint||柔和 ↔ 清晰 · 调整咬字细节的存在感",
+    "label|voiceControlFields|hint||舒缓 ↔ 轻快 · 保持音高不变",
+    "label|voiceControlFields|hint||轻薄 ↔ 浑厚 · 调整低频的饱满度",
+    "label|voiceControlFields|label||共鸣",
+    "label|voiceControlFields|label||厚度",
+    "label|voiceControlFields|label||清晰度",
+    "label|voiceControlFields|label||空气感",
+    "label|voiceControlFields|label||语速",
+    "label|voiceControlFields|label||音高",
+    "other|auditionSource|||已存音色 · {0}",
+    "other|auditionSource|||新素材 · {0}",
+    "other|auditionSource|||正在读取声音素材…",
+    "other|auditionSource|||等待录制或上传新素材",
+    "other|formatVoiceControl|||{0} 倍",
+    "other|statusLabels|completed||合成试听已完成",
+    "other|statusLabels|failed||试听失败，可以重试",
+    "other|statusLabels|generating||正在生成试听…",
+    "other|statusLabels|queued||正在排队，等待显存可用…"
+  ],
+  "composables/useSpeechAutoPlay.js": [
+    "notice|useSpeechAutoPlay||toast|浏览器暂停了自动朗读，请点击或轻触页面继续播放"
+  ],
+  "utils/systemAudioRecorder.js": [
+    "detail|ondataavailable|error||录音超过 25MB，请缩短录制时间。",
+    "detail|onerror|error||录音中断，请重新录制。",
+    "detail|onstop|error||没有录到音频，请确认播放来源和共享音频选项。",
+    "display|message|||已取消共享或未获授权，可重新开始录制。",
+    "display|message|||请在当前窗口直接点击“开始录制”，再选择共享来源。",
+    "error|start||Error|未共享声音。请选择“整个屏幕”并勾选“共享系统音频”，或共享带音频的浏览器标签页。",
+    "error|start||Error|浏览器不支持录音，请使用桌面 Chrome / Edge，或上传音频文件。",
+    "error|start||Error|浏览器没有可用的音频录制格式，请改用桌面 Chrome / Edge 或上传文件。"
+  ]
+}

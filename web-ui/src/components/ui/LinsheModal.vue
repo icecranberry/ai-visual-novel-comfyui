@@ -3,8 +3,8 @@
     <!-- 首次直达页面时，anchor 宿主与弹窗同批挂载；等宿主插入后再解析目标。 -->
     <Transition name="modal-fade" :duration="transitionMs" @after-leave="afterLeave">
       <div v-if="isOpen" ref="overlay" class="modal-overlay linshe-modal-overlay" :class="{ 'is-host-anchored': isAnchored, 'is-floating': floating, 'is-full-height': fullHeight }" :style="overlayStyle" @pointerdown="onBackdropPointerDown" @click.self="onBackdropClick">
-        <div ref="panel" class="modal-panel linshe-modal" :class="[{ 'modal-wide': wide, 'modal-full': full, 'modal-comic': variant === 'comic', 'modal-film': variant === 'film', 'modal-peek': variant === 'peek' }, panelClass]" role="dialog" :aria-modal="floating ? undefined : true" :aria-label="title || undefined" tabindex="-1" @click.stop>
-          <div v-if="variant !== 'peek'" class="modal-header">
+        <div ref="panel" class="modal-panel linshe-modal" :class="[{ 'modal-wide': wide, 'modal-full': full, 'modal-comic': variant === 'comic', 'modal-film': variant === 'film', 'modal-peek': variant === 'peek', 'modal-story': variant === 'story' }, panelClass]" role="dialog" :aria-modal="floating ? undefined : true" :aria-label="title || undefined" tabindex="-1" @click.stop>
+          <div v-if="!hasOwnLayout" class="modal-header">
             <slot name="title"><h3 class="modal-title" :class="{ 'has-title-icon': !!$slots['title-icon'] }"><span v-if="$slots['title-icon']" class="modal-title-icon" aria-hidden="true"><slot name="title-icon" /></span>{{ title }}</h3></slot>
             <span v-if="$slots['header-extra']" class="modal-header-extra"><slot name="header-extra" /></span>
             <slot v-if="showClose" name="close" :close="close" :disabled="closeDisabled || checkingClose">
@@ -12,7 +12,7 @@
             </slot>
           </div>
           <!-- 白色内衬：浮于暖纸外壳之上，标题栏留在外壳上（与 LoRA 设置窗一致） -->
-          <slot v-if="variant === 'peek'" />
+          <slot v-if="hasOwnLayout" />
           <div v-else class="linshe-modal-lining" :class="{ 'has-footer': !!$slots.footer, 'has-body-header': !!$slots['body-header'] }">
             <slot name="body-header" />
             <div class="modal-body" :class="bodyClass">
@@ -70,6 +70,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['update:modelValue', 'close', 'after-leave', 'close-error'])
+const hasOwnLayout = computed(() => props.variant === 'peek' || props.variant === 'story')
 const isOpen = computed(() => props.modelValue || props.visible)
 const isAnchored = computed(() => !!props.anchor)
 const overlay = ref(null), panel = ref(null), checkingClose = ref(false)
@@ -127,7 +128,10 @@ watch(isOpen, async value => {
     suspended: () => props.suspended,
     escape: () => { if (props.closeOnEscape) void close('escape') },
   })
-  if (!props.floating) panel.value.focus({ preventScroll: true })
+  if (!props.floating) {
+    const target = panel.value.querySelector('[data-modal-autofocus]:not(:disabled)') ?? panel.value
+    target.focus({ preventScroll: true })
+  }
 }, { immediate: true, flush: 'post' })
 onBeforeUnmount(() => {
   disposed = true
@@ -276,6 +280,28 @@ onBeforeUnmount(() => {
 /* 操作区自带底部留白；有 footer 时不再叠加内衬的底部间距。 */
 .linshe-modal-lining.has-footer { margin-bottom: 0; }
 
+/* 横向故事卡沿用奇遇的沉浸式布局，关闭、焦点和叠层仍由基座处理。 */
+.linshe-modal-overlay:has(> .modal-story) {
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+           env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  background: var(--modal-story-overlay);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.linshe-modal.modal-panel.modal-story {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
 /* 「瞄一眼」胶片自带齿孔和信息栏，保留基座的层级、焦点与关闭行为。 */
 .linshe-modal-overlay:has(> .modal-peek) {
   background: rgba(0,0,0,.3);
@@ -336,4 +362,44 @@ onBeforeUnmount(() => {
 .modal-comic .modal-title::before { content: '✦'; color: var(--accent); font-size: 24px; }
 .modal-comic .modal-footer { border-top: 3px solid var(--media-ink); padding: 14px 20px; }
 @media (max-width: 600px) { .modal-comic .modal-footer { padding: 12px; } }
+
+/* Keep the heading and close target reachable when translated status items wrap. */
+.linshe-modal-overlay:not(.is-host-anchored) {
+  top: var(--visible-window-top, 0px);
+  max-height: var(--visible-window-height, 100%);
+  box-sizing: border-box;
+}
+.linshe-modal .modal-header { min-width: 0; }
+.modal-header-extra :deep(.modal-header-stat) {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  flex-wrap: wrap;
+}
+.linshe-modal .modal-footer {
+  min-width: 0;
+  box-sizing: border-box;
+  flex-wrap: wrap;
+  max-height: min(38dvh, 42%);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.linshe-modal .modal-footer > :deep(*) { min-width: 0; max-width: 100%; }
+@media (max-width: 540px) {
+  .linshe-modal .modal-header:has(.modal-header-extra) {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    gap: 6px 10px;
+  }
+  .modal-header .modal-header-extra {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    margin-left: 0;
+    max-height: 18dvh;
+    overflow: auto;
+  }
+  .linshe-modal .modal-title { max-height: 20dvh; overflow-y: auto; }
+  .linshe-modal .modal-footer { gap: 8px; }
+}
 </style>

@@ -1,0 +1,13 @@
+{
+  "components/Gallery.vue": [
+    "other|doBatchDelete||toastFn|已删除 {0} 张",
+    "other|doBatchDelete||toastFn|已删除 {0} 张，{1} 张失败"
+  ],
+  "components/town/TownInitWizard.vue": [
+    "label|listGroups|label||道具",
+    "label|stepGroups|label||道具"
+  ],
+  "views/TownView.vue": [
+    "label|LIB_TABS|label||道具"
+  ]
+}

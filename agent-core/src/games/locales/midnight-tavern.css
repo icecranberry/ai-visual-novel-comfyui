@@ -1,0 +1,57 @@
+/* Keep the woodcut art and the native mixing controls. */
+#station :is(.prop-label,.ingredient,.stat-dial,.dial-name,.mix-steps button,.potion-toolbar button,.pour-rail button) {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+  letter-spacing: normal;
+}
+#station .ingredient :is(b,span,strong,small), #station .mix-steps button span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  letter-spacing: normal;
+}
+#station .step-content { overflow-y: auto; }
+#station #garnishes { grid-template-columns: repeat(auto-fit,minmax(min(88px,100%),1fr)); }
+#station #potion-toolbar { grid-template-columns: minmax(0,1fr) auto; gap: 4px; }
+#station #potion-progress { min-width: 0; }
+@media (max-width: 830px), (max-height: 500px) {
+  #station .stat-sigil, #station #potion-progress .ink-icon { display: none; }
+  #station :is(.dial-name,.prop-label,.mix-steps button,.potion-toolbar button) { font-size: 11px; }
+  #station .potion-toolbar button { padding-inline: 5px; }
+  #station .mix-steps button { padding-inline: 2px; }
+  #station[data-mode=mix] .station-head { left: 48%; padding-inline: 8px; }
+  #station #station-title { font-size: 16px; letter-spacing: 0; }
+  #station .station-return { max-width: 44%; padding-inline: 8px; font-size: 12px; }
+  #station .stat-list { gap: 0; }
+  #station .dial-name { justify-content: center; }
+  #stations button, #dialogue button, .nav-short { letter-spacing: normal; font-size: 12px; }
+  .seat-label { overflow-wrap: anywhere; }
+}
+:root:not(:lang(ja),:lang(ko)) { --serif: Georgia, "Times New Roman", serif; }
+.bar-nav button { min-width: 0; white-space: normal; line-height: 1.1; overflow-wrap: anywhere; letter-spacing: normal; }
+.bar-nav :is(.nav-short,.nav-full) { min-width: 0; max-width: 100%; text-align: center; white-space: normal; }
+#station .dial-label { white-space: normal; overflow-wrap: anywhere; letter-spacing: normal; }
+#station .stat-dial { grid-template-columns: minmax(0,1fr); }
+#station #potion-toolbar { display: flex; justify-content: space-between; }
+#station #potion-toolbar[hidden] { display: none; }
+#station #potion-toolbar button { flex: none; }
+#station .mix-steps button { padding-inline: 2px; }
+#station .mix-steps button span { font-size: 12px; }
+#station .prop-label small { overflow-wrap: anywhere; white-space: normal; }
+@media (max-width: 830px), (max-height: 500px) {
+  #station .dial-label { font: 600 11px/1.2 system-ui, sans-serif; }
+  #station .mix-steps button span { font-size: 11px; }
+  #station .mix-tray { overflow-y: auto; }
+  #station .step-content { overflow: visible; }
+  #station .station-return { min-width: 0; }
+  #station .dial-name { min-width: 0; }
+  #station .dial-name h3 { font-size: 12px; }
+  #station .station-head h2 { text-align: right; }
+  .bar-nav button .nav-short { font: 600 11px/1 system-ui,sans-serif; }
+}
+@media (max-height: 440px) and (min-width: 540px) {
+  #station[data-mode=mix] .station-head { left: auto; max-width: 17%; }
+  #station #station-title { font-size: 13px; overflow-wrap: anywhere; }
+}

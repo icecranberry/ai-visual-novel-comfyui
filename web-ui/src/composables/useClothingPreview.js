@@ -1,4 +1,5 @@
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
+import { uiText, useDisplayMessage } from '../i18n/display.js'
 
 // Only the current draft may receive a result. An older server job can finish safely
 // while the latest requested draft waits for that character's image slot.
@@ -6,7 +7,7 @@ export function useClothingPreview(props, api, { pollMs = 1800 } = {}) {
   const preview = ref(null)
   const pending = ref(null)
   const job = ref(null)
-  const error = ref('')
+  const error = useDisplayMessage()
   let epoch = 0, timer, checking = false
   const appearance = computed(() => props.appearance.trim())
   const image = computed(() => preview.value?.appearance === appearance.value ? preview.value.image_url : '')
@@ -61,11 +62,11 @@ export function useClothingPreview(props, api, { pollMs = 1800 } = {}) {
         preview.value = candidate
         pending.value = null
       } else if (candidate.status === 'failed') {
-        error.value = candidate.error || '上身预览失败，请重试'
+        error.value = candidate.error || (() => uiText('上身预览失败，请重试'))
         pending.value = null
       }
     } catch (err) {
-      if (current()) { error.value = err.message || '暂时无法获取预览，请重试'; pending.value = null }
+      if (current()) { error.value = err.message || (() => uiText('暂时无法获取预览，请重试')); pending.value = null }
     } finally {
       checking = false
       if (props.active && pending.value) timer = setTimeout(poll, pollMs)

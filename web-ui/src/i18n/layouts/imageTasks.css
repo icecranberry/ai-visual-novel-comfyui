@@ -1,0 +1,66 @@
+.iet-root .iet-stack {
+  max-height: calc(100dvh - 36px);
+  padding: 2px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.iet-root .iet-stack .iet-slot { flex: none; min-width: 0; }
+.iet-root .iet-card-title,
+.iet-root .iet-card .iet-error-text { overflow-wrap: anywhere; }
+.iet-root .iet-card .iet-card-actions { flex-wrap: wrap; }
+.iet-root .iet-card-actions .ls-btn { min-width: 0; max-width: 100%; }
+
+.iet-comparison.modal-panel .modal-body.iet-comparison-body,
+.iet-comparison .iet-comparison-content {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+}
+.iet-comparison .iet-modal-preview {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+}
+.iet-comparison .iet-modal-hint {
+  flex: none;
+  margin: 10px 0 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.iet-comparison .iet-modal-actions {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.modal-panel.iet-comparison .iet-modal-actions .iet-btn {
+  hyphens: manual;
+  text-wrap: wrap;
+  width: 100%;
+  min-width: 0;
+}
+.iet-comparison .iet-btn svg { width: 15px; height: 15px; flex: none; }
+@media (max-width: 767px) {
+  .iet-root .iet-stack {
+    max-height: calc(80dvh - 18px - env(safe-area-inset-bottom, 0px));
+    max-width: calc(100vw - 16px);
+  }
+  .iet-comparison.modal-panel .modal-body.iet-comparison-body { padding: 10px; }
+  .iet-comparison .iet-modal-actions { gap: 7px; }
+  .iet-comparison .iet-modal-actions .iet-btn { min-height: 44px; padding-inline: 6px; }
+}
+@media (max-width: 510px) {
+  .iet-comparison .iet-modal-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .iet-comparison .iet-modal-actions .iet-btn:last-child { grid-column: 1 / -1; }
+}
+@media (max-height: 430px) {
+  .iet-comparison .iet-modal-hint { margin-top: 4px; }
+  .iet-comparison .iet-modal-actions .iet-btn { min-height: 36px; }
+}

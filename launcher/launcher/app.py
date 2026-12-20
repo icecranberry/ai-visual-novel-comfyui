@@ -19,8 +19,9 @@ from PySide6.QtWidgets import (
     QApplication,
 )
 from PySide6.QtCore import Qt, QTimer, QPropertyAnimation, QEasingCurve, Signal, QRect, QPoint
-from PySide6.QtGui import QColor, QPixmap, QPainterPath, QRegion
+from PySide6.QtGui import QFontMetrics, QColor, QPixmap, QPainterPath, QRegion
 
+from .languages import ui_text
 from .config_manager import ConfigManager
 from .git_manager import GitManager
 from .build_manager import BuildManager
@@ -38,7 +39,7 @@ from .qa_page import QAPage
 # 窗口尺寸
 WINDOW_W = 990
 WINDOW_H = 660
-NAV_W = 72  # 左侧导航宽度
+NAV_LABELS = (ui_text("home"), ui_text("logs"), "MaiBot", ui_text("versions"), ui_text("settings"), "Q&&A")
 SHADOW_MARGIN = 12  # 窗口投影留白
 RESIZE_MARGIN = 8  # 边缘缩放热区伸入内容区的宽度
 
@@ -56,12 +57,7 @@ def _assets_dir() -> str:
 
 
 def _clean_stale_artifacts(project_path: str, log_page=None):
-    """清理旧版本残留的构建产物。
-
-    agent-core/public/ 已纳入 Git 追踪，git checkout --force 会自动替换，
-    无需手动清理。
-    """
-    # 当前无需要清理的产物。保留函数体以便将来扩展。
+    """国际版 public 由版本切换后的强制构建更新，保留现有文件直至开始构建。"""
     pass
 
 
@@ -76,6 +72,7 @@ class Toast(QWidget):
             "padding: 16px 28px; border-radius: 10px;"
         )
         label = QLabel(text, self)
+        label.setWordWrap(True)
         label.setAlignment(Qt.AlignCenter)
         layout = QVBoxLayout(self)
         layout.addWidget(label)
@@ -89,7 +86,7 @@ class Toast(QWidget):
         self.show()
         self.raise_()
         toast_w = min(self.parent().width() - 100, 600)
-        self.resize(toast_w, 50)
+        self.resize(toast_w, max(50, self.layout().heightForWidth(toast_w)))
         self.move(
             (self.parent().width() - toast_w) // 2,
             self.parent().height() - 130,
@@ -184,7 +181,7 @@ class _EdgeGrip(QWidget):
 
 
 class MainWindow(QMainWindow):
-    """邻舍.EXE 启动器主窗口。"""
+    """Linshe Global 启动器主窗口。"""
 
     PAGE_HOME = 0
     PAGE_LOG = 1
@@ -195,6 +192,12 @@ class MainWindow(QMainWindow):
 
     def __init__(self):
         super().__init__()
+
+        nav_font = self.font()
+        nav_font.setPixelSize(13)
+        nav_font.setBold(True)
+        metrics = QFontMetrics(nav_font)
+        self._nav_width = max(72, max(metrics.horizontalAdvance(s) for s in NAV_LABELS) + 32)
 
         self._exe_dir = _exe_dir()
         self._assets_dir = _assets_dir()
@@ -233,7 +236,7 @@ class MainWindow(QMainWindow):
     # ==================================================================
 
     def _setup_window(self):
-        self.setWindowTitle("邻舍.EXE")
+        self.setWindowTitle("Linshe Global")
         self.setMinimumSize(700, 500)
         self.resize(WINDOW_W + SHADOW_MARGIN * 2, WINDOW_H + SHADOW_MARGIN * 2)
         # FramelessWindowHint 去掉边框；WindowMinimizeButtonHint 告诉
@@ -383,7 +386,7 @@ class MainWindow(QMainWindow):
         # --- Navbar 顶部标题图片 ---
         nav_title_path = os.path.join(self._assets_dir, "navbar-title.png")
         nav_title_pixmap = QPixmap(nav_title_path)
-        img_max_w = NAV_W - 20  # 左右各 10px 留空
+        img_max_w = min(52, self._nav_width - 20)  # 左右各 10px 留空
         if nav_title_pixmap.width() > img_max_w:
             nav_title_pixmap = nav_title_pixmap.scaledToWidth(img_max_w, Qt.SmoothTransformation)
         self._nav_title_img = QLabel(self._nav)
@@ -396,13 +399,12 @@ class MainWindow(QMainWindow):
         layout.addStretch()  # 把按钮推到底部
 
         self._nav_btns: list[QPushButton] = []
-        labels = ["首页", "日志", "MaiBot", "版本", "设置", "Q&A"]
 
-        for i, label in enumerate(labels):
+        for i, label in enumerate(NAV_LABELS):
             btn = QPushButton(label, self._nav)
             btn.setStyleSheet(_nav_btn_style(active=False))
             btn.setCursor(Qt.PointingHandCursor)
-            btn.setFixedSize(NAV_W - 16, 40)
+            btn.setFixedSize(self._nav_width - 20, 40)
             idx = i
             btn.clicked.connect(lambda checked=False, p=idx: self._switch_page(p))
             layout.addWidget(btn)
@@ -476,21 +478,21 @@ class MainWindow(QMainWindow):
             self._slide_anim.stop()
             self._slide_anim = None
         self._animating = False
-        self._stack.move(NAV_W, 0)
+        self._stack.move(self._nav_width, 0)
 
         self._update_nav_highlight(index)
 
         # 页面区域下移 20px → 切换 → 从下往上滑入 (20px → 0px, 200ms)
-        self._stack.move(NAV_W, 20)
+        self._stack.move(self._nav_width, 20)
         self._stack.setCurrentIndex(index)
         self._min_btn.raise_()
         self._close_btn.raise_()
 
         self._animating = True
         self._slide_anim = QPropertyAnimation(self._stack, b"pos")
-        self._slide_anim.setDuration(200)
-        self._slide_anim.setStartValue(QPoint(NAV_W, 20))
-        self._slide_anim.setEndValue(QPoint(NAV_W, 0))
+        self._slide_anim.setDuration(300)
+        self._slide_anim.setStartValue(QPoint(self._nav_width, 20))
+        self._slide_anim.setEndValue(QPoint(self._nav_width, 0))
         self._slide_anim.setEasingCurve(QEasingCurve.OutCubic)
         self._slide_anim.finished.connect(self._on_slide_done)
         self._slide_anim.start()
@@ -505,7 +507,7 @@ class MainWindow(QMainWindow):
 
     def _on_slide_done(self):
         """动画结束，确保位置精确归位。"""
-        self._stack.move(NAV_W, 0)
+        self._stack.move(self._nav_width, 0)
         self._animating = False
         self._slide_anim = None
 
@@ -521,7 +523,7 @@ class MainWindow(QMainWindow):
         # 检查是否配置了 ComfyUI 启动器路径
         comfyui_path = self._config.get("comfyui_exe")
         if not comfyui_path:
-            toast = Toast(self._content, "请先配置 ComfyUI 启动器路径")
+            toast = Toast(self._content, ui_text("configure"))
             toast.show_toast(3000)
             self._switch_page(self.PAGE_SETTINGS)
             return
@@ -529,27 +531,27 @@ class MainWindow(QMainWindow):
         self._switch_page(self.PAGE_LOG)
 
         if not self._build.is_built():
-            self._log_page.append_log("[系统] 检测到未构建，开始自动构建...")
+            self._log_page.append_log(ui_text("initial_build"))
             self._home_page.set_launch_state("building")
-            self._log_page.set_busy_state(True, "⏳ 构建中...")
+            self._log_page.set_busy_state(True, "⏳ " + ui_text("building"))
             self._build.use_mirror = self._config.get("use_mirror")
             self._build.start_build(force=True)
         else:
             self._home_page.set_launch_state("starting")
-            self._log_page.set_busy_state(True, "⏳ 启动中...")
+            self._log_page.set_busy_state(True, "⏳ " + ui_text("starting"))
             self._start_services()
 
     def _on_stop_all(self):
-        self._log_page.append_log("[系统] 正在停止邻舍服务...")
+        self._log_page.append_log(ui_text("stopping"))
         self._runner.stop_all()
 
     def _start_services(self):
         if self._config.get("check_comfyui_before_start"):
-            toast = Toast(self._content, "⚠ 请确认已经启动 ComfyUI")
+            toast = Toast(self._content, "⚠ " + ui_text("confirm"))
             toast.show_toast(3000)
-        self._log_page.append_log("[系统] 正在启动服务...")
+        self._log_page.append_log(ui_text("launching"))
         self._home_page.set_launch_state("starting")
-        self._log_page.set_busy_state(True, "⏳ 启动中...")
+        self._log_page.set_busy_state(True, "⏳ " + ui_text("starting"))
         self._runner.start_all()
 
     # ==================================================================
@@ -772,7 +774,7 @@ class MainWindow(QMainWindow):
             if self._port_notice_pending:
                 self._port_notice_pending = False
                 url = f"http://localhost:{self._runner.agent_worker.port}"
-                message = f"端口 3099 不可用，本次请访问 {url}"
+                message = ui_text("port", url=url)
                 self._log_page.append_log(f"[系统] {message}")
                 Toast(self._content, message).show_toast(10000)
         else:
@@ -892,7 +894,7 @@ class MainWindow(QMainWindow):
             os.makedirs(dir_path, exist_ok=True)
             os.startfile(dir_path)
         except Exception as e:
-            toast = Toast(self._content, f"无法打开目录: {e}")
+            toast = Toast(self._content, f"{ui_text('open_error')}: {e}")
             toast.show_toast(3000)
 
     def _on_open_comfyui_from_home(self):
@@ -907,7 +909,7 @@ class MainWindow(QMainWindow):
         if path and os.path.exists(path):
             self._open_in_own_dir(path)
         else:
-            toast = Toast(self._content, "ComfyUI 启动器路径无效，请先配置")
+            toast = Toast(self._content, ui_text("bad_path"))
             toast.show_toast(3000)
 
     @staticmethod
@@ -1004,9 +1006,9 @@ class MainWindow(QMainWindow):
         w = self._content.width()
         h = self._content.height()
         if self._animating:
-            self._stack.setGeometry(NAV_W, self._stack.y(), w - NAV_W, h)
+            self._stack.setGeometry(self._nav_width, self._stack.y(), w - self._nav_width, h)
         else:
-            self._stack.setGeometry(NAV_W, 0, w - NAV_W, h)
+            self._stack.setGeometry(self._nav_width, 0, w - self._nav_width, h)
 
     def _update_edge_grips_geometry(self):
         """边缘手柄铺在窗口四边/四角：覆盖投影留白并向内容区延伸 RESIZE_MARGIN。"""
@@ -1028,7 +1030,7 @@ class MainWindow(QMainWindow):
 
     def _update_nav_geometry(self):
         h = self._content.height()
-        self._nav.setGeometry(0, 0, NAV_W, h)
+        self._nav.setGeometry(0, 0, self._nav_width, h)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)

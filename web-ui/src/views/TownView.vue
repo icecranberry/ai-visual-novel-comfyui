@@ -72,7 +72,7 @@ v-if="latestActivity && initialized" :key="latestActivity.seq" class="town-activ
       </div>
       <div class="town-chips">
         <span v-if="weatherText" class="town-chip">{{ weatherIcon }} {{ weatherText }}</span>
-        <span v-if="weather?.timeDesc" class="town-chip">{{ weather.timeDesc }}</span>
+        <span v-if="weather?.timeDesc" class="town-chip">{{ weatherTerm(weather.timeDesc) }}</span>
         <span class="town-chip">{{ agents.length }} 位居民</span>
         <span v-if="initialized" class="town-chip">长按居民可拎起</span>
         <span v-if="!connected" class="town-chip is-warn">连接中…</span>
@@ -165,7 +165,7 @@ v-if="!hdActive" variant="ghost" size="sm"
             :selected="selectedAssetId === asset.id"
             :show-name="true"
             :deletable="true"
-            click-title="点击选用"
+            :click-title="$ui('点击选用')"
             @click="selectAsset(asset)"
             @edit="openAssetManager(asset)"
             @delete="requestDeleteAsset(asset)"
@@ -256,7 +256,7 @@ v-else-if="chatNpcId != null"
     />
     <!-- 出行：镇子目录。每行一个目的地（整行热区，用 role=radio 而不是按钮），底部唯一主操作「启程」 -->
     <TownPaperPanel
-v-if="showTravelPanel" :open="true" hide-footer title="出行" kicker="邻舍小镇"
+v-if="showTravelPanel" :open="true" hide-footer title="出行" :kicker="$ui('邻舍小镇')"
       :busy="travelLoading" @close="closeTravelPanel"
 >
       <div class="travel-body">
@@ -327,7 +327,7 @@ variant="icon" size="sm" title="给这座小镇改个名字" :disabled="renameBu
         <div v-if="pendingDeleteAsset" class="town-card-mask" @click.self="cancelDeleteAsset">
           <div class="town-card town-delete-confirm" role="alertdialog" aria-modal="true" aria-label="确认删除素材">
             <div class="town-confirm-title">删除素材</div>
-            <p class="town-confirm-text">确定删除「{{ pendingDeleteAsset.name || '未命名素材' }}」？删除后无法恢复。</p>
+            <p class="town-confirm-text">{{ $ui('确定删除「{0}」？删除后无法恢复。', [pendingDeleteAsset.name || $ui('未命名素材')]) }}</p>
             <p v-if="deleteError" class="town-confirm-error">{{ deleteError }}</p>
             <div class="town-confirm-actions">
               <linshe-button variant="ghost" size="sm" :disabled="deleting" @click="cancelDeleteAsset">取消</linshe-button>
@@ -350,6 +350,9 @@ variant="icon" size="sm" title="给这座小镇改个名字" :disabled="renameBu
 </template>
 
 <script setup>
+import { uiText } from '../i18n/display.js'
+import { useCatalogTerms } from '../i18n/catalogs.js'
+const weatherTerm = useCatalogTerms('weather')
 import { ref, computed, onMounted, onBeforeUnmount, watch, reactive } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { storeToRefs } from 'pinia'
@@ -787,7 +790,7 @@ const currentToolHint = computed(() => {
 const weatherText = computed(() => {
   const w = weather.value
   if (!w) return ''
-  return [w.text, formatTownTemperature(w.temperature)].filter(Boolean).join(' ')
+  return [w.text, formatTownTemperature(w.temperature)].filter(Boolean).map(weatherTerm).join(' ')
 })
 
 const weatherIcon = computed(() => {
@@ -1779,17 +1782,30 @@ function drawVenueBadges(ctx, nowMs) {
     const py = top ? (top.y - cssH / 2) / cam.zoom + cam.y - 14 : center.y - HH * 2.35
 
     const eats = venue?.offers?.includes('eat')
-    const statusText = VENUE_STATUS_TEXT[status]
+    const statusText = uiText(VENUE_STATUS_TEXT[status] || '')
     const detail = status === 'open' && eats && Number.isFinite(venue.seatsUsed)
       ? `座位 ${venue.seatsUsed}/${venue.seatsTotal ?? '?'}`
       : statusText
-    const label = detail ? `${name} · ${detail}` : name
     ctx.save()
     ctx.globalAlpha = alpha
     ctx.font = '10px "HarmonyOS Sans SC", sans-serif'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    const w = ctx.measureText(label).width + 14
+    // Keep the status readable even when a user supplies a very long name.
+    const suffix = detail ? ' · ' + detail : ''
+    const limit = Math.min(240, (cssW - 24) / cam.zoom) - ctx.measureText(suffix).width - 14
+    let shortName = name
+    if (ctx.measureText(name).width > limit) {
+      const chars = Array.from(name)
+      let lo = 0, hi = chars.length
+      while (lo < hi) {
+        const mid = Math.ceil((lo + hi) / 2)
+        if (ctx.measureText(chars.slice(0, mid).join('') + '…').width <= limit) lo = mid
+        else hi = mid - 1
+      }
+      shortName = chars.slice(0, lo).join('') + '…'
+    }
+    const w = ctx.measureText(shortName + suffix).width + 14
     const h = 16
     const bx = px - w / 2
     const by = py - h / 2
@@ -1808,7 +1824,7 @@ function drawVenueBadges(ctx, nowMs) {
     ctx.lineWidth = 1
     ctx.stroke()
     // 名字墨色，状态词用语义色
-    const namePart = detail ? `${name} · ` : name
+    const namePart = detail ? `${shortName} · ` : shortName
     ctx.fillStyle = '#4a3a2c'
     ctx.fillText(namePart, px - (w - 14) / 2 + ctx.measureText(namePart).width / 2, py + 0.5)
     if (detail) {
@@ -1873,7 +1889,7 @@ function draw(nowMs) {
   } else {
     ctx.fillStyle = '#dfe5d0'; ctx.fillRect(0, 0, cssW, cssH)
     ctx.fillStyle = '#8c8074'; ctx.font = '13px "HarmonyOS Sans SC", sans-serif'; ctx.textAlign = 'center'
-    ctx.fillText(hdActive.value ? (loaded.value ? '这片土地还在等待它的故事…' : '正在唤醒这个世界…') : 'HD2D 渲染不可用，请点击重试', cssW / 2, cssH / 2)
+    ctx.fillText(hdActive.value ? (loaded.value ? '这片土地还在等待它的故事…' : '正在唤醒这个世界…') : 'HD2D 渲染不可用，请点击重试', cssW / 2, cssH / 2, Math.max(1, cssW - 24))
   }
   drawWeatherOverlay(ctx, nowMs)
   if (carryState.value && hdRenderer) {
@@ -2270,7 +2286,7 @@ function travelErrorMessage(err) {
 function destinationWeatherText(preview) {
   const w = preview?.weather
   if (!w) return ''
-  return [w.text, formatTownTemperature(w.temperature)].filter(Boolean).join(' ')
+  return [w.text, formatTownTemperature(w.temperature)].filter(Boolean).map(weatherTerm).join(' ')
 }
 
 function openTravelPanel() {
@@ -2470,7 +2486,7 @@ async function startTravel() {
 
 .town-shell { position: absolute; inset: 0; overflow: clip; container-type: size; }
 .town-view {
-  container: town-world / inline-size;
+  container: town-world / size;
   position: absolute;
   inset: 0;
   overflow: clip;
@@ -3005,10 +3021,10 @@ async function startTravel() {
 }
 
 .town-modal-enter-active,
-.town-modal-leave-active { transition: opacity 0.2s ease; }
+.town-modal-leave-active { transition: opacity 0.3s ease; }
 
 .town-modal-enter-active .town-card,
-.town-modal-leave-active .town-card { transition: transform 0.2s ease; }
+.town-modal-leave-active .town-card { transition: transform 0.3s ease; }
 
 .town-modal-enter-from,
 .town-modal-leave-to { opacity: 0; }

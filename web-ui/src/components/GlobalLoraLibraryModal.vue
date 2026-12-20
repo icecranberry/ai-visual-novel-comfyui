@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal :model-value="modelValue" title="LoRA 库" wide :transition-ms="300" :close-disabled="saving" @update:model-value="close">
+  <linshe-modal :model-value="modelValue" title="LoRA 库" panel-class="global-lora-dialog" wide :transition-ms="300" :close-disabled="saving" @update:model-value="close">
     <div class="library-toolbar">
       <p class="library-source-hint">
         <span>LoRA 获取：</span>
@@ -20,7 +20,7 @@
             searchable
             allow-free-input
             aria-label="LoRA 文件路径"
-            placeholder="搜索或输入 LoRA 文件路径"
+            placeholder="查找 LoRA" title="搜索或输入 LoRA 文件路径"
           />
         </div>
         <div class="library-weight">

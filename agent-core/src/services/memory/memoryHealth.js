@@ -110,6 +110,7 @@ export async function memoryHealth() {
       issues.push({
         level: 'info',
         code: 'consolidation-last-failed',
+        jobType: consolidation.state.lastFailedJob.jobType,
         title: `上次整理任务失败：${consolidation.state.lastFailedJob.jobType}`,
         detail: consolidation.state.lastFailedJob.error || '见整理任务队列。',
         where: '本页「记忆整理」卡片',

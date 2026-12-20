@@ -15,6 +15,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { uiText } from '../../i18n/display.js'
 import { paintPane } from './rainInk.js'
 
 const props = defineProps({
@@ -27,12 +28,13 @@ const props = defineProps({
 })
 const emit = defineEmits(['draw'])
 const actor = computed(() => props.portrait || props.avatar)
+const hint = computed(() => uiText('这里画一笔'))
 const pane = ref(null)
 const missing = ref(false)
 let pointer = null, trace = [], frame
 
 function paint(points = props.stroke, progress = 1) {
-  if (pane.value) paintPane(pane.value.getContext('2d'), points, props.motif, progress)
+  if (pane.value) paintPane(pane.value.getContext('2d'), points, props.motif, progress, hint.value)
 }
 function start(e) {
   if (!props.editable || e.button !== 0 || pointer !== null) return
@@ -65,7 +67,7 @@ function finish(e) {
   }
   emit('draw', trace)
 }
-watch(() => props.stroke, () => paint())
+watch([() => props.stroke, hint], () => paint())
 onMounted(() => {
   if (!props.motif || matchMedia('(prefers-reduced-motion: reduce)').matches) {
     paint()

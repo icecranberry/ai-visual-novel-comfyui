@@ -1,4 +1,5 @@
 import { ref, watch, onBeforeUnmount } from 'vue'
+import { uiText, useDisplayMessage } from '../i18n/display.js'
 
 export function getSavedClothingTags(appearance) {
   const line = String(appearance || '').match(/^Outfit tags:\s*([^\n]+)$/m)?.[1]
@@ -10,7 +11,7 @@ export function useClothingDraft(generate, getContext) {
   const tags = ref([])
   const brief = ref('')
   const result = ref('')
-  const error = ref('')
+  const error = useDisplayMessage()
   const busy = ref(false)
   let revision = 0
   let controller
@@ -33,11 +34,11 @@ export function useClothingDraft(generate, getContext) {
     try {
       const response = await generate({ ...context, tags: [...tags.value], brief: brief.value.trim(), signal: controller.signal })
       if (current !== revision) return
-      if (!response?.appearance?.trim()) throw new Error('生成结果为空，请重试')
+      if (!response?.appearance?.trim()) { error.value = () => uiText('生成结果为空，请重试'); return }
       result.value = response.appearance
       return result.value
     } catch (err) {
-      if (current === revision && err.name !== 'AbortError') error.value = err.message || '生成失败，请重试'
+      if (current === revision && err.name !== 'AbortError') error.value = err.message || (() => uiText('生成失败，请重试'))
     } finally {
       if (current === revision) { busy.value = false; controller = undefined }
     }

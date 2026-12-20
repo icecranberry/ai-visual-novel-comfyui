@@ -1,13 +1,13 @@
 <template>
   <div class="mod-shortcuts">
-    <linshe-button size="sm" @click="open = true">{{ links.length === 1 ? links[0].title : title + ' · ' + links.length }}</linshe-button>
-    <linshe-modal v-model="open" :title="links.length === 1 ? links[0].title : title" wide :z-index="11500">
+    <linshe-button size="sm" @click="open = true">{{ links.length === 1 ? links[0].title : (title || $ui('扩展')) + ' · ' + links.length }}</linshe-button>
+    <linshe-modal v-model="open" :title="links.length === 1 ? links[0].title : (title || $ui('扩展'))" wide :z-index="11500">
       <linshe-select v-if="links.length > 1" v-model="path" class="mod-picker" aria-label="选择扩展" :options="options" />
       <transition name="mod-switch" mode="out-in">
-        <mod-mount
-          v-if="selected" :key="selected.token + selected.path"
-          :view="selected.view" :owner="selected.id" :context="context"
-        />
+        <!-- Extensions can render fragments or plain text. Animate a stable element owned by the host. -->
+        <div v-if="selected" :key="selected.token + selected.path" class="mod-view">
+          <mod-mount :view="selected.view" :owner="selected.id" :context="context" />
+        </div>
       </transition>
     </linshe-modal>
   </div>
@@ -21,7 +21,7 @@ import LinsheSelect from '../ui/LinsheSelect.vue'
 import ModMount from './ModMount.vue'
 
 const props = defineProps({
-  title: { type: String, default: '扩展' },
+  title: String,
   links: { type: Array, required: true },
   context: { type: Object, required: true },
 })
@@ -41,7 +41,7 @@ watch(selected, next => {
 </script>
 
 <style scoped>
-.mod-shortcuts { min-width: 0; }
+.mod-shortcuts, .mod-view { min-width: 0; overflow-wrap: anywhere; }
 .mod-picker { margin-bottom: 16px; }
 .mod-switch-enter-active, .mod-switch-leave-active { transition: opacity .3s ease; }
 .mod-switch-enter-from, .mod-switch-leave-to { opacity: 0; }

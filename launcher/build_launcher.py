@@ -7,7 +7,7 @@ from pathlib import Path
 from uuid import uuid4
 
 LAUNCHER_DIR = Path(__file__).resolve().parent
-NAME = "邻舍.EXE"
+NAME = "Linshe Global"
 EXE_NAME = f"{NAME}.exe"
 SUPPORT_DIR = "_linshe_launcher"
 ASSETS = ("launchHeader.jpg", "icon.ico", "MiSans-Regular.ttf", "navbar-title.png", "vector_worker.py")

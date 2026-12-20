@@ -29,9 +29,22 @@ import { reindexAllMemories } from '../services/memory/memoryRepository.js';
 import { buildLanguageStylePolishRequest } from '../services/worldLanguageStylePolish.js';
 import { chatSync as chatSyncWithLorebook } from '../services/lorebook/runtime.js';
 
-import { setSetting } from '../db/settings.js';
+import { getSetting, setSetting } from '../db/settings.js';
+import { selectedChatLocale } from '../services/chatLanguage.js';
+import { isSupportedLocale } from '../shared/locales.js';
 
 const router = Router();
+
+router.get('/chat-language', (_req, res) => {
+  res.set('Cache-Control', 'no-store').json({ locale: selectedChatLocale() ?? 'zh-CN' });
+});
+
+router.put('/chat-language', (req, res) => {
+  const locale = req.body?.locale;
+  if (!isSupportedLocale(locale)) return res.status(400).json({ code: 'INVALID_CHAT_LOCALE', error: 'Unsupported chat language' });
+  setSetting('chat_locale', locale);
+  res.json({ locale });
+});
 
 router.get('/system-rules', (req, res) => {
   res.json({ content: config.systemRules.content });
@@ -466,7 +479,7 @@ router.get('/llm/key', selectLlmProfile, (req, res) => {
   }
   const apiKey = getLlmApiKey(req.llmConnection);
   if (!apiKey) {
-    return res.status(404).json({ ok: false, error: '未设置 API Key' });
+    return res.status(404).json({ ok: false, code: 'API_KEY_MISSING', error: '未设置 API Key' });
   }
   res.json({ ok: true, apiKey });
 });
@@ -663,13 +676,19 @@ router.put('/rules/:key', (req, res) => {
 
 // GET /api/config/user — 获取用户昵称 + 自我设定
 router.get('/user', (req, res) => {
-  res.json(getUserConfig());
+  const user = getUserConfig();
+  // The original database seeds 用户 as a placeholder. Preserve an explicitly
+  // chosen identical name and never translate stored profile data.
+  const nicknameIsDefault = user.nickname === '用户' && !process.env.USER_NICKNAME
+    && getSetting('user_nickname_chosen') !== '1';
+  res.json({ ...user, nicknameIsDefault });
 });
 
 // PUT /api/config/user — 更新用户昵称 + 性别 + 外观 + 其他说明
 router.put('/user', (req, res) => {
   const { nickname, gender, appearance, persona } = req.body;
   updateUserConfig({ nickname, gender, appearance, persona });
+  if (nickname !== undefined) setSetting('user_nickname_chosen', '1');
   res.json({ ok: true, ...getUserConfig() });
 });
 

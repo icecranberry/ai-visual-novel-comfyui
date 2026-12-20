@@ -1,0 +1,651 @@
+{
+  "App.vue": [
+    "detail|stopBackgroundRemovalHint|message||正在下载立绘抠白优化模型",
+    "label|showInstallGuide|title||MaiBot 安装教程",
+    "label|stopBackgroundRemovalHint|description||模型下载期间继续使用原抠白算法；下载完成后自动启用新模型。",
+    "notice|stopBackgroundRemovalHint||toast|模型下载失败，当前继续使用原抠白算法。",
+    "notice|stopBackgroundRemovalHint||toast|立绘抠白优化模型已下载，后续图片将使用新模型。",
+    "notice|stopSpeechPreparationHint||toast|正在加载 TTS 语音模型，加载后将自动朗读，请稍候…",
+    "notice|stopSpeechPreparationHint||toast|正在启动 TTS 语音服务，请稍候…",
+    "notice|||toast|「{0}」日程已更新",
+    "notice|||toast|「{0}」的约定已排入{1}的日程",
+    "other|describeTargetDate|||{0}月{1}日",
+    "other|describeTargetDate|||后天",
+    "other|describeTargetDate|||大后天",
+    "other|describeTargetDate|||明天",
+    "other|name|||角色"
+  ],
+  "AppRoot.vue": [
+    "error|||Error|无法唯一识别角色"
+  ],
+  "api/games.js": [
+    "error|gameRequest||Error|游戏请求失败（{0}）"
+  ],
+  "api/index.js": [
+    "error|request||Error|接口不存在：后端服务还是旧代码，请先在启动器里重启服务再试",
+    "error|request||Error|请求失败 ({0})",
+    "error|savePhotoStudioFinish||Error|保存成品失败（{0}）",
+    "error|streamGeneration||Error|生成失败",
+    "error|streamGeneration||Error|生成连接中断，请重试",
+    "error|stream||Error|回复连接已断开",
+    "error|stream||Error|聊天请求失败 ({0})",
+    "error|stream||Error|聊天连接暂不可用 ({0})",
+    "error|stream||Error|连接中断，请稍后重试",
+    "error|testStyle||Error|生成连接已中断，请重试",
+    "error|testStyle||Error|请求失败 ({0})"
+  ],
+  "api/townBuildingFeatures.js": [
+    "error|request||Error|后端没有这个接口（404）：agent-core 还是旧版本，请重启后端服务（加载包含小镇特殊建筑功能的新代码）后再试。",
+    "error|request||Error|后端返回了无法解析的响应（HTTP {0}），请重启后端服务后再试。",
+    "error|request||Error|操作未完成",
+    "error|request||Error|连不上后端服务：请确认 agent-core 正在运行、且页面地址与服务端口一致。"
+  ],
+  "api/townLife.js": [
+    "error|interactionPath||Error|居民身份无效",
+    "error|request||Error|操作未完成",
+    "error|request||Error|连接中断，请先重新读取状态，再决定是否重试。"
+  ],
+  "components/AppearanceRefineModal.vue": [
+    "error|onerror||Error|读取文件失败",
+    "other|handleRefineFile||toastFn|图片不能超过 6MB",
+    "other|handleRefineFile||toastFn|请选择 PNG / JPG / WEBP 图片",
+    "other|handleRefineFile||toastFn|读取图片失败: "
+  ],
+  "components/CharacterDetailDrawer.vue": [
+    "display|scheduleBtnText|||生成中...",
+    "notice|saveEdit||notify|保存失败"
+  ],
+  "components/CharacterFolderManager.vue": [
+    "notice|deleteFolder||toast|删除失败，请重试",
+    "notice|saveFolder||toast|保存失败，请重试",
+    "other|ok|okText||删除"
+  ],
+  "components/CharacterStatusCard.vue": [
+    "label|statusMap|label||迷迷糊糊"
+  ],
+  "components/ChatBgPanel.vue": [
+    "error|generateBg||Error|生成失败",
+    "error|saveCrop||Error|保存失败",
+    "notice|generateBg||toast|生成失败",
+    "notice|onFile||toast|请选择图片文件",
+    "notice|saveBg||toast|保存失败",
+    "notice|saveCrop||toast|上传失败"
+  ],
+  "components/ClothingLibraryModal.vue": [
+    "label|categoryOptions|label||全部分类"
+  ],
+  "components/DiaryBookOverlay.vue": [
+    "display|navHint|||今天",
+    "other|WEEKDAYS|||周一",
+    "other|WEEKDAYS|||周三",
+    "other|WEEKDAYS|||周二",
+    "other|WEEKDAYS|||周五",
+    "other|WEEKDAYS|||周六",
+    "other|WEEKDAYS|||周四",
+    "other|WEEKDAYS|||周日",
+    "other|WEEKDAY_SHORT|||一",
+    "other|WEEKDAY_SHORT|||三",
+    "other|WEEKDAY_SHORT|||二",
+    "other|WEEKDAY_SHORT|||五",
+    "other|WEEKDAY_SHORT|||六",
+    "other|WEEKDAY_SHORT|||四",
+    "other|WEEKDAY_SHORT|||日",
+    "other|ymd|||{0}年{1}月{2}日",
+    "other|ymd|||{0}月{1}日"
+  ],
+  "components/EmojiManagerModal.vue": [
+    "error|onerror||Error|读取文件失败",
+    "notice|generateOneImage||toast|生成失败",
+    "notice|onUploadFileChange||toast|图片不能超过 6MB",
+    "notice|onUploadFileChange||toast|读取图片失败: ",
+    "notice|removeEmoji||toast|删除失败: ",
+    "notice|saveAdvancedSettings||toast|保存失败: "
+  ],
+  "components/EventCard.vue": [
+    "display|countdownText|||{0}分钟",
+    "display|countdownText|||已结束",
+    "display|imageStateText|||图片服务未连接",
+    "display|imageStateText|||配图生成中…",
+    "other|ok|okText||删除"
+  ],
+  "components/EventShareCard.vue": [
+    "display|statusText|||{0}分钟",
+    "display|statusText|||即将结束",
+    "display|statusText|||已结束"
+  ],
+  "components/ExpressionStandingManager.vue": [
+    "display|error|||上传失败",
+    "other|statusLabels|done||已完成",
+    "other|statusLabels|failed||失败"
+  ],
+  "components/Gallery.vue": [
+    "display|label|||今天",
+    "display|label|||昨天",
+    "label|all|label||全部",
+    "other|doBatchDelete||toastFn|删除失败："
+  ],
+  "components/GiftPanel.vue": [
+    "other|labels|large||特别准备",
+    "other|labels|ring||誓约之戒",
+    "other|labels|small||小惊喜"
+  ],
+  "components/GlobalLoraModal.vue": [
+    "label|sceneOptions|label||信件",
+    "label|sceneOptions|label||奇遇",
+    "label|sceneOptions|label||日程",
+    "label|sceneOptions|label||朋友圈",
+    "label|sceneOptions|label||立绘",
+    "label|sceneOptions|label||群聊",
+    "label|sceneOptions|label||聊天"
+  ],
+  "components/HiresFixModal.vue": [
+    "label|samplingModeOptions|label||自定义",
+    "label|workflowModeOptions|label||进阶版",
+    "other|save||toastFn|保存失败"
+  ],
+  "components/ImageEditTaskFloater.vue": [
+    "display|actionLabel|||HiresFix 细化",
+    "display|actionLabel|||日记",
+    "display|actionLabel|||立绘",
+    "display|actionLabel|||补发动态",
+    "display|actionLabel|||重新生成",
+    "display|cardStatusText|||失败",
+    "display|cardStatusText|||完成",
+    "display|cardStatusText|||已停止",
+    "display|cardStatusText|||已完成",
+    "display|cardStatusText|||待确认",
+    "display|cardStatusText|||生成中",
+    "display|cardStatusText|||生成失败",
+    "display|diaryTitle|||{0}的日记",
+    "other|name|||角色",
+    "other|onRerun||toastFn|重新生成失败",
+    "other|state|||失败",
+    "other|state|||已完成"
+  ],
+  "components/ImageGenBubble.vue": [
+    "display|errorText|||图片服务未连接",
+    "display|errorText|||生成失败，请重试"
+  ],
+  "components/ImageLightbox.vue": [
+    "display|promptError|||重新生成失败"
+  ],
+  "components/LetterDetail.vue": [
+    "other|timeAgo|||{0}分钟前",
+    "other|timeAgo|||{0}小时前",
+    "other|timeAgo|||刚刚"
+  ],
+  "components/LibraryModal.vue": [
+    "error|onerror||Error|图片读取失败，请重试",
+    "other|publishSelected||toastFn|发送失败，请重试",
+    "other|recognizeSceneImage||toastFn|图片不能超过 6MB",
+    "other|removeItem||toastFn|已删除",
+    "other|saveItem||toastFn|已保存"
+  ],
+  "components/LlmRoutingModal.vue": [
+    "label|filterOptions|label||全部",
+    "other|canDiscard|okText||放弃修改"
+  ],
+  "components/MailboxModal.vue": [
+    "label|confirmed|cancelText||取消",
+    "other|confirmed|okText||删除"
+  ],
+  "components/MediaSettingsModal.vue": [
+    "label|confirmRemoval|title||确认删除",
+    "other|confirmRemoval|okText||删除",
+    "other|save||toastFn|已保存"
+  ],
+  "components/MomentCard.vue": [
+    "display|emptyImageText|||图片服务未连接",
+    "display|emptyImageText|||配图生成中…",
+    "other|headerName|||我",
+    "other|ok|okText||删除",
+    "other|replyTargetName|||我"
+  ],
+  "components/MomentCommentItem.vue": [
+    "other|authorName|||我",
+    "other|authorName|||角色",
+    "other|replyName|||我"
+  ],
+  "components/MomentExportModal.vue": [
+    "label|modes|label||动态"
+  ],
+  "components/NewspaperModal.vue": [
+    "other|confirmed|okText||删除"
+  ],
+  "components/RelationshipWorkspace.vue": [
+    "label|confirmPairClose|title||放弃修改",
+    "other|confirmPairClose|okText||放弃修改",
+    "other|me|display_name||我",
+    "other|nameOf|||角色",
+    "other|ok|okText||删除"
+  ],
+  "components/ResidentCharacterDetailModal.vue": [
+    "error|onerror||Error|读取文件失败",
+    "label|ok|title||删除形象",
+    "other|ok|okText||删除",
+    "other|ok|okText||移除",
+    "other|removeSceneStanding||toastFn|删除失败",
+    "other|uploadSceneStandingFile||toastFn|上传失败",
+    "other|uploadSceneStandingFile||toastFn|图片不能超过 6MB",
+    "other|uploadSceneStandingFile||toastFn|请选择 PNG / JPG / WEBP 图片",
+    "other|uploadSceneStandingFile||toastFn|读取图片失败: "
+  ],
+  "components/ScheduleFilterPanel.vue": [
+    "display|statusText|||睡眠中",
+    "display|statusText|||迷迷糊糊",
+    "label|filters|label||全部",
+    "label|filters|label||睡眠中",
+    "label|summaries|label||全部",
+    "label|summaries|label||睡眠"
+  ],
+  "components/Sidebar.vue": [
+    "label|folderHeaderMenu|label||新建文件夹…",
+    "label|folderHeaderMenu|label||管理此文件夹…",
+    "label|listMenu|label||分类管理…",
+    "label|listMenu|label||发起群聊…",
+    "label|listMenu|label||招募新角色…",
+    "label|listMenu|label||新建文件夹…",
+    "notice|submitCreateGroup||toast|建群失败",
+    "other|folderHeaderMenu|||展开",
+    "other|folderHeaderMenu|||收起"
+  ],
+  "components/StandingManagerModal.vue": [
+    "display|statusText|||生成失败",
+    "other|statusText|paused||已暂停",
+    "other|statusText|stopping||正在停止"
+  ],
+  "components/SystemRulesModal.vue": [
+    "display|error|||保存失败，请重试"
+  ],
+  "components/Toast.vue": [
+    "other|initialOf|||角"
+  ],
+  "components/UserMomentComposer.vue": [
+    "other|addFiles||toastFn|图片读取失败",
+    "other|addFiles||toastFn|没有读取到图片，请重新选择"
+  ],
+  "components/VoiceLibraryModal.vue": [
+    "label|filters|label||全部角色",
+    "label|filters|label||尚未设置",
+    "other|deleteVoice|okText||删除",
+    "other|ownerName|||角色 {0}"
+  ],
+  "components/VoiceManagerModal.vue": [
+    "other|deleteSelectedVoice|okText||删除",
+    "other|statusLabels|cancelled||已取消"
+  ],
+  "components/WorldLanguageStyleModal.vue": [
+    "display|error|||保存失败，请重试",
+    "error|save||Error|保存失败，请重试"
+  ],
+  "components/WorldLorebookEntryRow.vue": [
+    "label|inheritOptions|label||关闭",
+    "label|inheritOptions|label||开启",
+    "other|sourceFlags||fields|场景"
+  ],
+  "components/WorldLorebookModal.vue": [
+    "label|removeEntry|title||删除条目",
+    "label|requestClose|title||尚未保存",
+    "label|sortOptions|label||标题",
+    "other|reasonLabels|disabled||已停用",
+    "other|removeEntry|okText||删除",
+    "other|requestClose|okText||放弃修改"
+  ],
+  "components/godSays/GodAngelScheduleModal.vue": [
+    "display|peekError|||生成失败"
+  ],
+  "components/godSays/GodChangeCard.vue": [
+    "display|statusLabel|||等待处理"
+  ],
+  "components/godSays/GodWorkCard.vue": [
+    "display|townEffectStatus|||已结束"
+  ],
+  "components/keepsakes/KeepsakeBox.vue": [
+    "label|dates|label||明天",
+    "other|remove|okText||移出"
+  ],
+  "components/media/MediaPortal.vue": [
+    "other|loadSection|||生成失败，请重试"
+  ],
+  "components/memorySky/useMemorySky.js": [
+    "label|types|label||信件"
+  ],
+  "components/mods/CodeStage.vue": [
+    "label|channels|label||私聊",
+    "label|channels|label||群聊",
+    "label|shots|label||单人"
+  ],
+  "components/mods/ModPlayground.vue": [
+    "label|channels|label||私聊",
+    "label|channels|label||群聊"
+  ],
+  "components/mods/ModWorkshop.vue": [
+    "other|note|||已安装"
+  ],
+  "components/mods/NavOrder.vue": [
+    "other|loadFile||Error|布局文件过大"
+  ],
+  "components/photoStudio/StudioBackgroundLibrary.vue": [
+    "label|categoryOptions|label||全部分类"
+  ],
+  "components/photoStudio/StudioClothingLibrary.vue": [
+    "label|categoryOptions|label||全部分类",
+    "label|subcategoryOptions|label||全部子类"
+  ],
+  "components/standing/StandingGenerationDirection.vue": [
+    "label|outfitOptions|label||居家",
+    "label|outfitOptions|label||睡衣",
+    "label|outfitOptions|label||私服",
+    "label|outfitOptions|label||默认"
+  ],
+  "components/standing/StandingTouchLinesManager.vue": [
+    "other|speechStatus|cancelled||已取消",
+    "other|speechStatus|failed||生成失败",
+    "other|speechStatus|generating||生成中"
+  ],
+  "components/town/TownAdminPanel.vue": [
+    "display|playerError|||生成失败，请重试",
+    "other|detailName|||详情"
+  ],
+  "components/town/TownAssetManager.vue": [
+    "display|error|||重新生成失败",
+    "display|generationStatus|||保存中…",
+    "error|onerror||Error|读取文件失败"
+  ],
+  "components/town/TownAssetThumb.vue": [
+    "display|stateTitle|||生成失败"
+  ],
+  "components/town/TownBuildingFeatureConfig.vue": [
+    "other|STATUS_LABELS|disabled||已停用",
+    "other|STATUS_LABELS|failed||生成失败",
+    "other|STATUS_LABELS|generating||生成中",
+    "other|STATUS_LABELS|ready||已配置",
+    "other|STATUS_LABELS|unconfigured||未配置"
+  ],
+  "components/town/TownImageEditor.vue": [
+    "display|gapStatus|||保留原图",
+    "display|savedTip|||✓ 已保存",
+    "display|savedTip|||保存失败："
+  ],
+  "components/town/TownInitWizard.vue": [
+    "detail|autoState|error||生成失败",
+    "display|label|||立绘",
+    "label|STEP_LIST|label||我",
+    "label|STEP_LIST|label||配置"
+  ],
+  "components/town/TownServiceManager.vue": [
+    "label|scopeOptions|label||全部"
+  ],
+  "composables/useBackpackActions.js": [
+    "display|effectRemainingText|||即将结束",
+    "other|EFFECT_KIND_LABELS|buff||状态",
+    "other|EFFECT_KIND_LABELS|unknown||未知",
+    "other|formatBackpackCountdown|||{0} 秒",
+    "other|ok|okText||移除"
+  ],
+  "composables/useGodAngelMedia.js": [
+    "error|onerror||Error|图片读取失败",
+    "other|standingScenes|sceneLabel||默认"
+  ],
+  "data/community.js": [
+    "detail|COMMUNITY_LINKS|text||@琪猫猫来了全秒了",
+    "label|COMMUNITY_LINKS|label||GitHub 仓库",
+    "label|COMMUNITY_LINKS|label||交流群",
+    "label|COMMUNITY_LINKS|label||哔哩哔哩",
+    "label|COMMUNITY_LINKS|title||点击前往 @琪猫猫来了全秒了 的哔哩哔哩主页",
+    "label|COMMUNITY_LINKS|title||点击加入邻舍交流群（1056624274）",
+    "label|SPECIAL_THANKS|label||Token支持",
+    "label|SPECIAL_THANKS|label||技术支持"
+  ],
+  "menus/characterMenu.js": [
+    "label|characterMenu|label||新建文件夹…",
+    "label|characterMenu|label||标为已读",
+    "other|characterMenu|||置顶"
+  ],
+  "menus/groupMenu.js": [
+    "label|groupMenu|label||标为已读"
+  ],
+  "stores/characterReactions.js": [
+    "other|card|name||角色",
+    "other|entry||String|角色"
+  ],
+  "stores/events.js": [
+    "other|charactersWithEvents|display_name||未知"
+  ],
+  "stores/groups.js": [
+    "other|_speakerName|||我",
+    "other|_speakerName|||角色"
+  ],
+  "stores/modCode.js": [
+    "other|addPage||Error|未知快捷入口位置",
+    "other|addPage||Error|每个扩展最多注册 16 个导航页面",
+    "other|addPage||Error|请检查扩展页面名称",
+    "other|api||Error|子页必须指定一级模块",
+    "other|api||Error|未知扩展位置 ",
+    "other|api||Error|请检查前端过滤器 ",
+    "other|check||Error|请在 activate 中注册扩展接口",
+    "other|dispose||Error|扩展清理项应为函数",
+    "other|id|||前端未加载，请检查入口并刷新",
+    "other|register||Error|扩展组件缺失或重复",
+    "other|runFilters||Error|前端过滤器应同步返回",
+    "other|runFilters||Error|扩展返回值无效",
+    "other|start||Error|client.mjs 应导出 activate"
+  ],
+  "stores/modInterfaces.js": [
+    "other|api||Error|请检查前端查询 ",
+    "other|api||Error|请检查扩展插槽 ",
+    "other|api||Error|请检查扩展插槽组件 ",
+    "other|createModInterfaces||Error|请检查扩展处理器 ",
+    "other|query||Error|扩展查询应同步返回"
+  ],
+  "stores/modNavigation.js": [
+    "other|importLayout||Error|没有足够的同名入口可供排列，请先启用对应的扩展",
+    "other|parseLayout||Error|布局中有无效或重复的入口",
+    "other|parseLayout||Error|布局文件过大",
+    "other|parseLayout||Error|请选择导航排序导出的 JSON",
+    "other|saveLayout||Error|浏览器没有保存布局，请检查本地存储权限和可用空间"
+  ],
+  "stores/speech.js": [
+    "error|assertSpeechCache||Error|语音缓存已清理，请再次朗读",
+    "error|waitSpeech||Error|等待语音超时，可稍后再次点击查询",
+    "error|waitSpeech||Error|语音生成已取消"
+  ],
+  "stores/town.js": [
+    "error|movePlayerDir||Error|请等待小镇加载后再移动",
+    "error|movePlayer||Error|请等待小镇加载后再移动",
+    "error|prepareTravel||Error|目的地无效"
+  ],
+  "stores/updateInfo.js": [
+    "error|inflight||Error|后端没给出版本号（VERSION 文件缺失？）"
+  ],
+  "theme.js": [
+    "detail|THEMES|desc||深色玻璃，夜间低亮度",
+    "detail|THEMES|desc||珊瑚暖纸，默认配色",
+    "other|THEMES|name||暖色",
+    "other|THEMES|name||暗夜",
+    "other|THEME_MODES|name||按时间",
+    "other|THEME_MODES|name||暖色",
+    "other|THEME_MODES|name||暗夜"
+  ],
+  "town/renderers/CanvasTownRenderer.js": [
+    "other|drawAgent||drawNameTag|我"
+  ],
+  "town/renderers/Hd2dTownRenderer.js": [
+    "other|name|||我"
+  ],
+  "utils/clipboard.js": [
+    "error|copyTextToClipboard||Error|浏览器未允许复制"
+  ],
+  "utils/galgameDialogue.js": [
+    "display|dialogueWaitStatus|||正在准备一张照片…",
+    "display|dialogueWaitStatus|||照片还需要一点时间…"
+  ],
+  "utils/groupAlbum.js": [
+    "label|buildSpeakerFilters|label||全部",
+    "other|dayLabelOf|||{0}年{1}月{2}日",
+    "other|dayLabelOf|||{0}月{1}日",
+    "other|dayLabelOf|||今天",
+    "other|dayLabelOf|||昨天",
+    "other|dayLabelOf|||未知时间",
+    "other|speakerOf|name||我"
+  ],
+  "utils/imageUpload.js": [
+    "error|normalizeImage||Error|请选择图片文件",
+    "error|onabort||Error|图片读取失败，请重试"
+  ],
+  "utils/modNavigation.js": [
+    "other|navSpec||Error|导航只能指定一个相对位置",
+    "other|navSpec||Error|请使用内置图标名称或 24 × 24 图标路径",
+    "other|navSpec||Error|请指定有效的一级模块",
+    "other|navSpec||Error|请检查导航定位目标",
+    "other|navSpec||Error|请检查导航标识和标题"
+  ],
+  "utils/momentShareRenderer.js": [
+    "display|formatPosterTime|||{0}月{1}日 {2}:{3}"
+  ],
+  "utils/pageZoomHint.js": [
+    "detail|check|message||页面显示偏大，适当缩小可获得更好的体验",
+    "label|check|description||可按 {0}，或在浏览器菜单中调低缩放比例。"
+  ],
+  "utils/relationshipLayout.js": [
+    "other|labels|name||未分配居室"
+  ],
+  "utils/speechPlayback.js": [
+    "error|onerror||Error|语音播放失败，请重试"
+  ],
+  "utils/speechQueue.js": [
+    "error|pump||Error|浏览器未能播放这条语音，请再次点击重试"
+  ],
+  "utils/townInitAuto.js": [
+    "detail|resolveAutoAction|reason||布图失败",
+    "detail|resolveAutoAction|reason||蓝图生成失败",
+    "detail|resolveAutoAction|reason||还没有居民名单，请先重新生成名单"
+  ],
+  "views/ChatView.vue": [
+    "other|giftFailureCopy|action||重试",
+    "other|onWakeChar||toastFn|{0}亦未寝。",
+    "other|onWakeChar||toastFn|叫醒失败: ",
+    "other|onWakeChar||toastFn|摇醒失败",
+    "other|onWakeChar||toastFn|未知错误",
+    "other|onWakeChar||toastFn|没叫醒{0}...",
+    "other|onWakeChar||toastFn|电话打不通，试试上门找{0}吧",
+    "other|removeTrait||toastFn|删除失败: ",
+    "other|saveEdit||toastFn|保存失败: "
+  ],
+  "views/GroupChatView.vue": [
+    "other|avatarFallback|||我",
+    "other|msgAvatarActionAttrs|aria-label||{0}的角色操作"
+  ],
+  "views/MaibotBridgeView.vue": [
+    "notice|deleteMemory||notify|删除失败: ",
+    "notice|savePersona||notify|保存失败: ",
+    "notice|saveSettings||notify|保存失败: "
+  ],
+  "views/MailboxView.vue": [
+    "label|confirmed|cancelText||取消",
+    "other|confirmed|okText||删除",
+    "other|timeAgo|||刚刚",
+    "other|timeAgo|||昨天"
+  ],
+  "views/MediaView.vue": [
+    "display|kindLabel|||内容",
+    "label|ok|title||删除",
+    "other|boardChips|name||全部",
+    "other|ok|okText||删除",
+    "other|removePost||toastFn|已删除"
+  ],
+  "views/MemorySettingsView.vue": [
+    "display|embeddingKeyHint|||已保存，留空保持不变",
+    "display|embeddingStateLabel|||未知",
+    "display|jobStatusLabel|||未知",
+    "display|memoryStatusLabel|||未知",
+    "display|memoryTypeLabel|||未知",
+    "display|rerankerKeyHint|||已保存，留空保持不变",
+    "label|characterOptions|label||全部角色",
+    "label|memoryStatusOptions|label||已删除",
+    "other|characterConversations|name||角色 {0}",
+    "other|confirmed|okText||删除",
+    "other|embeddingProviders|name||硅基流动",
+    "other|formatDate|||未知时间",
+    "other|jobStatusLabel|completed||已完成",
+    "other|jobStatusLabel|pending||等待处理",
+    "other|memoryStatusLabel|deleted||已删除",
+    "other|rerankerProviders|name||硅基流动"
+  ],
+  "views/ModsView.vue": [
+    "label|showMore|label||撤销上一步",
+    "other|actionLabel|install||确认替换",
+    "other|channel|group||群聊",
+    "other|channel|private||私聊",
+    "other|dialogTitle|undo||撤销上一步"
+  ],
+  "views/MomentsView.vue": [
+    "label|accepted|title||补发动态",
+    "other|accepted|okText||是"
+  ],
+  "views/PhotoStudioView.vue": [
+    "label|categoryOptions|label||全部分类"
+  ],
+  "views/ScheduleView.vue": [
+    "label|filterPills|label||全部",
+    "other|confirmResetAll||toastFn|未知错误",
+    "other|ok|okText||清空",
+    "other|onCardWake||toastFn|{0}亦未寝。",
+    "other|onCardWake||toastFn|叫醒失败: ",
+    "other|onCardWake||toastFn|摇醒失败",
+    "other|onCardWake||toastFn|未知错误",
+    "other|onCardWake||toastFn|没叫醒{0}...",
+    "other|onCardWake||toastFn|电话打不通，试试上门找{0}吧",
+    "other|onClearFromModal||toastFn|未知错误",
+    "other|onConfirmSettings||toastFn|保存失败: ",
+    "other|onConfirmSettings||toastFn|未知错误",
+    "other|onWakeDoor||toastFn|{0}亦未寝。",
+    "other|onWakeDoor||toastFn|摇醒失败",
+    "other|onWakeDoor||toastFn|未知错误",
+    "other|onWakePhone||toastFn|叫醒失败: ",
+    "other|onWakePhone||toastFn|未知错误",
+    "other|toggleAllSchedules||toastFn|未知错误"
+  ],
+  "views/SettingsView.vue": [
+    "display|eventFreqLabel|||关闭",
+    "display|frequencyTimeLabel|||{0} 分钟",
+    "display|frequencyTimeLabel|||{0} 小时",
+    "label|CUSTOM_WORKFLOW_MODE_OPTION|label||自定义",
+    "label|MOMENT_FREQ_STEPS|label||1 小时",
+    "label|MOMENT_FREQ_STEPS|label||12 小时",
+    "label|MOMENT_FREQ_STEPS|label||2 小时",
+    "label|MOMENT_FREQ_STEPS|label||4 小时",
+    "label|MOMENT_FREQ_STEPS|label||5 分钟",
+    "label|MOMENT_FREQ_STEPS|label||关闭",
+    "label|MOMENT_FREQ_STEPS|label||默认",
+    "label|PROACTIVE_FREQ_STEPS|label||关闭",
+    "label|PROACTIVE_FREQ_STEPS|label||默认",
+    "label|sceneOptions|label||奇遇",
+    "label|sceneOptions|label||日程",
+    "label|sceneOptions|label||朋友圈",
+    "label|sceneOptions|label||私聊",
+    "label|sceneOptions|label||群聊",
+    "other|applyNovelaiRelayConfig||toastFn|未知错误",
+    "other|applyRelayConfig||toastFn|未知错误",
+    "other|ok|okText||删除",
+    "other|onMomentFreqChange||toastFn|保存失败: ",
+    "other|onMomentFreqChange||toastFn|未知错误",
+    "other|references|||全局默认",
+    "other|relayStations|name||硅基流动",
+    "other|saveNegativePrompt||toastFn|保存失败",
+    "other|saveQualityPrompt||toastFn|保存失败"
+  ],
+  "views/TavernView.vue": [
+    "error|handleDelete||Error|删除失败",
+    "error|onerror||Error|读取文件失败",
+    "error|saveWorld||Error|保存失败",
+    "other|msg|||未知错误",
+    "other|ok|okText||删除",
+    "other|ok|okText||移除"
+  ],
+  "views/TownView.vue": [
+    "display|deleteError|||删除失败，请重试",
+    "display|loadError|||保存失败：",
+    "display|loadError|||未知错误"
+  ]
+}

@@ -13,7 +13,7 @@
     </section>
   </Transition>
 
-  <linshe-modal v-model="open" @after-leave="afterLeave" :title="schedule ? '我的约定' : '和' + (characterName || first?.characterName || '角色') + '的约定'">
+  <linshe-modal v-model="open" @after-leave="afterLeave" :title="schedule ? msg('meetup.mine') : msg('meetup.with', '', { name: characterName || first?.characterName || msg('side.characters') })">
     <p v-if="!cards.length" class="hint">暂无约定</p>
     <TransitionGroup name="meetup" tag="div">
       <article v-for="card in cards" :key="card.id" class="meetup-detail">
@@ -30,11 +30,11 @@
               <label>日期<linshe-input v-model="draft.date" type="date" :min="data.today" :max="data.lastDate" /></label>
               <label>开始时间<linshe-input v-model="draft.start" type="time" /></label>
             </div>
-            <p v-else class="hint">{{ draft.action === 'cancel' ? '取消这次约定？' : '生成一张合照，由' + card.characterName + '发到朋友圈？' }}</p>
+            <p v-else class="hint">{{ draft.action === 'cancel' ? msg('meetup.cancelAsk') : msg('meetup.postAsk', '', { name: card.characterName }) }}</p>
             <div class="choices">
               <linshe-button size="sm" variant="ghost" :disabled="busy" @click="draft = null">返回</linshe-button>
               <linshe-button size="sm" :variant="draft.action === 'cancel' ? 'danger' : 'primary'" :loading="busy" @click="act(card, draft.action)">
-                {{ draft.action === 'reschedule' ? '确认改期' : draft.action === 'cancel' ? '确认取消' : '同框并发布' }}
+                {{ msg(draft.action === 'reschedule' ? 'meetup.confirmTime' : draft.action === 'cancel' ? 'meetup.confirmCancel' : 'meetup.confirmShare') }}
               </linshe-button>
             </div>
           </div>
@@ -43,7 +43,7 @@
               v-for="action in card.actions" :key="action" size="sm" :disabled="busy"
               :variant="['cancel','reschedule'].includes(action) ? 'ghost' : 'secondary'" @click="choose(card, action)"
             >
-              {{ action === 'private' && card.share === 'generating' ? '停止分享' : buttons[action] }}
+              {{ action === 'private' && card.share === 'generating' ? msg('meetup.stop') : actionLabel(action) }}
             </linshe-button>
             <linshe-button
               v-if="card.phase === 'met'" size="sm" :disabled="busy"
@@ -61,6 +61,8 @@
 </template>
 
 <script setup>
+import { msg } from '../../i18n/index.js'
+import { meetupError, meetupWhen } from '../../i18n/meetups.js'
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { request } from '../../api/index.js'
@@ -76,12 +78,11 @@ const data = ref({ cards: [] })
 const open = ref(false)
 const draft = ref(null)
 const busy = ref(false)
-const phases = { tentative: '暂定', planned: '已约好', waiting: '正在等你', traveling: '在路上', met: '已见面', missed: '未见面', cancelled: '已取消' }
-const sharing = { generating: '合照生成中', posted: '同框已发布', failed: '分享未成功', private: '已见面 · 未公开' }
-const buttons = { arrive: '我到了', travel: '我在路上', reschedule: '改期', cancel: '取消约定', share: '同框发朋友圈', retry: '重新分享', private: '不公开' }
-const label = card => sharing[card.share] || phases[card.phase]
-const when = card => (card.date === data.value.today ? '今天' : card.date.slice(5)) + ' ' + card.start + '–' + card.end
-const place = card => card.location && card.location !== '未知' ? ' · ' + card.location : ''
+const sharing = new Set(['generating', 'posted', 'failed', 'private'])
+const label = card => sharing.has(card.share) ? msg('meetup.share.' + card.share) : msg('meetup.phase.' + card.phase, card.phase)
+const actionLabel = action => msg('meetup.' + (action === 'share' ? 'sharePhoto' : action), action)
+const when = card => meetupWhen(card, data.value.today)
+const place = card => (card.hasLocation ?? (card.location && card.location !== '未知')) ? ' · ' + card.location : ''
 function rank(card) {
   if (['waiting', 'traveling'].includes(card.phase)) return 0
   if (card.phase === 'met' && card.actions.length) return 1
@@ -116,9 +117,9 @@ async function act(card, action) {
     })
     if (draft.value?.id === card.id) draft.value = null
     if (action === 'arrive' && (props.schedule || Number(props.characterId) === card.characterId)) open.value = true
-    if (action === 'reschedule') toast?.('已更新约定时间', 'success')
+    if (action === 'reschedule') toast?.(msg('meetup.saved'), 'success')
   } catch (error) {
-    toast?.(error.message || '更新约定失败', 'error')
+    toast?.(meetupError(error), 'error')
   } finally {
     busy.value = false
     refresh()
@@ -137,7 +138,7 @@ async function refresh() {
     const result = await request('/meetups' + query, { signal, cache: 'no-store' })
     if (!signal.aborted) data.value = result
   } catch (error) {
-    if (!signal.aborted && open.value) toast?.(error.message, 'error')
+    if (!signal.aborted && open.value) toast?.(msg('meetup.readError'), 'error')
   }
 }
 watch(() => props.characterId, () => {
@@ -197,6 +198,12 @@ onBeforeUnmount(() => {
 .time-fields label { display: grid; gap: 4px; flex: 1 1 134px; min-width: 0; }
 .meetup-enter-active, .meetup-leave-active { transition: opacity var(--dur-interaction) var(--ease-standard); }
 .meetup-enter-from, .meetup-leave-to { opacity: 0; }
+@media (max-width: 520px) {
+  .meetup-strip { flex-wrap: wrap; justify-content: flex-end; }
+  .summary { flex: 1 0 calc(100% - 34px); }
+  .summary span { white-space: normal; overflow-wrap: anywhere; }
+  .meetup-detail header span { max-width: 100%; }
+}
 @media (max-width: 420px) {
   .meetup-strip { gap: 4px; padding-inline: 10px; }
   .pin { display: none; }

@@ -3,7 +3,7 @@
     <div class="resident-page" :key="menu || 'main'">
       <template v-if="!menu">
         <div class="resident-choices">
-          <TownVnChoice v-if="!building" :disabled="locked" @select="$emit('talk', '最近过得怎么样？')">聊聊近况</TownVnChoice>
+          <TownVnChoice v-if="!building" :disabled="locked" @select="$emit('talk', $ui('最近过得怎么样？'))">聊聊近况</TownVnChoice>
           <!-- 这位居民已有进行中的奇遇时，入口只留「继续」：特殊奇遇与服务线索都走同一条生成管线，再开只会撞 STORY_BUSY -->
           <!-- 店铺没有特殊奇遇：这条入口只在面对居民时出现 -->
           <TownVnChoice v-if="!building && data?.capabilities?.includes('service') && !data?.activeStory" :disabled="locked" @select="menu = 'story'">特殊奇遇</TownVnChoice>
@@ -59,6 +59,7 @@ v-if="tradeOpen" :npc-id="data?.npcId" :actor-key="actorKey" :display-name="data
 />
 </template>
 <script setup>
+import { useDisplayMessage } from '../../i18n/display.js'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import LinsheButton from '../ui/LinsheButton.vue'
 import TownVnChoice from './TownVnChoice.vue'
@@ -79,7 +80,7 @@ function openTrade() {
   if (locked.value) return
   if (canTrade.value) tradeOpen.value = true
 }
-const data = ref(null), invitation = ref(null), menu = ref(''), error = ref(''), loading = ref(false), busy = ref(false)
+const data = ref(null), invitation = ref(null), menu = ref(''), error = useDisplayMessage(), loading = ref(false), busy = ref(false)
 const locked = computed(() => props.blocked || loading.value || busy.value)
 // 店铺服务全部由建筑功能面板承载，建筑不再提供走奇遇的服务线索（catalog 里的 service
 // 条目只作展示，不再被拾取）；NPC 的「服务 / 打工」项目走独立的 offers（瞄一眼出图）。
@@ -99,7 +100,7 @@ const choices = computed(() => menu.value === 'service' ? services.value
 const scope = () => ({ worldId: props.worldId, worldEpoch: props.worldEpoch })
 let generation = 0, reads = 0
 function showError(err) {
-  error.value = ({
+  error.value = () => ({
     INSUFFICIENT_FUNDS: '可用金币不足，暂时办不了这一项。', REQUEST_EXPIRED: '邀请已过期，请重新读取。',
     REQUEST_UNAVAILABLE: '这件事的条件已变化，请重新读取邀请。', STORY_BUSY: '这位角色的故事正在生成，稍后再来。',
     OFFER_NOT_FOUND: '这个项目已经更新，请重新打开菜单。', SERVICE_SESSION_NOT_FOUND: '这段服务已经结束，请重新选择。',

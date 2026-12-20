@@ -1,0 +1,189 @@
+/* Keep the existing Cel Glow skin. Only adjust fallback fonts and available space. */
+html:lang(ja), html:lang(ja) body, html:lang(ja) #app {
+  font-family: 'Yu Gothic UI', 'Hiragino Sans', 'Noto Sans JP', 'Meiryo', sans-serif;
+}
+html:lang(ko), html:lang(ko) body, html:lang(ko) #app {
+  font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 768px) {
+  html:is(:lang(de),:lang(en),:lang(fr),:lang(ru)) .app-layout { --nav-width: 96px; }
+  html:lang(ja) .app-layout { --nav-width: 84px; }
+}
+html:not(:lang(zh)) .app-layout .sidebar .menu-title {
+  white-space: normal;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+html:not(:lang(zh)) .settings-view :is(.setup-actions,.llm-card-header,.setup-alternatives) {
+  flex-wrap: wrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+html:not(:lang(zh)) .settings-view .card { overflow-wrap: anywhere; }
+html:not(:lang(zh)) .app-layout .settings-view .header-meta { row-gap: 6px; }
+/* A wrapped first-run notice consumes part of the viewport. Keep the composer onscreen. */
+#app > .api-key-banner { flex-wrap: wrap; row-gap: 4px; text-align: center; }
+#app > .api-key-banner .banner-text { min-width: 0; overflow-wrap: anywhere; }
+#app > .api-key-banner + .app-layout .page-host > .chat-view { height: 100%; min-height: 0; }
+#app > .api-key-banner + .app-layout .page-host > :not(.page-modal-host) { max-height: 100%; }
+html:not(:lang(zh)) .app-layout .sidebar .char-onboard-desc {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+html:not(:lang(zh)) .app-layout .nav-label {
+  white-space: normal;
+  text-align: center;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+@media (max-width: 380px) {
+  html:not(:lang(zh)) .sidebar .more-menu-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+
+/* Use two balanced columns in the export sidebar. Long translations can span rows. */
+.moment-export-modal .settings .row:has(.export-languages) {
+  flex-direction: column;
+  align-items: stretch;
+}
+html .moment-export-modal .workspace .settings .row > .choices.export-languages {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  flex: 0 0 auto;
+  gap: 6px;
+  align-items: stretch;
+  min-width: 0;
+}
+/* Labels can be wider than the original 244px export settings column. */
+html:not(:lang(zh)) .moment-export-modal .workspace :is(.row, .choices, .date-actions) {
+  flex-wrap: wrap;
+  white-space: normal;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+html:not(:lang(zh)) .moment-export-modal .settings .row > .choices {
+  justify-content: flex-end;
+  flex: 1 1 auto;
+}
+html:not(:lang(zh)) .moment-export-modal .settings .row > .ls-select-wrapper {
+  flex: 1 1 126px;
+  min-width: 0;
+}
+html:not(:lang(zh)) .moment-export-modal .weekdays span {
+  font-size: var(--fs-xs);
+}
+html:not(:lang(zh)) .recruit-modal :is(.modal-actions, .modal-actions-left, .modal-actions-right) {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+/* The persistent navigation and character list can leave a tablet a phone-sized page.
+   Size the page content by the room it actually has, even when the sidebar is open. */
+@media (min-width: 768px) and (max-width: 1100px) {
+  #app .app-layout { --sidebar-width: clamp(224px, 27vw, 300px); }
+}
+.page-host .tavern-view .tavern-life-group .relation-entry-text { width: 100%; }
+.page-host .tavern-view .tavern-feature-group :is(.relation-entry-title, .mailbox-label) {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  text-wrap: balance;
+}
+@container (max-width: 690px) {
+  .page-host .tavern-view .tavern-life-group { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 8px; }
+  .page-host .tavern-view .tavern-life-group .relation-entry { grid-column: auto; padding: 10px 4px; }
+  .page-host .tavern-view .tavern-life-group .relation-entry::after { display: none; }
+  .page-host .tavern-view .tavern-life-group .relation-entry-text { min-height: 0; }
+}
+@container (max-width: 520px) {
+  .page-host .tavern-view .tavern-config-group { grid-template-columns: minmax(0, 1fr); }
+  .page-host .tavern-view .tavern-config-group .relation-entry:not(:last-child)::after {
+    width: auto; height: 1px; top: auto; left: 12px; right: 12px; bottom: 0;
+  }
+  .page-host .tavern-view .tavern-config-group .relation-entry-text { flex-direction: column; gap: 3px; }
+  .page-host .tavern-view .lobby-profile { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .page-host .tavern-view .lobby-appearance { border-left: 0; padding-left: 0; }
+}
+@container (max-width: 345px) {
+  html:is(:lang(de),:lang(en),:lang(fr),:lang(ru)) .page-host .tavern-view .tavern-life-group {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.maibot-page .settings-grid .card { min-width: 0; overflow-wrap: anywhere; }
+.maibot-page .settings-grid .admin-links-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+}
+.maibot-page .admin-link { container-type: inline-size; }
+.maibot-page .admin-link :is(.admin-link-tag,.admin-link-token,.admin-link-url) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  max-width: 100%;
+}
+@container (max-width: 276px) {
+  .maibot-page .admin-link .admin-link-icon { display: none; }
+}
+
+@media (max-width: 390px) {
+  .moment-export-modal .modal-footer .bottom > .ls-btn:not(.ls-btn--link) { flex: 1 1 auto; }
+  .moment-export-modal .modal-footer .bottom .folder { max-width: 62vw; }
+}
+#app .mobile-toast {
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+/* Keep the original segmented-control styles. Allow more room for the two longer labels. */
+.settings-view .settings-grid .comfy-tabs {
+  grid-template-columns: minmax(0, .75fr) minmax(0, 1fr) minmax(0, 1.25fr);
+}
+@container (max-width: 480px) {
+  .settings-view .memory-settings-card .memory-settings-entry {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .settings-view .memory-settings-card .memory-entry-copy { display: contents; }
+  .settings-view .memory-settings-card .memory-entry-title { grid-column: 2; grid-row: 1; }
+  .settings-view .memory-settings-card .memory-entry-arrow { grid-column: 3; grid-row: 1; }
+  .settings-view .memory-settings-card :is(.memory-entry-desc,.memory-entry-tags) { grid-column: 1 / -1; }
+  .settings-view .memory-settings-card .memory-entry-tag { white-space: normal; max-width: 100%; }
+}
+.moments-view .filter-scroll .filter-item:nth-child(-n+3) {
+  flex-basis: auto;
+  min-width: var(--avatar-size);
+}
+.moments-view .filter-scroll .filter-item:nth-child(-n+3) .filter-name { max-width: none; }
+html:is(:lang(en),:lang(ru),:lang(fr),:lang(de)) .studio-page .studio-heading {
+  min-width: 0;
+  width: 100%;
+  container-type: inline-size;
+}
+html:is(:lang(en),:lang(ru),:lang(fr),:lang(de)) .studio-page .studio-heading h1 {
+  font-size: clamp(20px, 12cqi, 50px);
+  letter-spacing: -.045em;
+  gap: 5cqi;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.studio-page .studio-settings .size-ratios .ratio-option {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.studio-page .character-choice.character-random .character-name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.settings-view .memory-settings-card .memory-health .mh-head { flex-wrap: wrap; }
+.settings-view .memory-settings-card .memory-health .mh-headline { flex: 1 1 125px; overflow-wrap: anywhere; }
+.settings-view .memory-settings-card .memory-health .mh-sub { white-space: normal; }

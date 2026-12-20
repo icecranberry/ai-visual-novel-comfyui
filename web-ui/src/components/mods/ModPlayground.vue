@@ -31,7 +31,7 @@
         <p class="note">模拟只考虑绑定范围和默认预算。实际生成还取决于世界书开关、个人词条和上下文。</p>
       </article>
       <article class="card">
-        <h3>当轮对话提示 <small>{{ result.prompts.selected.length }} 条</small></h3>
+        <h3>当轮对话提示 <small>{{ result.prompts.selected.length }}</small></h3>
         <div v-for="item in result.prompts.selected" :key="item.modId + '/' + item.id" class="entry">
           <h4>{{ nameOf(item.modId) }} <small>{{ item.channel === 'both' ? '私聊和群聊' : item.channel === 'private' ? '私聊' : '群聊' }}</small></h4>
           <p>{{ item.text }}</p>
@@ -49,7 +49,7 @@
         </div>
         <div v-for="item in result.clothing.sample" :key="item.tag" class="entry">
           <h4>{{ item.label }} <small>{{ item.tag }}</small></h4>
-          <p class="note">{{ item.categories.join('、') }}<span v-if="item.aliases?.length"> · 别名 {{ item.aliases.join('、') }}</span></p>
+          <p class="note">{{ modList(item.categories) }}<span v-if="item.aliases?.length"> · 别名 {{ modList(item.aliases) }}</span></p>
           <p>{{ item.description }}</p>
         </div>
         <p v-if="result.clothing.total > result.clothing.sample.length" class="note">仅显示前 {{ result.clothing.sample.length }} 件，更多内容可到衣服库查看。</p>
@@ -71,6 +71,7 @@
 </template>
 
 <script setup>
+import { modList } from '../../i18n/mods.js'
 import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import LinsheButton from '../ui/LinsheButton.vue'
 import LinsheInput from '../ui/LinsheInput.vue'

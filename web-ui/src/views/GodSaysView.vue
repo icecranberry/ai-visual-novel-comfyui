@@ -16,11 +16,11 @@
           <TransitionGroup name="history-item">
           <div v-for="session in sessions" :key="session.id" class="history-day" :class="{ selected: session.id === god.state?.session.id }">
             <div role="button" tabindex="0" class="history-choice" :aria-current="session.id === god.state?.session.id ? 'page' : undefined" @click="selectSession(session)" @keydown.enter.prevent="selectSession(session)" @keydown.space.prevent="selectSession(session)">
-              <span class="history-date">{{ session.day === god.state?.today ? '今天' : session.day }}</span><span v-if="session.day === god.state?.today" class="history-day-label">{{ session.day }}</span>
+              <span class="history-date">{{ session.day === god.state?.today ? '今天' : displayDay(session.day) }}</span><span v-if="session.day === god.state?.today" class="history-day-label">{{ displayDay(session.day) }}</span>
               <span class="history-preview">{{ session.preview || '对话' }}</span>
             </div>
             <div class="history-delete">
-              <GodSacredButton variant="icon" tone="muted" size="xs" touch-target :aria-label="`删除对话：${session.preview || session.day}`" title="删除对话" :disabled="god.busy || god.deleting || god.loading || sessionsLoading" @click.stop="removeSession(session)">
+              <GodSacredButton variant="icon" tone="muted" size="xs" touch-target :aria-label="`删除对话：${session.preview || displayDay(session.day)}`" title="删除对话" :disabled="god.busy || god.deleting || god.loading || sessionsLoading" @click.stop="removeSession(session)">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7M14 10v7" /></svg>
               </GodSacredButton>
             </div>
@@ -51,10 +51,10 @@
     </header>
 
     <div v-if="god.error" class="god-error" role="alert">
-      <span>{{ god.error }}</span><GodSacredButton variant="link" tone="muted" size="sm" @click="god.load(god.state?.session.id ?? god.archiveId)">重新连接</GodSacredButton>
+      <span>{{ displayError }}</span><GodSacredButton variant="link" tone="muted" size="sm" @click="god.load(god.state?.session.id ?? god.archiveId)">重新连接</GodSacredButton>
     </div>
     <div v-if="god.archiveId" class="archive-strip">
-      <span>{{ god.state?.session.day }} · {{ '往日对话' }}</span>
+      <span>{{ displayDay(god.state?.session.day) }} · {{ '往日对话' }}</span>
       <GodSacredButton variant="link" tone="muted" size="sm" @click="god.load()">回到今天</GodSacredButton>
     </div>
 
@@ -117,16 +117,16 @@
             <h2>{{ god.archiveId ? '这一日的静谧，已珍藏。' : '吾神，今天想说些什么？' }}</h2>
             <p>{{ god.archiveId ? '这段对话已没有消息。' : '我在这里听您说。关于人间，也关于我们。' }}</p>
             <div v-if="!god.archiveId" class="welcome-prompts">
-              <GodSacredButton v-for="prompt in suggestions" :key="prompt" variant="pill" size="sm" @click="fillPrompt(prompt)">
+              <GodSacredButton v-for="prompt in suggestions" :key="prompt" variant="pill" size="sm" @click="fillPrompt($ui(prompt))">
                 <svg class="gsb-icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1 6.9 4.1 10 5 6.9 5.9 6 9 5.1 5.9 2 5 5.1 4.1Z" fill="currentColor" /></svg>
-                {{ prompt }}
+                {{ $ui(prompt) }}
               </GodSacredButton>
             </div>
             </div>
             </Transition>
           </section>
           <div v-else :key="`conversation-${god.state?.session.id}`" class="god-conversation">
-            <div class="god-date"><span>✦</span>{{ god.state?.session.day }}<span>✦</span></div>
+            <div class="god-date"><span>✦</span>{{ displayDay(god.state?.session.day) }}<span>✦</span></div>
             <TransitionGroup name="god-turn" tag="div">
             <section v-for="turn in god.turns" :key="turn.id" class="god-turn">
               <div class="god-user">
@@ -145,7 +145,7 @@
               </div>
               <div class="god-angel-reply">
                 <GodReplyFlow :active="turn.status === 'running' && !god.archiveId">
-                <div class="speaker-heading"><div class="speaker-emblem" role="button" tabindex="0" aria-label="查看天使角色详情" @click="openAngel" @keydown.enter.prevent="openAngel" @keydown.space.prevent="openAngel"><img v-if="god.state?.angel.avatar_path" :src="god.state.angel.avatar_path" alt="天使头像" /><AngelEmblem v-else emblem /></div><span>{{ god.state?.angel.display_name || '天使' }}</span></div>
+                <div class="speaker-heading"><div class="speaker-emblem" role="button" tabindex="0" aria-label="查看天使角色详情" @click="openAngel" @keydown.enter.prevent="openAngel" @keydown.space.prevent="openAngel"><img v-if="god.state?.angel.avatar_path" :src="god.state.angel.avatar_path" alt="天使头像" /><AngelEmblem v-else emblem /></div><span>{{ angelName }}</span></div>
                 <template v-for="message in turn.messages.filter(m => m.role === 'assistant')" :key="message.id">
                   <div v-if="message.reasoning || message.status === 'streaming'" class="god-thinking">
                     <GodSacredButton variant="link" tone="muted" size="sm" :aria-expanded="thinkingVisible(message)" @click="toggleThinking(message)">
@@ -158,7 +158,7 @@
                   <div v-if="message.content" class="god-reply-text" v-html="renderText(message.content)"></div>
                   <div v-if="message.tool_calls?.length" class="god-tool-list">
                     <div v-for="call in message.tool_calls" :key="call.id" class="god-tool-row" :data-status="callState(turn, call).status || 'pending'">
-                      <span class="tool-mark" :data-status="callState(turn, call).status || 'pending'" role="img" :aria-label="toolStateText[callState(turn, call).status] || (turn.status === 'running' ? '准备中' : '未执行')">
+                      <span class="tool-mark" :data-status="callState(turn, call).status || 'pending'" role="img" :aria-label="$ui(toolStateText[callState(turn, call).status]) || (turn.status === 'running' ? '准备中' : '未执行')">
                         <span class="mark-spinner" aria-hidden="true"></span>
                         <svg class="mark-glyph mark-check" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.6 8.4 6.6 11.4 12.4 4.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
                         <svg class="mark-glyph mark-bang" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 4.2v5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /><circle cx="8" cy="11.7" r=".95" fill="currentColor" /></svg>
@@ -168,7 +168,7 @@
                     </div>
                   </div>
                   <TransitionGroup name="god-content" tag="div" class="god-inline-work">
-                    <GodChangeCard v-for="work in godMessageWork(turn, message)" :key="work.id" :work="work" @updated="god.refreshWork" />
+                    <GodChangeCard v-for="work in godMessageWork(turn, message)" :key="work.id" :work="work" :title="godWorkTitle(work, god.state?.toolCatalog, term)" @updated="god.refreshWork" />
                   </TransitionGroup>
                   <GodMessageImages v-if="message.tool_calls?.some(call => isGodImageTool(call.function?.name))" :images="godMessageImages(turn, message)" editable />
                   <span v-if="['interrupted', 'cancelled'].includes(message.status)" class="partial-note">{{ message.status === 'cancelled' ? '已停止' : '此段回应未完整结束' }}</span>
@@ -209,18 +209,15 @@
     </div>
 
     <footer v-if="!god.archiveId && (angelSummoned || !!god.turns.length)" class="god-composer-area">
-      <Transition name="god-content">
-        <GodSacredButton v-if="!atBottom && god.turns.length" class="god-latest" variant="line" size="sm" @click="goBottom">回到最新 ↓</GodSacredButton>
-      </Transition>
       <div v-if="god.reconnecting" class="connection-note" role="status">正在重新连接，天使仍在处理；恢复连接后会接续显示。</div>
       <div class="god-composer" @paste="onComposerPaste">
         <div v-if="draftImages.length" class="composer-images">
           <figure v-for="(image, index) in draftImages" :key="image.id" class="composer-image">
             <img v-if="image.url" :src="image.url" alt="" />
             <div v-else class="composer-image-pending" role="status" aria-label="图片处理中"></div>
-            <button type="button" class="composer-image-remove" aria-label="移除这张图片" @click="removeImage(index)">
-              <svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3.2 3.2l5.6 5.6M8.8 3.2l-5.6 5.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" /></svg>
-            </button>
+            <linshe-button variant="icon" tone="ink" size="md" class="composer-image-remove" aria-label="移除这张图片" title="移除这张图片" @click="removeImage(index)">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </linshe-button>
           </figure>
         </div>
         <linshe-auto-textarea ref="composer" embedded :model-value="god.draft" :min-height="isMobile ? 32 : 56" :maxlength="20000" placeholder="「准备降下神谕让天使做什么？答什么？吃什么...？」" @update:model-value="god.setDraft" @enter="sendOnEnter" />
@@ -231,6 +228,11 @@
             </GodSacredButton>
             <span v-if="draftImages.length" class="composer-count" aria-live="polite">{{ draftImages.length }}/{{ maxImages }}</span>
           </div>
+          <Transition name="god-content">
+            <GodSacredButton v-if="!atBottom && god.turns.length" class="god-latest" variant="line" size="sm" title="回到最新 ↓" aria-label="回到最新 ↓" @click="goBottom">
+              <span class="latest-label">回到最新 ↓</span><span class="latest-arrow" aria-hidden="true">↓</span>
+            </GodSacredButton>
+          </Transition>
           <Transition name="composer-action" mode="out-in">
             <GodSacredButton v-if="god.activeRun" key="stop" variant="primary" size="lg" :loading="god.stopping" :aria-label="god.stopping ? '正在停止' : '停止回应'" title="停止回应" @click="god.stop"><svg v-if="!god.stopping" class="composer-action-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2" /></svg></GodSacredButton>
             <GodSacredButton v-else key="send" variant="primary" size="lg" :loading="god.submitting" :disabled="(!god.draft.trim() && !draftImages.length) || god.loading || god.deleting" aria-label="发送消息" title="发送消息" @click="send"><svg v-if="!god.submitting" class="composer-action-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 15V5m-4 4 4-4 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></GodSacredButton>
@@ -242,7 +244,7 @@
     </div>
 
     <CharacterDetailModal :visible="angelOpen" :character="angelCharacter" @close="angelOpen = false" @saved="angelSaved" @resummon="openResummon" />
-    <GodAngelScheduleModal :visible="scheduleOpen" :loading="scheduleLoading" :character="angelCharacter" @close="scheduleOpen = false" @saved="angelSaved" />
+    <GodAngelScheduleModal :visible="scheduleOpen" :loading="scheduleLoading" :character="scheduleCharacter" @close="scheduleOpen = false" @saved="angelSaved" />
     <linshe-modal v-model="summonOpen" title="仪式召唤" :transition-ms="300" wide>
       <GodAngelSummon :options="personalityOptions" :initial="summonInitial" :busy="resummoning" :error="resummonError" compact @submit="doResummon" />
     </linshe-modal>
@@ -252,6 +254,10 @@
 
 <script setup>
 import { ref, reactive, computed, inject, onMounted, onActivated, onBeforeUnmount, watch, nextTick } from 'vue'
+import { locale } from '../i18n/index.js'
+import { godNote, godWorkTitle } from '../i18n/god.js'
+import { uiText, useDisplayMessage } from '../i18n/display.js'
+import { useCatalogTerms } from '../i18n/catalogs.js'
 import { useGodSaysStore } from '../stores/godSays.js'
 import { useGodThinking } from '../composables/useGodThinking.js'
 import { useGodScrollFollow } from '../composables/useGodScrollFollow.js'
@@ -259,6 +265,7 @@ import { onEvent } from '../stores/unifiedStream.js'
 import { getGodSaysSessions, getGodAngel, summonGodAngel } from '../api/index.js'
 import CharacterDetailModal from '../components/CharacterDetailModal.vue'
 import LinsheAutoTextarea from '../components/ui/LinsheAutoTextarea.vue'
+import LinsheButton from '../components/ui/LinsheButton.vue'
 import LinsheModal from '../components/ui/LinsheModal.vue'
 import CollapseTransition from '../components/CollapseTransition.vue'
 import AngelEmblem from '../components/godSays/AngelEmblem.vue'
@@ -280,6 +287,8 @@ const USER_BUBBLE_FONT_ID = 'moon_stars_kai'
 const userBubbleFontStyle = { fontFamily: getFontFamily(USER_BUBBLE_FONT_ID) }
 
 const god = useGodSaysStore()
+const uploadMessages = new Set(['没有读取到图片，请重新选择', '图片读取失败，请重新选择', '读取图片失败', '解析图片失败'])
+const displayError = computed(() => uploadMessages.has(god.error) ? uiText(god.error) : god.error)
 const isMobile = inject('isMobile', ref(false))
 const toggleSidebar = inject('toggleMobileSidebar', () => {})
 const composer = ref(null)
@@ -289,7 +298,9 @@ const draftImages = ref([])
 const maxImages = 4
 const scrollArea = ref(null)
 const readingArea = ref(null)
-const { atBottom, goBottom: followBottom } = useGodScrollFollow(scrollArea, readingArea)
+// Only conversations follow incoming messages. Longer translated welcome screens start at the top.
+const conversationArea = computed(() => god.turns.length ? scrollArea.value : null)
+const { atBottom, goBottom: followBottom } = useGodScrollFollow(conversationArea, readingArea)
 const { thinkingVisible, toggleThinking, activateThinking, leaveThinking, acceptThinking } = useGodThinking(() => god.state)
 const expandedRuns = ref({})
 const historyOpen = ref(false)
@@ -298,12 +309,13 @@ const scheduleOpen = ref(false), scheduleLoading = ref(false)
 let angelRequest = 0
 const angelCharacter = ref({ system_role: 'angel' })
 const summoning = ref(false)
-const summonError = ref('')
+const summonError = useDisplayMessage()
 const summonOpen = ref(false)
 const summonInitial = ref(null)
 const resummoning = ref(false)
-const resummonError = ref('')
+const resummonError = useDisplayMessage()
 const angelSummoned = computed(() => god.state?.angel?.summoned !== false)
+const term = useCatalogTerms('divine')
 const personalityOptions = computed(() => god.state?.angelPersonalities || [])
 const confirm = inject('confirm', async () => false)
 const logsOpen = ref(false)
@@ -381,14 +393,59 @@ function rollSuggestions() {
   while (picked.length < 3 && pool.length) picked.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0])
   suggestions.value = picked
 }
-const coreToolLabels = { inspect_neighbors: '查询角色与群聊近况', read_character: '了解角色与日程', set_schedule: '安排日程', publish_moment: '请角色分享动态', discuss_in_group: '把话题带进群聊', create_encounter: '开启一段奇遇', create_world_event: '让神谕成为现实', start_town_effect: '开启全镇效果', read_town_effect: '查看全镇效果', end_town_effect: '结束全镇效果', inspect_work: '查看回应进展', list_capabilities: '查看可用能力' }
+const coreToolLabels = {
+  inspect_neighbors: '查询角色与群聊近况',
+  read_character: '了解角色与日程',
+  set_schedule: '安排日程',
+  publish_moment: '请角色分享动态',
+  discuss_in_group: '把话题带进群聊',
+  create_encounter: '开启一段奇遇',
+  create_world_event: '让神谕成为现实',
+  start_town_effect: '开启全镇效果',
+  read_town_effect: '查看全镇效果',
+  end_town_effect: '结束全镇效果',
+  inspect_work: '查看回应进展',
+  list_capabilities: '查看可用能力',
+  inspect_changes: '核对待确认变更',
+  recut_expression_standings: '批量重抠表情立绘',
+  read_character_source: '读取角色原始资料',
+  update_character: '准备角色修改',
+  apply_character_appearance: '修改角色基础外观',
+  apply_angel_appearance: '修改天使外观',
+  generate_angel_outfits: '设计天使服装',
+  rewrite_world_setting: '修订世界观',
+  batch_characters: '批量处理角色',
+}
 const carriedTownEffect = computed(() => god.state?.worldEvents?.find(event =>
   event.kind === 'town_effect' && event.active && !god.turns.some(turn => turn.id === event.run_id)))
-const toolLabels = computed(() => ({ ...Object.fromEntries((god.state?.toolCatalog || []).map(t => [t.name, t.label])), ...coreToolLabels }))
+const toolLabels = computed(() => ({
+  ...Object.fromEntries((god.state?.toolCatalog || []).map(({ name, label }) => [name, term(label)])),
+  ...Object.fromEntries(Object.entries(coreToolLabels).map(([key, text]) => [key, uiText(text)])),
+}))
 const toolStateText = { running: '处理中', done: '已处理', failed: '暂未完成', uncertain: '需要核对' }
 const userAvatarFailed = ref(false)
 const showUserAvatar = computed(() => !!userAvatar.value && !userAvatarFailed.value)
-const subtitle = computed(() => !god.state ? '云庭 · 等待你的声音' : `${god.state.angel.display_name} · ${!god.state.scheduleEnabled ? '日程未启用' : god.state.activity?.activity || (god.state.angel.schedule_error ? '今日日程暂未就绪' : '在云庭等候')}`)
+const angelName = computed(() => {
+  const name = god.state?.angel.display_name
+  return name && (name !== '天使' || angelSummoned.value) ? name : uiText('天使')
+})
+const scheduleCharacter = computed(() => {
+  const character = angelCharacter.value
+  return character?.display_name === '天使' && !character.summoned
+    ? { ...character, display_name: uiText('天使') } : character
+})
+const subtitle = computed(() => {
+  if (!god.state) return uiText('云庭 · 等待你的声音')
+  const activity = !god.state.scheduleEnabled ? uiText('日程未启用')
+    : god.state.activity?.activity || uiText(god.state.angel.schedule_error ? '今日日程暂未就绪' : '在云庭等候')
+  return [angelName.value, activity].join(' · ')
+})
+// A session date belongs to the server's calendar. Preserve the day and the stored ID.
+const sessionDate = computed(() => new Intl.DateTimeFormat(locale.value, { timeZone: 'UTC', dateStyle: 'medium' }))
+function displayDay(day) {
+  const date = new Date(day + 'T00:00:00Z')
+  return Number.isNaN(+date) ? day : sessionDate.value.format(date)
+}
 
 function renderText(text) {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>').replace(/`([^`\n]+)`/g, '<code>$1</code>')
@@ -404,16 +461,20 @@ function resultDescription(call) {
   if (!call.result) return call.status === 'uncertain' ? '执行结果尚不确定，请核对后再继续。' : '正在处理这项工作。'
   if (!call.result.ok) return call.result.error
   const value = call.result.value
-  if (value?.note) return value.note
+  if (value?.note) return godNote(value.note)
   if (call.name === 'read_town_effect') return value ? `「${value.title}」正在全镇生效。` : '当前没有全镇限时效果。'
-  if (value?.kind === 'town_effect') return `「${value.title}」${value.active ? '正在全镇生效' : '已结束'}。`
+  if (value?.kind === 'town_effect') return uiText(value.active ? '「{0}」正在全镇生效。' : '「{0}」已结束。', [value.title])
   if (value?.deliveries) return `已建立「${value.title}」，${value.deliveries.length} 个对象的实际回应见上方记录。`
   if (call.name === 'inspect_neighbors') return `查到 ${value.characters.length} 位角色和 ${value.groups.length} 个群聊。`
   if (call.name === 'read_character') return `已读取 ${value.name} 的资料与今日安排。`
   if (call.name === 'inspect_work') return `已核对 ${value.length} 项工作。`
   return '已完成，结果已交给天使。'
 }
-async function goBottom(options) { await nextTick(); followBottom(options) }
+async function goBottom(options) {
+  await nextTick()
+  if (god.turns.length) followBottom(options)
+  else scrollArea.value?.scrollTo(0, 0)
+}
 function fillPrompt(text) { god.setDraft(text); composer.value?.focus() }
 let sending = false
 const pendingImageTasks = new Set()
@@ -547,7 +608,7 @@ async function summonAngel(payload) {
     await god.load()
     void reloadSessions()
     await nextTick(); goBottom()
-  } catch (err) { summonError.value = err.message || '召唤失败，请重试' }
+  } catch (err) { summonError.value = err.message || (() => uiText('召唤失败，请重试')) }
   finally { summoning.value = false }
 }
 function openResummon() {
@@ -565,14 +626,19 @@ async function doResummon(payload) {
     summonOpen.value = false
     await god.load()
     void reloadSessions()
-  } catch (err) { resummonError.value = err.message || '重新召唤失败，请重试' }
+  } catch (err) { resummonError.value = err.message || (() => uiText('重新召唤失败，请重试')) }
   finally { resummoning.value = false }
 }
 
 function angelSaved(angel) { angelCharacter.value = angel; if (god.state) god.state.angel = angel }
 async function removeSession(session) {
   if (god.busy || god.deleting || god.loading || sessionsLoading.value) return
-  if (!await confirm({ title: '删除这段对话？', message: '这段对话的全部提问、回复、思考和执行记录将被删除，无法恢复。已经执行的发帖、群聊等操作不会撤销。', okText: '删除对话', danger: true })) return
+  if (!await confirm({
+    get title() { return uiText('删除这段对话？') },
+    get message() { return uiText('这段对话的全部提问、回复、思考和执行记录将被删除，无法恢复。已经执行的发帖、群聊等操作不会撤销。') },
+    get okText() { return uiText('删除对话') },
+    danger: true,
+  })) return
   if (await god.deleteSession(session.id)) {
     sessions.value = sessions.value.filter(item => item.id !== session.id)
     await nextTick()
@@ -580,7 +646,12 @@ async function removeSession(session) {
   }
 }
 async function removeTurn(turn) {
-  if (!await confirm({ title: '删除这一轮对话？', message: '这轮提问、回复、思考和执行记录将被删除。已经执行的发帖、群聊等操作不会撤销。', okText: '删除这一轮', danger: true })) return
+  if (!await confirm({
+    get title() { return uiText('删除这一轮对话？') },
+    get message() { return uiText('这轮提问、回复、思考和执行记录将被删除。已经执行的发帖、群聊等操作不会撤销。') },
+    get okText() { return uiText('删除这一轮') },
+    danger: true,
+  })) return
   if (await god.deleteTurn(turn.id)) {
     const session = sessions.value.find(s => s.id === turn.session_id)
     if (session) session.preview = god.turns[0]?.input || ''
@@ -772,12 +843,12 @@ watch(() => [god.state?.session.id, god.turns[0]?.id, god.turns[0]?.input], () =
 .composer-image-pending { display:grid; place-items:center; width:100%; height:100%; }
 .composer-image-pending::after { content:'···'; font-size:var(--fs-sm); letter-spacing:2px; color:var(--god-muted); animation:composer-image-breathe 1.2s ease-in-out infinite; }
 @keyframes composer-image-breathe { 0%,100% { opacity:.35; } 50% { opacity:1; } }
-.composer-image-remove { position:absolute; top:2px; right:2px; display:grid; place-items:center; width:16px; height:16px; padding:0; border:0; border-radius:50%; background:rgba(0,0,0,.5); color:#fff; cursor:pointer; }
-.composer-image-remove svg { width:9px; height:9px; }
+.composer-image-remove { position:absolute; top:2px; right:2px; }
 .composer-action-icon { display:block; width:20px; height:20px; }
 .composer-action-enter-active,.composer-action-leave-active { transition:opacity .3s var(--ease-standard),transform .3s var(--ease-standard); }
 .composer-action-enter-from,.composer-action-leave-to { opacity:0; transform:scale(.9); }
-.god-latest { position:absolute; right:24px; bottom:calc(100% + 12px); z-index:2; }
+.god-latest { min-width:0; height:auto; min-height:32px; white-space:normal; overflow-wrap:anywhere; letter-spacing:normal; line-height:1.3; }
+.latest-arrow { display:none; }
 /* ── 圣所式细节：表头金线、徽记光环、输入区金色微光 ── */
 .god-header { border-bottom-color:color-mix(in srgb,var(--fun-gold) 13%,var(--border)); }
 .header-emblem { position:relative; }
@@ -820,7 +891,6 @@ watch(() => [god.state?.session.id, god.turns[0]?.id, god.turns[0]?.input], () =
   .god-composer-area { padding:16px 12px max(12px, env(safe-area-inset-bottom)); }
   .god-composer-area::before { height:36px; }
   .god-composer { padding:10px 14px 8px; }
-  .god-latest { right:12px; }
   .composer-hint { display:none; }
   .god-user { margin:0 0 24px; }
 }

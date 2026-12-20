@@ -1,3 +1,5 @@
+import { uiText } from '../../i18n/display.js'
+
 // Display addresses are derived from the current ordered rooms. Only room IDs
 // cross the component boundary or go to the server. A scene holds at most 12 rooms.
 export const PAGE_SIZE = 12
@@ -8,7 +10,9 @@ export function floorAddress(index, split) {
 export function roomAddress(index, total, split) {
   if (index < 0) return ''
   const { block, level } = floorAddress(index, split)
-  return (total > (split ? 6 : PAGE_SIZE) ? block + ' 栋 · ' : '') + level + 'F'
+  return total > (split ? 6 : PAGE_SIZE)
+    ? uiText('{0} 栋 · {1}F', [block, level])
+    : uiText('{0}F', [level])
 }
 
 export function floorPlan(rooms, selected, split, lives) {

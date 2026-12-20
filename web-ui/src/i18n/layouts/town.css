@@ -1,0 +1,116 @@
+/* Town rotates inside its page on portrait touch screens. Use the game's
+   available space here, not the unrotated viewport. */
+:root .town-shell .town-topbar { max-height: 42%; overflow: auto; gap: 6px 10px; }
+:root .town-shell :is(.town-chips,.town-topbar-actions,.town-title-row) {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+:root .town-shell .town-sub { overflow: hidden; text-overflow: ellipsis; }
+:root .town-shell .town-title { flex: none; }
+:root .town-shell .town-title-row { flex-shrink:0; min-width:max-content; }
+:root .town-shell .town-sub { min-width:0; max-width:16ch; }
+:root .town-shell .town-topbar:has(.town-topbar-actions) .town-title-row { min-width:fit-content; }
+@container town-world (max-width:800px) {
+  :root .town-shell .town-topbar:has(.town-topbar-actions) .town-sub { display:none; }
+}
+:root .town-shell :is(.town-chips,.town-topbar-actions) {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-block: 3px;
+  overscroll-behavior-x: contain;
+}
+:root .town-shell :is(.town-chips,.town-topbar-actions) > * { flex: none; }
+:root .town-shell .town-activity-ticker { top: auto; bottom: 10px; }
+:root .town-shell :is(.town-empty, .town-loadstate) { overflow: auto; align-items: safe center; }
+:root .town-shell .town-empty-card { max-width: calc(100% - 28px); overflow-wrap:anywhere; }
+:root .town-shell .town-view:has(.town-editor-ui) :is(.town-topbar, .town-activity-ticker) { display:none; }
+:root .town-shell .town-toolbar { max-height: calc(100% - 16px); overflow-y: auto; }
+:root .town-shell .town-tool { flex:none; }
+:root .town-shell .town-library {
+  left: 8px; top: 8px; bottom: 8px;
+  width: min(264px, 42%);
+}
+:root .town-shell .tl-tabs { flex-wrap: nowrap; overflow: auto; flex:none; }
+:root .town-shell .tl-tabs > * { flex:none; }
+:root .town-shell .tl-gen-row { flex-wrap: wrap; }
+:root .town-shell .town-edit-actions { left: min(284px, 45%); right: 78px; top: 8px; transform: none; }
+:root .town-shell .town-edit-card { flex-wrap: wrap; justify-content:center; gap: 6px; max-width:100%; }
+:root .town-shell .town-hint.is-edit {
+  left: min(284px, 45%); right: 78px; bottom: 8px;
+  transform: none; white-space: normal; overflow-wrap:anywhere;
+  width: auto; max-height: 30%; overflow:auto;
+}
+:root .town-shell .town-poi-form {
+  inset: 8px 78px auto auto; width: min(330px, calc(100% - 90px));
+  max-height: calc(100% - 16px); overflow:auto; z-index:45;
+}
+:root .town-shell .town-poi-form > * { flex: none; }
+:root .town-shell .town-poi-form .row { flex-wrap:wrap; }
+:root .town-view:has(.town-poi-form) :is(.town-hint.is-edit, .town-edit-actions) { visibility:hidden; }
+:root .town-shell .town-confirm-text, :root .tl-panel :is(.travel-row-main,.tl-header h2,.tl-error) { overflow-wrap:anywhere; }
+:root .tl-panel :is(.travel-row-side,.travel-list-header,.tl-footer,.tl-header) { min-width:0; }
+:root .tl-panel .travel-list-header, :root .tl-panel .travel-row-side { flex-wrap:wrap; }
+@container town-world (max-width: 800px) {
+  :root .town-shell .town-edit-state { display:none; }
+  :root .town-shell .town-edit-card { padding:5px; }
+}
+@container (max-height: 410px) {
+  :root .town-shell .town-topbar { flex-wrap: nowrap; max-height: 45%; padding-block: 4px; }
+  :root .town-shell .town-title-row { flex:0 1 21%; }
+  :root .town-shell .town-chips { flex:1 1 29%; }
+  :root .town-shell .town-topbar-actions { flex:1 1 50%; }
+  :root .town-shell .town-empty-card { padding: 12px 16px; }
+}
+@media(max-width: 480px) {
+  :root .tl-panel .travel-row { flex-wrap:wrap; gap:8px; }
+  :root .tl-panel .travel-row-main { min-width:min(160px,100%); }
+  :root .tl-panel .travel-row-side { margin-inline-start:auto; }
+}
+:root .town-card-mask .town-delete-confirm {
+  box-sizing:border-box; max-width:min(320px,calc(100% - 24px));
+  max-height:calc(100% - 24px); overflow:auto; overflow-wrap:anywhere;
+}
+:root .town-confirm-actions, :root .asset-viewer-actions { flex-wrap:wrap; }
+:root .asset-viewer-title { min-width:0; overflow-wrap:anywhere; }
+[data-theme="dark"] .town-shell :is(.town-topbar,.town-empty-card,.town-toolbar,.town-library,.town-edit-card,.town-poi-form,.town-loadstate,.town-chip,.tl-item-name,.tl-op),
+[data-theme="dark"] :is(.town-card-mask .town-card,.asset-viewer-mask .asset-viewer-panel) {
+  background:var(--bg-secondary);
+}
+:root .trs-sheet :is(.trs-list,.trs-block,.trs-list li), :root .trs-sheet { min-width:0; overflow-wrap:anywhere; }
+:root .trs-needs .trs-need-row { grid-template-columns:minmax(0,38%) 1fr 30px; }
+:root .trs-list li, :root .tra-list li { flex-wrap:wrap; gap:4px 10px; }
+:root .tra-list .tra-reason-chip { max-width:100%; }
+:root .tra-list .tra-text { flex:1 1 110px; }
+[data-theme="dark"] .trs-sheet :is(.trs-need-label,.trs-need-value,.trs-block h3),
+[data-theme="dark"] :is(.trs-muted,.tra-muted,.tra-hint) { color:var(--text-secondary); }
+:root[data-theme="dark"] :is(.trs-list,.tra-list) li { background:var(--bg-secondary); color:var(--text-primary); }
+:root[data-theme="dark"] :is(.trs-list,.tra-list) :is(.trs-slot-activity,.trs-slot-time,.trs-sub,time,.tra-footprint-chip) { color:var(--text-secondary); }
+
+:root .town-dialogue-stage :is(.td-panel,.td-heading,.td-actions) { min-width:0; overflow-wrap:anywhere; }
+:root .town-dialogue-stage .td-actions { max-width:100%; flex-wrap:wrap; gap:6px; }
+:root .town-dialogue-stage .td-panel h2, :root .town-dialogue-stage .td-portraits figcaption {
+  display:block; max-width:100%; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; flex:none;
+}
+:root .town-dialogue-stage .td-error { max-height:5em; overflow:auto; }
+:root .town-dialogue-stage .td-say-bubble { overflow-wrap:anywhere; }
+:root .town-dialogue-stage .td-panel { overflow-y:auto; }
+:root .town-dialogue-stage .td-page { min-height: 0; flex:1 0 auto; }
+:root .town-dialogue-stage .td-body { flex:1 1 72px; min-height:64px; }
+@container town-world (max-width:700px) {
+  :root .town-dialogue-stage[role="dialog"] { height:calc(100% - 56px); grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:minmax(0,1fr) minmax(0,min(72%,420px)); }
+  :root .town-dialogue-stage .td-panel { padding:18px 22px; }
+}
+@container town-world (max-height:500px) {
+  :root .town-dialogue-stage[role="dialog"] { height:calc(100% - 44px); padding:0 6px 6px; gap:4px; grid-template-rows:minmax(0,1fr); grid-template-columns:1fr minmax(0,70%) 1fr; }
+  :root .town-dialogue-stage .td-portraits { display:contents; }
+  :root .town-dialogue-stage .td-portraits figure { width:100%; padding:0; grid-row:1; }
+  :root .town-dialogue-stage .td-portraits figure:last-child { grid-column:3; }
+  :root .town-dialogue-stage .td-panel { grid-row:1; grid-column:2; height:100%; padding:14px 20px; }
+  :root .town-dialogue-stage:not(:has(.td-portraits img)) { grid-template-columns: minmax(0,1fr); }
+  :root .town-dialogue-stage:not(:has(.td-portraits img)) .td-portraits { display:none; }
+  :root .town-dialogue-stage:not(:has(.td-portraits img)) .td-panel { grid-row:1; grid-column:1; justify-self:center; }
+  :root .town-dialogue-stage .td-panel h2 { font-size:16px; margin:2px 0; }
+  :root .town-dialogue-stage .td-panel header { gap:4px; }
+  :root .town-dialogue-stage .td-input { margin-top:4px; }
+}

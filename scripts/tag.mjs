@@ -13,13 +13,14 @@
  *   4. git fetch → git tag → 分步 push 分支 + tags（含失败重试）
  *
  * 关于更新说明标志位:
- *   web-ui/src/data/changelog.js 里有一行 `export const CHANGELOG_FLAG = '...'`。
+ *   web-ui/src/data/globalChangelog.js 里有一行 `export const CHANGELOG_FLAG = '...'`。
  *   本脚本对「该文件除标志位行以外的内容」取哈希，与当前标志位比对，
  *   不一致就改写标志位。前端据此判断：标志位和浏览器里存的不一样 → 弹一次更新说明。
- *   所以想让用户重新看到弹窗，只需要改 changelog.js 的文案，不必手动碰标志位。
+ *   所以想让用户重新看到弹窗，只需要改 globalChangelog.js 的文案，不必手动碰标志位。
  */
 
 import { execSync, spawnSync } from "node:child_process";
+import { GLOBAL_REPOSITORY } from "../agent-core/src/shared/globalEdition.js";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
@@ -82,10 +83,18 @@ for (const arg of args) {
   }
 }
 
+const destination = sh("git remote get-url --push origin").replace(/\.git$/, "");
+if (sh("git branch --show-current") !== "main" ||
+    !["https://github.com/" + GLOBAL_REPOSITORY, "git@github.com:" + GLOBAL_REPOSITORY].includes(destination)) {
+  die("仅从国际版 main 向国际版 origin 发布。");
+}
+if (manualVersion && !/^v\d+\.\d+\.\d+$/.test(manualVersion)) die("请指定 vX.Y.Z 格式的国际版版本号");
+if (sh("git status --porcelain")) die("请先审查并提交工作区改动，再发布国际版。");
+
 // ── 0. 更新说明标志位 ──
 // 必须早于 vite build（标志位会被打进前端包），也必须早于下面的自动提交（改动要进版本库）。
 
-const CHANGELOG_FILE = resolve(ROOT, "web-ui/src/data/changelog.js");
+const CHANGELOG_FILE = resolve(ROOT, "web-ui/src/data/globalChangelog.js");
 const CHANGELOG_SKIP = Symbol("skip");
 const FLAG_LINE_RE = /^export const CHANGELOG_FLAG = .*$/m;
 const FLAG_VALUE_RE = /^export const CHANGELOG_FLAG = ['"]([^'"]*)['"]/m;
@@ -97,7 +106,7 @@ let changelogSource = CHANGELOG_SKIP;
 try {
   changelogSource = readFileSync(CHANGELOG_FILE, "utf-8");
 } catch {
-  log(`${C.dim}未找到 web-ui/src/data/changelog.js，跳过标志位检查${C.reset}`);
+  log(`${C.dim}未找到 web-ui/src/data/globalChangelog.js，跳过标志位检查${C.reset}`);
 }
 
 if (changelogSource !== CHANGELOG_SKIP) {
@@ -114,7 +123,7 @@ if (changelogSource !== CHANGELOG_SKIP) {
 
   if (nextFlag === currentFlag) {
     ok(`更新说明未变化，标志位保持 ${currentFlag}`);
-    log(`${C.dim}（本次如果有面向用户的改动，记得往 changelog.js 里补一条）${C.reset}`);
+    log(`${C.dim}（本次如果有面向用户的改动，记得往 globalChangelog.js 里补一条）${C.reset}`);
   } else {
     writeFileSync(
       CHANGELOG_FILE,
@@ -142,7 +151,7 @@ try {
     stdio: ["pipe", "pipe", "pipe"],
   }).trim();
 } catch {
-  latestTag = "v0.0.0";
+  latestTag = "v" + readFileSync(resolve(ROOT, "VERSION"), "utf8").trim().split("-")[0];
 }
 
 const match = latestTag.match(/^v?(\d+)\.(\d+)\.(\d+)/);
@@ -174,7 +183,7 @@ const isDirty = status.length > 0;
 if (isDirty) {
   const commitMsg = `【${newVersion}】${tagMessage}`;
   log(`工作区有变更，自动提交: ${commitMsg}`);
-  exec("git", ["add", "."]);
+  exec("git", ["add", "--", "VERSION", "web-ui/src/data/globalChangelog.js"]);
   exec("git", ["commit", "-m", commitMsg]);
   ok("提交完成");
 } else {
@@ -226,7 +235,7 @@ log(`推送分支 ${branch}...`);
 pushWithRetry(["origin", branch], "分支");
 
 log("推送 tags...");
-pushWithRetry(["origin", "--tags"], "Tags");
+pushWithRetry(["origin", "refs/tags/" + newVersion], "Tag");
 
 ok("推送完成");
 

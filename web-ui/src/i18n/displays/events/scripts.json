@@ -1,0 +1,8 @@
+{
+  "components/EventCard.vue": [
+    "detail|ok|message||确定要删除这条奇遇吗？",
+    "display|countdownText|||{0}秒",
+    "display|imageStateText|||配图没生成出来",
+    "label|ok|title||删除奇遇"
+  ]
+}

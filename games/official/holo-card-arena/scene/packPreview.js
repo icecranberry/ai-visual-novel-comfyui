@@ -101,7 +101,6 @@ export function createPackPreview(container) {
       cancelAnimationFrame(frame)
       resize.disconnect()
       visibility.disconnect()
-      reduced.removeEventListener('change', updatePlayback)
       document.removeEventListener('visibilitychange', updatePlayback)
       clearGroup(model)
       sheet?.dispose()

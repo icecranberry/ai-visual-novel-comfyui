@@ -214,7 +214,7 @@ export function paintDrawing(ctx, points, sketch, motif, glass, t = 1) {
   }
   ctx.restore()
 }
-export function paintPane(g, points, motif, t = 1) {
+export function paintPane(g, points, motif, t = 1, hint = '') {
   g.clearRect(0, 0, 1216, 768)
   if (points.length) {
     paintDrawing(g, points, motif && geometry(points), motif, true, t)
@@ -234,7 +234,7 @@ export function paintPane(g, points, motif, t = 1) {
   g.fillStyle = '#fffde5'
   g.shadowColor = '#002737'
   g.shadowBlur = 9
-  g.fillText('这里画一笔', 0, 0)
+  g.fillText(hint, -22, 0, 250)
   path(g, 'M106 -25 Q167 -46 143 -93 L135 -68 M143 -93 l23 13', '#fffde5', 5)
   g.restore()
 }

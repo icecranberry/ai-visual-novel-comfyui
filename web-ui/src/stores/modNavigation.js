@@ -1,3 +1,4 @@
+import { msg } from '../i18n/index.js'
 import { computed, shallowRef } from 'vue'
 import { codePages } from './modCode.js'
 import { arrangeNav, isPageKey, nativeNavigation, rememberOrder, reorderKnown } from '../utils/modNavigation.js'
@@ -48,6 +49,13 @@ export function saveLayout(groups) {
 }
 
 export const navRoots = computed(() => codePages.value.filter(page => page.nav && !page.nav.parent))
+function localizedItem(item) {
+  if (!item.builtin) return item
+  const title = msg('nav.' + item.key, item.title)
+  const hintKey = { town: 'nav.townHint', games: 'nav.gamesFull', settings: 'nav.settingsFull' }[item.key]
+  return { ...item, title, hint: hintKey ? msg(hintKey, item.hint) : title }
+}
+
 export function navigationGroups(preference) {
   const sections = new Map()
   for (const page of codePages.value) {
@@ -56,7 +64,7 @@ export function navigationGroups(preference) {
     if (!sections.has(parent)) sections.set(parent, [])
     sections.get(parent).push(page)
   }
-  const groups = { main: arrangeNav(navRoots.value, preference.main) }
+  const groups = { main: arrangeNav(navRoots.value, preference.main).map(localizedItem) }
   for (const [key, children] of sections) groups[key] = arrangeNav(children, preference[key], false)
   return groups
 }
@@ -69,11 +77,11 @@ export const mobileItems = computed(() => {
     const order = ['events', 'games', 'tavern', 'town', 'schedule', 'gallery', 'settings']
     items.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key))
   }
-  const names = { town: '世界（内测）', games: '游戏中心', settings: '系统设置' }
+  const names = { town: msg('nav.townMobile'), games: msg('nav.gamesFull'), settings: msg('nav.settingsFull') }
   const result = items.map(item => item.builtin ? { ...item, title: names[item.key] || item.title } : item)
   result.splice(result.findIndex(item => item.key === 'settings'), 0,
-    { key: 'backpack', title: '背包', path: '/backpack', builtin: true },
-    { key: 'mailbox', title: '信箱', path: '/mailbox', builtin: true })
+    { key: 'backpack', title: msg('nav.backpack'), path: '/backpack', builtin: true },
+    { key: 'mailbox', title: msg('nav.mailbox'), path: '/mailbox', builtin: true })
   return result
 })
 

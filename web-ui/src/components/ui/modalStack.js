@@ -16,10 +16,17 @@ export function registerModal(entry) {
   let state = documents.get(doc)
   if (!state) {
     state = { entries: [] }
+    const topEntry = () => [...state.entries].filter(item => visible(item.panel))
+      .sort((a, b) => a.layer() - b.layer()).at(-1)
+    // A teleported lightbox can hide before our document listener runs.
+    // Keep that Escape with the overlay that owned it at capture time.
+    const suspendedEscapes = new WeakSet()
+    state.captureEscape = event => {
+      if (event.key === 'Escape' && topEntry()?.suspended()) suspendedEscapes.add(event)
+    }
     state.onKeydown = event => {
-      if (event.defaultPrevented || event.isComposing) return
-      const top = [...state.entries].filter(item => visible(item.panel))
-        .sort((a, b) => a.layer() - b.layer()).at(-1)
+      if (event.defaultPrevented || event.isComposing || suspendedEscapes.has(event)) return
+      const top = topEntry()
       if (!top || top.suspended()) return
       // 尊重灯箱、旧式浮层和 Teleport 下拉框的键盘处理。
       const target = event.target
@@ -39,6 +46,7 @@ export function registerModal(entry) {
         }
       }
     }
+    doc.addEventListener('keydown', state.captureEscape, true)
     doc.addEventListener('keydown', state.onKeydown)
     documents.set(doc, state)
   }
@@ -47,6 +55,7 @@ export function registerModal(entry) {
     const index = state.entries.indexOf(entry)
     if (index !== -1) state.entries.splice(index, 1)
     if (!state.entries.length) {
+      doc.removeEventListener('keydown', state.captureEscape, true)
       doc.removeEventListener('keydown', state.onKeydown)
       documents.delete(doc)
     }

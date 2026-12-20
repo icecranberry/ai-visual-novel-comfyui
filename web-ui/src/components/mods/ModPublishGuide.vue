@@ -4,7 +4,7 @@
       <ol>
         <li v-if="project">核对 {{ project.name }} v{{ project.version }} 的内容和依赖。</li>
         <li v-else>准备好要公开的 Mod，检查内容、版本和依赖。</li>
-        <li>发布到 GitHub 公开仓库，添加 <code>linshe-mod</code> 主题。</li>
+        <li>{{ topic[0] }}<code>linshe-mod</code>{{ topic[1] }}</li>
         <li>在「导入 Mod」用仓库链接预览，再刷新「市场」。</li>
       </ol>
       <section>
@@ -26,6 +26,7 @@
 </template>
 
 <script setup>
+import { uiText } from '../../i18n/display.js'
 import { computed, ref } from 'vue'
 import LinsheButton from '../ui/LinsheButton.vue'
 import LinsheModal from '../ui/LinsheModal.vue'
@@ -36,19 +37,25 @@ const props = defineProps({ project: Object })
 const promptText = ref(null)
 const copying = ref(false), feedback = ref('')
 
+const topic = computed(() => uiText('发布到 GitHub 公开仓库，添加 linshe-mod 主题。').split('linshe-mod'))
+
 // 供外部编程助手使用。建议 medium，需核对多份文件、仓库状态与发布范围。
 const prompt = computed(() => {
   const row = props.project
   const repo = row?.published?.repo
-  const target = row ? '请在 mods/local/ 下找到' + (row.type === 'code' ? '代码扩展' : '内容包') + ' ' + row.id + '，当前版本为 ' + row.version + '。' : ''
-  const destination = repo ? '上次发布到 ' + repo + '，请先核对仓库 ID ' + row.published.repoId + ' 和线上版本。' : '若路径或目标 GitHub 公开仓库不明确，先问我。'
-  return `请按 docs/mod-development.md 的「发布到 GitHub」章节，帮我把当前 Mod 发布到邻舍.EXE 市场。${target}${destination}
-
-检查版本、依赖和分发许可，排除密钥、私人数据和备份。用项目的 agent-core/scripts/mod.mjs 生成并校验发布文件。更新时递增版本，沿用原仓库、包 ID 和发布格式，保留同仓库的其他包。
-
-先预览发布计划，列出账号、仓库、分支、文件和版本。等我确认后再提交到默认分支根目录，添加 linshe-mod 主题。
-
-用 node agent-core/scripts/mod.mjs github inspect ${repo || 'owner/repo'}${row ? ' --link' : ''} 核对实际发布仓库${row ? '并关联本地项目' : '，将 owner/repo 换成实际仓库名'}。返回仓库链接、验证结果和未完成项。`
+  const target = row ? uiText('请在 mods/local/ 下找到{0} {1}，当前版本为 {2}。', [
+    uiText(row.type === 'code' ? '代码扩展' : '内容包'), row.id, row.version,
+  ]) : ''
+  const destination = repo
+    ? uiText('上次发布到 {0}，请先核对仓库 ID {1} 和线上版本。', [repo, row.published.repoId])
+    : uiText('若路径或目标 GitHub 公开仓库不明确，先问我。')
+  const command = 'node agent-core/scripts/mod.mjs github inspect ' + (repo || 'owner/repo') + (row ? ' --link' : '')
+  return [
+    [uiText('请按 docs/mod-development.md 的「发布到 GitHub」章节，帮我把当前 Mod 发布到邻舍.EXE 市场。'), target, destination].filter(Boolean).join(' '),
+    uiText('检查版本、依赖和分发许可，排除密钥、私人数据和备份。用项目的 agent-core/scripts/mod.mjs 生成并校验发布文件。更新时递增版本，沿用原仓库、包 ID 和发布格式，保留同仓库的其他包。'),
+    uiText('先预览发布计划，列出账号、仓库、分支、文件和版本。等我确认后再提交到默认分支根目录，添加 linshe-mod 主题。'),
+    uiText(row ? '用 {0} 核对实际发布仓库并关联本地项目。返回仓库链接、验证结果和未完成项。' : '用 {0} 核对实际发布仓库，将 owner/repo 换成实际仓库名。返回仓库链接、验证结果和未完成项。', [command]),
+  ].join('\n\n')
 })
 
 async function copyPrompt() {

@@ -1,0 +1,24 @@
+.install-guide-modal .guide-body { overflow-wrap: anywhere; }
+.maibot-page .admin-link .admin-link-token { display: inline-flex; flex-wrap: wrap; column-gap: .35em; }
+.maibot-page .admin-links { container: admin-links / inline-size; }
+@container admin-links (max-width: 305px) {
+  .maibot-page .admin-links .admin-link {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    gap: 8px;
+  }
+  .maibot-page .admin-link .admin-link-copy { display: contents; }
+  .maibot-page .admin-link .admin-link-meta { grid-column: 1 / -1; grid-row: 2; }
+  .maibot-page .admin-link .admin-link-open { grid-column: 2; grid-row: 1; }
+}
+@media (max-width: 450px) {
+  .maibot-page .card .memory-check {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 10px;
+  }
+  .maibot-page .memory-check .memory-check-copy { display: contents; }
+  .maibot-page .memory-check .memory-check-desc { grid-column: 1 / -1; }
+  .maibot-page .card .card-actions .ls-btn { width: 100%; height: auto; white-space: normal; }
+}
+[data-theme="dark"] .maibot-page .memory-box { background: var(--tint-subtle); }

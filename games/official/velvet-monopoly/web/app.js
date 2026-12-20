@@ -6,6 +6,11 @@
   const $ = (id) => document.getElementById(id)
   const asset = (name) => './assets/ui/' + name
   const fallbackPortrait = (i) => asset('guest-' + i + '.webp')
+  const localReasons = {
+    '模型牌谱不完整，已启用本地策略': '模型牌谱不完整，已启用本地策略',
+    '开局编译暂不可用，已启用本地策略': '开局编译暂不可用，已启用本地策略',
+    '使用本地牌谱': '使用本地牌谱',
+  }
   const money = (n) => '¥' + Number(n || 0).toLocaleString('zh-CN')
   const esc = (x) =>
     String(x ?? '').replace(
@@ -469,7 +474,7 @@
           })
           .catch((error) => toast(error.message))
       }
-      if (!resume && item.reason && connected) toast('本局使用本地牌谱 · ' + item.reason)
+      if (!resume && item.reason && connected) toast('本局使用本地牌谱 · ' + (Object.hasOwn(localReasons, item.reason) ? localReasons[item.reason] : item.reason))
       else if (!resume) say(1, state.players[1].profile.introTaunt)
       if (!audio.closed) audio.mood(false)
     } catch (error) {

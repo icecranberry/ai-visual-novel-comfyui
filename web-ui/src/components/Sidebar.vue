@@ -51,7 +51,7 @@
         <div class="char-info">
           <div class="char-name">{{ g.name }}</div>
           <div v-if="draftPreview('group', g.id)" class="char-preview"><span class="char-preview-draft">[草稿]</span> {{ draftPreview('group', g.id) }}</div>
-          <div v-else class="char-preview">{{ g.last_message || '暂无消息' }}</div>
+          <div v-else class="char-preview">{{ g.last_message || $msg('side.noMessages') }}</div>
         </div>
         <div class="char-meta">
           <span class="char-time">{{ formatTime(g.last_message_at) }}</span>
@@ -100,16 +100,16 @@
               <div
                 class="char-avatar avatar-wiggle"
                 :style="c.avatar_path ? { backgroundImage: `url(${c.avatar_path})`, backgroundSize:'cover', backgroundPosition:'center' } : { background: 'var(--accent)' }"
-              >{{ c.avatar_path ? '' : c.display_name.charAt(0) }}</div>
+              >{{ c.avatar_path ? '' : characterLabel(c)?.charAt(0) }}</div>
               <SleepZzz v-if="sleepingIds.has(c.id)" />
             </div>
             <div class="char-info">
               <div class="char-name">
-                {{ c.display_name }}
+                {{ characterLabel(c) }}
               </div>
               <div class="char-schedule" v-if="scheduleMap[c.id]">{{ scheduleMap[c.id] }}</div>
               <div v-if="draftPreview('char', c.id)" class="char-preview"><span class="char-preview-draft">[草稿]</span> {{ draftPreview('char', c.id) }}</div>
-              <div v-else class="char-preview">{{ (settings.privateChatNarration ? c.last_message : c.last_dialogue ?? c.last_message) || '点击开始对话' }}</div>
+              <div v-else class="char-preview">{{ (settings.privateChatNarration ? c.last_message : c.last_dialogue ?? c.last_message) || $msg('side.start') }}</div>
             </div>
             <div class="char-meta">
               <span class="char-time">{{ formatTime(c.last_message_at) }}</span>
@@ -170,7 +170,7 @@
             <path d="M3 10v4a1 1 0 0 0 1 1h4l10 4V5L8 9H4a1 1 0 0 0-1 1Z" />
             <path d="M8 9v6M5 15l1 5h3l-1-5M21 9a5 5 0 0 1 0 6" />
           </svg>
-          <span v-if="mediaUnreadCount > 0" class="nav-dot" :title="`媒体有 ${mediaUnreadCount} 条未读更新`" :aria-label="`媒体有 ${mediaUnreadCount} 条未读更新`">{{ mediaUnreadCount > 99 ? '99+' : mediaUnreadCount }}</span>
+          <span v-if="mediaUnreadCount > 0" class="nav-dot" :title="$msg('nav.unread', '', { count: mediaUnreadCount })" :aria-label="$msg('nav.unread', '', { count: mediaUnreadCount })">{{ mediaUnreadCount > 99 ? '99+' : mediaUnreadCount }}</span>
         </div>
         <span>媒体</span>
       </router-link>
@@ -219,12 +219,12 @@
               <div
                 class="cg-member-avatar"
                 :style="c.avatar_path ? { backgroundImage: `url(${c.avatar_path})` } : { background: 'var(--accent)' }"
-              >{{ c.avatar_path ? '' : c.display_name.charAt(0) }}</div>
-              <span>{{ c.display_name }}</span>
+              >{{ c.avatar_path ? '' : characterLabel(c)?.charAt(0) }}</div>
+              <span>{{ characterLabel(c) }}</span>
             </div>
           </div>
           <linshe-button class="cg-submit" variant="primary" :disabled="cgMemberIds.length < 2 || cgSubmitting" @click="submitCreateGroup">
-            {{ cgSubmitting ? '创建中…' : `创建群聊（已选 ${cgMemberIds.length} 人，至少 2 人）` }}
+            {{ cgSubmitting ? $msg('side.making') : $msg('side.createMobile', '', { count: cgMemberIds.length }) }}
           </linshe-button>
         </div>
       </div>
@@ -270,8 +270,8 @@
                     <div
                       class="cg-member-avatar"
                       :style="c.avatar_path ? { backgroundImage: `url(${c.avatar_path})` } : { background: 'var(--accent)' }"
-                    >{{ c.avatar_path ? '' : c.display_name.charAt(0) }}</div>
-                    <span>{{ c.display_name }}</span>
+                    >{{ c.avatar_path ? '' : characterLabel(c)?.charAt(0) }}</div>
+                    <span>{{ characterLabel(c) }}</span>
                   </div>
                 </div>
               </div>
@@ -282,7 +282,7 @@
               <div class="cg-actions">
                 <linshe-button class="cg-cancel" variant="secondary" @click="showCreateGroup = false">取消</linshe-button>
                 <linshe-button class="cg-submit cg-submit-desktop" variant="primary" :disabled="cgMemberIds.length < 2 || cgSubmitting" @click="submitCreateGroup">
-                  {{ cgSubmitting ? '创建中...' : `创建群聊（已选 ${cgMemberIds.length} 人）` }}
+                  {{ cgSubmitting ? $msg('side.making') : $msg('side.createCount', '', { count: cgMemberIds.length }) }}
                 </linshe-button>
               </div>
             </div>
@@ -298,6 +298,7 @@
 </template>
 
 <script setup>
+import { characterLabel, locale, msg, sidebarTime } from '../i18n/index.js'
 import LinsheModal from './ui/LinsheModal.vue'
 
 import { ref, computed, onMounted, onUnmounted, watch, inject } from 'vue'
@@ -308,7 +309,7 @@ import { useSettingsStore } from '../stores/settings.js'
 import { useMomentsStore } from '../stores/moments.js'
 import { useEventsStore } from '../stores/events.js'
 import { useProactiveStore } from '../stores/notifications.js'
-import { useScheduleStore } from '../stores/schedule.js'
+import { useScheduleStore, hasScheduleActivity } from '../stores/schedule.js'
 import SleepZzz from './SleepZzz.vue'
 import { useMailboxStore } from '../stores/mailbox.js'
 import { useGroupsStore } from '../stores/groups.js'
@@ -361,7 +362,7 @@ function draftPreview(kind, id) {
 const chat = useChatStore()
 const settings = useSettingsStore()
 const godSays = useGodSaysStore()
-const godEntrySubtitle = computed(() => godSays.state?.activity?.activity || [...(godSays.state?.messages || [])].reverse().find(m => m.role === 'assistant' && m.content)?.content || '天使在云庭等候')
+const godEntrySubtitle = computed(() => godSays.state?.activity?.activity || [...(godSays.state?.messages || [])].reverse().find(m => m.role === 'assistant' && m.content)?.content || msg('side.waiting'))
 const moments = useMomentsStore()
 const events = useEventsStore()
 const proactive = useProactiveStore()
@@ -446,7 +447,7 @@ const cgTopic = ref('')
 const cgMemberIds = ref([])
 const cgSubmitting = ref(false)
 const sortedCgCharacters = computed(() => [...chat.characters].sort((left, right) => (
-  (left.display_name || '').localeCompare(right.display_name || '', 'zh-CN-u-co-pinyin', { sensitivity: 'base' })
+  (characterLabel(left) || '').localeCompare(characterLabel(right) || '', locale.value === 'zh-CN' ? 'zh-CN-u-co-pinyin' : locale.value, { sensitivity: 'base' })
 )))
 
 function openCreateGroup() {
@@ -488,7 +489,7 @@ function onGroupClick(g) {
 const scheduleMap = computed(() => {
   const map = {}
   for (const sc of schedule.characters) {
-    if (sc.current_activity && sc.current_activity !== '未设置日程') {
+    if (hasScheduleActivity(sc)) {
       map[sc.id] = sc.current_activity
     }
   }
@@ -568,20 +569,7 @@ function onMediaClick() {
 function formatTime(iso) {
   if (!iso) return ''
   const { d, now } = chatDisplayTime(iso, 'sidebar')
-  const diff = now - d
-
-  if (diff < 60000) return '刚刚'
-  if (diff < 3600000) return Math.floor(diff / 60000) + '分钟前'
-  if (diff < 86400000) {
-    return d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0')
-  }
-  if (diff < 172800000) return '昨天'
-  if (diff < 259200000) return '前天'
-  if (diff < 604800000) {
-    const days = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
-    return days[d.getDay()]
-  }
-  return (d.getMonth() + 1) + '/' + d.getDate()
+  return sidebarTime(d, now)
 }
 </script>
 

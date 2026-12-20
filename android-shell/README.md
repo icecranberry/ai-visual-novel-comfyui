@@ -6,9 +6,7 @@
 - 网页内按返回键先打开角色列表，再按一次把 App 退到桌面；地址设置页保留退出确认
 - 支持 `<input type="file">` 文件上传（头像上传）
 - 允许明文 HTTP（局域网地址）
-- release 构建使用仓库内固定 keystore（`release.keystore`，v1.8 起）签名，
-  任何机器构建的包签名一致、可互相覆盖升级；keystore 缺失时回退 debug 签名。
-  从 v1.7 及更早（debug 签名）升级到 v1.8+ 需卸载重装一次
+- 国际版应用标识为 `com.linshe.global`。运行 `npm run apk` 可沿用同机中文仓库的打包签名，也可通过 LINSHE_ANDROID_KEYSTORE、LINSHE_ANDROID_STORE_PASSWORD、LINSHE_ANDROID_KEY_ALIAS、LINSHE_ANDROID_KEY_PASSWORD 四个环境变量指定。仅构建时使用，缺失时跳过 release APK，禁止混用 debug 签名。
 
 ## 立绘重力感应（v2.2 起）
 

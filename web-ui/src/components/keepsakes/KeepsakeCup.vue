@@ -1,19 +1,27 @@
 <template>
-  <div class="cup">
-    <canvas
-      ref="canvas" width="1216" height="768" role="img"
-      :aria-label="back ? '背面题字：' + item.handwriting : '印着你们雨窗合画的杯子，拖动可旋转'"
-      @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @lostpointercapture="up"
-    />
-    <linshe-button class="turn" size="sm" @click="turnOver">{{ back ? '转回正面' : '转到背面' }}</linshe-button>
+  <div class="cup-scene">
+    <div class="cup">
+      <canvas
+        ref="canvas" width="1216" height="768" role="img"
+        :aria-label="back ? $ui('背面题字：{0}', [note]) : '印着你们雨窗合画的杯子，拖动可旋转'"
+        @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @lostpointercapture="up"
+      />
+      <linshe-button class="turn" size="sm" @click="turnOver">{{ back ? '转回正面' : '转到背面' }}</linshe-button>
+    </div>
+    <Transition name="caption">
+      <p v-if="back" class="cup-note" aria-hidden="true">{{ note }}</p>
+    </Transition>
   </div>
 </template>
 
 <script setup>
-import { onMounted, onBeforeUnmount, ref } from 'vue'
+import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
+import { keepsakeDate, keepsakeNote, noteFont } from './keepsakeText.js'
 import LinsheButton from '../ui/LinsheButton.vue'
 import { createCupPainter } from './cupPainter.js'
 const props = defineProps({ item: { type: Object, required: true }, font: String })
+const note = computed(() => keepsakeNote(props.item, 'handwriting'))
+const date = computed(() => keepsakeDate(props.item.sourceDay))
 const canvas = ref(null)
 const back = ref(false)
 let drag, frame, paint, angle = 0
@@ -53,11 +61,20 @@ function up(e) {
   if (tap) turnOver()
   else rotate(Math.round(angle / Math.PI) * Math.PI)
 }
-onMounted(() => {
-  paint = createCupPainter(canvas.value, props.item, props.font)
+function repaint() {
+  if (!canvas.value) return
+  paint = createCupPainter(canvas.value, { ...props.item, handwriting: note.value, sourceDay: date.value }, noteFont(props.font, note.value))
   paint(angle)
+}
+watch([note, date, () => props.font], repaint)
+onMounted(() => {
+  repaint()
+  document.fonts?.addEventListener('loadingdone', repaint)
 })
-onBeforeUnmount(() => cancelAnimationFrame(frame))
+onBeforeUnmount(() => {
+  document.fonts?.removeEventListener('loadingdone', repaint)
+  cancelAnimationFrame(frame)
+})
 </script>
 
 <style scoped>
@@ -65,4 +82,11 @@ onBeforeUnmount(() => cancelAnimationFrame(frame))
 canvas { display:block; width:100%; height:auto; cursor:grab; touch-action:pan-y }
 canvas:active { cursor:grabbing }
 .turn { position:absolute; right:2%; bottom:4% }
+.cup-scene { display:grid; min-width:0; grid-template-columns:minmax(0,1fr); gap:8px }
+.cup-note { text-align:center; color:var(--text-primary) }
+.caption-enter-active,.caption-leave-active { transition:opacity .3s }
+.caption-enter-from,.caption-leave-to { opacity:0 }
+@media(max-width:550px), (max-height:450px){
+  .turn { position:static; display:flex; margin:0 auto 8px; max-width:96% }
+}
 </style>

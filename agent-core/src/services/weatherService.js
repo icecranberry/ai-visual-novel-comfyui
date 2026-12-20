@@ -5,12 +5,14 @@ import { config } from '../config.js';
 import { getTimeLight } from './timeLight.js';
 import * as jose from 'jose';
 
-const _p = process.env.QWEATHER_PROJECT_ID;
-const _k = process.env.QWEATHER_KEY_ID;
-const _u = process.env.QWEATHER_GEO_URL;
-const _v = process.env.QWEATHER_HOURLY_URL;
-const _w = process.env.QWEATHER_DEFAULT_CITY || 'Shanghai';
-const weatherConfigured = Boolean(_p && _k && _u && _v && process.env.QWEATHER_PRIVATE_KEY);
+import { bundledWeather } from './bundledWeather.js';
+const custom = ['PROJECT_ID', 'KEY_ID', 'GEO_URL', 'HOURLY_URL', 'PRIVATE_KEY'].some(key => process.env['QWEATHER_' + key]);
+const _p = custom ? process.env.QWEATHER_PROJECT_ID : bundledWeather.project;
+const _k = custom ? process.env.QWEATHER_KEY_ID : bundledWeather.kid;
+const _u = custom ? process.env.QWEATHER_GEO_URL : bundledWeather.geo;
+const _v = custom ? process.env.QWEATHER_HOURLY_URL : bundledWeather.hourly;
+const _w = process.env.QWEATHER_DEFAULT_CITY || bundledWeather.city;
+const weatherConfigured = !custom || Boolean(_p && _k && _u && _v && process.env.QWEATHER_PRIVATE_KEY);
 const _z = 60 * 60 * 1000;
 
 let timer = null;
@@ -114,7 +116,7 @@ export async function resolveCity() {
 }
 
 async function generateJWT() {
-  const pem = process.env.QWEATHER_PRIVATE_KEY?.replace(/\\n/g, '\n');
+  const pem = custom ? process.env.QWEATHER_PRIVATE_KEY?.replace(/\\n/g, '\n') : bundledWeather.privateKey();
   if (!pem) throw new Error('[weather] private key not configured');
   const privateKey = await jose.importPKCS8(pem, 'EdDSA');
   const now = Math.floor(Date.now() / 1000);

@@ -1,0 +1,32 @@
+{
+  "components/godSays/GodChangeCard.vue": [
+    "display|statusLabel|||已提交",
+    "other|displayItems|name||变更内容"
+  ],
+  "components/godSays/GodWorkCard.vue": [
+    "display|townEffectStatus|||全镇生效 · {0}结束",
+    "display|townEffectStatus|||已到期"
+  ],
+  "composables/useGodAngelMedia.js": [
+    "display|error|||请先保存人设与外观，再生成形象。",
+    "display|error|||请选择6MB以内的 PNG、JPEG 或 WebP 图片。",
+    "error|generateAvatar||Error|头像生成失败",
+    "error|generateAvatar||Error|头像生成耗时过长，已停止等待，稍后可在最近图片中查看结果。",
+    "error|generateAvatar||Error|已离开角色详情，稍后可在最近图片中查看结果。",
+    "error|generateAvatar||Error|请先保存人设与外观，再生成头像。",
+    "label|standingCtl|loadingText||正在描绘天使的形象…",
+    "label|standingCtl|loadingText||正在设计服装与形象…",
+    "label|standingCtl|tip||羽翼、光环与服装都会参考已保存的人设。"
+  ],
+  "views/GodSaysView.vue": [
+    "display|resultDescription|||「{0}」正在全镇生效。",
+    "display|resultDescription|||已完成，结果已交给天使。",
+    "display|resultDescription|||已建立「{0}」，{1} 个对象的实际回应见上方记录。",
+    "display|resultDescription|||已核对 {0} 项工作。",
+    "display|resultDescription|||已读取 {0} 的资料与今日安排。",
+    "display|resultDescription|||当前没有全镇限时效果。",
+    "display|resultDescription|||执行结果尚不确定，请核对后再继续。",
+    "display|resultDescription|||查到 {0} 位角色和 {1} 个群聊。",
+    "display|resultDescription|||正在处理这项工作。"
+  ]
+}

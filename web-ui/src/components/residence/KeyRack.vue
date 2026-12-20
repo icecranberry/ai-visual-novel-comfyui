@@ -17,7 +17,7 @@
         :aria-pressed="selected === p.id"
         :style="{ '--color': p.color }"
         :title="p.name + ' · ' + p.label"
-        :aria-label="'查看' + p.name + '的日程，' + p.label"
+        :aria-label="$ui('查看{0}的日程，{1}', [p.name, p.label])"
         @click="pick(p.id)"
         @keydown.enter.prevent="pick(p.id)"
         @keydown.space.prevent="pick(p.id)"
@@ -98,7 +98,7 @@
           <path v-if="p.state === 'sleep'" d="M69 39a14 14 0 0 0 17 14 13 13 0 1 1-17-14" fill="#fff5ca" />
         </svg>
 
-        <span class="status" :class="p.state">{{ labels[p.state] }}</span>
+        <span class="status" :class="p.state">{{ $ui(rackStatus[p.state]) }}</span>
       </div>
     </div>
   </div>
@@ -110,7 +110,7 @@ const props = defineProps({ people: { type: Array, required: true }, selected: N
 const emit = defineEmits(['select'])
 const visible = computed(() => rackMembers(props.people, props.selected))
 const start = computed(() => props.people.indexOf(visible.value[0]))
-const labels = { awake: '在家', private: '在家', away: '外出', sleep: '睡眠', unknown: '未知', pending: '待生效' }
+const rackStatus = { awake: '在家', private: '在家', away: '外出', sleep: '睡眠', unknown: '未知', pending: '待生效' }
 const glyphs = [
   'M0 -12 C-2 -7 -6 -3 -11 0 C-6 2 -2 6 0 12 C2 6 6 2 11 0 C6 -3 2 -7 0 -12Z',
   'M-8 10 Q1 7 7 -5 Q4 5 -3 8 Q11 8 11 -11 Q-8 -10 -7 5 L-10 9Z',

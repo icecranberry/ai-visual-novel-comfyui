@@ -26,12 +26,12 @@
         <GameAction class="arcade-toolbar__guide" compact variant="outline" aria-haspopup="dialog" @click="showGuide = true">游戏开发指南</GameAction>
       </div>
     </div>
-    <div v-if="error" class="arcade-notice" role="alert"><span>{{ error }}</span><GameAction variant="quiet" compact :disabled="!!busy || loading" @click="retryCatalog">重试</GameAction></div>
-    <div v-if="tab === 'installed' && updateFeedback" class="arcade-notice" :class="{ 'arcade-notice--success': !updateFeedback.error }" :role="updateFeedback.error ? 'alert' : 'status'">{{ updateFeedback.message }}</div>
+    <div v-if="error" class="arcade-notice" role="alert"><span>{{ gameTerm(error) }}</span><GameAction variant="quiet" compact :disabled="!!busy || loading" @click="retryCatalog">重试</GameAction></div>
+    <div v-if="tab === 'installed' && updateFeedback" class="arcade-notice" :class="{ 'arcade-notice--success': !updateFeedback.error }" :role="updateFeedback.error ? 'alert' : 'status'">{{ gameTerm(updateFeedback.message) }}</div>
 
     <Transition name="arcade-content" mode="out-in">
       <section id="game-shelf" :key="tab" class="arcade-shelf" role="tabpanel" :aria-labelledby="`game-tab-${tab}`" :aria-busy="loading">
-        <div v-if="loading && !visibleGames.length" class="arcade-loading" role="status"><span class="arcade-loading__light" aria-hidden="true"></span>正在打开{{ tab === 'community' ? '社区工坊' : '游戏馆' }}</div>
+        <div v-if="loading && !visibleGames.length" class="arcade-loading" role="status"><span class="arcade-loading__light" aria-hidden="true"></span>{{ tab === 'community' ? $ui('正在打开社区工坊') : $ui('正在打开游戏馆') }}</div>
         <article v-for="item in visibleGames" :key="item.repoUrl || item.id" class="arcade-cartridge" :class="{ 'arcade-cartridge--revealed': tab === 'community' && item.nsfw === true }">
           <div class="cartridge-windowbar">
             <span><span class="cartridge-windowbar__light" aria-hidden="true"></span>{{ item.source === 'official' ? '官方游戏' : '社区游戏' }}</span>
@@ -95,12 +95,12 @@
         <span>或拖入此处 · 最大 50MB</span>
         <input ref="fileInput" class="arcade-file" type="file" accept=".zip,application/zip" aria-label="选择游戏包" @change="chooseZip">
         <form v-if="zipForPassword" class="arcade-form arcade-zip-password" @submit.prevent="uploadZip(zipForPassword, zipPassword)">
-          <label for="game-zip-password">ZIP 密码 · {{ zipForPassword.name }}</label>
+          <label for="game-zip-password">{{ $ui('ZIP 密码 · {0}', [zipForPassword.name]) }}</label>
           <input id="game-zip-password" ref="zipPasswordInput" v-model="zipPassword" class="arcade-input" type="password" autocomplete="off" :disabled="!!busy" :aria-describedby="importError ? 'game-import-error' : undefined" required>
           <GameAction type="submit" variant="primary" :busy="busy === 'zip'" :disabled="!zipPassword || !!busy">解锁并导入</GameAction>
         </form>
       </div>
-      <p class="arcade-dialog-description arcade-dialog-description--muted">含后端扩展的游戏会执行本机代码，请选择信任的作者。</p><p v-if="importError" id="game-import-error" class="arcade-dialog-error" role="alert">{{ importError }}</p>
+      <p class="arcade-dialog-description arcade-dialog-description--muted">含后端扩展的游戏会执行本机代码，请选择信任的作者。</p><p v-if="importError" id="game-import-error" class="arcade-dialog-error" role="alert">{{ gameTerm(importError) }}</p>
     </GameOverlay>
     <GameOverlay v-model="showGuide" theme="pixel" title="开发游戏">
       <p class="arcade-dialog-description">按指南创建本地游戏目录，试玩完成后可用 ZIP 或 GitHub 分发。</p>
@@ -111,11 +111,11 @@
         <label for="game-proxy">HTTP 代理地址（留空保存后直连）</label>
         <input id="game-proxy" v-model.trim="proxyUrl" class="arcade-input" :disabled="settingsBusy" inputmode="url" autocomplete="off" placeholder="http://127.0.0.1:7890">
         <p v-if="proxyMode === 'auto' && proxyUrl === savedProxyUrl" class="arcade-proxy-status" role="status">{{ proxyUrl ? '已记住自动发现的代理' : '暂未找到本地 HTTP 代理' }}</p>
-        <label for="game-token">GitHub Token（可选）</label>
-        <input id="game-token" v-model="token" class="arcade-input" type="password" autocomplete="new-password" :disabled="settingsBusy" :placeholder="hasToken ? '已保存，留空保留' : '可留空'">
+        <label for="game-token">GitHub Token（可选）<span v-if="hasToken" class="arcade-token-hint">已保存，留空保留</span></label>
+        <input id="game-token" v-model="token" class="arcade-input" type="password" autocomplete="new-password" :disabled="settingsBusy" :placeholder="hasToken ? '' : $ui('可留空')">
         <label for="game-mirror">Raw 镜像前缀（可选）</label>
         <input id="game-mirror" v-model.trim="mirrorPrefix" class="arcade-input" :disabled="settingsBusy" placeholder="https://镜像域名">
-        <p v-if="settingsError" class="arcade-dialog-error" role="alert">{{ settingsError }}</p>
+        <p v-if="settingsError" class="arcade-dialog-error" role="alert">{{ gameTerm(settingsError) }}</p>
       </form>
       <template #footer>
         <GameAction v-if="hasToken" variant="quiet" :disabled="settingsBusy" @click="saveSettings({ clearToken: true })">清除 Token</GameAction>
@@ -124,12 +124,18 @@
       </template>
     </GameOverlay>
     <GameOverlay v-model="removeOpen" theme="pixel" title="取下这盒游戏？" :close-disabled="!!busy" @after-leave="toRemove = null">
-      <p class="arcade-dialog-description">卸载《{{ toRemove?.name }}》？之后可以重新安装。</p><label class="arcade-check"><input v-model="clearData" type="checkbox" :disabled="!!busy"><span class="arcade-check__box" aria-hidden="true"></span><span>同时清理游戏存档和本地数据</span></label><p v-if="removeError" class="arcade-dialog-error" role="alert">{{ removeError }}</p>
+      <p class="arcade-dialog-description">{{ $ui('卸载《{0}》？之后可以重新安装。', [toRemove?.name]) }}</p><label class="arcade-check"><input v-model="clearData" type="checkbox" :disabled="!!busy"><span class="arcade-check__box" aria-hidden="true"></span><span>同时清理游戏存档和本地数据</span></label><p v-if="removeError" class="arcade-dialog-error" role="alert">{{ removeError }}</p>
       <template #footer><GameAction :disabled="!!busy" @click="removeOpen = false">留下</GameAction><GameAction variant="danger" :busy="!!busy" @click="uninstall">卸载游戏</GameAction></template>
     </GameOverlay>
   </main>
 </template>
 <script setup>
+import { useCatalogTerms } from '../i18n/catalogs.js'
+const gameTerm = useCatalogTerms('arcade')
+function displayGame(game) {
+  if (game.source !== 'official') return game
+  return { ...game, name: gameTerm(game.name), subtitle: gameTerm(game.subtitle), description: gameTerm(game.description) }
+}
 import { ref, computed, watch, onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import GameAction from '../games/components/GameAction.vue'
@@ -156,7 +162,7 @@ const tabs = [{ label: '我的游戏', value: 'installed' }, { label: '社区工
 const isFeaturedGame = game => game.source === 'official' && game.id === 'holo-card-arena'
 const visibleGames = computed(() => {
   if (tab.value === 'installed') {
-    return [...installed.value].sort((a, b) => Number(isFeaturedGame(b)) - Number(isFeaturedGame(a)))
+    return installed.value.map(displayGame).sort((a, b) => Number(isFeaturedGame(b)) - Number(isFeaturedGame(a)))
   }
   return showNsfw.value ? community.value : community.value.filter(game => game.nsfw !== true)
 })
@@ -378,6 +384,7 @@ onMounted(async () => { loading.value = true; try { await reload() } catch (e) {
 .arcade-empty__actions { display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px; }
 .arcade-form { display:grid;gap:14px; }
 .arcade-form label { font-size:13px;line-height:1.5;color:var(--game-dim);font-weight:700; }
+.arcade-token-hint { display:block;font-weight:400;color:var(--game-dim); }
 .arcade-proxy-status { margin:-6px 0 0;font-size:12px;line-height:1.6;color:var(--game-dim); }
 .arcade-input { appearance:none;width:100%;min-width:0;background:#f7f3fa;border:2px solid #b6a9c8;border-radius:0;padding:13px 14px;color:var(--game-cream);font:14px/1.5 'HarmonyOS Sans SC',sans-serif;box-shadow:inset 3px 3px 0 #e9e2f1;transition:border-color .3s; }
 .arcade-input::placeholder { color:#82778e;opacity:1; }

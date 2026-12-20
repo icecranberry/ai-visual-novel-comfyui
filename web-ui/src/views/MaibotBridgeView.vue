@@ -73,27 +73,21 @@
       <!-- ② 插件配置 -->
       <section class="card plugin-config-card">
         <h3>插件配置</h3>
-        <label class="memory-check">
-          <input type="checkbox" v-model="memoryCuration" @change="savePluginConfig">
-          <span class="memory-check-box" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
-          </span>
-          <span class="memory-check-copy">
+        <div class="memory-check">
+          <linshe-switch id="maibot-memoryCuration" v-model="memoryCuration" @change="savePluginConfig" />
+          <label for="maibot-memoryCuration" class="memory-check-copy">
             <span class="memory-check-title">启用对话记忆摘要（同步回邻舍）</span>
             <span class="memory-check-desc">每 40 句真实聊天内容整理一份摘要，注入 MaiBot 主聊天流历史，并同步回邻舍；关闭后不再整理，并删除已保存的记忆摘要。</span>
-          </span>
-        </label>
+          </label>
+        </div>
 
-        <label class="memory-check">
-          <input type="checkbox" v-model="permanentConfigWrite" @change="savePluginConfig">
-          <span class="memory-check-box" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
-          </span>
-          <span class="memory-check-copy">
+        <div class="memory-check">
+          <linshe-switch id="maibot-permanentConfigWrite" v-model="permanentConfigWrite" @change="savePluginConfig" />
+          <label for="maibot-permanentConfigWrite" class="memory-check-copy">
             <span class="memory-check-title">永久写入MaiBot配置代替临时覆盖</span>
             <span class="memory-check-desc">不再只是临时桥接配置，而是直接写入 MaiBot 的 bot_config.toml（含机器人昵称）；勾选后 MaiBot 单独启动也能使用邻舍人物卡。</span>
-          </span>
-        </label>
+          </label>
+        </div>
 
         <label class="fl" for="character-select">注入角色</label>
         <linshe-select
@@ -104,7 +98,8 @@
           searchable
           placeholder="（未选择角色）"
           @update:model-value="onCharacterChange"
-        />        <p class="fd hint-line">人格注入与行为 / 表达风格提炼为<b>始终开启</b>：每次回复都会把 system 人格整条替换为所选角色的人格，并由 LLM 依据人格生成行为风格与表达风格一并注入请求，<b>覆盖</b>麦麦设置里的「行为风格」与「表达风格」。</p>
+        />
+        <p class="fd hint-line"><b>始终开启</b> · {{ $ui('桥接时，每次回复都使用所选角色的人格。模型会据此生成行为和表达风格，覆盖 MaiBot 的对应设置。') }}</p>
 
 
         <details class="advanced">
@@ -124,7 +119,7 @@
       <h3>人格信息</h3>
       <div class="warn-box">
         <p class="warn-title">⚠ 人格覆盖提示</p>
-        <p class="fd">启用桥接后，所选角色的 <b>人格卡片</b> 将<b>整条临时覆盖</b> MaiBot 当前 system 人格（覆盖MaiBot设置里的「人格设定」）；提炼的<b>行为风格 / 表达风格</b>也会作为请求指令注入，<b>覆盖</b>麦麦设置里的「行为风格」与「表达风格」。<b>不改变MaiBot原有人格，仅做临时替换</b></p>
+        <p class="fd">{{ permanentConfigWrite ? $ui('当前角色卡将替换 MaiBot 原有人格和风格。启用永久写入后，独立启动 MaiBot 时也会生效。') : $ui('当前角色卡和提炼的风格只在请求时替换 MaiBot 的人格和风格，原有设置保持不变。') }}</p>
       </div>
       <p class="fd hint-line">以下三项数据保存在插件本地，不写入邻舍数据库，按角色独立；修改后点「保存」立即生效，点「重新提炼风格」会依据当前 base_prompt 重新生成行为/表达风格并保存；切换角色时若该角色还没有行为/表达风格，会自动提炼并保存。</p>
 
@@ -135,15 +130,15 @@
         </div>
         <div class="persona-side">
           <label class="fl" for="reply-style-input">表达风格</label>
-          <linshe-input id="reply-style-input" type="textarea" v-model="replyStyleInput" class="fi persona-textarea-sm" rows="6" />
+          <linshe-input id="reply-style-input" type="textarea" :model-value="autoDeriving ? $ui('正在自动提炼表达风格…') : deriving ? $ui('正在提炼表达风格…') : replyStyleInput" :readonly="autoDeriving || deriving" @update:model-value="replyStyleInput = $event" class="fi persona-textarea-sm" rows="6" />
           <label class="fl" for="behavior-style-input">行为风格</label>
-          <linshe-input id="behavior-style-input" type="textarea" v-model="behaviorStyleInput" class="fi persona-textarea-sm" rows="6" />
+          <linshe-input id="behavior-style-input" type="textarea" :model-value="autoDeriving ? $ui('正在自动提炼行为风格…') : deriving ? $ui('正在提炼行为风格…') : behaviorStyleInput" :readonly="autoDeriving || deriving" @update:model-value="behaviorStyleInput = $event" class="fi persona-textarea-sm" rows="6" />
         </div>
       </div>
       <div class="card-actions">
-        <linshe-button variant="secondary" :disabled="refreshingPersona || autoDeriving" @click="refreshPersona">{{ refreshingPersona ? '更新中…' : '更新人格' }}</linshe-button>
-        <linshe-button variant="primary" :disabled="deriving || autoDeriving" @click="derive">{{ deriving ? '提炼中…' : '重新提炼风格' }}</linshe-button>
-        <linshe-button variant="primary" :disabled="savingPersona || autoDeriving" @click="savePersona">{{ savingPersona ? '保存中…' : '保存' }}</linshe-button>
+        <linshe-button variant="secondary" :disabled="refreshingPersona || autoDeriving || deriving" @click="refreshPersona">{{ refreshingPersona ? '更新中…' : '更新人格' }}</linshe-button>
+        <linshe-button variant="secondary" :disabled="deriving || autoDeriving || savingPersona || refreshingPersona" @click="derive">{{ deriving ? '提炼中…' : '重新提炼风格' }}</linshe-button>
+        <linshe-button variant="primary" :disabled="savingPersona || autoDeriving || deriving" @click="savePersona">{{ savingPersona ? '保存中…' : '保存' }}</linshe-button>
       </div>
       </section>
 
@@ -151,7 +146,7 @@
       <section class="card card-full">
       <h3>最新记忆整理</h3>
       <p class="fd hint-line">只保留一份最新记忆，插件注入时也只带回去这一条；这里直接展示最近更新的一份，无需手动查询。</p>
-      <div class="memory-box" :class="{ empty: !memoryContent }">{{ memoryContent || '（暂无记忆整理）' }}</div>
+      <div class="memory-box" :class="{ empty: !memoryContent }">{{ memoryContent || '（暂无记忆整理）' }}<div v-if="memoryContent && memoryUpdatedAt" class="fd">{{ $ui('更新于 {0}', [memoryDate]) }}</div></div>
       <div class="card-actions">
         <linshe-button variant="danger" :disabled="!latestMemorySessionId || deletingMemory" @click="deleteMemory">{{ deletingMemory ? '删除中…' : '删除该记忆摘要' }}</linshe-button>
       </div>
@@ -161,8 +156,11 @@
 </template>
 
 <script setup>
-import { computed, inject, onMounted, ref } from 'vue'
+import { uiText } from '../i18n/display.js'
+import { locale } from '../i18n/index.js'
+import { computed, inject, onMounted, reactive, ref } from 'vue'
 import SettingsBackButton from '../components/SettingsBackButton.vue'
+import LinsheSwitch from '../components/ui/LinsheSwitch.vue'
 import LinsheSelect from '../components/ui/LinsheSelect.vue'
 import LinsheButton from '../components/ui/LinsheButton.vue'
 import LinsheInput from '../components/ui/LinsheInput.vue'
@@ -206,7 +204,11 @@ const pollTimeout = ref(180)
 
 // ── 角色与人格 ──
 const characters = ref([])
-const characterOptions = computed(() => characters.value.map(c => ({ value: c.name, label: c.display_name || c.name })))
+const characterOptions = computed(() => {
+  const collator = new Intl.Collator(locale.value, { sensitivity: 'base' })
+  return characters.value.map(c => ({ value: c.name, label: c.display_name || c.name }))
+    .sort((a, b) => collator.compare(a.label, b.label))
+})
 const personaData = ref({ characters: {} })
 const basePromptInput = ref('')
 const behaviorStyleInput = ref('')
@@ -214,12 +216,17 @@ const replyStyleInput = ref('')
 const deriving = ref(false)
 const savingPersona = ref(false)
 const refreshingPersona = ref(false)
-const autoDeriveInFlight = new Set()
-const autoDeriving = computed(() => autoDeriveInFlight.size > 0)
+const autoDeriveInFlight = reactive(new Set())
+const autoDeriving = computed(() => autoDeriveInFlight.has(characterName.value))
 
 // ── 记忆 ──
 const latestMemorySessionId = ref(null)
 const memoryContent = ref('')
+const memoryUpdatedAt = ref('')
+const memoryDate = computed(() => {
+  const date = new Date(memoryUpdatedAt.value)
+  return Number.isNaN(date.getTime()) ? memoryUpdatedAt.value : date.toLocaleString(locale.value)
+})
 const deletingMemory = ref(false)
 
 function selectedCharacter() {
@@ -292,9 +299,6 @@ async function loadAll() {
   try {
     const chars = await maibotListCharacters()
     characters.value = chars.characters || []
-    // 角色列表按显示名称首字母（拼音）排序
-    const collator = new Intl.Collator('zh-Hans-CN-u-co-pinyin', { sensitivity: 'base' })
-    characters.value.sort((a, b) => collator.compare(a.display_name || a.name, b.display_name || b.name))
   } catch (err) {
     notify('读取邻舍角色失败: ' + err.message, 'error')
     promptInstallGuide()
@@ -401,10 +405,6 @@ async function derive() {
   const base = effectiveBasePrompt()
   if (!base) { notify('没有可提炼的 base_prompt', 'error'); return }
   notify('正在提炼行为 / 表达风格…', 'info')
-  const prevBehavior = behaviorStyleInput.value
-  const prevReply = replyStyleInput.value
-  behaviorStyleInput.value = '正在提炼行为风格…'
-  replyStyleInput.value = '正在提炼表达风格…'
   deriving.value = true
   try {
     const entry = await deriveAndSave(char.name, basePromptInput.value.trim() || base)
@@ -414,10 +414,6 @@ async function derive() {
     }
     notify('已重新提炼并保存到插件本地')
   } catch (err) {
-    if (selectedCharacter() && selectedCharacter().name === char.name) {
-      behaviorStyleInput.value = prevBehavior
-      replyStyleInput.value = prevReply
-    }
     notify('提炼失败: ' + err.message, 'error')
   } finally { deriving.value = false }
 }
@@ -433,13 +429,7 @@ async function maybeAutoDerive() {
   if (autoDeriveInFlight.has(char.name)) return
   autoDeriveInFlight.add(char.name)
   const isCurrent = () => selectedCharacter() && selectedCharacter().name === char.name
-  const prevBehavior = behaviorStyleInput.value
-  const prevReply = replyStyleInput.value
-  if (isCurrent()) {
-    behaviorStyleInput.value = '正在自动提炼行为风格…'
-    replyStyleInput.value = '正在自动提炼表达风格…'
-  }
-  notify('正在为「' + (char.display_name || char.name) + '」自动提炼行为 / 表达风格…', 'info')
+  notify(uiText('正在为「{0}」自动提炼行为 / 表达风格…', [char.display_name || char.name]), 'info')
   try {
     const derived = await deriveAndSave(char.name, base)
     if (isCurrent()) {
@@ -448,10 +438,6 @@ async function maybeAutoDerive() {
       notify('已自动提炼并保存到插件本地')
     }
   } catch (err) {
-    if (isCurrent()) {
-      behaviorStyleInput.value = prevBehavior
-      replyStyleInput.value = prevReply
-    }
     notify('自动提炼失败: ' + err.message, 'error')
   } finally {
     autoDeriveInFlight.delete(char.name)
@@ -504,9 +490,8 @@ async function loadLatestMemory() {
   try {
     const data = await maibotGetLatestMemory()
     latestMemorySessionId.value = data.session_id || null
-    memoryContent.value = data.content
-      ? data.content + '\n\n（更新于 ' + (data.updated_at || '-') + '）'
-      : ''
+    memoryContent.value = data.content || ''
+    memoryUpdatedAt.value = data.updated_at || ''
   } catch (err) { notify('读取最新记忆失败: ' + err.message, 'error') }
 }
 
@@ -515,7 +500,7 @@ async function deleteMemory() {
   deletingMemory.value = true
   try {
     const data = await maibotDeleteLatestMemory(latestMemorySessionId.value)
-    notify('已删除 ' + data.deleted + ' 条记忆摘要')
+    notify(uiText('已删除 {0} 条记忆摘要', [data.deleted]))
     await loadLatestMemory()
   } catch (err) { notify('删除失败: ' + err.message, 'error') }
   finally { deletingMemory.value = false }
@@ -616,27 +601,11 @@ onMounted(loadAll)
 /* ── 对话记忆摘要勾选 ── */
 .memory-check {
   position: relative; display: flex; align-items: flex-start; gap: 10px;
-  margin: 0 0 16px; padding: 12px 14px; cursor: pointer;
+  margin: 0 0 16px; padding: 12px 14px;
   border: 1px solid rgba(var(--accent-rgb), 0.22); border-radius: 10px;
   background: rgba(var(--accent-rgb), 0.04);
 }
-.memory-check input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.memory-check-box {
-  width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px;
-  display: flex; align-items: center; justify-content: center;
-  border: 1.5px solid var(--text-secondary); border-radius: 5px;
-  background: rgba(255, 255, 255, 0.85);
-  transition: border-color 0.2s ease, background 0.2s ease;
-}
-.memory-check-box svg {
-  width: 12px; height: 12px; fill: none; stroke: #fff; stroke-width: 3;
-  stroke-linecap: round; stroke-linejoin: round; opacity: 0;
-  transition: opacity 0.15s ease;
-}
-.memory-check input:checked + .memory-check-box { background: var(--accent); border-color: var(--accent); }
-.memory-check input:checked + .memory-check-box svg { opacity: 1; }
-.memory-check input:focus-visible + .memory-check-box { box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.2); }
-.memory-check-copy { min-width: 0; }
+.memory-check-copy { min-width: 0; cursor: pointer; }
 .memory-check-title { display: block; font-size: 13px; font-weight: 600; color: var(--text-bright); line-height: 1.5; }
 .memory-check-desc { display: block; font-size: 12px; color: var(--text-secondary); margin-top: 3px; line-height: 1.5; }
 

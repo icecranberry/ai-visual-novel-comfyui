@@ -50,7 +50,7 @@
         </div>
         <div v-if="loading" class="residence-empty" role="status">正在加载房间…</div>
         <div v-else-if="loadError" class="residence-empty" role="alert">
-          <span>{{ loadError }}</span><linshe-button size="sm" @click="load">重试</linshe-button>
+          <span>{{ roomError(loadError) }}</span><linshe-button size="sm" @click="load">重试</linshe-button>
         </div>
         <div v-else class="residence-workspace">
           <Transition name="residence-title" @before-leave="keepViewSize">
@@ -88,7 +88,7 @@
                           :aria-describedby="nameErrors[room.id] ? `residence-error-${room.id}` : undefined"
                           @blur="rename(room)" @keydown.enter="finishName($event)" @keydown.esc.stop.prevent="cancelRename(room)"
                         />
-                        <span v-if="nameErrors[room.id]" :id="`residence-error-${room.id}`" class="residence-name-error" role="alert">{{ nameErrors[room.id] }}</span>
+                        <span v-if="nameErrors[room.id]" :id="`residence-error-${room.id}`" class="residence-name-error" role="alert">{{ $ui(nameErrors[room.id]) }}</span>
                       </div>
                       <!-- 原位编辑的标题热区：保留正文门牌样式，不另做一套表单按钮。 -->
                       <div
@@ -128,16 +128,16 @@
                   </span>
                 </div>
                 <footer class="residence-room-footer">
-                  <span>{{ room.memberIds.length }} 人</span>
+                  <span>{{ $ui('住户 · {0}', [room.memberIds.length]) }}</span>
                   <span v-if="dragTarget === room.id" class="residence-drop-state">松开入住</span>
                   <template v-else-if="showBuilding">
                     <span class="room-summary">
                       <span class="room-light" :class="lives.get(room.id)?.light"></span>
-                      {{ status === 'live' ? lives.get(room.id)?.summary : statusLabel[status] }}
+                      {{ status === 'live' ? lives.get(room.id)?.summary : $ui(statusLabel[status]) }}
                     </span>
                     <linshe-button
                       size="sm" variant="chip" :active="room.id === activeRoomId" :disabled="busy"
-                      :aria-label="'进入' + room.name" @click.stop="toggleInside(room.id)"
+                      :aria-label="$ui('进入{0}', [room.name])" @click.stop="toggleInside(room.id)"
                     >
                       进屋
                       <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -196,6 +196,8 @@
 
 <script setup>
 import { computed, inject, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { locale } from '../i18n/index.js'
+import { uiText } from '../i18n/display.js'
 import CollapseTransition from './CollapseTransition.vue'
 import LinsheModal from './ui/LinsheModal.vue'
 import LinsheButton from './ui/LinsheButton.vue'
@@ -294,20 +296,25 @@ function activateFloor(id) {
 let pendingRequest = 0
 let pendingRefreshQueued = false
 const assignedIds = computed(() => new Set(rooms.value.flatMap(r => r.memberIds)))
-const residentNameCollator = new Intl.Collator('zh-CN-u-co-pinyin', { sensitivity: 'base', numeric: true })
+const residentNameCollator = computed(() =>
+  new Intl.Collator(locale.value === 'zh-CN' ? 'zh-CN-u-co-pinyin' : locale.value, { sensitivity: 'base', numeric: true }),
+)
 const unassigned = computed(() => characters.value
   .filter(c => !assignedIds.value.has(c.id))
-  .sort((a, b) => residentNameCollator.compare(a.display_name, b.display_name)))
+  .sort((a, b) => residentNameCollator.value.compare(a.display_name, b.display_name)))
 const selected = computed(() => characters.value.find(c => c.id === selectedId.value))
 const roomCharacters = room => characters.value.filter(c => room.memberIds.includes(c.id))
 function applyRooms(next) {
   const index = rooms.value.findIndex(room => room.id === activeRoomId.value)
-  rooms.value = next.map(room => ({ ...room, name: room.name === '新居室' ? '新房间' : room.name }))
+  rooms.value = next.map(room => ({ ...room, name: room.name === '新居室' ? uiText('新房间') : room.name }))
   if (!rooms.value.some(room => room.id === activeRoomId.value)) {
     activeRoomId.value = rooms.value[Math.max(0, Math.min(index, rooms.value.length - 1))]?.id ?? null
   }
   emit('room-count-change', rooms.value.length)
   for (const room of rooms.value) if (!nameErrors.value[room.id]) draftNames.value[room.id] = room.name
+}
+function roomError(message) {
+  return ['房间不存在', '角色不存在', '房间名称需为 1～60 个字'].includes(message) ? uiText(message) : message
 }
 async function load() {
   pendingRequest++
@@ -368,11 +375,11 @@ async function mutate(action, { clearSelection = false } = {}) {
     if (data.id != null) focusRoom(data.id)
     return true
   }
-  catch (error) { toast?.(error.message, 'error'); return false }
+  catch (error) { toast?.(roomError(error.message), 'error'); return false }
   finally { busy.value = false; dragTarget.value = null; if (pendingRefreshQueued) refreshPendingChanges() }
 }
 async function create(id = null) {
-  await mutate(() => api.createResidence({ name: '宿舍', ...(id ? { characterId: id } : {}) }), { clearSelection: true })
+  await mutate(() => api.createResidence({ name: uiText('宿舍'), ...(id ? { characterId: id } : {}) }), { clearSelection: true })
 }
 async function moveSelected(roomId) {
   if (!selectedId.value) return

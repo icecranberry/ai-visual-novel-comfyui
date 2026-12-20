@@ -32,6 +32,8 @@
                 tabindex="0"
                 @click="onOpenChest"
                 @keydown.enter.prevent="onOpenChest"
+                @keydown.space.prevent="onOpenChest"
+                :aria-label="chestButtonLabel"
               >
                 <ChestSvg state="idle" :ready="store.chest.canOpen"/>
               </div>
@@ -45,7 +47,7 @@
                 :disabled="!store.chest.canOpen || chestProcessActive"
                 @click="onOpenChest"
               >{{ chestButtonLabel }}</linshe-button>
-              <p class="chest-hint">每 {{ store.chest.cooldownHours || 16 }} 小时可开启一次</p>
+              <p class="chest-hint">{{ $ui('每 {0} 小时可开启一次', [store.chest.cooldownHours || 16]) }}</p>
               <BackpackRecoveryCard class="chest-recovery" workspace />
             </div>
 
@@ -133,7 +135,8 @@
                   <path d="M10 13h4"/>
                 </svg>
                 <p class="empty-title">背包还是空的</p>
-                <p class="empty-hint">去左边的宝箱看看吧</p>
+                <p v-if="!store.chest.canOpen" class="empty-hint">宝箱冷却中，就绪后再来看看吧</p>
+                <p v-else class="empty-hint"><span class="chest-left">去左边的宝箱看看吧</span><span class="chest-above">去上面的宝箱看看吧</span></p>
               </div>
 
               <TransitionGroup v-else name="item-list" tag="div" class="items-grid">
@@ -145,54 +148,13 @@
             </div>
           </div>
 
-          <!-- ── 道具详情（二级层） ── -->
-    <linshe-modal :visible="!!detailItem" title="道具详情" :z-index="11000" :suspended="showCharPicker" @close="detailItem = null" panel-class="item-detail-modal">
-      <template #title>
-        <div class="modal-heading-content">
-                  <span>道具详情</span>
-                </div>
-      </template>
+    <BackpackItemDialogs
+      :detail="detailItem" :pending="pendingItem" :picking="showCharPicker"
+      :characters="characters" @close="detailItem = null" @cancel="cancelPick"
+      @pick="pickCharacter" @discard="onDiscard" @use="startUse"
+    />
 
-                <div class="detail-body">
-                  <div class="detail-image">
-                    <img v-if="detailItem.image_url" :src="detailItem.image_url" alt=""/>
-                    <ItemFallbackIcon v-else/>
-                  </div>
-                  <div class="detail-name-row">
-                    <span class="detail-name">{{ detailItem.name }}</span>
-                  </div>
-                  <div class="detail-kind">{{ KIND_LABELS[detailItem.kind] || KIND_LABELS.unknown }}</div>
-                  <p class="detail-desc">{{ detailItem.description }}</p>
-                  <div class="detail-actions">
-                    <linshe-button variant="ghost" tone="danger" @click="onDiscard(detailItem)">丢弃</linshe-button>
-                    <linshe-button variant="primary" :disabled="detailItem.status !== 'ready'" @click="startUse(detailItem)">使用</linshe-button>
-                  </div>
-                </div>
-
-    </linshe-modal>
-
-    <!-- ── 角色选择（三级层） ── -->
-    <linshe-modal :visible="showCharPicker" title="选择角色" :z-index="11010" @close="cancelPick" panel-class="item-recipient-modal">
-      <template #title>
-        <div class="modal-heading-content">
-          <span>对谁使用「{{ pendingItem?.name }}」？</span>
-
-              </div>
-      </template>
-
-              <div class="char-grid">
-                <div v-for="char in characters" :key="char.id" class="char-card" @click="pickCharacter(char)">
-                  <div class="char-card-inner">
-                    <img v-if="char.avatar_path" :src="char.avatar_path" class="char-avatar"/>
-                    <span v-else class="char-avatar char-avatar-fallback">{{ (char.display_name || char.name || '?')[0] }}</span>
-                    <span class="char-name">{{ char.display_name || char.name }}</span>
-                  </div>
-                </div>
-              </div>
-
-    </linshe-modal>
-
-          <ConfirmDialog ref="confirmRef"/>
+    <ConfirmDialog ref="confirmRef"/>
 
   </linshe-modal>
 
@@ -220,10 +182,10 @@ import ConfirmDialog from './ConfirmDialog.vue'
 import ChestSvg from './ChestSvg.vue'
 import BackpackItemCard from './BackpackItemCard.vue'
 import BackpackRecoveryCard from './BackpackRecoveryCard.vue'
-import ItemFallbackIcon from './ItemFallbackIcon.vue'
+import BackpackItemDialogs from './BackpackItemDialogs.vue'
 import ChestRevealOverlay from './ChestRevealOverlay.vue'
 import TownServiceStage from './town/TownServiceStage.vue'
-import { useBackpackActions, ITEM_KIND_LABELS as KIND_LABELS } from '../composables/useBackpackActions.js'
+import { useBackpackActions } from '../composables/useBackpackActions.js'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -261,7 +223,7 @@ watch(() => props.visible, (v) => {
     stopCountdown()
     resetUi()
   }
-})
+}, { immediate: true })
 onUnmounted(() => {
   store.stopPolling()
 })
@@ -417,7 +379,7 @@ function close() {
   transform: translateY(-1px);
   box-shadow: 0 4px 0 var(--effect-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.96);
 }
-.effect-card.card-world-outfit,
+.effect-card.card-world_outfit,
 .effect-card.card-outfit,
 .effect-card.card-transform,
 .effect-card.card-hairstyle {
@@ -453,7 +415,7 @@ function close() {
   color: #8a7a6a;
 }
 .effect-thumb img { width: 100%; height: 100%; object-fit: cover; }
-.effect-thumb.thumb-world-outfit, .effect-thumb.thumb-outfit, .effect-thumb.thumb-transform, .effect-thumb.thumb-hairstyle { background: #fbeee4; color: #9a5c33; }
+.effect-thumb.thumb-world_outfit, .effect-thumb.thumb-outfit, .effect-thumb.thumb-transform, .effect-thumb.thumb-hairstyle { background: #fbeee4; color: #9a5c33; }
 .effect-thumb.thumb-buff { background: #efe9fb; color: #6f5b9e; }
 .effect-thumb.thumb-mood { background: #fde5df; color: #cc6a5c; }
 .effect-thumb.thumb-favor { background: #fff1d6; color: #a5721f; }
@@ -485,7 +447,7 @@ function close() {
   padding: 1px 7px;
   border-radius: 999px;
 }
-.kind-world-outfit, .kind-outfit, .kind-transform, .kind-hairstyle { background: #fbeee4; color: #9a5c33; }
+.kind-world_outfit, .kind-outfit, .kind-transform, .kind-hairstyle { background: #fbeee4; color: #9a5c33; }
 .kind-buff { background: #efe9fb; color: #6f5b9e; }
 .kind-mood { background: #fde5df; color: #cc6a5c; }
 .kind-favor { background: #fff1d6; color: #a5721f; }
@@ -598,60 +560,6 @@ function close() {
 .loading-spinner.sm { width: 14px; height: 14px; border-width: 2px; }
 @keyframes bp-spin { to { transform: rotate(360deg); } }
 
-/* ── 道具详情（二级层）：近实心衬底，聚焦详情内容 ── */
-.detail-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-weight: 700;
-  color: var(--text-bright);
-  margin-bottom: 8px;
-}
-.detail-body { overflow-y: auto; display: flex; flex-direction: column; align-items: center; padding: 12px; }
-.detail-image {
-  width: 208px;
-  height: 208px;
-  border-radius: 16px;
-  background: #f5efe7;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 12px;
-}
-.detail-image img { width: 100%; height: 100%; object-fit: cover; }
-.detail-name-row { display: flex; align-items: center; gap: 8px; }
-.detail-name { font-weight: 700; font-size: 16px; color: var(--text-bright); }
-.detail-kind { margin-top: 6px; font-size: 12px; color: var(--accent); font-weight: 600; }
-.detail-desc { margin: 10px 0 0; font-size: 13px; line-height: 1.7; color: var(--text-primary); text-align: center; }
-.detail-actions { display: flex; gap: 10px; margin-top: 14px; justify-content: center; }
-
-/* 详情过渡：遮罩渐入渐出，面板从下方轻轻浮起 */
-.detail-fade-enter-active, .detail-fade-leave-active { transition: opacity 0.22s ease; }
-.detail-fade-enter-from, .detail-fade-leave-to { opacity: 0; }
-
-/* ── 角色选择层 ── */
-.char-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
-  gap: 10px;
-  overflow-y: auto;
-}
-.char-card { cursor: pointer; border-radius: 12px; transition: background 0.15s; }
-.char-card:hover { background: #f5efe7; }
-.char-card-inner { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; }
-.char-avatar { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; }
-.char-avatar-fallback {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--accent-light);
-  color: #fff;
-  font-weight: 700;
-  font-size: 18px;
-}
-.char-name { font-size: 12px; color: var(--text-primary); text-align: center; }
-
 /* ── 弹窗 Transition ── */
 .backpack-fade-enter-active, .backpack-fade-leave-active { transition: opacity 0.25s ease; }
 .backpack-fade-enter-from, .backpack-fade-leave-to { opacity: 0; }
@@ -677,10 +585,6 @@ function close() {
 /* 滚动条弱化 */
 .items-panel::-webkit-scrollbar { width: 6px; }
 .items-panel::-webkit-scrollbar-thumb { background: #ddd2c4; border-radius: 3px; }
-.char-grid::-webkit-scrollbar { width: 6px; }
-.char-grid::-webkit-scrollbar-thumb { background: #ddd2c4; border-radius: 3px; }
-.detail-body::-webkit-scrollbar { width: 6px; }
-.detail-body::-webkit-scrollbar-thumb { background: #ddd2c4; border-radius: 3px; }
 
 @media (max-width: 760px) {
   .backpack-body {

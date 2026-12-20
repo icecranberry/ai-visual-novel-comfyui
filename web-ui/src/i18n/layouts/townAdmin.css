@@ -1,0 +1,29 @@
+:root .admin-mask .admin-panel { overflow-wrap:anywhere; }
+:root .admin-panel .ap-title { min-width:0; line-height:1.3; max-height:2.6em; overflow:auto; }
+:root .admin-panel .ap-body { min-height:0; }
+:root .admin-panel .ap-body > * { flex-shrink:0; min-width:0; }
+:root .admin-panel :is(.ap-tabs,.ap-detail-name,.ap-sprite-row,.ap-btn-row,.ap-confirm,.ap-density-slider-row,.ap-routine-row,.town-capabilities) { flex-wrap:wrap; }
+:root .admin-panel .ap-switch-hint { white-space:normal; }
+:root .admin-panel .ap-density-slider { min-width:84px; }
+:root .admin-panel .ap-density-value { min-width:0; max-width:65%; margin-inline-start:auto; }
+:root .admin-panel .ap-setting > :last-child { flex:none; max-width:48%; }
+:root .admin-panel .ap-player-sprite { max-width:calc(50% - 6px); }
+:root .tl-panel :is(.sm-head,.sm-counts,.sm-actions,.sm-toolbar,.sm-offer) { flex-wrap:wrap; }
+:root .tl-panel .sm-counts { max-width:100%; }
+:root .tl-panel .sm-head .sm-name { flex:1 1 136px; }
+:root .tl-panel .sm-offer-main { flex:1 1 135px; }
+:root .modal-panel:has(.bfc-body) :is(.bfc-body,.bfc-item,.bfc-feature,.bfc-footer-hint) { min-width:0; overflow-wrap:anywhere; }
+:root .modal-panel:has(.bfc-body) .modal-header-extra { flex-wrap:wrap; gap:5px; }
+:root .modal-panel:has(.bfc-body) .bfc-footer-hint { max-height:min(20dvh,90px); overflow:auto; }
+@media (max-width:600px), (max-height:440px) {
+  :root .modal-panel:has(.bfc-body) .modal-header { flex-wrap:wrap; gap:5px; }
+  :root .modal-panel:has(.bfc-body) .modal-header-extra { order:3; flex:1 0 100%; display:flex; }
+  :root .modal-panel:has(.bfc-body) .modal-header-extra > * { flex:1 1 100px; }
+  :root .tl-panel .sm-scope { display:flex; width:100%; overflow:auto; }
+}
+:root .admin-mask .ap-setting > :last-child { width:auto; max-width:50%; }
+:root .admin-mask .ap-setting > .ls-input { width:90px; }
+:root .admin-panel .ap-add-grid { flex-wrap:wrap; }
+:root .admin-panel .ap-add-grid > * { flex:1 1 145px; min-width:0; }
+:root .bfc-body .bfc-desc-source { display:block; }
+:root[data-theme="dark"] .bfc-body :is(.bfc-desc-missing,.bfc-unsupported,.bfc-error) { color:var(--accent); }

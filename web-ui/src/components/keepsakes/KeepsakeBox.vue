@@ -1,13 +1,10 @@
 <template>
   <linshe-modal
-    v-model="visible" wide :title="character.display_name + ' · 纪念盒'"
+    v-model="visible" wide :title="$ui('{0} · 纪念盒', [characterLabel(character)])"
     :suspended="!!photo" @after-leave="afterLeave"
   >
-    <template #header-extra>
-      <span class="modal-header-stat"><span class="modal-header-stat-value">{{ items.length }}</span> 件</span>
-    </template>
     <section class="box">
-      <linshe-tabs v-model="tab" :options="tabs" :disabled="busy || loading" />
+      <linshe-tabs v-model="tab" size="sm" :options="tabs" :disabled="busy || loading" />
       <Transition name="keepsake" mode="out-in">
         <div v-if="loading" key="loading" class="hint">正在打开纪念盒…</div>
         <div v-else-if="failure" key="failure" class="hint" role="alert">
@@ -16,7 +13,7 @@
         <div v-else-if="tab === 'draw'" key="draw" class="flow">
           <RainWindow :editable="!busy" :stroke="stroke" :portrait="portrait" :avatar="character.avatar_path" @draw="draw" />
           <div class="row">
-            <span class="speech">{{ stroke.length ? '把这条线留给' + character.display_name + '接着画。' : '在左边窗上，随手画一条线。' }}</span>
+            <span class="speech">{{ stroke.length ? $ui('把这条线留给{0}接着画。', [characterLabel(character)]) : '在左边窗上，随手画一条线。' }}</span>
             <linshe-button variant="ghost" size="sm" :disabled="busy" @click="draw(stroke.length ? [] : defaultLine())">
               {{ stroke.length ? '重画' : '帮我画一笔' }}
             </linshe-button>
@@ -29,8 +26,8 @@
               @click="source = entry" @keydown.space.prevent="source = entry" @keydown.enter.prevent="source = entry"
             >
               <KeepsakePrint :entry="entry" />
-              <strong>{{ entry.title }}</strong>
-              <span>{{ entry.date }} · {{ entry.label }}</span>
+              <strong :title="keepsakeTitle(entry)">{{ keepsakeTitle(entry) }}</strong>
+              <span>{{ keepsakeDate(entry.date) }} · {{ keepsakeLabel(entry) }}</span>
             </div>
           </div>
           <div v-else class="hint">见面后的票根、已读回信和借相机揭晓的照片，都能从这里收进盒子。</div>
@@ -42,9 +39,9 @@
               @click="select(entry)" @keydown.enter.prevent="select(entry)" @keydown.space.prevent="select(entry)"
             >
               <KeepsakePrint :entry="entry" />
-              <strong>{{ entry.title }}</strong>
+              <strong :title="keepsakeTitle(entry)">{{ keepsakeTitle(entry) }}</strong>
               <span v-if="canOpen(entry) && !entry.opened" class="speech">可以拆回礼了</span>
-              <span v-else>{{ entry.sourceDay }} · {{ entry.label }}</span>
+              <span v-else>{{ keepsakeDate(entry.sourceDay) }} · {{ keepsakeLabel(entry) }}</span>
             </div>
           </div>
           <div v-else class="hint">来画第一张雨窗合画吧。</div>
@@ -52,18 +49,18 @@
         <article v-else-if="selected" :key="selected.kind + (selected.id || selected.sourceId)" class="flow">
           <div class="row">
             <linshe-button variant="link" size="sm" :disabled="busy" @click="backToList">‹ {{ active ? '全部纪念物' : '重新选择' }}</linshe-button>
-            <span class="meta">{{ selected.sourceDay || selected.date }} · {{ selected.label }}</span>
+            <span class="meta">{{ keepsakeDate(selected.sourceDay || selected.date) }} · {{ keepsakeLabel(selected) }}</span>
           </div>
           <Transition name="keepsake" mode="out-in">
             <KeepsakeCup v-if="showGift && active?.stroke" key="cup" :item="active" :font="font" />
-            <div v-else-if="showGift && active" key="card" class="paper" :style="{ fontFamily: font }">
+            <div v-else-if="showGift && active" key="card" class="paper" :style="{ fontFamily: noteFont(font, keepsakeNote(active, 'handwriting')) }">
               <div class="stamp" aria-hidden="true">{{ stamp[active.motif] }}</div>
-              <p>{{ active.handwriting }}</p>
-              <span>—— {{ character.display_name }}</span>
+              <p>{{ keepsakeNote(active, 'handwriting') }}</p>
+              <span>—— {{ characterLabel(character) }}</span>
             </div>
             <RainWindow
               v-else-if="active?.stroke" key="window" :stroke="active.stroke" :motif="active.motif" :portrait="portrait"
-              :avatar="character.avatar_path" :date="active.sourceDay"
+              :avatar="character.avatar_path" :date="keepsakeDate(active.sourceDay)"
             />
             <div v-else key="print" class="memory" :class="{ ticket: selected.kind === 'meetup' }">
               <div
@@ -74,7 +71,7 @@
                 <img :src="selected.imageUrl" alt="" @error="imageFailed = true" />
               </div>
               <div class="flow memory-copy">
-                <strong>{{ selected.title }}</strong>
+                <strong>{{ keepsakeTitle(selected) }}</strong>
                 <p v-if="selected.detail">{{ selected.kind === 'meetup' ? selected.detail.replace(selected.sourceDay || selected.date, '').trim() : selected.detail }}</p>
                 <span v-if="imageFailed" class="meta">原图已不可用</span>
               </div>
@@ -86,12 +83,12 @@
           </Transition>
           <template v-if="active">
             <p v-if="active.inscription" class="inscription">{{ active.inscription }}</p>
-            <p class="speech"><b>{{ character.display_name }}</b> {{ showGift && active.stroke ? '转过杯子，看看背面。' : active.reaction }}</p>
+            <p class="speech"><b>{{ characterLabel(character) }}</b> {{ showGift && active.stroke ? '转过杯子，看看背面。' : keepsakeNote(active, 'reaction') }}</p>
             <div class="row">
               <linshe-button v-if="canOpen(active)" size="sm" variant="primary" :loading="busy" @click="toggleGift">
                 {{ showGift ? '看原件' : active.opened ? '看回礼' : '拆开回礼' }}
               </linshe-button>
-              <span v-else class="meta">{{ active.dueDay }} 可拆回礼</span>
+              <span v-else class="meta">{{ $ui('{0} 可拆回礼', [keepsakeDate(active.dueDay)]) }}</span>
               <linshe-button size="sm" :disabled="busy" @click="discuss">聊聊这件事</linshe-button>
               <linshe-button size="sm" variant="link" tone="danger" :disabled="busy" @click="remove">移出</linshe-button>
             </div>
@@ -132,6 +129,9 @@ import LinsheTabs from '../ui/LinsheTabs.vue'
 import KeepsakePrint from './KeepsakePrint.vue'
 import KeepsakeCup from './KeepsakeCup.vue'
 import RainWindow from './RainWindow.vue'
+import { characterLabel } from '../../i18n/index.js'
+import { uiText } from '../../i18n/display.js'
+import { keepsakeLabel, keepsakeTitle, keepsakeDate, keepsakeNote, noteFont } from './keepsakeText.js'
 import { defaultLine } from './rainInk.js'
 
 const visible = defineModel({ type: Boolean })
@@ -140,9 +140,13 @@ const emit = defineEmits(['draft', 'changed'])
 const toast = inject('toast')
 const confirm = inject('confirm')
 const base = '/keepsakes/' + props.character.id
-const stamp = { cat: '猫', bird: '羽', star: '月' }
+const stamp = computed(() => ({ cat: uiText('猫'), bird: uiText('羽'), star: uiText('月亮') }))
 const dates = [{ label: '明天', value: 1 }, { label: '三天后', value: 3 }, { label: '一周后', value: 7 }]
-const tabs = [{ label: '纪念物', value: 'box' }, { label: '雨窗合画', value: 'draw' }, { label: '收进来', value: 'collect' }]
+const tabs = computed(() => [
+  { label: uiText('纪念物') + (items.value.length ? ' ' + items.value.length : ''), value: 'box' },
+  { label: uiText('雨窗画'), value: 'draw' },
+  { label: uiText('收进来'), value: 'collect' },
+])
 const tab = ref('box')
 const portrait = ref('')
 const font = ref('')
@@ -271,8 +275,12 @@ async function remove() {
 }
 function discuss() {
   const item = active.value
-  draft = '还记得' + item.sourceDay + '的' + item.label + '「' + item.title + '」吗？'
-    + (showGift.value ? '你给我的回礼上写着「' + item.handwriting + '」' : '当时你说「' + item.reaction + '」')
+  const gift = showGift.value
+  draft = uiText(gift
+    ? '还记得{0}的{1}「{2}」吗？你给我的回礼上写着「{3}」'
+    : '还记得{0}的{1}「{2}」吗？当时你说「{3}」', [
+    keepsakeDate(item.sourceDay), keepsakeLabel(item), keepsakeTitle(item), keepsakeNote(item, gift ? 'handwriting' : 'reaction'),
+  ])
   visible.value = false
 }
 function afterLeave() {
@@ -291,17 +299,17 @@ onBeforeUnmount(() => { disposed = true; revision++ })
 <style scoped>
 .box,.flow { display:flex; flex-direction:column; gap:14px; min-width:0 }
 .flow { gap:10px }
-.box { font-size:var(--fs-md); color:var(--text-primary); line-height:1.6 }
+.box { overflow-wrap:anywhere; font-size:var(--fs-md); color:var(--text-primary); line-height:1.6 }
 .box p { margin:0; font:inherit; line-height:1.7; overflow-wrap:anywhere }
 .hint { text-align:center; padding:38px 16px; color:var(--text-secondary) }
 .row { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
-.row .meta + .ls-tabs { margin-right:auto }
+.row .meta + .ls-tabs { margin-right:auto; max-width:100% }
 .row > .speech,.row > .meta:first-child:not(:has(+ .ls-tabs)),.row > .ls-btn:first-child:not(:last-child) { margin-right:auto }
 .row .save { margin-left:auto }
 .meta,.tile span { color:var(--text-secondary); font-size:var(--fs-sm) }
 .objects { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(155px,100%),1fr)); gap:15px 12px; padding:4px }
 .tile { display:flex; flex-direction:column; gap:4px; min-width:0; text-align:left; cursor:pointer; padding:8px; background:var(--bg-secondary); border:1px solid var(--border); border-radius:var(--radius-sm); box-shadow:var(--shadow-xs); transition:transform .3s,box-shadow .3s }
-.tile strong { white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+.tile strong { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; line-height:1.4 }
 @media(hover:hover){.tile:hover { transform:translateY(-2px) rotate(-1deg); box-shadow:var(--shadow-sm) }}
 .speech,.tile .speech { color:var(--dialogue-speech-ink) }
 .speech b { margin-right:.5em }
@@ -311,7 +319,7 @@ onBeforeUnmount(() => { disposed = true; revision++ })
 .memory-copy strong { font-size:var(--fs-lg) }
 .ticket { padding:22px; min-height:156px; border-left:6px solid var(--dialogue-speech-ink); box-shadow:var(--shadow-xs) }
 .stub { align-self:stretch; display:grid; justify-items:center; align-content:center; gap:18px; padding:12px 0 12px 22px; border-left:2px dashed var(--dialogue-rule) }
-.stub .stamp { border-style:double; border-width:4px; padding:3px 8px; white-space:nowrap; letter-spacing:.08em; font-weight:bold; transform:rotate(-10deg) }
+.stub .stamp { text-align:center; max-width:10em; border-style:double; border-width:4px; padding:3px 8px; letter-spacing:.04em; font-weight:bold; transform:rotate(-10deg) }
 .barcode { width:100%; height:22px; opacity:.65; background:repeating-linear-gradient(to right,currentColor 0 2px, transparent 2px 5px, currentColor 5px 6px,transparent 6px 8px,currentColor 8px 12px,transparent 12px 14px) }
 .picture { flex:0 0 40%; transform:rotate(-2deg); background:var(--dialogue-photo-paper); padding:6px 6px 14px; box-shadow:var(--dialogue-photo-shadow); cursor:zoom-in }
 .picture img { display:block; width:100%; max-height:280px; object-fit:contain }
@@ -326,9 +334,16 @@ onBeforeUnmount(() => { disposed = true; revision++ })
   .memory { flex-direction:column; align-items:stretch }
   .ticket { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; padding:14px; gap:14px }
   .ticket .picture { grid-column:1/-1; justify-self:center }
-  .stub { padding-left:12px }
+  .stub { padding-left:12px; max-width:8em }
   .stub .stamp { font-size:var(--fs-sm); padding:2px 5px }
   .picture { align-self:center; width:85% }
   .tile span { font-size:var(--fs-xs) }
+}
+@media(max-width:420px){
+  .ticket { display:flex; gap:10px }
+  .stub { display:flex; justify-content:space-between; align-items:center; max-width:none; padding:12px 0 0; border-top:2px dashed var(--dialogue-rule); border-left:none }
+  .barcode { flex:1; min-width:36px }
+  .paper { padding:16px }
+  .box > .flow > .row > .save { width:100% }
 }
 </style>

@@ -8,9 +8,9 @@
         class="write-avatar"
         alt=""
       />
-      <span v-else class="write-avatar write-avatar-fallback">{{ (char.display_name || char.name || '?')[0] }}</span>
+      <span v-else class="write-avatar write-avatar-fallback">{{ (characterLabel(char) || char.name || '?')[0] }}</span>
       <div class="write-context-text">
-        <div class="write-to-name">致 {{ char.display_name || char.name }}</div>
+        <div class="write-to-name">致 {{ characterLabel(char) || char.name }}</div>
         <div class="write-hint">写下你想对 TA 说的话</div>
       </div>
     </div>
@@ -51,6 +51,7 @@
 </template>
 
 <script setup>
+import { characterLabel } from '../i18n/index.js'
 import { ref, onMounted } from 'vue'
 import { useMailboxStore } from '../stores/mailbox.js'
 import { getWriteFontFamily } from '../composables/useHandwritingFont.js'
@@ -165,4 +166,20 @@ async function send() {
 .write-actions-btns { display: flex; gap: 10px; }
 .auto-read-switch { flex-shrink: 0; }
 .auto-read-switch :deep(.ls-switch__text) { font-size: 13px; }
+
+@media (max-width: 767px) {
+  .letter-write { padding: 12px; gap: 10px; min-height: min(242px, 100%); }
+  .write-context-text { min-width: 0; overflow-wrap: anywhere; }
+  .write-avatar { flex: none; }
+  .paper-content { padding: 10px; min-height: 96px; }
+  .paper-textarea { width: 100%; min-height: 70px; padding: 8px; }
+  .write-actions { flex-wrap: wrap; gap: 8px; }
+  .write-actions-btns { max-width: 100%; }
+}
+
+@media (max-width:767px) and (max-height:440px) {
+  .letter-write { padding: 6px 12px; gap: 6px; }
+  .write-context .write-avatar { height: 32px; width: 32px; }
+  .write-actions { gap: 4px; }
+}
 </style>

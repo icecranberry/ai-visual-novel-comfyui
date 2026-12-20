@@ -29,11 +29,11 @@
                 <strong>{{ item.title }}</strong>
                 <small v-if="!item.builtin">{{ item.key }}</small>
               </div>
-              <linshe-button size="sm" variant="link" :disabled="stale || !index" :aria-label="'置顶' + item.title" @click="move(index, 0)">置顶</linshe-button>
-              <linshe-button size="sm" variant="icon" touch-target :disabled="stale || !index" :aria-label="'上移' + item.title" @click="move(index, index - 1)">
+              <linshe-button size="sm" variant="link" :disabled="stale || !index" :aria-label="$ui('置顶{0}', [item.title])" @click="move(index, 0)">{{ $ui('移至顶部') }}</linshe-button>
+              <linshe-button size="sm" variant="icon" touch-target :disabled="stale || !index" :aria-label="$ui('上移{0}', [item.title])" @click="move(index, index - 1)">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7M12 5v14" /></svg>
               </linshe-button>
-              <linshe-button size="sm" variant="icon" touch-target :disabled="stale || index === rows.length - 1" :aria-label="'下移' + item.title" @click="move(index, index + 1)">
+              <linshe-button size="sm" variant="icon" touch-target :disabled="stale || index === rows.length - 1" :aria-label="$ui('下移{0}', [item.title])" @click="move(index, index + 1)">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7 7 7-7M12 5v14" /></svg>
               </linshe-button>
             </li>
@@ -51,6 +51,7 @@
 </template>
 
 <script setup>
+import { uiText, useDisplayMessage } from '../../i18n/display.js'
 import { computed, inject, nextTick, ref, shallowRef } from 'vue'
 import LinsheModal from '../ui/LinsheModal.vue'
 import LinsheSelect from '../ui/LinsheSelect.vue'
@@ -64,7 +65,7 @@ import {
 
 const toast = inject('toast', null)
 const open = ref(false), group = ref('main'), list = ref(null), draft = shallowRef({})
-const notice = ref(''), error = ref(''), initial = ref(''), dragging = ref(-1), over = ref(-1)
+const notice = useDisplayMessage(), error = useDisplayMessage(), initial = ref(''), dragging = ref(-1), over = ref(-1)
 const signature = computed(() => JSON.stringify([navPreference.value, layoutFile(navGroups.value)]))
 const stale = computed(() => open.value && initial.value !== signature.value)
 const changed = computed(() => JSON.stringify(draft.value) !== JSON.stringify(navPreference.value))
@@ -72,7 +73,7 @@ const groups = computed(() => navigationGroups(draft.value))
 const rows = computed(() => groups.value[group.value] ?? [])
 const options = computed(() => [{ value: 'main', label: '一级导航' },
   ...groups.value.main.filter(item => groups.value[item.key]).map(item =>
-    ({ value: item.key, label: item.title + ' · 子页', title: item.key }))])
+    ({ value: item.key, label: uiText('{0} · 子页', [item.title]), title: item.key }))])
 let session = 0
 function clear() {
   session++
@@ -89,16 +90,16 @@ function start() {
 function reset() {
   draft.value = {}
   error.value = ''
-  notice.value = '全部导航和子页已按默认顺序预览，保存后生效。'
+  notice.value = () => uiText('全部导航和子页已按默认顺序预览，保存后生效。')
 }
 function move(from, to) {
   if (stale.value) return
   const order = moved(rows.value, from, to)
   if (!order) return
-  const label = rows.value[from].title
+  const movedGroup = group.value, key = rows.value[from].key, label = rows.value[from].title
   draft.value = withOrder(draft.value, group.value, order)
   error.value = ''
-  notice.value = label + ' 已移至第 ' + (to + 1) + ' 位，保存后生效。'
+  notice.value = () => uiText('{0} 已移至第 {1} 位，保存后生效。', [groups.value[movedGroup]?.find(item => item.key === key)?.title ?? label, to + 1])
   nextTick(() => list.value?.querySelectorAll('li')[to]?.scrollIntoView({ block: 'nearest' }))
 }
 function save() {
@@ -140,9 +141,9 @@ function loadFile() {
       const { next, matches } = importLayout(draft.value, source)
       draft.value = next
       error.value = ''
-      notice.value = '已匹配 ' + matches + ' 个入口。只排列当前已有的项目，保存后生效。'
+      notice.value = () => uiText('已匹配 {0} 个入口。只排列当前已有的项目，保存后生效。', [matches])
     } catch (e) {
-      if (session === token) error.value = e instanceof SyntaxError ? '请选择有效的布局 JSON' : e.message
+      if (session === token) error.value = e instanceof SyntaxError ? () => uiText('请选择有效的布局 JSON') : e.message
     }
   })
 }

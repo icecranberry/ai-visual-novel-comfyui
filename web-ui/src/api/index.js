@@ -101,7 +101,7 @@ export async function request(path, { method = 'GET', body, headers, signal, cac
     if (isMissingRoute) {
       throw new Error('接口不存在：后端服务还是旧代码，请先在启动器里重启服务再试')
     }
-    throw Object.assign(new Error(result.error || result.message || `请求失败 (${res.status})`), { status: res.status })
+    throw Object.assign(new Error(result.error || result.message || `请求失败 (${res.status})`), { status: res.status, code: result.code, alternativeStart: result.alternativeStart })
   }
   return result
 }
@@ -397,11 +397,11 @@ export function generateEmojiImages(character_ids, keys = [], artist = '@ebora',
 }
 
 export function regenerateEmojiPrompt(characterId, key, style = '', setId = null, options = {}) {
-  return request(`/characters/emoji/${characterId}/${key}/prompt`, { method: 'POST', body: { style, set_id: setId, ...options } })
+  return request(`/characters/emoji/${characterId}/${encodeURIComponent(key)}/prompt`, { method: 'POST', body: { style, set_id: setId, ...options } })
 }
 
 export function regenerateEmojiImage(characterId, key, artist = '@ebora', setId = null) {
-  return request(`/characters/emoji/${characterId}/${key}/image`, { method: 'POST', body: { artist, set_id: setId } })
+  return request(`/characters/emoji/${characterId}/${encodeURIComponent(key)}/image`, { method: 'POST', body: { artist, set_id: setId } })
 }
 
 export function uploadEmojiImage(characterId, key, base64, setId = null) {
@@ -413,7 +413,7 @@ export function uploadEmojiImage(characterId, key, base64, setId = null) {
 
 export function deleteEmoji(characterId, key, setId = null) {
   const query = setId ? `?set_id=${setId}` : ''
-  return request(`/characters/emoji/${characterId}/${key}${query}`, { method: 'DELETE' })
+  return request(`/characters/emoji/${characterId}/${encodeURIComponent(key)}${query}`, { method: 'DELETE' })
 }
 
 export async function deleteCharacter(id) {

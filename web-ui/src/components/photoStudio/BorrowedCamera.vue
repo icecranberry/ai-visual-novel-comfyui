@@ -1,6 +1,6 @@
 <template>
   <linshe-modal
-    v-model="visible" title="借你一天相机" wide variant="film" :transition-ms="300"
+    v-model="visible" title="借你一天相机" panel-class="studio-camera-panel" wide variant="film" :transition-ms="300"
     :suspended="preview" :close-disabled="!!busy" @after-leave="afterLeave"
   >
     <template #close="{ close, disabled }">
@@ -9,7 +9,7 @@
     <section class="camera">
       <linshe-tabs v-model="tab" variant="film" :options="tabs" :disabled="!!busy" aria-label="相机与胶卷" />
       <div v-if="error" role="alert" class="line warning">
-        {{ error }}
+        {{ cameraMessage(error) }}
         <studio-button size="sm" :disabled="!!busy" @click="refresh()">刷新</studio-button>
       </div>
       <Transition name="develop" mode="out-in">
@@ -26,14 +26,14 @@
               <span v-else>—</span>
             </div>
             <div><strong>{{ item.theme }}</strong><small>{{ item.characterName }} · {{ stamp(item.borrowedAt) }}</small></div>
-            <b>{{ statusLabels[item.status] }} ›</b>
+            <b>{{ $ui(statusLabels[item.status]) }} ›</b>
           </div>
           <studio-button v-if="more" :loading="busy === 'more'" @click="loadMore">更早的胶卷</studio-button>
         </div>
         <div v-else-if="!film" key="borrow" class="loan">
           <div class="line">
             <strong>把相机借给谁？</strong>
-            <span class="serial">24 H &nbsp; / &nbsp; 03 FRAMES</span>
+            <span class="serial">{{ $ui('24 小时 / 3 张') }}</span>
           </div>
           <studio-input v-if="people.length > 10" v-model="search" type="search" aria-label="搜索角色" placeholder="搜索角色" />
           <div class="people">
@@ -65,7 +65,7 @@
               variant="primary" :disabled="!selected || !theme.trim()" :loading="busy === 'borrow'"
               @click="submit('borrow')"
             >
-              借给{{ selected?.display_name || selected?.name || '角色' }}
+              {{ selected ? $ui('借给{0}', [selected.display_name || selected.name]) : $ui('请选择角色') }}
             </studio-button>
           </div>
         </div>
@@ -73,17 +73,17 @@
           <div class="line">
             <studio-button v-if="tab === 'archive'" variant="link" size="compact" :disabled="!!busy" @click="openRoll(null)">‹ 往期胶卷</studio-button>
             <span>{{ film.characterName }} · {{ stamp(film.borrowedAt) }}</span>
-            <span class="serial">{{ statusLabels[film.status] }} &nbsp; {{ photos.length }} / 3 张</span>
+            <span class="serial">{{ $ui(statusLabels[film.status]) }} &nbsp; {{ $ui('{0} / 3 张', [photos.length]) }}</span>
           </div>
           <h3>{{ film.theme }}</h3>
           <div class="strip">
             <section v-for="(shot, i) in slots" :key="i" class="frame">
               <div class="line"><b>0{{ i + 1 }}</b><time v-if="shot">{{ time(shot.takenAt) }}</time></div>
               <div
-                v-if="shot?.imageUrl" class="image" role="button" tabindex="0" :aria-label="'放大第' + (i + 1) + '张'"
+                v-if="shot?.imageUrl" class="image" role="button" tabindex="0" :aria-label="$ui('放大第{0}张', [i + 1])"
                 @click="zoom(shot)" @keydown.enter.prevent="zoom(shot)" @keydown.space.prevent="zoom(shot)"
               >
-                <img :src="shot.imageUrl" :alt="'第 ' + (i + 1) + ' 张'" />
+                <img :src="shot.imageUrl" :alt="$ui('第 {0} 张', [i + 1])" />
               </div>
               <div v-else class="image placeholder" role="status">{{ placeholder(shot) }}</div>
               <studio-button
@@ -93,17 +93,17 @@
                 {{ pick === shot.id ? '✓ 我选这张' : '选这张' }}
               </studio-button>
               <strong v-if="shot && film.status === 'revealed' && [film.userPick, film.characterPick].includes(shot.id)" class="mark">
-                {{ film.userPick === film.characterPick ? '都选了这张' : film.userPick === shot.id ? '我选的' : film.characterName + '选的' }}
+                {{ film.userPick === film.characterPick ? '都选了这张' : film.userPick === shot.id ? '我选的' : $ui('{0}选的', [film.characterName]) }}
               </strong>
             </section>
           </div>
           <template v-if="film.status === 'active'">
             <div class="line">
-              <span class="note">{{ film.hint || '立即拍摄会用掉一格底片。' }}</span>
-              <span class="note">{{ stamp(film.dueAt) }} 归还</span>
+              <span class="note">{{ cameraMessage(film.hint) || '立即拍摄会用掉一格底片。' }}</span>
+              <span class="note">{{ $ui('{0} 归还', [stamp(film.dueAt)]) }}</span>
             </div>
             <div v-if="confirmReturn" class="actions">
-              <span class="note">归还后不能继续拍摄{{ photos.length || developing ? '。' : '，这卷会留空。' }}</span>
+              <span class="note">{{ photos.length || developing ? '归还后不能继续拍摄' : '归还后不能继续拍摄，这卷会留空。' }}</span>
               <studio-button :disabled="!!busy" @click="confirmReturn = false">再等等</studio-button>
               <studio-button variant="primary" :loading="busy === 'return'" @click="submit('return')">确认归还</studio-button>
             </div>
@@ -119,14 +119,14 @@
           </template>
           <p v-else-if="film.status === 'returning'" class="note">相机已归还，最后一格还在冲印。</p>
           <div v-else-if="film.status === 'blind'" class="actions">
-            <span class="note">{{ film.characterName }} 已选好，选定后不能更改。</span>
+            <span class="note">{{ $ui('{0} 已选好，选定后不能更改。', [film.characterName]) }}</span>
             <studio-button v-if="tab === 'camera'" :disabled="!!busy" @click="newRoll">先借下一卷</studio-button>
             <studio-button variant="primary" :loading="busy === 'pick'" :disabled="!pick" @click="submit('pick')">选定并揭晓</studio-button>
           </div>
           <template v-else>
             <blockquote v-if="film.status === 'revealed'">
               <strong>{{ film.userPick === film.characterPick ? '选中了同一张' : '各有所爱' }}</strong>
-              <p>{{ film.characterName }}「{{ film.reason }}」</p>
+              <p>{{ $ui('{0}「{1}」', [film.characterName, film.reason]) }}</p>
             </blockquote>
             <p v-else class="note">这一卷没有成片，留白也没关系。</p>
             <div v-for="s in film.shots.filter(s => s.caption)" :key="s.id" class="caption">
@@ -159,6 +159,8 @@
 
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { uiText } from '../../i18n/display.js'
+import { locale } from '../../i18n/index.js'
 import { useRouter } from 'vue-router'
 import { borrowCamera, cameraAction, getCameraFilms } from '../../api/borrowedCamera.js'
 import LinsheModal from '../ui/LinsheModal.vue'
@@ -170,8 +172,9 @@ import StudioInput from './StudioInput.vue'
 const props = defineProps({ characters: Array, initialCharacter: [String, Number] })
 const visible = defineModel({ type: Boolean })
 const router = useRouter()
-const tabs = [{ label: '相机', value: 'camera' }, { label: '往期胶卷', value: 'archive' }]
-const ideas = ['三个红色的东西', '今天的光', '被遗忘的角落']
+const tabs = computed(() => [{ label: uiText('相机'), value: 'camera' }, { label: uiText('往期胶卷'), value: 'archive' }])
+// Once selected, the idea is an editable draft. Switching languages must not rewrite it.
+const ideas = computed(() => ['三个红色的东西', '今天的光', '被遗忘的角落'].map(text => uiText(text)))
 const statusLabels = { active: '借出中', returning: '冲印中', blind: '待盲选', empty: '留白', revealed: '已揭晓' }
 const tab = ref('camera'), archivedId = ref(null)
 const who = ref(null), search = ref(''), theme = ref('')
@@ -191,8 +194,42 @@ const slots = computed(() => [0, 1, 2].map(i => film.value?.shots[i]))
 const developing = computed(() => film.value?.shots.some(s => ['queued', 'rendering'].includes(s.status)))
 const images = computed(() => photos.value.map(s => s.imageUrl))
 const preview = ref(false), previewIndex = ref(0)
-const time = ms => new Date(ms).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })
-const stamp = ms => new Date(ms).toLocaleDateString('zh-CN') + ' ' + time(ms)
+const cameraTime = computed(() => new Intl.DateTimeFormat(locale.value, { timeStyle: 'short' }))
+const cameraStamp = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }))
+function formatWhen(formatter, ms) {
+  const date = new Date(ms)
+  return ms != null && Number.isFinite(date.getTime()) ? formatter.format(date) : ''
+}
+const time = ms => formatWhen(cameraTime.value, ms)
+const stamp = ms => formatWhen(cameraStamp.value, ms)
+
+// Only the camera service's own hints and errors are UI text. Captions,
+// topics, explanations and provider diagnostics are left as supplied.
+const cameraMessages = new Set([
+  '等下一段清醒日程，每段只拍一次。',
+  '还没有可用日程。生成日程后会自动取景。',
+  '相机已归还',
+  '正在冲印，已按下的快门会继续完成。',
+  '底片已用完，可以提前归还。',
+  '日程已关闭，开启后才能取景。',
+  '该角色的日程已关闭，开启后才能取景。',
+  '找不到这卷胶片',
+  '找不到这位角色',
+  '相机还没归还，请先查看当前胶卷',
+  '请用一句话写下主题，最多 80 字',
+  '当前胶卷不能选片',
+  '请选择本卷已冲印的照片',
+  '请先完成盲选',
+  '未知操作',
+  '服务重启，拍摄中断',
+  '拍摄超时',
+  '冲印失败',
+  '取景失败',
+  '胶卷读写失败',
+  '胶卷编号无效',
+  '请选择角色',
+])
+const cameraMessage = text => cameraMessages.has(text) ? uiText(text) : text
 let timer, revision = 0, destination
 
 function cover(item) {
@@ -200,7 +237,7 @@ function cover(item) {
 }
 function placeholder(shot) {
   if (!shot) return film.value?.status === 'active' ? '待取景' : '留白'
-  return shot.error || ({ queued: '已排队', rendering: '冲印中', blank: '留白' })[shot.status]
+  return cameraMessage(shot.error) || ({ queued: '已排队', rendering: '冲印中', blank: '留白' })[shot.status]
 }
 function zoom(shot) {
   previewIndex.value = photos.value.findIndex(s => s.id === shot.id)

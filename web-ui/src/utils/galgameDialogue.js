@@ -39,7 +39,7 @@ export function dialogueCharacterDelay(character) {
 
 /** New replies start hidden; resizing preserves the number of revealed characters. */
 export function repaginateDialogue(text, layout, previous, reset = false) {
-  const pages = paginateDialogue(text, layout)
+  const pages = layout.pages ?? paginateDialogue(text, layout)
   if (reset) return { pages, pageIndex: 0, revealed: 0 }
   let offset = previous.pages.slice(0, previous.pageIndex).reduce((sum, page) => sum + dialogueCharacters(page).length, 0) + previous.revealed
   let pageIndex = 0

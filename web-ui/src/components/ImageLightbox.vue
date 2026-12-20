@@ -76,6 +76,7 @@ import { recordOverwriteBust, bustUrlIfOverwritten, overwriteBustTick } from '..
 
 <script setup>
 import { ref, computed, watch, nextTick, inject, onMounted, onUnmounted } from 'vue'
+import { locale, msg } from '../i18n/index.js'
 import VueEasyLightbox from 'vue-easy-lightbox'
 import 'vue-easy-lightbox/dist/external-css/vue-easy-lightbox.css'
 import { deleteImage, getImagePrompt } from '../api/index.js'
@@ -223,7 +224,12 @@ function injectActionBar() {
     btn.setAttribute('tabindex', '0')
     for (const [k, v] of Object.entries(attrs)) btn.setAttribute(k, v)
     if (cls) btn.className = cls
-    btn.innerHTML = BTN_SVGS[key] + (label != null ? `<span>${label}</span>` : '')
+    btn.innerHTML = BTN_SVGS[key]
+    if (label != null) {
+      const span = document.createElement('span')
+      span.textContent = label
+      btn.appendChild(span)
+    } else if (attrs.title) btn.setAttribute('aria-label', attrs.title)
     btn.addEventListener('click', (e) => { e.stopPropagation(); onClick() })
     btn.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onClick() }
@@ -232,17 +238,17 @@ function injectActionBar() {
   }
 
   if (mobile) {
-    if (props.showDownload) bar.appendChild(mkBtn('dl', '', { 'data-vel-download': '', title: '下载图片' }, null, onDownload))
-    if (props.showDelete) bar.appendChild(mkBtn('delete', '', { 'data-vel-delete': '', title: '删除图片' }, null, onDelete))
-    if (showPromptAction.value) bar.appendChild(mkBtn('prompt', '', { 'data-vel-prompt': '', title: '查看提示词', 'aria-label': '查看提示词', 'aria-haspopup': 'dialog' }, null, openPrompt))
-    if (props.showRegenerate) bar.appendChild(mkBtn('regen', '', { 'data-vel-regenerate': '', title: '重新生成' }, null, onRegenerate))
-    if (showUpscaleAction.value) bar.appendChild(mkBtn('ups', '', { 'data-vel-upscale': '', title: '放大细化（高清放大重绘）' }, null, onUpscale))
+    if (props.showDownload) bar.appendChild(mkBtn('dl', '', { 'data-vel-download': '', title: msg('image.downloadTitle', '下载图片') }, null, onDownload))
+    if (props.showDelete) bar.appendChild(mkBtn('delete', '', { 'data-vel-delete': '', title: msg('image.delete', '删除图片') }, null, onDelete))
+    if (showPromptAction.value) bar.appendChild(mkBtn('prompt', '', { 'data-vel-prompt': '', title: msg('image.prompt', '查看提示词'), 'aria-label': msg('image.prompt', '查看提示词'), 'aria-haspopup': 'dialog' }, null, openPrompt))
+    if (props.showRegenerate) bar.appendChild(mkBtn('regen', '', { 'data-vel-regenerate': '', title: msg('image.regen', '重新生成') }, null, onRegenerate))
+    if (showUpscaleAction.value) bar.appendChild(mkBtn('ups', '', { 'data-vel-upscale': '', title: msg('image.upscale', '放大细化') }, null, onUpscale))
   } else {
-    if (props.showDownload) bar.appendChild(mkBtn('dl', 'vel-rail-btn dl', {}, '下载', onDownload))
-    if (props.showDelete) bar.appendChild(mkBtn('delete', 'vel-rail-btn danger', {}, '删除', onDelete))
-    if (showPromptAction.value) bar.appendChild(mkBtn('prompt', 'vel-rail-btn', { 'aria-haspopup': 'dialog' }, '查看提示词', openPrompt))
-    if (props.showRegenerate) bar.appendChild(mkBtn('regen', 'vel-rail-btn regen', {}, '重新生成', onRegenerate))
-    if (showUpscaleAction.value) bar.appendChild(mkBtn('ups', 'vel-rail-btn accent', {}, '放大细化', onUpscale))
+    if (props.showDownload) bar.appendChild(mkBtn('dl', 'vel-rail-btn dl', {}, msg('image.download', '下载'), onDownload))
+    if (props.showDelete) bar.appendChild(mkBtn('delete', 'vel-rail-btn danger', {}, msg('common.delete', '删除'), onDelete))
+    if (showPromptAction.value) bar.appendChild(mkBtn('prompt', 'vel-rail-btn', { 'aria-haspopup': 'dialog' }, msg('image.prompt', '查看提示词'), openPrompt))
+    if (props.showRegenerate) bar.appendChild(mkBtn('regen', 'vel-rail-btn regen', {}, msg('image.regen', '重新生成'), onRegenerate))
+    if (showUpscaleAction.value) bar.appendChild(mkBtn('ups', 'vel-rail-btn accent', {}, msg('image.upscale', '放大细化'), onUpscale))
   }
 
   // 插入在图片节点之前 → 层级低于图片；容器本身不带 z-index
@@ -262,6 +268,7 @@ function syncActionBar() {
     btn.classList.toggle('is-disabled', busy)
     btn.setAttribute('aria-disabled', busy ? 'true' : 'false')
     btn.title = busy ? busyTitle : idleTitle
+    if (mobile) btn.setAttribute('aria-label', btn.title)
     const svg = btn.querySelector('svg')
     if (svg) {
       if (svg.classList.contains('vel-del-svg')) svg.classList.toggle('vel-del-spinning', busy)
@@ -271,14 +278,15 @@ function syncActionBar() {
     const label = btn.querySelector('span')
     if (label && !mobile) label.textContent = busy ? busyLabel : idleLabel
   }
-  set('[data-vel-delete], .vel-rail-btn.danger', deleting.value, '删除中...', '删除图片', '删除中…', '删除')
-  set('[data-vel-regenerate], .vel-rail-btn.regen', regenerating.value || props.regenerateBusy, '正在生成，请稍候', '重新生成', '生成中…', '重新生成')
-  set('[data-vel-upscale], .vel-rail-btn.accent', upscaling.value, '放大细化中（高清重绘，可能需要几分钟）...', '放大细化（高清放大重绘）', '细化中…', '放大细化')
+  set('[data-vel-delete], .vel-rail-btn.danger', deleting.value, msg('image.deleting', '删除中…'), msg('image.delete', '删除图片'), msg('image.deleting', '删除中…'), msg('common.delete', '删除'))
+  set('[data-vel-regenerate], .vel-rail-btn.regen', regenerating.value || props.regenerateBusy, msg('image.generating', '生成中…'), msg('image.regen', '重新生成'), msg('image.generating', '生成中…'), msg('image.regen', '重新生成'))
+  set('[data-vel-upscale], .vel-rail-btn.accent', upscaling.value, msg('image.upscaleWait', '正在放大细化，可能需要几分钟。'), msg('image.upscale', '放大细化'), msg('image.upscaling', '细化中…'), msg('image.upscale', '放大细化'))
   const dlBtn = _actionBar.querySelector('[data-vel-download], .vel-rail-btn.dl')
   if (dlBtn) {
     dlBtn.classList.toggle('is-disabled', downloading.value)
     dlBtn.setAttribute('aria-disabled', downloading.value ? 'true' : 'false')
-    dlBtn.title = downloading.value ? '下载中...' : '下载图片'
+    dlBtn.title = downloading.value ? msg('image.downloading', '下载中…') : msg('image.downloadTitle', '下载图片')
+    if (mobile) dlBtn.setAttribute('aria-label', dlBtn.title)
     dlBtn.querySelector('svg')?.classList.toggle('vel-dl-bounce', downloading.value)
   }
 }
@@ -292,7 +300,7 @@ watch(() => props.visible, async (v) => {
   }
 })
 
-watch([() => settingsStore.imageProvider, () => props.showRegenerate, showPromptAction, lightboxKey], async () => {
+watch([locale, () => settingsStore.imageProvider, () => props.showRegenerate, showPromptAction, lightboxKey], async () => {
   removeActionBar()
   if (!props.visible) return
   await nextTick()
@@ -387,7 +395,7 @@ async function regenerateWithPrompt() {
     } else {
       await imageEditTasks.start('regenerate', url, edits)
       closePrompt()
-      toastFn?.('已转入后台执行，完成后在右下角确认', 'info')
+      toastFn?.(msg('image.background', '已转入后台执行，完成后在右下角确认'), 'info')
       onHide()
     }
   } catch (err) {
@@ -406,7 +414,7 @@ function blobToDataURL(blob) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(reader.result)
-    reader.onerror = () => reject(new Error('读取图片失败'))
+    reader.onerror = () => reject(new Error(msg('image.readError', '读取图片失败')))
     reader.readAsDataURL(blob)
   })
 }
@@ -428,7 +436,7 @@ async function fetchImageBlob(url) {
   const res = await fetch(bumpUrl(url))
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
   const blob = await res.blob()
-  if (!blob.size) throw new Error('图片数据为空')
+  if (!blob.size) throw new Error(msg('image.empty', '图片数据为空'))
   return blob
 }
 
@@ -444,12 +452,12 @@ async function onDownload() {
     if (bridge && typeof bridge.saveImage === 'function') {
       const res = bridge.saveImage(filename, await blobToDataURL(blob))
       if (res === 'ok') {
-        toastFn?.('已保存到相册「邻舍」', 'success')
+        toastFn?.(msg('image.album', '已保存到相册「Linshe Global」'), 'success')
       } else if (res === 'permission_pending') {
         // 权限待授权不算完成，也不发 saved
-        toastFn?.('已请求相册权限，授权后将自动保存到「邻舍」', 'info')
+        toastFn?.(msg('image.permission', '已请求相册权限，授权后将自动保存'), 'info')
       } else {
-        toastFn?.('保存失败: ' + (res || '未知错误'), 'error')
+        toastFn?.(msg('image.saveError', '保存失败') + (res ? ': ' + res : ''), 'error')
       }
     } else {
       const objUrl = URL.createObjectURL(blob)
@@ -460,7 +468,7 @@ async function onDownload() {
       a.click()
       a.remove()
       setTimeout(() => URL.revokeObjectURL(objUrl), 4000)
-      toastFn?.('已开始下载', 'success')
+      toastFn?.(msg('image.downloaded', '已开始下载'), 'success')
     }
   } catch (err) {
     console.error('[ImageLightbox] download failed:', err.message)
@@ -547,12 +555,12 @@ async function onRegenerate() {
       return
     }
     await imageEditTasks.start('regenerate', url)
-    toastFn?.('已转入后台执行，完成后在右下角确认', 'info')
+    toastFn?.(msg('image.background', '已转入后台执行，完成后在右下角确认'), 'info')
     emit('hide')
     emit('update:visible', false)
   } catch (err) {
     console.error('[ImageLightbox] regenerate failed:', err.message)
-    toastFn?.('重新生成失败: ' + err.message, 'error')
+    toastFn?.(msg('image.regenError', '重新生成失败') + ': ' + err.message, 'error')
   } finally {
     regenerating.value = false
   }
@@ -565,12 +573,12 @@ async function onUpscale() {
   upscaling.value = true
   try {
     await imageEditTasks.start('upscale', url)
-    toastFn?.('已转入后台执行，完成后在右下角确认', 'info')
+    toastFn?.(msg('image.background', '已转入后台执行，完成后在右下角确认'), 'info')
     emit('hide')
     emit('update:visible', false)
   } catch (err) {
     console.error('[ImageLightbox] upscale failed:', err.message)
-    toastFn?.('放大细化失败: ' + err.message, 'error')
+    toastFn?.(msg('image.upscaleError', '放大细化失败') + ': ' + err.message, 'error')
   } finally {
     upscaling.value = false
   }
@@ -581,8 +589,8 @@ async function onDelete() {
   const url = getCurrentUrl()
   if (!url) return
   const ok = confirmFn
-    ? await confirmFn({ message: '确定要删除这张图片吗？', okText: '删除', danger: true })
-    : window.confirm('确定要删除这张图片吗？')
+    ? await confirmFn({ message: msg('image.confirmDelete', '确定要删除这张图片吗？'), okText: msg('common.delete', '删除'), danger: true })
+    : window.confirm(msg('image.confirmDelete', '确定要删除这张图片吗？'))
   if (!ok) return
   deleting.value = true
   try {
@@ -592,7 +600,7 @@ async function onDelete() {
     emit('update:visible', false)
   } catch (err) {
     console.error('[ImageLightbox] delete failed:', err.message)
-    toastFn?.('删除失败: ' + err.message, 'error')
+    toastFn?.(msg('image.deleteError', '删除失败') + ': ' + err.message, 'error')
   } finally {
     deleting.value = false
   }

@@ -1,10 +1,10 @@
 <template>
   <article class="book-row" :class="{ 'is-open': expanded, 'is-disabled': entry.disable }">
     <div class="book-row-head">
-      <linshe-button variant="icon" size="sm" :aria-label="`${expanded ? '收起' : '展开'}：${entry.comment || '未命名条目'}`" :aria-expanded="expanded" :aria-controls="`book-entry-${entry.uid}`" @click="$emit('toggle')">
+      <linshe-button variant="icon" size="sm" :aria-label="`${expanded ? $ui('收起') : $ui('展开')}：${entry.comment || $ui('未命名条目')}`" :aria-expanded="expanded" :aria-controls="`book-entry-${entry.uid}`" @click="$emit('toggle')">
         <svg class="entry-chevron" :class="{ 'is-expanded': expanded }" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
       </linshe-button>
-      <linshe-switch size="sm" :model-value="!entry.disable" :aria-label="`启用：${entry.comment || '未命名条目'}`" @update:model-value="entry.disable = !$event" />
+      <linshe-switch size="sm" :model-value="!entry.disable" :aria-label="`启用：${entry.comment || $ui('未命名条目')}`" @update:model-value="entry.disable = !$event" />
       <linshe-input v-model="entry.comment" class="entry-title" size="sm" aria-label="标题（备注）" placeholder="未命名条目" />
       <label class="head-field trigger-field"><span>触发策略</span><linshe-select :model-value="strategy" size="sm" aria-label="触发策略" :options="strategies" @update:model-value="setStrategy" /></label>
       <label class="head-field position-field"><span>插入位置</span><linshe-select :model-value="placement" size="sm" aria-label="插入位置" :options="positions" @update:model-value="setPlacement" /></label>
@@ -61,6 +61,7 @@
 </template>
 
 <script setup>
+import { uiText } from '../i18n/display.js'
 import { computed, ref, watch } from 'vue'
 import LinsheButton from './ui/LinsheButton.vue'
 import LinsheInput from './ui/LinsheInput.vue'
@@ -118,11 +119,11 @@ function splitKeywords(value) {
 }
 const csv = value => String(value).split(',').map(x => x.trim()).filter(Boolean)
 const nullableNumber = value => value === '' ? null : Number(value)
-const logicOptions = ['与任意', '非全部', '非任意', '与全部'].map((label, value) => ({ label, value }))
+const logicOptions = computed(() => ['与任意', '非全部', '非任意', '与全部'].map((label, value) => ({ label: uiText(label), value })))
 const inheritOptions = [{ label: '使用全局', value: null }, { label: '开启', value: true }, { label: '关闭', value: false }]
 const fields = pairs => pairs.map(([key, label]) => ({ key, label }))
-const nullableFlags = fields([['caseSensitive', '区分大小写'], ['matchWholeWords', '完整单词'], ['useGroupScoring', '组评分']])
-const sourceFlags = fields([['matchPersonaDescription', '用户设定'], ['matchCharacterDescription', '角色描述'], ['matchCharacterPersonality', '角色性格'], ['matchCharacterDepthPrompt', '角色备注'], ['matchScenario', '场景'], ['matchCreatorNotes', '作者备注']])
+const nullableFlags = computed(() => fields([['caseSensitive', '区分大小写'], ['matchWholeWords', '完整单词'], ['useGroupScoring', '组评分']]))
+const sourceFlags = computed(() => fields([['matchPersonaDescription', '用户设定'], ['matchCharacterDescription', '角色描述'], ['matchCharacterPersonality', '角色性格'], ['matchCharacterDepthPrompt', '角色备注'], ['matchScenario', '场景'], ['matchCreatorNotes', '作者备注']]))
 const timingFields = [{ key: 'sticky', label: '粘性', hint: '触发后持续生效的消息数，0 为关闭' }, { key: 'cooldown', label: '冷却', hint: '结束后等待的消息数，0 为关闭' }, { key: 'delay', label: '延迟', hint: '开聊后等待的消息数，0 为关闭' }]
 </script>
 

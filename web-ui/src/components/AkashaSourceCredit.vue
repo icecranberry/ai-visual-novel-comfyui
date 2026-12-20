@@ -1,5 +1,5 @@
 <template>
-  <span>已获取智慧宫资料，感谢<a :href="homepage" target="_blank" rel="noopener noreferrer">{{ homepage }}</a>的大力支持</span>
+  <span>{{ $ui('智慧宫资料由以下站点提供') }} <a :href="homepage" target="_blank" rel="noopener noreferrer">{{ homepage }}</a></span>
 </template>
 
 <script setup>

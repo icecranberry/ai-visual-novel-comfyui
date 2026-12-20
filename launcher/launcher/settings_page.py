@@ -6,6 +6,7 @@ import shutil
 from PySide6.QtWidgets import (
     QWidget,
     QVBoxLayout,
+    QScrollArea,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -18,6 +19,7 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Qt, Signal, QThread, QTimer
 from PySide6.QtGui import QFont, QFontDatabase
+from .languages import ui_text
 from .switch import Switch
 
 
@@ -157,27 +159,58 @@ class SettingsPage(QWidget):
     def _setup_ui(self):
         self.setStyleSheet("background: #F7F3F0;")
 
-        layout = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+
+        # 滚动区域
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setStyleSheet("""
+            QScrollArea {
+                background: transparent;
+                border: none;
+            }
+            QScrollBar:vertical {
+                background: #F1ECE8;
+                width: 6px;
+                margin: 0;
+            }
+            QScrollBar::handle:vertical {
+                background: #C9C0BB;
+                border-radius: 3px;
+                min-height: 30px;
+            }
+            QScrollBar::handle:vertical:hover {
+                background: #B0A8A3;
+            }
+            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+                height: 0;
+            }
+        """)
+
+        container = QWidget()
+        container.setStyleSheet("background: transparent;")
+        layout = QVBoxLayout(container)
         layout.setContentsMargins(24, 44, 24, 12)
         layout.setSpacing(14)
 
         # --- ComfyUI 路径 ---
-        comfy_label = QLabel("ComfyUI 启动器路径:")
+        comfy_label = QLabel(ui_text("comfy_launcher"))
         comfy_label.setStyleSheet("color: #2E2A27; font-size: 13px;")
         layout.addWidget(comfy_label)
 
         comfy_row = QHBoxLayout()
         self.comfy_path_input = QLineEdit()
         self.comfy_path_input.setStyleSheet(_input_style())
-        self.comfy_path_input.setPlaceholderText("例如: D:\\AI\\ComfyUI-aki-v3\\绘世启动器.exe")
+        self.comfy_path_input.setPlaceholderText(r"D:\AI\ComfyUI\ComfyUI.exe")
         comfy_row.addWidget(self.comfy_path_input)
 
-        browse_btn = QPushButton("浏览...")
+        browse_btn = QPushButton(ui_text("browse"))
         browse_btn.setStyleSheet(_secondary_btn_style())
         browse_btn.clicked.connect(self._on_browse_comfyui)
         comfy_row.addWidget(browse_btn)
 
-        open_btn = QPushButton("▸ 打开启动器")
+        open_btn = QPushButton("▸ " + ui_text("open"))
         open_btn.setStyleSheet(_secondary_btn_style())
         open_btn.clicked.connect(self.open_comfyui_clicked.emit)
         comfy_row.addWidget(open_btn)
@@ -185,7 +218,7 @@ class SettingsPage(QWidget):
         layout.addLayout(comfy_row)
 
         # --- 额外 LoRA 文件夹（可折叠） ---
-        self.lora_header_btn = QPushButton("▶ 单独设置Lora文件夹")
+        self.lora_header_btn = QPushButton("▶ " + ui_text("lora"))
         self.lora_header_btn.setStyleSheet(_collapsible_header_style())
         self.lora_header_btn.setCursor(Qt.PointingHandCursor)
         self.lora_header_btn.clicked.connect(self._on_toggle_lora)
@@ -199,19 +232,14 @@ class SettingsPage(QWidget):
         lora_content_layout.setContentsMargins(0, 4, 0, 0)
         lora_content_layout.setSpacing(10)
 
-        lora_desc = QLabel(
-            "留空则自动从启动器路径的 ComfyUI/models/loras 目录读取；"
-            "设置后会额外读取指定文件夹中的LoRA文件（多个文件夹用 ; 分隔）。"
-        )
+        lora_desc = QLabel(ui_text("lora_desc"))
         lora_desc.setWordWrap(True)
         lora_desc.setStyleSheet("color: #756B65; font-size: 12px; background: transparent; border: none;")
         lora_content_layout.addWidget(lora_desc)
 
         self.lora_folders_input = QLineEdit()
         self.lora_folders_input.setStyleSheet(_input_style())
-        self.lora_folders_input.setPlaceholderText(
-            "多个文件夹用;分隔  例如: D:\\my_loras;E:\\extra_loras"
-        )
+        self.lora_folders_input.setPlaceholderText(r"D:\my_loras;E:\extra_loras")
         lora_content_layout.addWidget(self.lora_folders_input)
 
         layout.addWidget(self.lora_content)
@@ -222,29 +250,21 @@ class SettingsPage(QWidget):
         layout.addWidget(self.comfy_status_label)
 
         # ComfyUI 引导（使用富文本 + wordWrap 保证完整显示）
+        version = '<span style="color: #ff4444; font-weight: bold;">v0.23.0</span>'
+        workflow = r'<code style="background: #F1ECE8;">workflow\制图工作流.json</code>'
         self.guide_label = QLabel(
             '<span style="color: #756B65; font-size: 13px;">'
-            '• ComfyUI运行之后就可以把弹出的工作台关闭，并不刚需，邻舍.EXE会自动连接ComfyUI<br>'
-            '• 新手请直接下载@秋叶aaaki的ComfyUI整合包+Anima模型，'
-            '并在版本管理的内核页面升级到<span style="color: #ff4444; font-weight: bold;">v0.23.0</span>以上<br>'
-            '下载地址 '
+            f'• {ui_text("guide")}<br>'
+            f'• {ui_text("anima", version=version)}<br>'
+            'anima_baseV10, qwen_image_vae, anima_baseV10_txt<br>'
             '<a href="https://pan.quark.cn/s/8ee40c22ccc6?pwd=SWwE" style="color: #E07B6C; text-decoration: none;">'
-            'https://pan.quark.cn/s/8ee40c22ccc6?pwd=SWwE</a>'
-            '<br>'
-            '• 老司机请确认已经放置了Anima模型发布页面的anima_baseV10、qwen_image_vae、anima_baseV10_txt，<br>'
-            '并且内核升级到支持Anima的<span style="color: #ff4444; font-weight: bold;">v0.23.0</span>以上，'
-            '<a href="https://pan.quark.cn/s/8ee40c22ccc6?pwd=SWwE" style="color: #E07B6C; text-decoration: none;">'
-            'https://pan.quark.cn/s/8ee40c22ccc6?pwd=SWwE</a>'
-            ' 也有单独Anima模型包下载'
-            '<br>'
-            '• 老司机也可以直接更改 <code style="color: #756B65; background: #F1ECE8; padding: 1px 4px; border-radius: 2px;">'
-            'workflow\\制图工作流.json</code>，例如lora、模型、后处理，重启服务刷新'
+            f'{ui_text("download")}</a><br>'
+            f'• {ui_text("restart", file=workflow)}'
             '</span>'
         )
         self.guide_label.setOpenExternalLinks(True)
         self.guide_label.setWordWrap(True)
         self.guide_label.setTextFormat(Qt.RichText)
-        self.guide_label.setMinimumHeight(1)
         self.guide_label.setStyleSheet(
             "color: #756B65; font-size: 13px; background: transparent; border: none;"
         )
@@ -258,20 +278,20 @@ class SettingsPage(QWidget):
         layout.addWidget(_separator())
 
         # --- 开关 ---
-        self.auto_browser_check = Switch("启动后自动打开浏览器")
+        self.auto_browser_check = Switch(ui_text("auto_browser"))
         layout.addWidget(self.auto_browser_check)
 
-        self.toast_check = Switch("启动前提示确认 ComfyUI 已运行")
+        self.toast_check = Switch(ui_text("remind"))
         layout.addWidget(self.toast_check)
 
-        self.mirror_check = Switch("使用国内镜像源加速依赖下载 (npm+pip)")
+        self.mirror_check = Switch(ui_text("mirror"))
         layout.addWidget(self.mirror_check)
 
         # --- 分隔线 ---
         layout.addWidget(_separator())
 
         # --- 数据迁移（可折叠） ---
-        self.migrate_header_btn = QPushButton("▶ 数据迁移")
+        self.migrate_header_btn = QPushButton("▶ " + ui_text("migrate"))
         self.migrate_header_btn.setStyleSheet(_collapsible_header_style())
         self.migrate_header_btn.setCursor(Qt.PointingHandCursor)
         self.migrate_header_btn.clicked.connect(self._on_toggle_migrate)
@@ -386,13 +406,15 @@ class SettingsPage(QWidget):
             '<span style="color: #C9C0BB; font-size: 11px;"> · </span>'
         ))
         repo_label = QLabel(
-            '<a href="https://github.com/icecranberry/galgame-with-comfyUI"'
+            '<a href="https://github.com/icecranberry/linshe-global"'
             ' style="color: #B09890; text-decoration: none; font-size: 11px;">'
-            'github.com/icecranberry/galgame-with-comfyUI</a>'
+            'github.com/icecranberry/linshe-global</a>'
         )
         repo_label.setOpenExternalLinks(True)
         repo_row.addWidget(repo_label)
         layout.addLayout(repo_row)
+        scroll.setWidget(container)
+        outer.addWidget(scroll)
 
         # --- 实时自动保存：任何改动立即持久化 ---
         self.comfy_path_input.textChanged.connect(
@@ -438,10 +460,10 @@ class SettingsPage(QWidget):
 
     def set_comfy_status(self, connected: bool):
         if connected:
-            self.comfy_status_label.setText("● 已检测到 ComfyUI (:8188)")
+            self.comfy_status_label.setText("● " + ui_text("available") + " (:8188)")
             self.comfy_status_label.setStyleSheet("color: #4A9B4A; font-size: 12px;")
         else:
-            self.comfy_status_label.setText("○ 未检测到 ComfyUI (:8188)")
+            self.comfy_status_label.setText("○ " + ui_text("unavailable") + " (:8188)")
             self.comfy_status_label.setStyleSheet("color: #C9C0BB; font-size: 12px;")
 
     def set_project_path(self, path: str):
@@ -455,9 +477,9 @@ class SettingsPage(QWidget):
     def _on_browse_comfyui(self):
         path, _ = QFileDialog.getOpenFileName(
             self,
-            "选择 ComfyUI 启动器",
+            ui_text("choose_comfy"),
             "",
-            "可执行文件 (*.exe);;所有文件 (*.*)",
+            ui_text("exe_files") + " (*.exe);;" + ui_text("all_files") + " (*.*)",
         )
         if path:
             self.comfy_path_input.setText(path)
@@ -470,22 +492,22 @@ class SettingsPage(QWidget):
         """展开/折叠数据迁移面板。"""
         if self.migrate_content.isVisible():
             self.migrate_content.hide()
-            self.migrate_header_btn.setText("▶ 数据迁移")
+            self.migrate_header_btn.setText("▶ " + ui_text("migrate"))
             self.migrate_panel_toggled.emit(False)
         else:
             self.migrate_content.show()
-            self.migrate_header_btn.setText("▼ 数据迁移")
+            self.migrate_header_btn.setText("▼ " + ui_text("migrate"))
             self.migrate_panel_toggled.emit(True)
 
     def _on_toggle_lora(self):
         """展开/折叠额外LoRA文件夹设置面板。"""
         if self.lora_content.isVisible():
             self.lora_content.hide()
-            self.lora_header_btn.setText("▶ 单独设置Lora文件夹")
+            self.lora_header_btn.setText("▶ " + ui_text("lora"))
             self.lora_panel_toggled.emit(False)
         else:
             self.lora_content.show()
-            self.lora_header_btn.setText("▼ 单独设置Lora文件夹")
+            self.lora_header_btn.setText("▼ " + ui_text("lora"))
             self.lora_panel_toggled.emit(True)
 
     def _on_select_migrate_source(self):

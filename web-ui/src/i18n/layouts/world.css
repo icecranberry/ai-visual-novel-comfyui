@@ -1,0 +1,111 @@
+/* Controls can be narrower than the longest module name, even on a wide screen. */
+.routing .routing-card, .routing .routing-content {
+  grid-template-columns: minmax(0,1fr);
+  overflow-wrap: anywhere;
+}
+.routing :is(.routing-card-title,.routing-heading,.routing-details-toggle,.ls-select-wrapper,.routing-feature > span) {
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.routing .routing-feature .ls-select-label,
+.routing .routing-card .ls-select-label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+@container (max-width: 395px) {
+  .routing .routing-feature { grid-template-columns: minmax(0,1fr); gap: 5px; }
+}
+.lorebook-modal .lorebook { overflow-wrap: anywhere; }
+.lorebook-modal .lorebook :is(.ls-select-wrapper,.entry-field,.book-row-body,.ls-switch,.ls-switch__text,label) {
+  min-width: 0;
+  max-width: 100%;
+}
+.lorebook-modal .lorebook :is(.ls-switch__text,.ls-select-label) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+.lorebook-modal .lorebook .ls-switch__box { flex-shrink: 0; }
+.lorebook-modal .lorebook :is(.field-heading,.rule-switches) { flex-wrap: wrap; }
+.lorebook-modal .lorebook .field-heading .ls-switch { margin-inline-start: auto; }
+.lorebook-modal .lorebook :is(.book-row-body,.lorebook-settings,.lorebook-preview,.lorebook-fields,.head-field,label:not(.ls-switch)) {
+  grid-template-columns: minmax(0,1fr);
+}
+.lorebook-modal .lorebook :is(.source-grid,.lorebook-grid) > .ls-switch {
+  justify-content: space-between;
+}
+.lorebook-modal .lorebook :is(th,td) { min-width: 0; overflow-wrap: anywhere; }
+.lorebook-modal .lorebook .lorebook-column-head { align-items: end; }
+@media (min-width: 1051px) {
+  .lorebook-modal .lorebook { --book-row-columns: 28px 34px minmax(108px,1fr) minmax(108px,.55fr) minmax(176px,1fr) 64px 68px 72px 64px; }
+}
+@media (max-width: 900px) {
+  .lorebook-modal .lorebook .source-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 630px) {
+  .lorebook-modal .lorebook .source-grid,
+  .lorebook-modal .lorebook .filter-grid { grid-template-columns: minmax(0,1fr); }
+  .lorebook-modal .lorebook .lorebook-table-wrap :is(table,tbody) { display: block; }
+  .lorebook-modal .lorebook .lorebook-table-wrap thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .lorebook-modal .lorebook tbody tr {
+    display: block;
+    border-bottom: 1px solid var(--border);
+    padding-block: 8px;
+  }
+  .lorebook-modal .lorebook tbody td { display: block; padding: 4px 0; border: 0; }
+  .lorebook-modal .lorebook tbody td[data-label]::before {
+    display: block;
+    content: attr(data-label);
+    font-size: var(--fs-xs);
+    color: var(--text-secondary);
+  }
+}
+@media (max-width: 500px) {
+  .lorebook-modal .lorebook :is(.keyword-grid,.match-grid) { grid-template-columns: minmax(0,1fr); }
+  .lorebook-modal .lorebook .trigger-field { grid-column: 1 / -1; grid-row: 2; }
+  .lorebook-modal .lorebook .position-field { grid-column: 1 / -1; grid-row: 3; }
+  .lorebook-modal .lorebook :is(.depth-field,.order-field,.probability-field) { grid-row: 4; }
+  .lorebook-modal .lorebook .timing-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .lorebook-modal .lorebook :is(.entry-field, .ls-input, .ls-btn) { max-width: 100%; }
+  .lorebook-modal .lorebook .lorebook-name-field { min-width: 0; flex-basis: 100%; }
+  .lorebook-modal .lorebook .lorebook-sort { flex: 1 1 130px; }
+  .lorebook-modal .modal-footer > .lorebook-note { flex: 1 1 100%; text-align: end; }
+}
+.polish-modal-panel .polish-error { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.polish-modal-panel .polish-error-text { word-break: normal; overflow-wrap: anywhere; }
+.polish-modal-panel .modal-body :is(.modal-actions,.modal-actions-right) { flex-wrap: wrap; }
+.polish-modal-panel .modal-body .ls-btn,
+.world-modal-panel :is(.world-editor-tools,.world-modal-actions) .ls-btn {
+  white-space: normal; min-width: 0; max-width: 100%; overflow-wrap: anywhere;
+}
+.world-modal-overlay .world-modal-panel .world-editor-label {
+  color: var(--button-paper-ink); letter-spacing: 0.04em; line-height: 1.45;
+}
+.world-modal-overlay .world-modal-panel .world-modal-title { flex-shrink: 1; overflow-wrap: anywhere; }
+.world-modal-overlay .world-modal-panel .world-modal-title h3 { letter-spacing: normal; }
+.world-modal-panel .world-editor-bar { flex-wrap: wrap; }
+.world-modal-overlay .world-modal-panel .world-modal-actions { align-items: stretch; }
+.world-modal-overlay .world-modal-actions > .world-rule-actions { flex: 1; }
+@media (max-width: 767px) {
+  .world-modal-overlay .world-modal-panel .world-rule-actions { width: 100%; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .world-modal-overlay .world-modal-panel .world-modal-actions .ls-btn { width: 100%; }
+  .world-modal-overlay .world-modal-panel .modal-body > .world-editor { flex-basis: auto; min-height: 270px; }
+  .polish-modal-panel .modal-actions-right { flex: 1 1 auto; justify-content: flex-end; }
+}
+@media (max-height: 430px) {
+  .polish-modal-panel .polish-preview { max-height: none; overflow: visible; }
+  .world-modal-overlay .world-modal-panel .world-modal-actions { padding-block: 6px; gap: 6px; }
+}
+
+.world-modal-overlay .world-modal-panel .world-rule-actions .ls-btn {
+  hyphens: manual;
+  text-wrap: wrap;
+}

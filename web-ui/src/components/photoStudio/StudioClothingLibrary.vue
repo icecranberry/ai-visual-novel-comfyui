@@ -16,13 +16,13 @@
             </div>
           </Transition>
         </div>
-        <div class="wardrobe-index"><span>WARDROBE / INDEX</span><span>{{ filtered.length }} 个词条</span></div>
+        <div class="wardrobe-index"><span>{{ $ui('服装索引') }}</span><span>{{ filtered.length }} 个词条</span></div>
         <div ref="scrollRoot" class="wardrobe-scroll" @scroll.passive="checkScroll">
           <Transition name="wardrobe-content" mode="out-in" @after-enter="checkScroll">
             <div :key="`${query}:${category}:${subcategory}`" class="wardrobe-tags">
               <div v-for="entry in visibleEntries" :key="entry.tag" role="button" tabindex="0" class="wardrobe-tag" :class="{ 'is-selected': tags.includes(entry.tag), 'is-disabled': busy || (tags.length >= 32 && !tags.includes(entry.tag)) }" :aria-pressed="tags.includes(entry.tag)" :aria-disabled="busy || (tags.length >= 32 && !tags.includes(entry.tag))" @click="toggle(entry.tag)" @keydown.enter.prevent="toggle(entry.tag)" @keydown.space.prevent="toggle(entry.tag)">
                 <span class="wardrobe-tag-top"><strong>{{ entry.label }}</strong><span aria-hidden="true">{{ tags.includes(entry.tag) ? '✓' : '+' }}</span></span>
-                <code>{{ entry.tag }}</code><p>{{ entry.description }}</p>
+                <code>{{ entry.tag }}</code><p v-if="entry.description && entry.description !== entry.label">{{ entry.description }}</p>
               </div>
               <p v-if="!filtered.length" class="wardrobe-hint">没有匹配的词条，试试其他分类或关键词。</p>
             </div>
@@ -43,6 +43,8 @@
 </template>
 
 <script setup>
+import { uiText, useDisplayMessage } from '../../i18n/display.js'
+import { useWardrobe } from '../../i18n/catalogs.js'
 import { searchClothes } from '../../utils/clothingSearch.js'
 import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 import { changeCounter } from '../../stores/mods.js'
@@ -55,12 +57,13 @@ import StudioButton from './StudioButton.vue'
 const props = defineProps({ modelValue: Boolean, slotKey: { type: String, default: 'first' }, outfit: { type: Object, default: null }, draft: { type: Object, default: null } })
 const emit = defineEmits(['update:modelValue', 'applied', 'draft-change'])
 const visible = computed({ get: () => props.modelValue, set: value => { if (!value) cancel(); emit('update:modelValue', value) } })
-const catalog = ref({ categories: [], entries: [] }), loading = ref(false), loadError = ref('')
+const catalog = ref({ categories: [], entries: [] }), loading = ref(false), loadError = useDisplayMessage()
+const { entries: wardrobe, categories, subcategoryLabel } = useWardrobe(catalog, () => props.modelValue)
 let catalogVersion = -1
 const query = ref(''), category = ref('all'), subcategory = ref('all'), limit = ref(60)
 const scrollRoot = ref(null), loadSentinel = ref(null)
 let paging = false, disposed = false
-const tags = ref([]), brief = ref(''), translatedBrief = ref(''), customPrompt = ref(''), error = ref(''), busy = ref(false)
+const tags = ref([]), brief = ref(''), translatedBrief = ref(''), customPrompt = ref(''), error = useDisplayMessage(), busy = ref(false)
 let revision = 0, controller
 let restoring = false, editingSlot = null
 const promptText = computed(() => [tags.value.join(', '), brief.value.trim() === translatedBrief.value ? customPrompt.value : ''].filter(Boolean).join(', '))
@@ -74,11 +77,11 @@ watch([tags, brief], () => {
   } })
 }, { deep: true, flush: 'sync' })
 onBeforeUnmount(cancel)
-const entries = computed(() => catalog.value.entries.filter(entry => entry.kind === 'outfit'))
+const entries = computed(() => wardrobe.value.filter(entry => entry.kind === 'outfit'))
 const entryMap = computed(() => new Map(entries.value.map(entry => [entry.tag, entry])))
-const categoryOptions = computed(() => [{ value: 'all', label: '全部分类' }, ...catalog.value.categories.filter(category => entries.value.some(entry => entry.categories.includes(category.value)))])
+const categoryOptions = computed(() => [{ value: 'all', label: '全部分类' }, ...categories.value.filter(category => entries.value.some(entry => entry.categories.includes(category.value)))])
 const categoryEntries = computed(() => entries.value.filter(entry => category.value === 'all' || entry.categories.includes(category.value)))
-const subcategoryOptions = computed(() => [{ value: 'all', label: '全部子类' }, ...[...new Set(categoryEntries.value.flatMap(entry => entry.subcategories))].map(value => ({ value, label: value }))])
+const subcategoryOptions = computed(() => [{ value: 'all', label: '全部子类' }, ...[...new Set(categoryEntries.value.flatMap(entry => entry.subcategories))].map(value => ({ value, label: subcategoryLabel(value) }))])
 const filtered = computed(() => searchClothes(
   categoryEntries.value.filter(entry => subcategory.value === 'all' || entry.subcategories.includes(subcategory.value)),
   query.value,
@@ -110,7 +113,7 @@ onBeforeUnmount(() => { disposed = true })
 async function loadCatalog() {
   loading.value = true; loadError.value = ''
   const version = changeCounter.value
-  try { catalog.value = await getClothingLibrary(); catalogVersion = version } catch (err) { loadError.value = err.message } finally { loading.value = false }
+  try { catalog.value = await getClothingLibrary(); catalogVersion = version } catch (err) { loadError.value = err.message || (() => uiText('衣服库加载失败')) } finally { loading.value = false }
 }
 // Clothing belongs to a shooting slot; changing its occupant must preserve this draft.
 watch([() => props.modelValue, () => props.slotKey], ([open]) => {
@@ -148,9 +151,9 @@ async function apply() {
     try {
       const response = await generateStudioClothingDraft({ brief: text, signal: controller.signal })
       if (current !== revision || disposed || !props.modelValue || slot !== props.slotKey) return
-      if (!response?.prompt?.trim()) throw new Error('翻译结果为空，请重试')
+      if (!response?.prompt?.trim()) { error.value = () => uiText('翻译结果为空，请重试'); return }
       prompt = response.prompt.trim(); translatedBrief.value = text; customPrompt.value = prompt
-    } catch (err) { if (current === revision) error.value = err.message; return }
+    } catch (err) { if (current === revision) error.value = err.message || (() => uiText('生成失败，请重试')); return }
     finally { if (current === revision) { busy.value = false; controller = undefined } }
   }
   if (current !== revision || disposed || !props.modelValue || slot !== props.slotKey) return

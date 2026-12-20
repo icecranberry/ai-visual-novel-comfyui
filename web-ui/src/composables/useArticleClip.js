@@ -7,6 +7,7 @@ import { getCurrentInstance, nextTick, onBeforeUnmount, onUpdated, watch } from 
 
 const ELLIPSIS = '…'
 
+const glyphs = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null
 let measureProbe = null
 
 function ensureProbe() {
@@ -50,8 +51,10 @@ export function trimArticleText(el) {
   // 剪裁边界：通常是 overflow:hidden 的 .np-article，正文最多排到它（减掉内边距）的底边
   const boundary = findClipBoundary(host)
   const boundaryEl = boundary || host
-  const boundaryLimit = () => boundaryEl.getBoundingClientRect().bottom
-    - (parseFloat(getComputedStyle(boundaryEl).paddingBottom) || 0)
+  const type = getComputedStyle(el)
+  const leading = Math.max(0, ((parseFloat(type.lineHeight) || 0) - parseFloat(type.fontSize)) / 2)
+  const inset = (parseFloat(getComputedStyle(boundaryEl).paddingBottom) || 0) + leading
+  const boundaryLimit = () => boundaryEl.getBoundingClientRect().bottom - inset
   const textBottom = () => {
     const range = document.createRange()
     range.selectNodeContents(el)
@@ -90,16 +93,18 @@ export function trimArticleText(el) {
 
   try {
     // 起点：按整行宽度估「最多能摆下多少字」，再转成实际高度判定
+    const letters = glyphs ? Array.from(glyphs.segment(fullText), part => part.segment) : Array.from(fullText)
+    const prefix = n => letters.slice(0, n).join('')
     const widthOfEllipsis = measure(ELLIPSIS)
     let seed = 0
-    let upper = fullText.length
+    let upper = letters.length
     while (seed < upper) {
       const mid = Math.ceil((seed + upper) / 2)
-      if (measure(fullText.slice(0, mid)) + widthOfEllipsis <= lineWidth) seed = mid
+      if (measure(prefix(mid)) + widthOfEllipsis <= lineWidth) seed = mid
       else upper = mid - 1
     }
 
-    const render = (n) => setText(`${fullText.slice(0, n)}${ELLIPSIS}`)
+    const render = (n) => setText(`${prefix(n)}${ELLIPSIS}`)
     const fitsCut = (n) => {
       render(n)
       return fits()
@@ -119,7 +124,7 @@ export function trimArticleText(el) {
     // 起点按行宽估算，截断后正文会重排（float 让出的整行宽度也用得上），
     // 所以先找一个确实装得下的长度兜底，再二分收敛到「再想多留一个字就出界」的前缀
     const floor = largestFitting(seed)
-    const cut = floor < fullText.length ? largestFitting(fullText.length) : floor
+    const cut = floor < letters.length ? largestFitting(letters.length) : floor
     render(cut)
     return true
   } finally {
@@ -136,6 +141,7 @@ export function useArticleClip({ root, active, sources = [] } = {}) {
   let frame = 0
   let observer = null
   const watchedImages = new WeakSet()
+  const clippings = new WeakMap()
 
   function clip() {
     const host = root?.value
@@ -145,7 +151,15 @@ export function useArticleClip({ root, active, sources = [] } = {}) {
     // 版面确认就绪后把 ResizeObserver 补挂到位：watch 里的 observe() 赶在模板 ref
     // 赋值之前跑，读到的 root 还是 null，窗口缩放就永远量不到
     observe()
-    host.querySelectorAll('[data-np-clip]').forEach(el => { trimArticleText(el) })
+    host.querySelectorAll('[data-np-clip]').forEach(el => {
+      // Vue skips unchanged text nodes. Restore only our own previous cut when
+      // resizing or switching languages, never a newly loaded article.
+      const previous = clippings.get(el)
+      if (previous && el.textContent === previous.shown) el.textContent = previous.source
+      const source = el.textContent
+      if (trimArticleText(el)) clippings.set(el, { source, shown: el.textContent })
+      else clippings.delete(el)
+    })
     watchImages(host)
   }
 

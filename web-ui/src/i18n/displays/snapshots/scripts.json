@@ -1,0 +1,9 @@
+{
+  "components/ImageGenBubble.vue": [
+    "display|statusText|||发送中...",
+    "display|statusText|||发送失败，重试中..."
+  ],
+  "components/residence/ResidencePhoto.vue": [
+    "notice|open||toast|「{0}」的照片已保存到图库的「日程」分类"
+  ]
+}

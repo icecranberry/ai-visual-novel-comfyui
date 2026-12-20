@@ -16,8 +16,8 @@ export { startMeetupScheduler } from '../services/meetupScheduler.js';
 const router = Router();
 export default router;
 
-function reject(message, status = 409) {
-  throw Object.assign(new Error(message), { status });
+function reject(message, status = 409, code = 'MEETUP_CHANGED', alternativeStart) {
+  throw Object.assign(new Error(message), { status, code, alternativeStart });
 }
 
 function actionsFor(row, time) {
@@ -49,7 +49,7 @@ export function listMeetupCards(db, characterId, now = new Date()) {
     AND json_extract(choice_history,'$[0].scheduleBinding.activity.meetupId')=?`);
   const cards = rows.map(row => ({
     id: row.id, characterId: row.character_id, characterName: row.display_name, date: row.target_date,
-    title: row.activity.activity, location: row.activity.location, start: row.activity.startTime, end: row.activity.endTime,
+    title: row.activity.activity, location: row.activity.location, hasLocation: Boolean(row.activity.location && row.activity.location !== '未知'), start: row.activity.startTime, end: row.activity.endTime,
     phase: row.phase, share: row.share_status, actions: actionsFor(row, time),
     note: row.travel_note || row.wait_note || '',
     eventId: row.phase === 'met' ? event.get(row.character_id, row.id)?.id : undefined,
@@ -61,14 +61,14 @@ export function listMeetupCards(db, characterId, now = new Date()) {
 
 router.get('/', (req, res) => {
   const id = req.query.characterId;
-  if (id !== undefined && !/^[1-9]\d*$/.test(id)) return res.status(400).json({ error: '角色编号无效' });
+  if (id !== undefined && !/^[1-9]\d*$/.test(id)) return res.status(400).json({ code: 'INVALID_CHARACTER_ID', error: '角色编号无效' });
   res.set('Cache-Control', 'no-store').json(listMeetupCards(getDb(), id ? Number(id) : null));
 });
 
 // 一个同步事务内校验时间、角色、状态和日程占用。客户端只提交动作，不能提交到场时间或发帖内容。
 export function applyMeetupAction(db, id, body, now = new Date()) {
   const { action, characterId, date, start } = body;
-  if (!Number.isSafeInteger(characterId) || characterId < 1) reject('角色编号无效', 400);
+  if (!Number.isSafeInteger(characterId) || characterId < 1) reject('角色编号无效', 400, 'INVALID_CHARACTER_ID');
   return db.transaction(() => {
     const [row] = recentMeetups(db, characterId, now.getTime(), id);
     if (!row) reject('约定已变更，请刷新', 404);
@@ -89,8 +89,8 @@ export function applyMeetupAction(db, id, body, now = new Date()) {
         const result = rescheduleAppointment(db, row, date, start, now);
         if (!result.ok) {
           const alt = result.offer?.activity;
-          if (alt && result.status === 'conflict') reject(`这段时间已有安排，可以试试 ${alt.startTime}。`);
-          reject('这个时段无法安排，请选择未来七天内的空闲时间，保留原时长且不跨天。');
+          if (alt && result.status === 'conflict') reject(`这段时间已有安排，可以试试 ${alt.startTime}。`, 409, 'MEETUP_SLOT_CONFLICT', alt.startTime);
+          reject('这个时段无法安排，请选择未来七天内的空闲时间，保留原时长且不跨天。', 409, 'MEETUP_SLOT_INVALID');
         }
         db.prepare('UPDATE chat_meetups SET replacement_id=? WHERE id=?').run(result.activity.meetupId, id);
         break;
@@ -124,6 +124,9 @@ router.post('/:id', (req, res) => {
     res.json({ ok: true });
   } catch (error) {
     if (!error.status) console.error('[meetup]', error.message);
-    res.status(error.status || 500).json({ error: error.status ? error.message : '暂时无法更新约定' });
+    res.status(error.status || 500).json({
+      code: error.status && error.code || 'MEETUP_UPDATE_FAILED', alternativeStart: error.alternativeStart,
+      error: error.status ? error.message : '暂时无法更新约定',
+    });
   }
 });

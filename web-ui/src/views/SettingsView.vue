@@ -9,6 +9,7 @@
       </div>
     </div>
 
+    <LanguageSettings />
     <div class="settings-grid">
       <router-link v-if="canManageMods" to="/settings/mods" class="card card-interactive mod-entry sheen">
         <span class="memory-entry-icon" aria-hidden="true">
@@ -78,9 +79,9 @@
                           :title="fav.artist"
                           @click="applyFavorite(fav)"
                         >
-                          <span class="fav-chip-label">{{ fav.label }}</span>
+                          <span class="fav-chip-label">{{ artistLabel(fav) }}</span>
                         </linshe-button>
-                        <linshe-button class="fav-chip-remove" variant="link" tone="muted" size="sm" :aria-label="`取消收藏 ${fav.label}`" @click="removeFavorite(fav.id)">×</linshe-button>
+                        <linshe-button class="fav-chip-remove" variant="link" tone="muted" size="sm" :aria-label="`取消收藏 ${artistLabel(fav)}`" @click="removeFavorite(fav.id)">×</linshe-button>
                       </div>
                     </div>
                   </div>
@@ -361,19 +362,19 @@
               size="sm"
               :active="profile.id === activeLlmProfileId"
               :aria-pressed="profile.id === activeLlmProfileId"
-              :title="profile.connectionType === 'magpie' ? profile.name : `${profile.name} · ${profile.model || '未选择模型'}`"
+              :title="profile.connectionType === 'magpie' ? profileLabel(profile) : `${profileLabel(profile)} · ${profile.model || '未选择模型'}`"
               @click="switchProfile(profile.id)"
             >
-              <span class="llm-profile-label">{{ profile.name }}</span>
+              <span class="llm-profile-label">{{ profileLabel(profile) }}</span>
               <span v-if="profile.id === activeLlmProfileId" aria-hidden="true">●</span>
             </linshe-button>
             <linshe-button
               v-if="llmProfiles.length > 1 && assignedProfileIds.has(profile.id)"
               variant="link" size="sm"
-              :aria-label="`使用中，查看 ${profile.name} 的使用位置`"
+              :aria-label="`使用中，查看 ${profileLabel(profile)} 的使用位置`"
               @click="showProfileUsage(profile)"
             >使用中</linshe-button>
-            <linshe-button v-else-if="llmProfiles.length > 1 && profile.id !== activeLlmProfileId" variant="link" tone="danger" size="sm" :aria-label="`删除配置 ${profile.name}`" :title="`删除配置 ${profile.name}`" @click="removeProfile(profile.id)">×</linshe-button>
+            <linshe-button v-else-if="llmProfiles.length > 1 && profile.id !== activeLlmProfileId" variant="link" tone="danger" size="sm" :aria-label="`删除配置 ${profileLabel(profile)}`" :title="`删除配置 ${profileLabel(profile)}`" @click="removeProfile(profile.id)">×</linshe-button>
           </div>
           <linshe-button size="sm" variant="chip" @click="showAddProfile = true">+ 新增配置</linshe-button>
         </div>
@@ -615,7 +616,7 @@
           <div class="llm-footer-actions">
             <linshe-button variant="primary" :disabled="!llmDirty || !llmHeadersValid || !llmExtraBodyValid || !llmMaxTokensValid" @click="saveLlmConfig">保存</linshe-button>
             <linshe-button variant="secondary" :loading="llmTesting" :disabled="llmTesting || !llmHeadersValid || !llmExtraBodyValid" @click="runLlmConnectionTest">测试连接</linshe-button>
-            <span class="llm-save-status" aria-live="polite">{{ llmDirty ? '有未保存的修改' : llmSaved ? '已保存' : '' }}</span>
+            <span class="llm-save-status" aria-live="polite">{{ llmDirty ? tr('settings.dirty') : llmSaved ? tr('common.saved') : '' }}</span>
           </div>
           <div class="llm-footer-actions llm-footer-links">
             <linshe-button variant="secondary" aria-haspopup="dialog" :loading="routingLoading" @click="openLlmRouting">按功能分配模型</linshe-button>
@@ -627,7 +628,7 @@
       </div>
 
       <LocalDeploymentGuide v-model="showDeploymentGuide" />
-      <LlmRoutingModal v-model="showLlmRouting" :routing="llmRouting" :profiles="llmProfiles" @saved="onRoutingSaved" />
+      <LlmRoutingModal v-model="showLlmRouting" :routing="llmRouting" :profiles="routingProfiles" @saved="onRoutingSaved" />
       <linshe-modal v-model="profileUsageOpen" :title="`「${profileUsage.name}」的使用位置`">
         <p class="llm-help-copy">点击其他配置标签可切换全局默认。单独分配可在「按功能分配模型」中更改。解除所有使用后即可删除。</p>
         <ul class="llm-profile-references">
@@ -685,7 +686,7 @@
               :active="settingsStore.themeMode === t.id"
               @click="settingsStore.setThemeMode(t.id)"
             >
-{{ t.name }}
+{{ t.id === 'auto' ? $ui('跟随时间') : $ui(t.name) }}
 </linshe-button>
           </div>
         </div>
@@ -807,13 +808,13 @@ type="range" min="0" :max="MOMENT_FREQ_STEPS.length - 1" step="1"
                   size="sm"
                   :active="profile.id === activeNovelaiProfileId"
                   :aria-pressed="profile.id === activeNovelaiProfileId"
-                  :title="`${profile.name} · ${profile.model || '未选择模型'}`"
+                  :title="`${profileLabel(profile)} · ${profile.model || '未选择模型'}`"
                   @click="switchNovelaiProfile(profile.id)"
                 >
-                  <span class="llm-profile-label">{{ profile.name }}</span>
+                  <span class="llm-profile-label">{{ profileLabel(profile) }}</span>
                   <span v-if="profile.id === activeNovelaiProfileId" aria-hidden="true">●</span>
                 </linshe-button>
-                <linshe-button v-if="novelaiProfiles.length > 1 && profile.id !== activeNovelaiProfileId" variant="link" tone="danger" size="sm" :aria-label="`删除配置 ${profile.name}`" :title="`删除配置 ${profile.name}`" @click="removeNovelaiProfile(profile.id)">×</linshe-button>
+                <linshe-button v-if="novelaiProfiles.length > 1 && profile.id !== activeNovelaiProfileId" variant="link" tone="danger" size="sm" :aria-label="`删除配置 ${profileLabel(profile)}`" :title="`删除配置 ${profileLabel(profile)}`" @click="removeNovelaiProfile(profile.id)">×</linshe-button>
               </div>
               <linshe-button size="sm" variant="chip" @click="showAddNovelaiProfile = true">+ 新增配置</linshe-button>
             </div>
@@ -1089,10 +1090,10 @@ type="range" min="0" :max="MOMENT_FREQ_STEPS.length - 1" step="1"
           </span>
           <span class="memory-entry-copy">
             <span class="memory-entry-title">
-              {{ changelogLatest ? `最新 ${changelogLatest.version}` : '更新说明' }}
+              {{ changelogLatest ? tr('notice.latest') + ' ' + changelogLatest.version : tr('notice.title') }}
             </span>
             <span class="memory-entry-desc">
-              {{ changelogTotal ? `共 ${changelogTotal} 个版本 · 点击查看全文` : '暂无更新条目' }}
+              {{ tr(changelogTotal ? 'notice.open' : 'notice.empty') }}
             </span>
           </span>
           <span class="memory-entry-arrow" aria-hidden="true">
@@ -1223,7 +1224,7 @@ v-for="m in workflowModeOptions" :key="m.value"
           @keydown.space.prevent="wfModeDraft = m.value"
 >
           <span class="wf-mo-title">{{ m.label }}</span>
-          <span class="wf-mo-desc" v-html="m.desc"></span>
+          <span class="wf-mo-desc"><template v-for="(part, i) in m.desc.split(/(300%\+)/)" :key="i"><span v-if="i % 2" class="wf-mo-highlight">{{ part }}</span><template v-else>{{ part }}</template></template></span>
         </div>
       </div>
       <Transition name="expand">
@@ -1315,6 +1316,11 @@ base
 </template>
 
 <script setup>
+import { routingLabels } from '../i18n/world.js'
+import { uiText } from '../i18n/display.js'
+import { profileLabel, artistLabel } from '../i18n/settings.js'
+import { msg as tr } from '../i18n/index.js'
+import LanguageSettings from '../components/LanguageSettings.vue'
 import ModSlot from '../components/mods/ModSlot.vue'
 import { defaultMaxTokens, isValidMaxTokens, MAGPIE_PRESET } from '../../../agent-core/src/llm/modelCapabilities.js'
 import { validateVertexServiceAccount } from '../api/index.js'
@@ -1346,7 +1352,7 @@ import LinsheSlider from '../components/ui/LinsheSlider.vue'
 import GearIcon from '../components/GearIcon.vue'
 import MemoryHealthPanel from '../components/MemoryHealthPanel.vue'
 import UpdateTag from '../components/UpdateTag.vue'
-import { CHANGELOG_ENTRIES } from '../data/changelog.js'
+import { CHANGELOG_ENTRIES } from '../data/globalChangelog.js'
 
 const settingsStore = useSettingsStore()
 const themeModes = THEME_MODES
@@ -1382,7 +1388,7 @@ function onSettingsScroll() {
   settingsLastScroll = el.scrollTop
 }
 
-const form = ref({ artist: '', width: 1600, height: 1200, momentsArtist: '', momentsWidth: 1600, momentsHeight: 1200, eventArtist: '', eventWidth: 1600, eventHeight: 1200 })
+const form = ref({ artist: '', width: 1600, height: 1200, momentsArtist: '', momentsWidth: 1536, momentsHeight: 1152, eventArtist: '', eventWidth: 1600, eventHeight: 1200 })
 const globalLoras = ref([])
 const globalLoraModalVisible = ref(false)
 const hiresFixModalVisible = ref(false)
@@ -1410,11 +1416,11 @@ const negativeDialog = reactive({ show: false, text: '' })
 const negativeSaving = ref(false)
 const comfyTab = ref('chat')
 const comfyAdvancedOpen = ref(false)
-const comfyTabs = [
-  { value: 'chat', label: '对话配图' },
-  { value: 'moments', label: '朋友圈&信件配图' },
-  { value: 'event', label: '奇遇&日程配图' },
-]
+const comfyTabs = computed(() => [
+  { value: 'chat', label: tr('image.chat') },
+  { value: 'moments', label: tr('image.posts') },
+  { value: 'event', label: tr('image.events') },
+])
 const activeFields = computed(() => {
   if (comfyTab.value === 'moments') return { artist: 'momentsArtist', width: 'momentsWidth', height: 'momentsHeight' }
   if (comfyTab.value === 'event') return { artist: 'eventArtist', width: 'eventWidth', height: 'eventHeight' }
@@ -1604,14 +1610,16 @@ const health = computed(() => {
   return { connected: imageService.connected, message: imageService.message }
 })
 
-const presets = [
+const presets = computed(() => [
   { label: '768×512', width: 768, height: 512 },
   { label: '768×768', width: 768, height: 768 },
   { label: '1024×1024', width: 1024, height: 1024 },
   { label: '1280×720', width: 1280, height: 720 },
-  { label: '1200×900', width: 1200, height: 900 },
-  { label: '1600×1200', width: 1600, height: 1200 },
-]
+  { label: '1152×864', width: 1152, height: 864 },
+  comfyTab.value === 'moments'
+    ? { label: '1536×1152', width: 1536, height: 1152 }
+    : { label: '1600×1200', width: 1600, height: 1200 },
+])
 
 // ── 画师串收藏夹 ──
 const artistFavorites = ref([])
@@ -1990,7 +1998,7 @@ async function applyRelayConfig(station) {
     if (!result.ok) throw new Error(result.error || '新增配置失败')
     llmProfiles.value = result.profiles
     showRelayModal.value = false
-    toastFn?.(`已新增「${name}」，点击标签即可切换`, 'success')
+    toastFn?.(tr('settings.added', '', { name }), 'success')
   } catch (err) {
     toastFn?.('快速配置失败: ' + (err.message || '未知错误'), 'error')
   } finally {
@@ -2005,27 +2013,27 @@ async function copyLlmApiKey() {
       const data = await fetchLlmApiKey(editingLlmProfileId.value)
       key = data.apiKey || ''
     } catch (err) {
-      const msg = err.message || '未知错误'
-      toastFn?.(msg === '未设置 API Key' ? '暂无 API Key 可复制' : '获取 API Key 失败: ' + msg, msg === '未设置 API Key' ? 'warning' : 'error')
+      const missing = err.code === 'API_KEY_MISSING' || (!err.code && err.message === '未设置 API Key')
+      toastFn?.(tr(missing ? 'error.keyMissing' : 'error.keyRead'), missing ? 'warning' : 'error')
       return
     }
   }
   if (!key) {
-    toastFn?.('暂无 API Key 可复制', 'warning')
+    toastFn?.(tr('error.keyMissing'), 'warning')
     return
   }
   try {
     await copyTextToClipboard(key)
-    toastFn?.('API Key 已复制', 'success')
+    toastFn?.(tr('settings.copied'), 'success')
   } catch (err) {
-    toastFn?.('复制失败: ' + (err.message || '未知错误'), 'error')
+    toastFn?.(tr('settings.copyFail'), 'error')
   }
 }
 
 async function loadAvailableModels() {
   if (llmModelsLoading.value || (llmConnectionType.value === 'openai' && !llmBaseURL.value.trim())) return
   if (llmHeadersEnabled.value && !llmHeadersValid.value) {
-    llmModelsError.value = '请先修正自定义请求头 JSON'
+    llmModelsError.value = tr('settings.badJson')
     return
   }
 
@@ -2055,7 +2063,7 @@ async function loadAvailableModels() {
     if (llmModels.value.length) llmModelSelect.value?.open()
   } catch (error) {
     if (requestVersion !== llmModelsVersion) return
-    llmModelsError.value = error.message || '获取模型失败'
+    llmModelsError.value = tr('settings.noModels')
     toastFn?.(llmModelsError.value, 'error')
   } finally {
     if (requestVersion === llmModelsVersion) llmModelsLoading.value = false
@@ -2067,6 +2075,7 @@ const showLlmHelp = ref(false)
 const showLlmRouting = ref(false)
 const routingLoading = ref(false)
 const llmProfiles = ref([])
+const routingProfiles = computed(() => llmProfiles.value.map(p => ({ ...p, name: profileLabel(p) })))
 const llmRouting = ref({ defaultProfileId: '', moduleProfiles: {}, featureProfiles: {}, modules: [] })
 const activeLlmProfileId = computed(() => llmRouting.value.defaultProfileId)
 const assignedProfileIds = computed(() => new Set([
@@ -2074,21 +2083,26 @@ const assignedProfileIds = computed(() => new Set([
   ...Object.values(llmRouting.value.featureProfiles),
 ]))
 const profileUsageOpen = ref(false)
-const profileUsage = ref({ name: '', references: [] })
-function showProfileUsage(profile) {
+const usageProfile = ref(null)
+const profileUsage = computed(() => {
+  const profile = usageProfile.value
+  if (!profile) return { name: '', references: [] }
   const { defaultProfileId, moduleProfiles, featureProfiles, modules } = llmRouting.value
   const references = defaultProfileId === profile.id ? ['全局默认'] : []
-  for (const group of modules) {
-    if (moduleProfiles[group.id] === profile.id) references.push(group.features.length ? group.name + '默认' : group.name)
+  for (const group of routingLabels(modules)) {
+    if (moduleProfiles[group.id] === profile.id) references.push(group.features.length ? uiText('{0}默认', [group.name]) : group.name)
     for (const feature of group.features) {
       if (featureProfiles[feature.id] === profile.id) references.push(group.name + ' · ' + feature.name)
     }
   }
-  profileUsage.value = { name: profile.name, references }
+  return { name: profileLabel(profile), references }
+})
+function showProfileUsage(profile) {
+  usageProfile.value = profile
   profileUsageOpen.value = true
 }
 const editingLlmProfileId = ref('')
-const editingProfileName = computed(() => llmProfiles.value.find(profile => profile.id === editingLlmProfileId.value)?.name || '原配置')
+const editingProfileName = computed(() => profileLabel(llmProfiles.value.find(profile => profile.id === editingLlmProfileId.value)) || '原配置')
 const llmProfileBusy = ref(false)
 const llmSetupMode = ref('loading')
 const llmCardFirst = ref(false)
@@ -2191,8 +2205,8 @@ async function switchProfile(id) {
   llmProfileBusy.value = true
   try {
     if (llmDirty.value && id !== editingLlmProfileId.value) {
-      const message = '当前配置有未保存的修改，放弃修改并切换全局默认吗？'
-      const discard = confirmFn ? await confirmFn({ title: '切换配置', message, okText: '放弃修改' }) : window.confirm(message)
+      const message = tr('settings.switchAsk')
+      const discard = confirmFn ? await confirmFn({ title: tr('settings.switch'), message, okText: tr('settings.discard') }) : window.confirm(message)
       if (!discard) return
     }
     // 先读取表单，切换成功后再一起更新高亮和内容。单独分配由后端保留。
@@ -2216,7 +2230,7 @@ async function addProfile() {
     showAddProfile.value = false
     newProfileName.value = ''
     llmProfiles.value = result.profiles
-    toastFn?.(`已新增「${name}」，点击标签即可切换`, 'success')
+    toastFn?.(tr('settings.added', '', { name }), 'success')
   } catch (err) {
     toastFn?.(err.message || '新增配置失败', 'error')
   }
@@ -2224,7 +2238,7 @@ async function addProfile() {
 
 async function removeProfile(id) {
   const profile = llmProfiles.value.find(p => p.id === id)
-  const name = profile?.name || '该配置'
+  const name = profileLabel(profile) || '该配置'
   const title = `删除「${name}」`
   const body = llmProfiles.value.length <= 1
     ? '这是最后一套配置，不可删除'
@@ -2257,8 +2271,8 @@ onMounted(async () => {
       artist: data.comfy.artist, width: data.comfy.width, height: data.comfy.height,
       // 空字符串表示明确不注入画师串；只有缺失字段才回退。
       momentsArtist: data.comfy.momentsArtist ?? data.comfy.artist,
-      momentsWidth: data.comfy.momentsWidth || 1600,
-      momentsHeight: data.comfy.momentsHeight || 1200,
+      momentsWidth: data.comfy.momentsWidth || 1536,
+      momentsHeight: data.comfy.momentsHeight || 1152,
       eventArtist: data.comfy.eventArtist ?? data.comfy.momentsArtist ?? data.comfy.artist,
       eventWidth: data.comfy.eventWidth || 1600,
       eventHeight: data.comfy.eventHeight || 1200,
@@ -2394,7 +2408,7 @@ async function switchNovelaiProfile(id) {
     novelaiProfiles.value = result.profiles || []
     activeNovelaiProfileId.value = result.activeProfileId || ''
     applyNovelaiConfig(result)
-    const name = novelaiProfiles.value.find(p => p.id === activeNovelaiProfileId.value)?.name || ''
+    const name = profileLabel(novelaiProfiles.value.find(p => p.id === activeNovelaiProfileId.value)) || ''
     toastFn?.(name ? `已切换到配置「${name}」` : '已切换 NovelAI 配置', 'success')
   } catch (err) {
     console.error('[novelai] switch profile failed:', err)
@@ -2423,7 +2437,7 @@ async function addNovelaiProfileDraft() {
 
 async function removeNovelaiProfile(id) {
   if (novelaiProfiles.value.length <= 1) return
-  const name = novelaiProfiles.value.find(p => p.id === id)?.name || '该配置'
+  const name = profileLabel(novelaiProfiles.value.find(p => p.id === id)) || '该配置'
   const title = `删除「${name}」`
   const body = '将删除该配置快照，当前正在使用的配置不受影响，此操作不可撤销'
   if (!confirmFn) {
@@ -2640,23 +2654,23 @@ function buildLlmPayload() {
 async function runLlmConnectionTest() {
   if (llmTesting.value) return
   if (!llmHeadersValid.value || !llmExtraBodyValid.value) {
-    toastFn?.('请先修正 LLM 自定义请求头或请求体 JSON', 'warning')
+    toastFn?.(tr('settings.badJson'), 'warning')
     return
   }
   if (llmConnectionType.value === 'openai' && !llmBaseURL.value.trim()) {
-    toastFn?.('请先填写 API 地址', 'warning')
+    toastFn?.(tr('settings.needUrl'), 'warning')
     return
   }
 
   llmTesting.value = true
   try {
     const result = await testLlmConnection(buildLlmPayload(), editingLlmProfileId.value)
-    const parts = ['LLM 连接成功']
+    const parts = [tr('settings.testOk')]
     if (!isMagpie.value && result.model) parts.push(result.model)
     if (result.latencyMs != null) parts.push(`${result.latencyMs}ms`)
     toastFn?.(parts.join(' · '), 'success')
   } catch (err) {
-    toastFn?.('LLM 连接失败: ' + (err.message || '未知错误'), 'error')
+    toastFn?.([tr('settings.testFail'), err.status && 'HTTP ' + err.status].filter(Boolean).join(' · '), 'error')
   } finally {
     llmTesting.value = false
   }
@@ -2683,7 +2697,7 @@ async function saveLlmConfig() {
     llmSaved.value = true
     setTimeout(() => llmSaved.value = false, 2000)
   } catch (err) {
-    toastFn?.(err.message || '保存 LLM 设置失败', 'error')
+    toastFn?.(tr('settings.saveFail'), 'error')
   } finally {
     llmProfileBusy.value = false
   }
@@ -2909,7 +2923,7 @@ const hiresCompare = ref(null)
 
 // ── 工作流 ──
 const BASE_WORKFLOW_MODE_OPTIONS = [
-  { value: 'turbo', label: 'turbo', desc: '只用 Anima_turbo 模型，<span class="wf-mo-highlight">速度提升300%+</span>，但代价是构图能力下降，画师串影响略微下降' },
+  { value: 'turbo', label: 'turbo', desc: '只用 Anima_turbo 模型，速度提升300%+，但代价是构图能力下降，画师串影响略微下降' },
   { value: 'base', label: 'base', desc: '只用 Anima_base 模型，泛用性最强的基底模型，构图能力强，画师串遵循强，速度较慢' },
   { value: 'hybrid', label: 'base+turbo', desc: 'turbo + base，切换时需要加载模型导致首图较慢' },
 ]

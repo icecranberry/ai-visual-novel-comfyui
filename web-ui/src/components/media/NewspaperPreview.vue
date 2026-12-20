@@ -3,7 +3,7 @@
     class="paper-preview"
     role="button"
     tabindex="0"
-    :aria-label="paper ? `阅读${paper.name || '邻舍日报'}第 ${paper.edition} 期` : '打开报纸 · 翻阅往期'"
+    :aria-label="paper ? $ui('阅读{0}第 {1} 期', [paperName(paper), paper.edition]) : '打开报纸 · 翻阅往期'"
     :aria-busy="loading && !paper"
     @click="emit('open')"
     @keydown.enter.self.prevent="emit('open')"
@@ -12,7 +12,7 @@
     <header class="paper-masthead">
       <div>
         <span class="paper-kicker">LIN SHE DAILY / 每日刊</span>
-        <h2>{{ paper?.name || '邻舍日报' }}</h2>
+        <h2>{{ paperName(paper) }}</h2>
       </div>
       <div class="paper-edition">
         <span v-if="paper" class="edition-stamp">
@@ -22,7 +22,7 @@
           {{ loading ? '收讯中' : '等待出刊' }}
         </span>
         <time v-if="paper" :datetime="paper.publish_date">
-          {{ paper.publish_date }}
+          {{ issueDate(paper.publish_date) }}
         </time>
         <span v-if="unread" class="paper-unread">● 今日新报 · 未读</span>
       </div>
@@ -95,6 +95,8 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { issueDate, paperName } from '../../i18n/newspaper.js'
+import { characterLabel } from '../../i18n/index.js'
 import MediaGameButton from './MediaGameButton.vue'
 import { bustUrlIfOverwritten } from '../../utils/imageUrlRefresh.js'
 
@@ -121,7 +123,7 @@ const lead = computed(() => {
 })
 const author = computed(
   () =>
-    props.paper?.character?.display_name ||
+    characterLabel(props.paper?.character) ||
     props.paper?.character_event?.character_name ||
     ''
 )

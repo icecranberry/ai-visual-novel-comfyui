@@ -8,11 +8,11 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.linshe.shell"
+        applicationId = "com.linshe.global"
         minSdk = 26
         targetSdk = 34
-        versionCode = 15
-        versionName = "2.4"
+        versionCode = 1
+        versionName = "0.1.0"
     }
 
     val signingPath = System.getenv("LINSHE_ANDROID_KEYSTORE")

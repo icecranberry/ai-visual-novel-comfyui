@@ -1,0 +1,38 @@
+/* The two-pane studio can leave the catalogue much narrower than the viewport. */
+.modal-workspace-body .backdrop-layout .backdrop-browser { container-type: inline-size; }
+.backdrop-layout :is(.backdrop-scene,.backdrop-scene-heading strong,.backdrop-error,.backdrop-load-error,.backdrop-preview,.studio-button,.studio-button__content) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.backdrop-layout .backdrop-scene-heading strong { hyphens: auto; }
+.backdrop-layout .backdrop-scene-heading :is(.backdrop-number,.backdrop-check) {
+  flex: none;
+  white-space: nowrap;
+}
+.backdrop-layout .backdrop-filters { max-height: clamp(82px, 21dvh, 200px); overflow-y: auto; }
+.backdrop-layout .backdrop-filters .studio-button__content { white-space: normal; }
+.backdrop-layout .backdrop-preview-heading { flex-wrap: wrap; }
+@container (max-width: 499px) {
+  .backdrop-layout .backdrop-scroll .backdrop-scenes { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 700px) {
+  .modal-workspace-body .backdrop-layout { grid-template-columns: minmax(0,1fr); }
+  .backdrop-layout .backdrop-library .backdrop-filters { max-height: 82px; }
+  .modal-workspace-body .backdrop-layout .backdrop-browser { gap: 12px; min-height: 390px; }
+  .backdrop-layout .backdrop-scenes .backdrop-scene { padding-block: 12px; }
+}
+@media (max-height: 670px) {
+  .modal-workspace-body .backdrop-layout { overflow-y: auto; }
+  .modal-workspace-body .backdrop-layout .backdrop-browser { min-height: 424px; max-height: none; }
+  .modal-workspace-body .backdrop-layout .backdrop-preview { overflow: visible; }
+}
+.studio-pose-tools .studio-button .studio-background-label {
+  white-space: normal;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+@media (pointer: coarse) {
+  .backdrop-layout .backdrop-library .backdrop-filters { max-height: 98px; }
+}

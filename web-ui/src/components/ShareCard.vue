@@ -800,12 +800,12 @@ onBeforeUnmount(() => {
 }
 
 /* ── 动画 ── */
-.share-fade-enter-active { transition: opacity 0.25s ease; }
-.share-fade-leave-active { transition: opacity 0.2s ease; }
+.share-fade-enter-active { transition: opacity 0.3s ease; }
+.share-fade-leave-active { transition: opacity 0.3s ease; }
 .share-fade-enter-from,
 .share-fade-leave-to { opacity: 0; }
 .share-fade-enter-active .share-panel {
-  animation: cardUp 0.32s cubic-bezier(0.34, 1.3, 0.64, 1);
+  animation: cardUp 0.3s cubic-bezier(0.34, 1.3, 0.64, 1);
 }
 
 @keyframes cardUp {
@@ -821,7 +821,7 @@ onBeforeUnmount(() => {
 
 @media (prefers-reduced-motion: reduce) {
   .share-fade-enter-active,
-  .share-fade-leave-active { transition: opacity 0.15s ease; }
+  .share-fade-leave-active { transition: opacity 0.3s ease; }
   .share-fade-enter-active .share-panel { animation: none; }
   .share-skeleton { animation: none; }
 }

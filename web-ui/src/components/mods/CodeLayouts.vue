@@ -31,15 +31,15 @@
             <b>{{ rows.indexOf(row) + 1 }} · {{ row.name }}</b>
             <small v-if="!row.approved">待授权</small>
             <linshe-switch
-              :aria-label="'组合启用' + row.name" :model-value="row.approved && row.enabled"
+              :aria-label="$ui('组合启用{0}', [row.name])" :model-value="row.approved && row.enabled"
               :disabled="busy || !row.approved" @change="toggle(row, $event)"
             />
           </div>
           <div class="line">
             <small>{{ row.id }}</small>
-            <linshe-button size="sm" variant="link" :aria-label="'置顶' + row.name" :disabled="busy || rows[0] === row" @click="move(row, 0)">置顶</linshe-button>
-            <linshe-button size="sm" variant="link" :aria-label="'上移' + row.name" :disabled="busy || rows[0] === row" @click="move(row, rows.indexOf(row) - 1)">上移</linshe-button>
-            <linshe-button size="sm" variant="link" :aria-label="'下移' + row.name" :disabled="busy || rows.at(-1) === row" @click="move(row, rows.indexOf(row) + 1)">下移</linshe-button>
+            <linshe-button size="sm" variant="link" :aria-label="$ui('置顶{0}', [row.name])" :disabled="busy || rows[0] === row" @click="move(row, 0)">{{ $ui('移至顶部') }}</linshe-button>
+            <linshe-button size="sm" variant="link" :aria-label="$ui('上移{0}', [row.name])" :disabled="busy || rows[0] === row" @click="move(row, rows.indexOf(row) - 1)">上移</linshe-button>
+            <linshe-button size="sm" variant="link" :aria-label="$ui('下移{0}', [row.name])" :disabled="busy || rows.at(-1) === row" @click="move(row, rows.indexOf(row) + 1)">下移</linshe-button>
           </div>
         </article>
       </div>
@@ -48,7 +48,7 @@
         <strong>预计运行 {{ plan.order.length }} 个扩展</strong>
         <p v-if="plan.starts.length">将启动 {{ titles(plan.starts) }}</p>
         <p v-if="plan.stops.length" class="alert">将暂停 {{ titles(plan.stops) }}</p>
-        <p v-for="[id, why] in plan.blocked" :key="id" class="alert">{{ id }} · {{ why }}</p>
+        <p v-for="[id, why] in plan.blocked" :key="id" class="alert">{{ id }} · {{ modReason(why) }}</p>
         <details v-if="plan.order.length">
           <summary>最终执行顺序</summary>
           <ol><li v-for="id in plan.order" :key="id">{{ titles([id]) }}</li></ol>
@@ -66,6 +66,8 @@
 </template>
 
 <script setup>
+import { uiText, useDisplayMessage } from '../../i18n/display.js'
+import { modList, modReason } from '../../i18n/mods.js'
 import { computed, inject, nextTick, ref, shallowRef, watch } from 'vue'
 import LinsheButton from '../ui/LinsheButton.vue'
 import LinsheSwitch from '../ui/LinsheSwitch.vue'
@@ -80,7 +82,7 @@ import { useModSearch } from './modSearch.js'
 defineProps({ disabled: Boolean })
 const toast = inject('toast')
 const open = ref(false), busy = ref(false), removing = ref(false), chosen = ref(''), name = ref('')
-const error = ref(''), notice = ref(''), list = ref(null), result = ref(null), failure = ref(null)
+const error = ref(''), notice = useDisplayMessage(), list = ref(null), result = ref(null), failure = ref(null)
 const plan = shallowRef(null), saved = shallowRef([]), snapshot = shallowRef(null), rows = shallowRef([])
 const { search, matched } = useModSearch(rows)
 const stale = computed(() => snapshot.value && snapshot.value.revision !== codeState.value.revision)
@@ -91,7 +93,7 @@ const differs = row => {
 }
 const modified = computed(() => rows.value.some(differs))
 const options = computed(() => [{ value: '', label: '当前组合' }, ...saved.value.map(s => ({ value: s.id, label: s.name }))])
-const titles = ids => ids.map(id => snapshot.value.entries.find(r => r.id === id)?.name ?? id).join('、')
+const titles = ids => modList(ids.map(id => snapshot.value.entries.find(r => r.id === id)?.name ?? id))
 watch([error, plan], () => {
   const target = error.value ? failure.value : result.value
   target?.scrollIntoView({ block: 'nearest' })
@@ -128,7 +130,7 @@ function save() {
     chosen.value = saved.value.find(item => item.name === name.value.trim()).id
     name.value = ''
     removing.value = false
-    notice.value = '已保存当前开关和顺序。组合不含程序、授权或个人设置。'
+    notice.value = () => uiText('已保存当前开关和顺序。组合不含程序、授权或个人设置。')
   })
 }
 function remove() {
@@ -136,7 +138,7 @@ function remove() {
   return perform(async () => {
     saved.value = await edit('removeLayout', { id: chosen.value })
     pick('')
-    notice.value = '已删除保存的组合，本机开关保持不变。'
+    notice.value = () => uiText('已删除保存的组合，本机开关保持不变。')
   })
 }
 function pick(id, source = null) {
@@ -159,8 +161,9 @@ function pick(id, source = null) {
   const ids = new Set(ordered.map(r => r.id))
   let index = 0
   rows.value = original.value.map(row => ids.has(row.id) ? ordered[index++] : row)
-  notice.value = '匹配 ' + ids.size + ' 个，跳过 ' + (entries.length - ids.size) + ' 个。仅套用本机已授权且摘要相同的扩展，不导入程序或偏好。'
-  if (!modified.value) notice.value += ' 当前组合无需调整。'
+  const unchanged = !modified.value
+  notice.value = () => uiText('匹配 {0} 个，跳过 {1} 个。仅套用本机已授权且摘要相同的扩展，不导入程序或偏好。', [ids.size, entries.length - ids.size])
+    + (unchanged ? uiText(' 当前组合无需调整。') : '')
 }
 function loadFile() {
   chooseFile('.zip', file => perform(async () => {

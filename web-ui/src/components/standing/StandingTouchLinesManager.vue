@@ -14,7 +14,7 @@
       <span>反馈语音 <strong>{{ speechStats.ready }}</strong> / {{ speechStats.total }}</span>
       <span v-if="speechStats.pending">生成中 <strong>{{ speechStats.pending }}</strong></span>
       <span v-if="speechStats.failed" class="lines-error">失败 <strong>{{ speechStats.failed }}</strong></span>
-      <span v-if="state.speech?.reason">{{ state.speech.reason }}</span>
+      <span v-if="state.speech?.reason">{{ portraitSpeechMessage(state.speech.reason) }}</span>
     </div>
     <p class="lines-description">生成台词不会重画立绘。语音仅使用已保存的台词与角色已配置的声音，生成后点击播放即可试听；修改台词后需重新生成对应语音。</p>
     <div v-if="loading" class="lines-hint">正在读取台词…</div>
@@ -24,7 +24,7 @@
         <div v-for="(_,index) in draft[part]" :key="index" class="lines-item">
           <linshe-input v-model="draft[part][index]" :aria-label="`${label}台词 ${index+1}`" :placeholder="`${label} · 第 ${index+1} 句`" :disabled="generating || !!working" />
           <div class="lines-speech-actions">
-            <span class="lines-hint">第 {{ index+1 }} 句 · {{ speechStatus(part,index) }}</span>
+            <span class="lines-hint">{{ $ui('第 {0} 句 · {1}', [index+1, speechStatus(part,index)]) }}</span>
             <linshe-button size="sm" variant="ghost" :loading="speechPending(part,index)" :disabled="!canGenerateSpeech || speechPending(part,index) || !draft[part][index].trim()" @click="generateSpeech(part,index)">{{ speechLine(part,index)?.audio_url ? '重新生成语音' : speechLine(part,index)?.status === 'failed' ? '重试语音' : '生成语音' }}</linshe-button>
           </div>
           <p v-if="speechLine(part,index)?.error" class="lines-error" role="alert">{{ speechLine(part,index).error }}</p>
@@ -40,6 +40,7 @@
   </linshe-modal>
 </template>
 <script setup>
+import { portraitSpeechMessage } from '../../i18n/character.js'
 import {ref,computed,watch,onBeforeUnmount} from 'vue'
 import LinsheModal from '../ui/LinsheModal.vue'
 import LinsheButton from '../ui/LinsheButton.vue'

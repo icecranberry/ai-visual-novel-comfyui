@@ -27,12 +27,12 @@
                     <article class="routing-card" :class="{ assigned: moduleValue(module.id) }" :aria-label="module.name">
                       <div class="routing-card-title">
                         <h4 class="routing-heading"><llm-module-icon :module-id="module.id" />{{ module.name }}</h4>
-                        <linshe-button v-if="features.length" class="routing-details-toggle" variant="link" tone="muted" size="sm" :aria-label="module.name + '功能明细'" :aria-expanded="detailsExpanded(module.id)" :aria-controls="detailsExpanded(module.id) ? 'routing-features-' + module.id : undefined" @click="detailsOpen[filter][module.id] = !detailsExpanded(module.id)">
+                        <linshe-button v-if="features.length" class="routing-details-toggle" variant="link" tone="muted" size="sm" :aria-label="module.name + ' · ' + $ui('功能明细')" :aria-expanded="detailsExpanded(module.id)" :aria-controls="detailsExpanded(module.id) ? 'routing-features-' + module.id : undefined" @click="detailsOpen[filter][module.id] = !detailsExpanded(module.id)">
                           功能明细
                           <svg class="routing-chevron" :class="{ expanded: detailsExpanded(module.id) }" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
                         </linshe-button>
                       </div>
-                      <linshe-select :model-value="moduleValue(module.id)" :options="legacyModules.has(module.id) ? legacyOptions : globalOptions" :disabled="saving" size="sm" :aria-label="module.name + (module.features.length ? '默认配置' : '模块默认配置')" @update:model-value="setModule(module.id, $event)" />
+                      <linshe-select :model-value="moduleValue(module.id)" :options="legacyModules.has(module.id) ? legacyOptions : globalOptions" :disabled="saving" size="sm" :aria-label="module.name + ' · ' + (module.features.length ? $ui('默认配置') : $ui('模块默认配置'))" @update:model-value="setModule(module.id, $event)" />
                     </article>
                     <CollapseTransition v-if="features.length" :show="detailsExpanded(module.id)">
                       <section :id="'routing-features-' + module.id" class="routing-detail" :aria-labelledby="'routing-detail-title-' + module.id">
@@ -41,7 +41,7 @@
                           <div class="routing-features">
                             <div v-for="feature in features" :key="feature.id" class="routing-feature" :class="{ assigned: featureProfiles[feature.id] }">
                               <span>{{ feature.name }}</span>
-                              <linshe-select :model-value="featureProfiles[feature.id] || ''" :options="inheritOptions(module.name, moduleProfiles[module.id] || defaultId)" :disabled="saving" size="sm" :aria-label="module.name + ' · ' + feature.name + '配置'" @update:model-value="setOverride(featureProfiles, feature.id, $event)" />
+                              <linshe-select :model-value="featureProfiles[feature.id] || ''" :options="inheritOptions(module.name, moduleProfiles[module.id] || defaultId)" :disabled="saving" size="sm" :aria-label="module.name + ' · ' + feature.name + ' · ' + $ui('配置')" @update:model-value="setOverride(featureProfiles, feature.id, $event)" />
                             </div>
                           </div>
                         </div>
@@ -66,6 +66,8 @@
 
 <script setup>
 import { computed, inject, ref, watch } from 'vue'
+import { routingLabels } from '../i18n/world.js'
+import { uiText } from '../i18n/display.js'
 import { setLlmRouting } from '../api/index.js'
 import CollapseTransition from './CollapseTransition.vue'
 import LlmModuleIcon from './LlmModuleIcon.vue'
@@ -103,7 +105,7 @@ const globalOptions = computed(() => inheritOptions('全局', defaultId.value))
 // Profile IDs are strings. This dropdown-only value is never sent as a profile ID.
 const legacyOption = { value: -1, label: '沿用升级前分配' }
 const legacyModules = computed(() => new Set(props.routing.legacyFastModuleIds || []))
-const legacyOptions = computed(() => [legacyOption, ...inheritOptions('全局', defaultId.value, '跟随')])
+const legacyOptions = computed(() => [legacyOption, ...inheritOptions('全局', defaultId.value, true)])
 const onlyAssigned = computed(() => filter.value === 'custom')
 function detailsExpanded(moduleId) {
   return detailsOpen.value[filter.value][moduleId] ?? onlyAssigned.value
@@ -111,7 +113,7 @@ function detailsExpanded(moduleId) {
 const moduleGroups = computed(() => {
   const primary = { id: 'primary', name: '常用模块', secondary: false, modules: [] }
   const secondary = { id: 'secondary', name: '系统与桥接', secondary: true, modules: [] }
-  for (const module of props.routing.modules || []) {
+  for (const module of routingLabels(props.routing.modules)) {
     const features = onlyAssigned.value ? module.features.filter(feature => featureProfiles.value[feature.id]) : module.features
     if (onlyAssigned.value && !moduleValue(module.id) && !features.length) continue
     const group = module.secondary ? secondary : primary
@@ -142,9 +144,9 @@ watch(open, value => {
 
 watch(filter, () => { if (scrollArea.value) scrollArea.value.scrollTop = 0 })
 
-function inheritOptions(source, profileId, action = '继承') {
+function inheritOptions(source, profileId, follow = false) {
   const inherited = props.profiles.find(profile => profile.id === profileId)
-  return [{ value: '', label: `${action}${source} · ${inherited?.name || '未选择'}` }, ...profileOptions.value]
+  return [{ value: '', label: uiText(follow ? '跟随{0} · {1}' : '继承{0} · {1}', [source, inherited?.name || uiText('未选择')]) }, ...profileOptions.value]
 }
 
 function moduleValue(id) {
@@ -168,8 +170,8 @@ async function canDiscard() {
   if (!dirty.value) return true
   confirming.value = true
   try {
-    const message = '关闭后会放弃本次模型分配修改。'
-    return confirm ? await confirm({ title: '放弃分配修改？', message, okText: '放弃修改', cancelText: '继续编辑' }) : window.confirm(message)
+    const message = () => '关闭后会放弃本次模型分配修改。'
+    return confirm ? await confirm({ title: '放弃分配修改？', get message() { return message() }, okText: '放弃修改', cancelText: '继续编辑' }) : window.confirm(message())
   } finally {
     confirming.value = false
   }

@@ -14,7 +14,7 @@
     <!-- 刊头：编号 + 大标题 + 刊徽 -->
     <div class="po-head">
       <div class="po-issue">
-        <span class="po-issue-brand">狸狸八卦</span>
+        <span class="po-issue-brand">{{ outletName(post) || '狸狸八卦' }}</span>
         <span class="po-issue-no">{{ issueNo }}</span>
       </div>
       <h1 class="po-title">
@@ -92,6 +92,7 @@
 </template>
 
 <script setup>
+import { useMediaText } from '../../i18n/media.js'
 import { computed } from 'vue'
 import MediaFavoriteButton from './MediaFavoriteButton.vue'
 import { bustUrlIfOverwritten } from '../../utils/imageUrlRefresh.js'
@@ -106,6 +107,7 @@ const props = defineProps({
 /** 点图片 → 交给父级开 lightbox（与《邻舍日报》详情同口径） */
 const emit = defineEmits(['open', 'zoom', 'favorite'])
 
+const { outletName } = useMediaText()
 const data = computed(() => props.post?.payload || null)
 const issueNo = computed(() => String(data.value?.issueNo || 1).padStart(2, '0'))
 </script>

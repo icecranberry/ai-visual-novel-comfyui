@@ -10,19 +10,19 @@
             </div>
             <div class="guide-title-wrap">
               <h3>{{ title }}</h3>
-              <p v-if="intro">{{ intro }}</p>
             </div>
 
       </div>
     </template>
 
           <div class="guide-body">
+            <p v-if="intro" class="guide-intro">{{ intro }}</p>
             <template v-if="steps.length">
               <h4 class="guide-section">安装步骤</h4>
               <ul class="guide-steps">
                 <li v-for="step in steps" :key="step.title" class="guide-step">
                   <span class="guide-step-title">{{ step.title }}</span>
-                  <p class="guide-step-body" v-html="step.body"></p>
+                  <p class="guide-step-body"><template v-if="step.url">{{ step.before }}<a :href="step.url" target="_blank" rel="noopener">{{ step.label }}</a>{{ step.after }}</template><template v-else>{{ step.body }}</template></p>
                 </li>
               </ul>
             </template>
@@ -44,20 +44,20 @@
 <script setup>
 import LinsheModal from './ui/LinsheModal.vue'
 
-import { ref } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
+import { uiText } from '../i18n/display.js'
 import LinsheButton from './ui/LinsheButton.vue'
 
 const visible = ref(false)
-const title = ref('安装教程')
-const intro = ref('')
-const steps = ref([])
-const afterStartSteps = ref([])
+const source = shallowRef({})
+const guide = computed(() => typeof source.value === 'function' ? source.value() : source.value)
+const title = computed(() => guide.value.title || uiText('安装教程'))
+const intro = computed(() => guide.value.intro || '')
+const steps = computed(() => Array.isArray(guide.value.steps) ? guide.value.steps : [])
+const afterStartSteps = computed(() => Array.isArray(guide.value.afterStartSteps) ? guide.value.afterStartSteps : [])
 
 function show(opts = {}) {
-  title.value = opts.title || '安装教程'
-  intro.value = opts.intro || ''
-  steps.value = Array.isArray(opts.steps) ? opts.steps : []
-  afterStartSteps.value = Array.isArray(opts.afterStartSteps) ? opts.afterStartSteps : []
+  source.value = opts
   visible.value = true
 }
 
@@ -92,13 +92,13 @@ defineExpose({ show, close })
   margin: 2px 0 5px;
   font-size: 18px;
   font-weight: 600;
-  color: #3E3A36;
+  color: var(--text-bright);
 }
-.guide-title-wrap p {
+.guide-intro {
   margin: 0;
   font-size: 13px;
   line-height: 1.6;
-  color: #8B8179;
+  color: var(--text-secondary);
 }
 
 /* 皮肤交给 LinsheButton，仅保留布局与图标尺寸 */
@@ -145,13 +145,13 @@ defineExpose({ show, close })
   margin-bottom: 3px;
   font-size: 13px;
   font-weight: 600;
-  color: #3E3A36;
+  color: var(--text-bright);
 }
 .guide-step-body {
   margin: 0;
   font-size: 13px;
   line-height: 1.65;
-  color: #6F655C;
+  color: var(--text-primary);
 }
 .guide-step-body :deep(a) {
   color: var(--accent);
@@ -168,7 +168,7 @@ defineExpose({ show, close })
   gap: 8px;
   font-size: 13px;
   line-height: 1.6;
-  color: #6F655C;
+  color: var(--text-primary);
 }
 .guide-after li::marker {
   color: var(--accent);
@@ -228,5 +228,5 @@ defineExpose({ show, close })
   }
 }
 :global(.linshe-modal.install-guide-modal) { width: min(680px, 94vw); }
-.guide-title-wrap p { font-size: var(--fs-sm); line-height: 1.6; margin: 4px 0 0; color: var(--text-secondary); }
+.guide-intro { font-size: var(--fs-sm); line-height: 1.6; margin: 4px 0 0; color: var(--text-secondary); }
 </style>

@@ -1,8 +1,8 @@
 <template>
   <TownPaperPanel
-:open="open" fade title="服务管理" kicker="邻舍小镇"
+:open="open" fade title="服务管理" :kicker="$ui('邻舍小镇')"
     :busy="batchRunning" :refreshing="loading" :refresh-disabled="loading || batchRunning"
-    footer-text="服务 = 居民出手、你付钱；打工 = 你出力、居民付钱"
+    :footer-text="$ui('服务 = 居民出手、你付钱；打工 = 你出力、居民付钱')"
     @close="$emit('close')" @refresh="load"
 >
     <p class="sm-legend">
@@ -66,7 +66,7 @@ variant="secondary" size="sm" :loading="batchRunning" :disabled="batchRunning ||
                       v-for="kind in kindsOf(npc)" :key="kind" variant="secondary" size="sm"
                       :loading="busy[`gen:${npc.key}:${kind}`]" :disabled="batchRunning" @click="generate(npc, kind)"
                     >
-                      {{ kindLabel(kind) }}  {{ hasOffers(npc, kind) ? '重新生成' : '生成' }}
+                      {{ kind === 'work' ? (hasOffers(npc, kind) ? $ui('重新生成打工项目') : $ui('生成打工项目')) : (hasOffers(npc, kind) ? $ui('重新生成服务项目') : $ui('生成服务项目')) }}
                     </linshe-button>
                     <linshe-button
                       v-if="npc.capabilities.includes('trade')" variant="ghost" size="sm"
@@ -79,7 +79,7 @@ variant="secondary" size="sm" :loading="batchRunning" :disabled="batchRunning ||
                   <p v-if="stockInfo[npc.key]" class="sm-stock" role="status">{{ stockInfo[npc.key] }}</p>
 
                   <div v-for="kind in kindsOf(npc)" :key="`list:${kind}`" class="sm-group">
-                    <div class="sm-group-title">{{ kindLabel(kind) }}项目</div>
+                    <div class="sm-group-title">{{ kind === 'work' ? $ui('打工项目') : $ui('服务项目') }}</div>
                     <p v-if="!offersOf(npc, kind).length" class="sm-muted">还没有项目，点上面的按钮生成。</p>
                     <div v-for="offer in offersOf(npc, kind)" :key="offer.id" class="sm-offer">
                       <div class="sm-offer-main">
@@ -106,6 +106,7 @@ variant="secondary" size="sm" :loading="batchRunning" :disabled="batchRunning ||
 </template>
 
 <script setup>
+import { uiText } from '../../i18n/display.js'
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useTownStore } from '../../stores/town.js'
 import LinsheButton from '../ui/LinsheButton.vue'
@@ -186,7 +187,6 @@ function townJobLabel(npc) {
     : town.maps.find(map => Number(map.id) === Number(npc.mapId))?.name || `小镇 #${npc.mapId}`
   return npc.job ? `${townName}-${npc.job}` : townName
 }
-function kindLabel(kind) { return kind === 'work' ? '打工' : '服务' }
 function hasOffers(npc, kind) { return kind === 'work' ? npc.workCount > 0 : npc.serviceCount > 0 }
 function offersOf(npc, kind) { return offers[`${npc.key}:${kind}`] || [] }
 
@@ -332,7 +332,7 @@ async function refreshStock(npc) {
   try {
     const result = await refreshNpcStock(npc.npcId, props.worldId)
     const pending = (result.goods || []).filter(good => good.imageStatus !== 'ready').length
-    stockInfo[npc.key] = `货架已换新：${(result.goods || []).length} 件货品${pending ? `，${pending} 张图还在后台画` : ''}。`
+    stockInfo[npc.key] = `货架已换新：${(result.goods || []).length} 件货品${pending ? uiText('仍在绘制 {0} 张图', [pending]) : ''}。`
   } catch (err) {
     errors[npc.key] = messageFor(err)
   } finally {

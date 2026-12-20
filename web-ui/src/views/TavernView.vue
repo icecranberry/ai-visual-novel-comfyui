@@ -18,13 +18,13 @@
     </linshe-modal>
     <section class="tavern-lobby" aria-label="我的酒馆">
       <div class="lobby-identity">
-        <div class="user-avatar clickable" role="button" tabindex="0" aria-label="更换我的头像" :style="userAvatarStyle" @click="showUserAvatarPicker = true" @keydown.enter.prevent="showUserAvatarPicker = true" @keydown.space.prevent="showUserAvatarPicker = true">{{ userAvatar ? '' : '我' }}</div>
+        <div class="user-avatar clickable" role="button" tabindex="0" aria-label="更换我的头像" :style="userAvatarStyle" @click="showUserAvatarPicker = true" @keydown.enter.prevent="showUserAvatarPicker = true" @keydown.space.prevent="showUserAvatarPicker = true">{{ userAvatar ? '' : tr('chat.me') }}</div>
         <div class="lobby-profile" role="button" tabindex="0" aria-label="编辑个人资料" @click="openProfileEditor" @keydown.enter.prevent="openProfileEditor" @keydown.space.prevent="openProfileEditor">
         <div class="lobby-person">
-        <h3 class="lobby-name">{{ userNickname || '给自己起个名字' }}</h3>
+        <h3 class="lobby-name">{{ userNickname || tr('tavern.namePrompt') }}</h3>
         <span v-if="userGender" class="lobby-gender">{{ userGender }}</span>
         </div>
-        <p class="lobby-appearance" :title="userAppearance">{{ userAppearance || '点击补充外观描述' }}</p>
+        <p class="lobby-appearance" :title="userAppearance">{{ userAppearance || tr('tavern.fill') }}</p>
         </div>
       </div>
     <div class="relation-entry-row">
@@ -99,7 +99,7 @@
           </div>
           <div class="relation-entry-text">
             <span class="relation-entry-title">世界观设置</span>
-            <span class="relation-entry-hint" :title="activeWorldName">{{ activeWorldName || '未设置世界观' }}</span>
+            <span class="relation-entry-hint" :title="activeWorldName">{{ activeWorldName || tr('tavern.noWorld') }}</span>
           </div>
           <svg class="relation-entry-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
         </div>
@@ -236,7 +236,7 @@
           :class="{ pinned: c.pinned, 'like-burst': burstKey === c.id }"
           role="button"
           tabindex="0"
-          :title="c.pinned ? '取消置顶' : '置顶'"
+          :title="tr(c.pinned ? 'tavern.unpin' : 'tavern.pin')"
           @click.stop="onPinClick(c)"
           @keydown.enter.prevent="onPinClick(c)"
           @keydown.space.prevent="onPinClick(c)"
@@ -254,12 +254,12 @@
           class="char-card-avatar"
           :style="c.avatar_path ? { backgroundImage: `url(${c.avatar_path})`, backgroundSize:'cover', backgroundPosition:'center' } : { background: 'var(--accent)' }"
         >
-{{ c.avatar_path ? '' : c.display_name.charAt(0) }}
+{{ c.avatar_path ? '' : characterLabel(c)?.charAt(0) }}
 </div>
-        <div class="char-card-name">{{ c.display_name }}</div>
+        <div class="char-card-name">{{ characterLabel(c) }}</div>
         <div class="char-card-foot">
           <span class="char-card-status" :class="c.message_count > 0 ? 'active' : 'idle'">
-            {{ c.message_count > 0 ? `${c.message_count} 条消息` : '待唤醒' }}
+            {{ c.message_count > 0 ? tr('tavern.messages', '', { count: c.message_count }) : tr('tavern.idle') }}
           </span>
           <span v-if="c.relationship_count > 0" class="char-rel-badge" title="已设置角色关系">
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -300,7 +300,7 @@
       <Transition name="recruit-step">
         <div v-if="recruit.loading && recruit.task" class="recruit-search-status recruit-live-status" role="status" aria-live="polite">
           <span class="recruit-search-dot" :class="{ 'is-found': ['network', 'akasha'].includes(recruit.liveSource) }" aria-hidden="true"></span>
-          <PersonaSourceStatus :source="recruit.liveSource" :pending="recruit.lookupHint" />
+          <PersonaSourceStatus :source="recruit.liveSource" :pending="$ui(recruit.lookupHint)" />
         </div>
       </Transition>
       <Transition name="recruit-step" mode="out-in">
@@ -310,6 +310,7 @@
               <linshe-input
                 type="textarea"
                 v-model="recruit.desc"
+                data-modal-autofocus
                 class="recruit-textarea"
                 rows="4"
                 placeholder="例：安比·德玛拉（绝区零）/ 流萤，星穹铁道/ 御坂美琴《某科学的超电磁炮》/ 傲娇的猫娘女仆 / 金发双马尾大小姐，品学兼优，爱好摇滚，穿着涩谷辣妹风"
@@ -329,12 +330,12 @@
                   @click="doGenerate"
                 >
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.1 6.4L20.5 12l-6.4 2.6L12 21l-2.1-6.4L3.5 12l6.4-2.6z" /></svg>
-                  {{ recruit.loading ? '正在酒馆招募...' : '招募角色' }}
+                  {{ tr(recruit.loading ? 'tavern.recruiting' : 'tavern.action') }}
                 </linshe-button>
               </div>
 <div v-if="recruit.error" class="gen-error">{{ recruit.error }}</div>
               <!-- 招募加载遮罩 -->
-              <RecruitScanOverlay v-if="recruit.loading" :text="loadingTip" />
+              <RecruitScanOverlay v-if="recruit.loading" :text="$ui(loadingTip)" />
             </div>
 
             <!-- 步骤 1：预览确认 -->
@@ -355,17 +356,17 @@
                 <div class="recruit-search-status" role="status" aria-live="polite">
                   <span class="recruit-search-dot" :class="{ 'is-found': recruit.searchContext.trim() }" aria-hidden="true"></span>
                   <AkashaSourceCredit v-if="recruit.result.source === 'akasha'" />
-                  <template v-else>{{ recruit.searchContext.trim() ? '已从网络抓取到角色资料' : (recruit.result.source === 'card' ? '已使用导入的角色卡资料' : '未取得网络资料，已按设定与模型知识生成') }}</template>
+                  <template v-else>{{ tr(recruit.searchContext.trim() ? 'tavern.sourceWeb' : recruit.result.source === 'card' ? 'tavern.sourceCard' : 'tavern.sourcePrompt') }}</template>
                 </div>
                 <Transition name="recruit-step">
                   <div v-if="recruit.referenceInfo?.page_url && !recruit.referenceImage" class="recruit-image-status" role="status" aria-live="polite">
-                    <span>{{ recruit.imageLoading ? '正在重新获取百科立绘…' : recruit.referenceInfo.message }}</span>
+                    <span>{{ recruit.imageLoading ? tr('tavern.retrying') : recruit.referenceInfo.message }}</span>
                     <linshe-button
                       variant="link" size="sm" :loading="recruit.imageLoading"
                       :disabled="recruit.loading || recruit.saving || showRecruitRefine || recruit.imageRetrySeconds > 0"
                       @click="retryRecruitImage"
                     >
-                      {{ recruit.imageRetrySeconds > 0 ? `${recruit.imageRetrySeconds} 秒后重试` : '重试立绘' }}
+                      {{ recruit.imageRetrySeconds > 0 ? tr('tavern.retryTime', '', { count: recruit.imageRetrySeconds }) : tr('tavern.retry') }}
                     </linshe-button>
                   </div>
                 </Transition>
@@ -380,7 +381,7 @@
                     :disabled="recruit.loading || recruit.imageLoading || recruit.saving || showRecruitRefine"
                     @click="doGenerate"
                   >
-{{ recruit.loading && recruit.task === 'search' ? '正在重新搜索...' : '重新搜索' }}
+{{ tr(recruit.loading && recruit.task === 'search' ? 'tavern.searching' : 'tavern.search') }}
 </linshe-button>
                   <linshe-button
                     variant="secondary"
@@ -388,7 +389,7 @@
                     :disabled="!recruit.searchContext || recruit.loading || recruit.imageLoading || recruit.saving || showRecruitRefine"
                     @click="regenerateFromSearchResult"
                   >
-{{ recruit.loading && recruit.task === 'regenerate' ? '正在重新归纳...' : '再次生成' }}
+{{ tr(recruit.loading && recruit.task === 'regenerate' ? 'tavern.working' : 'tavern.redo') }}
 </linshe-button>
                   <linshe-button
                     variant="secondary"
@@ -396,22 +397,22 @@
                     :disabled="recruit.loading || recruit.imageLoading || recruit.saving || showRecruitRefine"
                     @click="openRecruitRefine()"
                   >
-{{ showRecruitRefine && recruitRefineAuto ? '正在修正外观' : '修正外观' }}
+{{ tr(showRecruitRefine && recruitRefineAuto ? 'tavern.refining' : 'tavern.fix') }}
 </linshe-button>
                 </div>
                 <div class="modal-actions-right">
                   <linshe-button variant="secondary" :disabled="recruit.loading || recruit.imageLoading || recruit.saving || showRecruitRefine" @click="recruit.step = 'input'; recruit.error = ''">返回修改</linshe-button>
                   <linshe-button variant="primary" :disabled="recruit.saving || recruit.loading || recruit.imageLoading || showRecruitRefine" @click="confirmRecruit">
-                    {{ recruit.saving ? '招募中...' : '确认招募' }}
+                    {{ tr(recruit.saving ? 'tavern.recruiting' : 'tavern.confirm') }}
                   </linshe-button>
                 </div>
               </div>
               <div v-if="recruit.error" class="gen-error">{{ recruit.error }}</div>
               <!-- 扫描动画覆盖层 -->
-              <RecruitScanOverlay v-if="recruit.loading" :text="loadingTip" />
+              <RecruitScanOverlay v-if="recruit.loading" :text="$ui(loadingTip)" />
               <div v-if="recruit.result" class="recruit-appearance-hint">
                 检查外观描述，可以写的少但是更需要准确，可通过「修正外观」按钮用参考图修复，
-                <a :href="`https://animadex.net/?mode=characters&q=${encodeURIComponent(recruit.result.name).replaceAll('_', '+')}`" target="_blank">animadex</a>直接补充tag
+                <a :href="`https://animadex.net/?mode=characters&q=${encodeURIComponent(recruit.result.name).replaceAll('_', '+')}`" target="_blank"> animadex </a>直接补充tag
               </div>
             </div>
       </Transition>
@@ -426,7 +427,7 @@
       :initial-image="recruitRefineImage"
       :auto-apply="recruitRefineAuto"
       apply-text="应用到角色卡"
-      :apply-hint="recruitRefineAuto ? '完成后自动返回角色卡' : '应用后会回填到上方的待确认角色卡'"
+      :apply-hint="tr(recruitRefineAuto ? 'tavern.autoReturn' : 'tavern.applyHint')"
       @applied="onRecruitAppearanceRefined"
     />
 
@@ -480,7 +481,7 @@
                     @keyup.escape="editingNameId = null"
                     @blur="renameWorld(item)"
                   />
-                  <span v-else class="world-tag-name" :title="item.name">{{ item.name }}</span>
+                  <span v-else class="world-tag-name" :title="worldLabel(item)">{{ worldLabel(item) }}</span>
                   <div
                     class="world-tag-act world-tag-edit"
                     title="重命名"
@@ -557,9 +558,9 @@
          AI 润色扩写弹窗（世界观）
          ═══════════════════════════════════════════ -->
     <Teleport to="body">
-      <Transition name="modal-fade">
-        <div v-if="showPolishModal" class="modal-overlay" @mousedown.self="closePolishModal">
-          <div class="modal-panel polish-modal-panel">
+      <Transition name="modal-fade" :duration="300" @after-leave="clearPolishPreview">
+        <div v-if="showPolishModal" class="modal-overlay polish-modal-overlay" @mousedown.self="closePolishModal">
+          <div class="modal-panel polish-modal-panel" role="dialog" aria-modal="true" aria-label="撰写世界观">
             <div class="modal-header">
               <h3>撰写世界观</h3>
               <linshe-button class="modal-close" variant="icon" @click="closePolishModal">✕</linshe-button>
@@ -572,7 +573,7 @@
               <!-- 加载中 -->
               <div v-if="polishLoading" class="polish-loading">
                 <div class="polish-spinner"></div>
-                <p>正在为这个世界起草招募帖…</p>
+                <p class="polish-progress">{{ $ui('正在润色世界观…') }}</p>
               </div>
 
               <!-- 失败重试 -->
@@ -682,7 +683,7 @@
       :visible="showDeductionModal"
       :character="detailChar"
       :mode="deductionMode"
-      :user-name="deductionUserName"
+      :user-name="deductionUserName || tr('chat.me')"
       @close="showDeductionModal = false; deductionMode = 'character'"
       @saved="onDeductionSaved"
     />
@@ -703,12 +704,12 @@
       <StandingManagerModal :open="showStandingManager" :characters="sortedCharacters" @close="showStandingManager = false" />
       <VoiceLibraryModal v-model="showVoiceLibrary" :characters="sortedCharacters" />
 
-    <WorldLorebookModal v-model="showLorebook" :world-id="selectedWorldId" :world-name="worldItems.find(item => item.id === selectedWorldId)?.name || ''" />
+    <WorldLorebookModal v-model="showLorebook" :world-id="selectedWorldId" :world-name="worldLabel(selectedWorld)" />
     <SystemRulesModal v-model="showSystemRules" />
     <WorldLanguageStyleModal
       v-model="showLanguageStyle"
       :world-id="selectedWorldId"
-      :world-name="selectedWorld?.name || ''"
+      :world-name="worldLabel(selectedWorld)"
       :language-style="selectedWorld?.language_style || ''"
       @saved="onLanguageStyleSaved"
     />
@@ -723,6 +724,8 @@
 </template>
 
 <script setup>
+import { worldLabel } from '../i18n/world.js'
+import { characterLabel, locale, msg as tr } from '../i18n/index.js'
 import RecruitScanOverlay from '../components/RecruitScanOverlay.vue'
 import PersonaSourceStatus from '../components/PersonaSourceStatus.vue'
 import AkashaSourceCredit from '../components/AkashaSourceCredit.vue'
@@ -899,14 +902,14 @@ const visibleCharacters = computed(() => {
 })
 
 const emptyTitle = computed(() => {
-  if (!chat.characters.length) return '还没有角色'
-  if (folderFilter.value === 'uncategorized') return '「未分类」里没有角色'
-  return '这个文件夹还是空的'
+  if (!chat.characters.length) return tr('tavern.blank')
+  if (folderFilter.value === 'uncategorized') return tr('tavern.empty')
+  return tr('tavern.empty')
 })
 const emptyDesc = computed(() => {
-  if (!chat.characters.length) return '点上面的「招募」认识第一位邻居。'
-  if (folderFilter.value === 'uncategorized') return '所有角色都已经归好类了。'
-  return '打开「分类管理」，勾选角色加入这个分类。'
+  if (!chat.characters.length) return tr('tavern.newHint')
+  if (folderFilter.value === 'uncategorized') return tr('tavern.allSorted')
+  return tr('tavern.folderHelp')
 })
 
 const isMobile = inject('isMobile')
@@ -955,7 +958,7 @@ function openProfileEditor() {
 async function saveProfile() {
   profileSaving.value = true
   try {
-    await saveUserConfig({ nickname: userNicknameInput.value.trim(), gender: userGenderInput.value.trim(), appearance: userAppearanceInput.value.trim(), persona: userPersonaInput.value.trim() })
+    await saveUserConfig({ nickname: userNicknameInput.value.trim() === userNickname.value ? undefined : userNicknameInput.value.trim(), gender: userGenderInput.value.trim(), appearance: userAppearanceInput.value.trim(), persona: userPersonaInput.value.trim() })
     showProfileEditor.value = false
   } catch (error) {
     toastFn?.(error.message || '保存资料失败，请重试', 'error')
@@ -1113,7 +1116,7 @@ function openRecruitRefine(image = '') {
 function onRecruitAppearanceRefined({ basePrompt }) {
   if (!recruit.show || !recruit.result) return
   recruit.result.base_prompt = basePrompt
-  showToast('外观已应用到待确认的角色卡', 'success')
+  showToast(tr('tavern.updated'), 'success')
 }
 
 async function streamRecruitPreview(desc, version, searchContext = '') {
@@ -1160,7 +1163,7 @@ async function doGenerate() {
     if (recruit.referenceImage) openRecruitRefine(recruit.referenceImage)
   } catch (err) {
     if (version !== recruitVersion) return
-    recruit.error = err.message || '生成失败，请重试'
+    recruit.error = locale.value === 'zh-CN' && err.message || tr('tavern.searchFail')
   } finally {
     if (version === recruitVersion) {
       recruit.loading = false
@@ -1190,10 +1193,10 @@ async function regenerateFromSearchResult() {
     if (result.search_context) recruit.searchContext = result.search_context
     recruit.result = { ...result }
     if (recruit.referenceImage) openRecruitRefine(recruit.referenceImage)
-    showToast('已根据原搜索资料重新整理角色卡', 'success')
+    showToast(tr('tavern.savedCard'), 'success')
   } catch (err) {
     if (version !== recruitVersion) return
-    recruit.error = err.message || '重新生成失败，请重试'
+    recruit.error = locale.value === 'zh-CN' && err.message || tr('tavern.searchFail')
   } finally {
     if (version === recruitVersion) {
       recruit.loading = false
@@ -1223,7 +1226,7 @@ async function confirmRecruit() {
     closeRecruit()
     await chat.loadCharacters()
   } catch (err) {
-    recruit.error = '入库失败: ' + (err.message || '网络错误')
+    recruit.error = locale.value === 'zh-CN' && err.message || tr('tavern.failed')
   } finally {
     recruit.saving = false
   }
@@ -1237,7 +1240,7 @@ async function onCardSelected(e) {
   if (recruit.loading || recruit.imageLoading || recruit.saving || showRecruitRefine.value) return
   const version = ++recruitVersion
   if (file.size > 7 * 1024 * 1024) {
-    recruit.error = '角色卡文件过大（>7MB），请使用更小的文件'
+    recruit.error = tr('tavern.large')
     e.target.value = ''
     return
   }
@@ -1269,10 +1272,10 @@ async function onCardSelected(e) {
     recruit.searchContext = ''
     recruit.referenceImage = ''
     setRecruitReference({})
-    showToast('角色卡已整理完成，请检查后确认招募', 'success')
+    showToast(tr('tavern.preview'), 'success')
   } catch (err) {
     if (version !== recruitVersion) return
-    recruit.error = '导入失败: ' + (err.message || '网络错误')
+    recruit.error = locale.value === 'zh-CN' && err.message || tr(err.status === 400 ? 'tavern.invalid' : 'tavern.importFailed')
   } finally {
     if (version === recruitVersion) {
       recruit.loading = false
@@ -1295,10 +1298,10 @@ const showMemorySky = ref(false)
 const showCohabitation = ref(false)
 const cohabitationRoomCount = ref(null)
 const cohabitationHint = computed(() => {
-  if (cohabitationRoomCount.value === null) return '查看和安排宿舍'
+  if (cohabitationRoomCount.value === null) return tr('tavern.roomHint')
   return cohabitationRoomCount.value === 0
-    ? '还没有安排宿舍'
-    : `已安排 ${cohabitationRoomCount.value} 间房`
+    ? tr('tavern.noRoom')
+    : tr('tavern.roomCount', '', { count: cohabitationRoomCount.value })
 })
 onMounted(async () => {
   try {
@@ -1331,7 +1334,7 @@ const showLorebook = ref(false)
 const worldItems = ref([])
 const showLanguageStyle = ref(false)
 const selectedWorld = computed(() => worldItems.value.find(item => item.id === selectedWorldId.value))
-const activeWorldName = ref('')
+const activeWorldName = computed(() => worldLabel(worldItems.value.find(w => w.is_active)))
 const selectedWorldId = ref(null)
 const worldContent = ref('')
 const worldDirty = ref(false)
@@ -1375,7 +1378,6 @@ async function loadWorldSettings() {
     const data = await api.getWorldSettings()
     worldItems.value = data.list || []
     const active = worldItems.value.find(w => w.is_active)
-    activeWorldName.value = active?.name || ''
     if (active) {
       selectedWorldId.value = active.id
       worldContent.value = active.content || ''
@@ -1467,7 +1469,7 @@ async function activateWorld(id, { silent = false } = {}) {
     const result = await api.activateWorldSetting(id)
     if (!result?.ok) throw new Error(result?.error || '切换失败')
     await loadWorldSettings()
-    if (!silent) showToast(`已激活世界观「${result.item?.name || ''}」`, 'success')
+    if (!silent) showToast(`已激活世界观「${worldLabel(result.item)}」`, 'success')
   } catch (err) {
     console.error('[world] activate failed:', err)
     showToast(`切换世界观失败: ${err?.message || '未知错误'}`, 'error')
@@ -1481,7 +1483,7 @@ async function handleDelete(item) {
   }
   const ok = await confirmFn({
     title: '删除世界观',
-    message: `确定要删除「${item.name}」吗？`,
+    message: `确定要删除「${worldLabel(item)}」吗？`,
     okText: '删除',
     danger: true,
   })
@@ -1502,16 +1504,18 @@ async function handleDelete(item) {
         worldContent.value = first.content || ''
       }
     }
-    showToast(`已删除世界观「${item.name}」`, 'success')
+    showToast(`已删除世界观「${worldLabel(item)}」`, 'success')
   } catch (err) {
     console.error('[world] delete failed:', err)
     showToast(`删除世界观失败: ${err?.message || '未知错误'}`, 'error')
   }
 }
 
+let originalWorldLabel = ''
 function startRename(item) {
   editingNameId.value = item.id
-  editNameValue.value = item.name
+  originalWorldLabel = worldLabel(item)
+  editNameValue.value = originalWorldLabel
   nextTick(() => {
     const el = editNameInput.value
     if (el) {
@@ -1525,7 +1529,7 @@ async function renameWorld(item) {
   if (editingNameId.value !== item.id) return
   const name = editNameValue.value.trim()
   editingNameId.value = null
-  if (!name || name === item.name) return
+  if (!name || name === item.name || name === originalWorldLabel) return
   try {
     const result = await api.updateWorldSetting(item.id, { name })
     if (!result?.ok) throw new Error(result?.error || '重命名失败')
@@ -1544,10 +1548,12 @@ const showPolishModal = ref(false)
 const polishLoading = ref(false)
 const polishError = ref('')
 const polishContent = ref('')
+let polishSequence = 0
 
 function openPolish() {
   const source = worldContent.value.trim()
-  if (!source || polishLoading.value) return
+  if (!source || showPolishModal.value) return
+  polishLoading.value = false
   polishError.value = ''
   polishContent.value = ''
   showPolishModal.value = true
@@ -1556,6 +1562,11 @@ function openPolish() {
 
 function closePolishModal() {
   showPolishModal.value = false
+  polishSequence++
+}
+
+function clearPolishPreview() {
+  if (showPolishModal.value) return
   polishLoading.value = false
   polishError.value = ''
   polishContent.value = ''
@@ -1563,6 +1574,7 @@ function closePolishModal() {
 
 async function runPolish() {
   if (polishLoading.value) return
+  const sequence = ++polishSequence
   const source = worldContent.value.trim()
   if (!source) {
     polishError.value = '当前世界观内容为空，请先填写内容再润色'
@@ -1579,6 +1591,7 @@ async function runPolish() {
       const rules = await api.getSystemRules()
       jailbreak = rules?.content || ''
     } catch {}
+    if (sequence !== polishSequence) return
     const result = await api.polishWorldSetting({
       name: item?.name || '',
       content: source,
@@ -1587,11 +1600,11 @@ async function runPolish() {
     if (!result?.ok || !result.content) {
       throw new Error(result?.error || '润色失败，请稍后重试')
     }
-    polishContent.value = result.content
+    if (sequence === polishSequence) polishContent.value = result.content
   } catch (err) {
-    polishError.value = err?.message || '润色失败，请稍后重试'
+    if (sequence === polishSequence) polishError.value = err?.message || '润色失败，请稍后重试'
   } finally {
-    polishLoading.value = false
+    if (sequence === polishSequence) polishLoading.value = false
   }
 }
 
@@ -1677,7 +1690,7 @@ function openDeduction(c) {
 function onGraphAutoDeduce() {
   showUserRelationGraph.value = false
   deductionMode.value = 'user'
-  deductionUserName.value = userNickname.value || 'User'
+  deductionUserName.value = userNickname.value
   showDeductionModal.value = true
 }
 
@@ -2039,8 +2052,11 @@ onMounted(async () => {
   border-radius: 24px;
   box-shadow: 0 24px 70px rgba(58, 42, 30, 0.22), 0 3px 12px rgba(58, 42, 30, 0.06);
 }
+.polish-modal-overlay.modal-fade-enter-active,
+.polish-modal-overlay.modal-fade-leave-active,
 .world-modal-overlay.modal-fade-enter-active,
 .world-modal-overlay.modal-fade-leave-active { transition-duration: 0.3s; }
+.polish-modal-overlay.modal-fade-enter-active .polish-modal-panel,
 .world-modal-overlay.modal-fade-enter-active .world-modal-panel { animation-duration: 0.3s; }
 .world-modal-panel::before {
   content: '';
@@ -2249,6 +2265,7 @@ onMounted(async () => {
   color: var(--text-secondary);
   font-size: 14px;
 }
+.polish-progress { margin: 0; color: var(--text-secondary); font-size: var(--fs-base); line-height: 1.6; }
 .polish-spinner {
   width: 34px;
   height: 34px;
@@ -2306,7 +2323,7 @@ onMounted(async () => {
   font-family: inherit;
   font-size: 13.5px;
   line-height: 1.95;
-  color: var(--text-primary);
+  color: var(--town-paper-ink);
   white-space: pre-wrap;
   word-break: break-word;
 }

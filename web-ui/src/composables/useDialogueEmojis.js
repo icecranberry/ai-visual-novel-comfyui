@@ -1,9 +1,10 @@
 import { ref, watch, onBeforeUnmount } from 'vue'
+import { uiText, useDisplayMessage } from '../i18n/display.js'
 import { getCharacterReactionAssets } from '../api/index.js'
 
 /** Read only the current character's enabled, completed stickers; never generate assets. */
 export function useDialogueEmojis(characterId, active) {
-  const available = ref(false), checked = ref(false), loading = ref(false), error = ref('')
+  const available = ref(false), checked = ref(false), loading = ref(false), error = useDisplayMessage()
   let generation = 0, disposed = false
 
   async function refresh() {
@@ -19,7 +20,9 @@ export function useDialogueEmojis(characterId, active) {
     } catch (cause) {
       if (disposed || ticket !== generation || id !== characterId() || !active()) return
       available.value = false
-      error.value = cause.message || '表情包检查失败，请重试'
+      error.value = () => cause.message === '表情包角色不匹配，请重新检查'
+        ? uiText('表情包角色不匹配，请重新检查')
+        : cause.message || uiText('表情包检查失败，请重试')
     } finally {
       if (!disposed && ticket === generation) { checked.value = true; loading.value = false }
     }

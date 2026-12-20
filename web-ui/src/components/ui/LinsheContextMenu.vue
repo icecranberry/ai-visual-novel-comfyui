@@ -37,6 +37,7 @@
 </template>
 
 <script setup>
+import { msg } from '../../i18n/index.js'
 import { ref, watch, nextTick, inject, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { contextMenu, closeContextMenu, runMenuItem, yieldNextContextMenu } from '../../composables/useContextMenu.js'
@@ -52,7 +53,8 @@ function place(level, anchor) {
   const panel = panels.value[level]
   const el = panelEls[level]
   if (!panel || !el) return
-  const { width, height } = el.getBoundingClientRect()
+  // The enter transition scales the paint box. Use the unscaled layout size.
+  const { offsetWidth: width, offsetHeight: height } = el
   let { x, y } = panel
   if (anchor) {
     x = anchor.right - 4
@@ -75,6 +77,14 @@ watch(contextMenu, async (menu) => {
   panelEls[0]?.focus({ preventScroll: true })
   addGlobalListeners()
 })
+
+// Translated labels can change width while a menu or submenu is open.
+watch(() => panels.value.flatMap(panel => panel.items.map(item => item.label)), () => {
+  for (let level = 0; level < panels.value.length; level++) {
+    const parent = panelEls[level - 1]?.children[panels.value[level].parentIndex]
+    place(level, parent?.getBoundingClientRect())
+  }
+}, { flush: 'post' })
 
 async function openSub(level, index, anchorEl, selectFirst = false) {
   const item = panels.value[level].items[index]
@@ -111,7 +121,7 @@ async function activate(level, index, el) {
   try {
     await runMenuItem(item, context, env)
   } catch (error) {
-    toast?.(error?.message || '操作失败', 'error')
+    toast?.(error?.message || msg('common.failed'), 'error')
   }
 }
 
@@ -203,6 +213,7 @@ onUnmounted(removeGlobalListeners)
 .lcm-panel {
   position: fixed;
   z-index: var(--z-popover, 11000);
+  width: max-content;
   min-width: 168px;
   max-width: min(280px, calc(100vw - 16px));
   max-height: calc(100dvh - 16px);
@@ -233,7 +244,7 @@ onUnmounted(removeGlobalListeners)
 .lcm-item.is-disabled { opacity: 0.45; cursor: default; }
 .lcm-item.is-disabled.active { background: transparent; color: var(--text-bright); }
 
-.lcm-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lcm-label { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.4; }
 .lcm-check { flex-shrink: 0; width: 14px; color: var(--accent); }
 .lcm-chevron { flex-shrink: 0; margin-left: 8px; opacity: 0.6; }
 
@@ -243,8 +254,8 @@ onUnmounted(removeGlobalListeners)
   .lcm-item { padding: 11px 12px; font-size: 14px; }
 }
 
-.lcm-enter-active { transition: opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
-.lcm-leave-active { transition: opacity 0.15s cubic-bezier(0.4, 0, 0.2, 1), transform 0.15s cubic-bezier(0.4, 0, 0.2, 1); pointer-events: none; }
+.lcm-enter-active { transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+.lcm-leave-active { transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); pointer-events: none; }
 .lcm-enter-from,
 .lcm-leave-to { opacity: 0; transform: scale(0.96); }
 

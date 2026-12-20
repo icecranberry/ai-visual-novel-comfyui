@@ -80,7 +80,7 @@ async function installApk(apkPath) {
   if (r.stdout.includes("INSTALL_FAILED_UPDATE_INCOMPATIBLE") || r.stderr.includes("INSTALL_FAILED_UPDATE_INCOMPATIBLE")) {
     warn("签名不一致，需要先卸载旧版本");
     log("  尝试卸载...");
-    const uninstall = await exec("adb", ["uninstall", "com.linshe.shell"]);
+    const uninstall = await exec("adb", ["uninstall", "com.linshe.global"]);
     if (uninstall.ok) {
       log("  卸载成功，重新安装...");
       const retry = await exec("adb", ["install", "-r", apkPath], { print: true });

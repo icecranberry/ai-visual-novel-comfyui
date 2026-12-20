@@ -1,0 +1,124 @@
+{
+  "components/AppearanceRefineModal.vue": [
+    "display|refineError|||修正外观失败",
+    "error|analyzeDefaultImage||Error|读取默认形象失败，请重试",
+    "other|applyRefineResult||toastFn|外观内容为空，请先分析或填写",
+    "other|onRefineDrop||toastFn|请拖入图片文件"
+  ],
+  "components/ClothingLibraryModal.vue": [
+    "display|disabledReason|||动作 / 场景 tag，不用于静态外观",
+    "display|disabledReason|||最多选择 32 个 tag",
+    "display|disabledReason|||正在生成，请稍候",
+    "display|disabledReason|||睡衣必须赤脚，不穿鞋袜"
+  ],
+  "components/ExpressionStandingManager.vue": [
+    "detail|statusLabels|empty||未生成",
+    "detail|touchLineText|empty||全身触摸默认开启；没有台词时，生成整套立绘会同步生成专属反应。",
+    "label|removeImage|title||删除立绘",
+    "other|jobText|done||本批次已完成",
+    "other|jobText|failed||任务失败",
+    "other|jobText|generating||正在逐张出图 {0}/{1}",
+    "other|jobText|outfits||正在自动补全所选服装，完成后继续生成立绘…",
+    "other|jobText|partial_failed||部分图片失败，可单独重试",
+    "other|jobText|paused||任务已停止，可按原设置继续剩余立绘，或修改服装与生成方向后重新生成本批次",
+    "other|jobText|prompts||正在一次生成全部提示词…",
+    "other|jobText|queued||等待任务",
+    "other|jobText|stopping||当前步骤完成后停止，不再提交下一张",
+    "other|statusLabels|generating||正在出图",
+    "other|statusLabels|queued||等待出图",
+    "other|touchLineText|failed||触摸台词生成失败；保留已有台词，下次生成整套立绘时重试。",
+    "other|touchLineText|generating||正在后台生成全身触摸台词，不影响立绘出图…",
+    "other|touchLineText|ready||全身触摸台词已就绪 · 10 个部位，每处 3 句"
+  ],
+  "components/GlobalLoraModal.vue": [
+    "label|sceneOptions|label||表情包"
+  ],
+  "components/StandingManagerModal.vue": [
+    "display|message|||已安排 {0} 位角色补齐台词，跳过 {1} 位已有台词或任务中的角色。",
+    "display|message|||已安排 {0} 句反馈语音，跳过 {1} 位无需生成或未配置声音的角色。{2}",
+    "display|speechStatusText|||未配置声音，已跳过",
+    "display|statusText|||任务进行中",
+    "other|ended|||反馈语音已生成，可在角色详情中试听。",
+    "other|ended|||反馈语音生成结束，{0} 句失败，可在角色详情中重试。",
+    "other|generate||push|{0} 位已有任务，已跳过",
+    "other|generate||push|{0} 位立绘已齐全",
+    "other|parts|||已提交 {0} 位角色的{1}任务",
+    "other|parts|||没有需要提交的新任务",
+    "other|parts|||语音 {0} / {1}",
+    "other|speechStatusText||push|{0} 句失败，可重试",
+    "other|speechStatusText||push|{0} 句生成中",
+    "other|statusText|generating||立绘生成中",
+    "other|statusText|outfits||补全服装中",
+    "other|statusText|prompts||生成提示词中",
+    "other|statusText|queued||排队中"
+  ],
+  "components/standing/StandingInteractionControls.vue": [
+    "display|loadError|||读取失败",
+    "display|message|||正在读取触摸反馈…",
+    "display|message|||角色正在休息，醒来后即可触摸。",
+    "display|message|||触摸反馈暂时读取失败，正在自动重试…",
+    "display|message|||连接中，恢复后即可触摸…"
+  ],
+  "components/standing/StandingTouchLinesManager.vue": [
+    "detail|statusText|empty||尚未生成专属台词，可以单独生成或手动填写。",
+    "display|speechStatus|||尚未生成语音",
+    "display|speechStatus|||请先保存台词",
+    "other|speechStatus|completed||可试听",
+    "other|speechStatus|queued||排队中",
+    "other|statusText|failed||上次生成失败，可重新生成或手动填写。",
+    "other|statusText|failed||上次生成失败，已有台词仍保留。",
+    "other|statusText|generating||台词正在生成，完成后会自动显示。",
+    "other|statusText|ready||当前台词 · 10 个部位"
+  ],
+  "utils/standingDisplay.js": [
+    "display|title|||同步形象展示",
+    "display|title|||用手机查看效果更佳~"
+  ],
+  "utils/standingInteractionRules.js": [
+    "detail|act|text||轻轻放下玩偶，让它陪着休息。",
+    "other|STANDING_ACTION_LABELS|feather||羽毛轻触",
+    "other|STANDING_ACTION_LABELS|overstimulated||连续逗弄",
+    "other|STANDING_ACTION_LABELS|pat||轻拍头顶",
+    "other|STANDING_ACTION_LABELS|plush||递上玩偶",
+    "other|STANDING_ACTION_LABELS|poke||轻戳脸侧",
+    "other|STANDING_ACTION_LABELS|stroke||摸摸头",
+    "other|TEXT|feather||忍不住往旁边躲。",
+    "other|TEXT|feather||有点痒痒的。",
+    "other|TEXT|feather||羽毛轻轻扫过。",
+    "other|TEXT|overstimulated||先歇一小会儿。",
+    "other|TEXT|overstimulated||往旁边躲了一点。",
+    "other|TEXT|overstimulated||这次被躲开啦。",
+    "other|TEXT|pat||一点轻柔的回应。",
+    "other|TEXT|pat||星星落在指尖。",
+    "other|TEXT|pat||轻轻拍了拍。",
+    "other|TEXT|plush||把小玩偶递到面前。",
+    "other|TEXT|plush||气氛缓和下来。",
+    "other|TEXT|plush||让小玩偶陪在身边。",
+    "other|TEXT|poke||咦，碰到啦。",
+    "other|TEXT|poke||小小的惊讶。",
+    "other|TEXT|poke||轻轻一戳。",
+    "other|TEXT|stroke||停留片刻的温柔。",
+    "other|TEXT|stroke||慢慢放松下来。",
+    "other|TEXT|stroke||轻轻顺了顺头发。"
+  ],
+  "utils/standingTouch.js": [
+    "display|text|||轻轻碰了碰{0}。",
+    "other|TOUCH_LABELS|belly||肚子",
+    "other|TOUCH_LABELS|butt||臀侧",
+    "other|TOUCH_LABELS|calf||小腿",
+    "other|TOUCH_LABELS|chest||胸口",
+    "other|TOUCH_LABELS|face||脸",
+    "other|TOUCH_LABELS|foot||脚",
+    "other|TOUCH_LABELS|hand||手",
+    "other|TOUCH_LABELS|head||头顶",
+    "other|TOUCH_LABELS|shoulder||肩颈",
+    "other|TOUCH_LABELS|thigh||大腿"
+  ],
+  "views/StandingDisplayView.vue": [
+    "display|title|||用手机查看效果更佳~",
+    "error|openStandingManager||Error|当前角色不存在，请刷新后重试",
+    "other|handleAndroidBack||show|角色列表加载失败，请稍后重试",
+    "other|openStandingManager||show|角色加载失败，请稍后重试",
+    "other|||show|用手机查看效果更佳~"
+  ]
+}

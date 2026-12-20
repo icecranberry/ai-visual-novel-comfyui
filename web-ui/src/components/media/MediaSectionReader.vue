@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal :visible="visible" title="报刊 · 板块阅读" variant="comic" wide panel-class="media-reader-panel" :transition-ms="300" @close="emit('close')">
+  <linshe-modal :visible="visible" :suspended="zoomActive" title="报刊 · 板块阅读" variant="comic" wide panel-class="media-reader-panel" :transition-ms="300" @close="emit('close')">
     <template #header-extra>
       <media-favorite-button :post="post" whole-issue :loading="favoriteBusy" @toggle="emit('favorite', $event)" />
     </template>
@@ -8,7 +8,7 @@
     </template>
     <article v-if="section" class="section-reader">
       <header class="section-heading">
-        <div class="section-source">{{ post.outlet_name || '数字报刊' }} / 第 {{ post.payload?.issue }} 期</div>
+        <div class="section-source">{{ outletName(post) || '数字报刊' }} / {{ $ui('第 {0} 期', [post.payload?.issue]) }}</div>
         <h1>{{ section.name }}</h1>
         <p>{{ section.lead }}</p>
       </header>
@@ -75,11 +75,13 @@
   </linshe-modal>
 </template>
 <script setup>
+import { inject } from 'vue'
+import { useMediaText } from '../../i18n/media.js'
 import LinsheModal from '../ui/LinsheModal.vue'
 import MediaGameButton from './MediaGameButton.vue'
 import MediaFavoriteButton from './MediaFavoriteButton.vue'
 import { bustUrlIfOverwritten } from '../../utils/imageUrlRefresh.js'
-defineProps({
+const props = defineProps({
   visible: Boolean,
   post: { type: Object, required: true },
   section: { type: Object, default: null },
@@ -88,6 +90,8 @@ defineProps({
   favoriteBusy: Boolean,
   error: { type: String, default: '' }
 })
+const zoomActive = inject('mediaZoomActive', false)
+const { outletName } = useMediaText(() => props.visible)
 const emit = defineEmits(['close', 'retry', 'zoom', 'favorite'])
 </script>
 <style scoped>

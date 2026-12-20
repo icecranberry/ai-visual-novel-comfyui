@@ -58,7 +58,7 @@ variant="icon" size="sm"
           <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
           </svg>
-          <p class="standing-empty-title">尚未生成{{ ctl.sceneLabel }}形象</p>
+          <p class="standing-empty-title">{{ $ui('尚未生成{0}形象', [ctl.sceneLabel]) }}</p>
           <p class="standing-empty-hint">点下方「生成形象」让邻舍按这套服装画一张</p>
         </div>
           </div>
@@ -101,7 +101,7 @@ variant="icon" size="sm"
               <linshe-button variant="primary" :size="controlSize" :loading="ctl.generating" :disabled="ctl.busy" @click="ctl.regenerate">再次Roll图</linshe-button>
             </template>
             <template v-else>
-              <linshe-button variant="primary" :size="controlSize" :loading="ctl.generating" :disabled="ctl.busy" @click="ctl.generate">生成「{{ ctl.sceneLabel }}」形象</linshe-button>
+              <linshe-button variant="primary" :size="controlSize" :loading="ctl.generating" :disabled="ctl.busy" @click="ctl.generate">{{ $ui('生成「{0}」形象', [ctl.sceneLabel]) }}</linshe-button>
             </template>
           </div>
           <div class="standing-manage-btns">

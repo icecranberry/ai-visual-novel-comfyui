@@ -13,7 +13,7 @@
         >
           <div class="nav-icon-wrap">
             <nav-icon :item="item" />
-            <span v-if="counts[item.key] > 0" class="nav-dot" :aria-label="counts[item.key] + ' 条未读'">
+            <span v-if="counts[item.key] > 0" class="nav-dot" :aria-label="$msg('nav.unread', '', { count: counts[item.key] })">
               {{ counts[item.key] > 99 ? '99+' : counts[item.key] }}
             </span>
             <span v-if="item.key === 'schedule' && scheduleStore.resetTask?.backgrounded" class="nav-reset-dot" title="日程重置中">
@@ -29,6 +29,7 @@
 </template>
 
 <script setup>
+import { msg, locale } from '../i18n/index.js'
 import { ref, computed, watch, nextTick, onMounted, onUnmounted, inject } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useMomentsStore } from '../stores/moments.js'
@@ -100,8 +101,8 @@ const dock = computed(() => {
   return items.at(-2)?.key === 'games' ? items.length - 2 : items.length - 1
 })
 function hint(item) {
-  if (item.key === 'settings' && updateInfo.hasUpdate) return '设置 · 有新版本'
-  if (item.key === 'media' && counts.value.media) return '媒体有 ' + counts.value.media + ' 条未读更新'
+  if (item.key === 'settings' && updateInfo.hasUpdate) return msg('nav.updates')
+  if (item.key === 'media' && counts.value.media) return item.title + ' · ' + msg('nav.unread', '', { count: counts.value.media })
   return item.builtin ? item.hint : item.title + ' · ' + item.id
 }
 
@@ -153,7 +154,7 @@ function updateIndicator() {
   else if (top + height > wrap.scrollTop + wrap.clientHeight) wrap.scrollTop = top + height - wrap.clientHeight
 }
 
-watch([activeKey, () => navbarItems.value.map(item => item.key).join('|')], () => {
+watch([activeKey, locale, () => navbarItems.value.map(item => item.key).join('|')], () => {
   resetDrag()
   nextTick(updateIndicator)
 })
@@ -193,8 +194,8 @@ onUnmounted(() => {
 
 <style scoped>
 .nav-bar {
-  width: 75px;
-  min-width: 75px;
+  width: var(--nav-width, 75px);
+  min-width: var(--nav-width, 75px);
   height: 100%;
   min-height: 0;
   background: var(--glass-bg);
@@ -263,7 +264,7 @@ onUnmounted(() => {
   flex: none;
   flex-direction: column;
   gap: 4px;
-  width: 65px;
+  width: calc(var(--nav-width, 75px) - 10px);
   padding: 10px 6px;
   border-radius: 12px;
   color: var(--text-secondary);

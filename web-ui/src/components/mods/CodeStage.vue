@@ -22,7 +22,7 @@
       <linshe-button size="sm" variant="link" :disabled="busy" @click="run('turn')">模拟一轮回复</linshe-button>
       <linshe-button v-if="hasDraftFilter && params.channel === 'private'" size="sm" variant="link" :disabled="busy" @click="draftTrial">模拟发送失败</linshe-button>
     </div>
-    <p v-if="error" class="problem" role="alert">{{ error }}</p>
+    <p v-if="error" class="problem" role="alert">{{ modReason(error) }}</p>
     <p v-else-if="dirty" role="status" class="hint">参数已变，重新查看结果。</p>
     <div v-else-if="result" class="readouts" aria-live="polite">
       <div>
@@ -56,6 +56,9 @@
 </template>
 
 <script setup>
+import { modReason } from '../../i18n/mods.js'
+import { locale } from '../../i18n/index.js'
+import { uiText } from '../../i18n/display.js'
 import { computed, reactive, ref, shallowRef, onMounted } from 'vue'
 import LinsheInput from '../ui/LinsheInput.vue'
 import LinsheSelect from '../ui/LinsheSelect.vue'
@@ -79,7 +82,7 @@ const input = computed(() => ({ ...params, duo: shot.value === 'pair' }))
 const outfits = reactive({})
 const hasFrameFilter = computed(() => codeClients.value.some(c => c.filters.has('studio.frame')))
 const hasTimeFilter = computed(() => codeClients.value.some(c => c.filters.has('chat.timeOffset')))
-const displayTime = computed(() => chatDisplayTime(Date.now(), params.channel).d.toLocaleString('zh-CN', { hour12: false }))
+const displayTime = computed(() => chatDisplayTime(Date.now(), params.channel).d.toLocaleString(locale.value, { hour12: false }))
 const chosenFrame = shallowRef(null)
 const frame = computed(() => chosenFrame.value ?? filterStudioFrame(initialPhotoStudioFrame(), {}, validStudioFrame))
 const slot = computed(() => shot.value === 'pair' ? 'second' : 'first')
@@ -96,7 +99,7 @@ function appendDraft(text) {
   return true
 }
 function draftTrial() {
-  const next = restoreChatDraft('上一条未发送的测试消息', { current: params.text, characterId: params.characterId, mode: 'dialogue' })
+  const next = restoreChatDraft(uiText('上一条未发送的测试消息'), { current: params.text, characterId: params.characterId, mode: 'dialogue' })
   if (next !== null) params.text = next.slice(0, 500)
 }
 async function run(record = false) {

@@ -1,0 +1,40 @@
+{
+  "games/holoArtworkLoader.js": [
+    "error|load||Error|卡面资源不可用",
+    "error|load||Error|卡面预加载参数无效"
+  ],
+  "games/holoPrintCache.js": [
+    "error|catalogPrintRecord||Error|无效卡面图层",
+    "error|catalogPrintRecord||Error|无效卡面标识",
+    "error|catalogThumbnail||Error|无效缩略卡面地址",
+    "error|onabort||Error|卡面缓存不可用",
+    "error|task||Error|无效缩略卡面",
+    "error|task||Error|缩略卡面暂不可用"
+  ],
+  "views/GameCenter.vue": [
+    "detail|updateFeedback|message||《{0}》已更新 · v{1}",
+    "detail|updateFeedback|message||更新《{0}》失败。{1}",
+    "display|importError|||请选择不超过 50MB 的 ZIP 文件",
+    "label|tabs|label||我的游戏",
+    "label|tabs|label||社区工坊",
+    "other|subtitleFor|||TRPG / 和角色一起冒险"
+  ],
+  "views/GamePlayer.vue": [
+    "detail|receive|error||游戏请求过多或数据过大",
+    "error|dispatch||Error|SDK 方法不支持",
+    "error|dispatch||Error|卡面缓存不可用",
+    "error|dispatch||Error|卡面预加载不可用",
+    "error|dispatch||Error|扩展接口路径无效",
+    "error|dispatch||Error|立绘管理入口不可用",
+    "error|dispatch||Error|缩略卡面缓存不可用",
+    "error|dispatch||Error|请求方法不支持",
+    "error|dispatch||Error|闪卡感应不可用",
+    "error|dispatch||Error|音频设置不可用",
+    "error|dispatch||Error|音频设置无效",
+    "error|dispatch||Error|音频资源不可用",
+    "error|id||Error|无效存档编号",
+    "error|loadGame||Error|游戏已停用或版本不兼容",
+    "error|openPicturePreview||Error|图片预览不可用",
+    "error|openPicturePreview||Error|正在预览图片"
+  ]
+}

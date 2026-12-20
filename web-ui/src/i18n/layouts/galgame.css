@@ -1,0 +1,96 @@
+/* Keep the controls inside the paper frame, including short landscape stages. */
+:root .gal-stage .gal-footer {
+  min-height: 30px;
+  line-height: 1.35;
+}
+:root .gal-stage .gal-error,
+:root .backlog-paper .backlog-error > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  max-height: 3em;
+}
+:root .gal-stage .gal-next {
+  flex: none;
+  line-height: 1.2;
+  font-size: 22px;
+  padding-block: 2px;
+}
+:root .gal-stage .gal-text:has(.gal-empty) {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+:root .gal-stage.is-compact {
+  --gal-dialogue-height: clamp(132px, calc(var(--gal-stage-height) * .36), 154px);
+}
+:root .gal-stage.is-compact .gal-footer {
+  min-height: 27px;
+  font-size: 11px;
+}
+:root .gal-stage.is-compact .gal-error {
+  max-height: 30px;
+}
+:root .gal-stage.is-compact .gal-next { font-size: 18px; }
+:root .gal-stage .gal-heading-actions {
+  gap: 6px;
+}
+:root .backlog-paper .backlog-speaker strong > span { width: 1em; }
+:root .backlog-paper .backlog-title h2 { overflow-wrap: anywhere; }
+:root .backlog-paper .backlog-error .backlog-action { flex-shrink: 0; }
+/* Keep the reply input reachable while longer suggestions scroll above it. */
+:root .gal-stage .gal-interface .gal-choices > .gal-suggestions {
+  flex-shrink: 1;
+  overflow-y: auto;
+}
+:root .gal-stage:not(.is-compact) .gal-choices .gal-composer { min-height: min(var(--gal-choice-height, 46px), 56px); }
+:root .gal-stage .gal-suggestions > * { flex-shrink: 0; }
+:root .gal-stage .gal-suggestions .vn-choice { --gal-menu-skew: -4deg; }
+@container (max-width: 500px) {
+  .gal-stage:not(.is-compact).has-photos .gal-interface:has(.gal-choices) .gal-photos {
+    top: max(56px, calc(env(safe-area-inset-top) + 44px));
+    bottom: auto;
+    width: 94%;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 9px;
+    overflow: auto hidden;
+    max-height: 118px;
+  }
+  .gal-stage:not(.is-compact).has-photos .gal-interface:has(.gal-choices) .gal-photo {
+    --gal-photo-max-height: 78px;
+    width: 86px;
+    padding: 4px;
+  }
+  .gal-stage:not(.is-compact).has-photos .gal-interface .gal-choices {
+    width: 94%;
+    max-height: calc(100% - var(--gal-dialogue-height) - var(--gal-bottom) - 184px - env(safe-area-inset-top));
+  }
+}
+@container (max-width: 440px) {
+  :root .gal-stage .gal-tool {
+    padding-inline: 9px;
+    letter-spacing: normal;
+  }
+  :root .gal-stage .gal-tool[aria-pressed] {
+    min-width: 42px;
+  }
+  :root .gal-stage .gal-tool[aria-pressed] > span:not(.gal-menu-frame) {
+    display: none;
+  }
+  :root .gal-stage .gal-wake {
+    padding-inline: 9px;
+    gap: 3px;
+  }
+  :root .gal-stage .gal-heading { gap: 5px; }
+  :root .gal-stage .gal-missing { width: 91%; }
+}
+@media (max-width: 400px) {
+  :root .backlog-paper .backlog-title h2 {
+    font-size: 18px;
+    letter-spacing: .02em;
+  }
+  :root .backlog-paper .backlog-title { gap: 6px; }
+  :root .backlog-paper .backlog-return { gap: 5px; padding-inline: 4px; }
+  :root .backlog-paper .backlog-footer { gap: 6px; }
+}

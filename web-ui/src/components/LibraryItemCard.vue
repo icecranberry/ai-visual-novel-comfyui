@@ -1,20 +1,19 @@
 <template>
   <div ref="cardRoot" class="item-card" :class="{ editing: item._editing, unchecked: selectable && item.checked === 0 }">
-    <!-- 编辑态 -->
     <!-- 编辑态 / 展示态 -->
     <CardHeightTransition :editing="item._editing">
       <div v-if="item._editing" class="edit-form">
         <label class="edit-field">
           <span class="edit-label">名称</span>
-          <linshe-input ref="nameInput" v-model.trim="item.name" class="edit-input" size="sm" placeholder="名称" />
+          <linshe-input ref="nameInput" :model-value="edits.name ?? shown.name" @update:model-value="changeField('name', $event)" class="edit-input" size="sm" placeholder="名称" />
         </label>
         <label v-if="isEvents" class="edit-field">
           <span class="edit-label">标签（逗号分隔）</span>
-          <linshe-input v-model="funFromText" class="edit-input" size="sm" placeholder="如 小确幸, 日常感" />
+          <linshe-input :model-value="edits.tags ?? tagText" @update:model-value="changeField('tags', $event)" class="edit-input" size="sm" placeholder="如 小确幸, 日常感" />
         </label>
         <label class="edit-field">
           <span class="edit-label">描述</span>
-          <linshe-input v-model.trim="item.desc" class="edit-input edit-textarea" type="textarea" rows="6" />
+          <linshe-input :model-value="edits.desc ?? shown.desc" @update:model-value="changeField('desc', $event)" class="edit-input edit-textarea" type="textarea" rows="6" />
         </label>
       </div>
 
@@ -37,11 +36,11 @@
               <polyline points="20,6 9,17 4,12" />
             </svg>
           </div>
-          <span class="card-name">{{ item.name }}</span>
+          <span class="card-name">{{ shown.name }}</span>
         </div>
-        <div class="card-desc">{{ item.desc }}</div>
-        <div v-if="isEvents && item.funFrom && item.funFrom.length" class="card-tags">
-          <span v-for="(t, ti) in item.funFrom" :key="ti" class="tag">{{ t }}</span>
+        <div class="card-desc">{{ shown.desc }}</div>
+        <div v-if="isEvents && shown.funFrom?.length" class="card-tags">
+          <span v-for="(t, ti) in shown.funFrom" :key="ti" class="tag">{{ t }}</span>
         </div>
       </div>
     </CardHeightTransition>
@@ -49,20 +48,21 @@
     <div class="card-actions">
       <linshe-button v-if="!item._editing && item.id" size="sm" :disabled="publishing" @click="emit('publish', item)">立即发送</linshe-button>
       <linshe-button size="sm" @click="onToggleEdit">{{ item._editing ? '取消' : '编辑' }}</linshe-button>
-      <linshe-button v-if="item._editing" variant="primary" size="sm" @click="emit('save', item)">保存</linshe-button>
+      <linshe-button v-if="item._editing" variant="primary" size="sm" @click="save">保存</linshe-button>
       <linshe-button v-else variant="danger" size="sm" @click="emit('remove', item)">删除</linshe-button>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import CardHeightTransition from './CardHeightTransition.vue'
 import LinsheButton from './ui/LinsheButton.vue'
 import LinsheInput from './ui/LinsheInput.vue'
 
 const props = defineProps({
   item: { type: Object, required: true },
+  display: { type: Object, default: null },
   isEvents: { type: Boolean, default: false },
   // 朋友圈话题支持勾选（决定参不参与抽题）；奇遇事件库不启用
   selectable: { type: Boolean, default: false },
@@ -82,17 +82,36 @@ function focusEditor() {
 }
 defineExpose({ focusEditor })
 
-// 标签以逗号分隔字符串编辑，实时同步回数组
-const funFromText = ref('')
-watch(
-  () => props.item._editing,
-  (v) => {
-    if (v) funFromText.value = (props.item.funFrom || []).join(', ')
+// Keep localized previews separate from source data. Untouched fields and
+// tags must round-trip in the original language, even after a locale change.
+const shown = computed(() => props.display || props.item)
+const tagText = computed(() => (shown.value.funFrom || []).join(', '))
+const edits = ref({})
+watch(() => props.item._editing, () => { edits.value = {} })
+
+function changeField(key, value) {
+  if (key === 'tags' && edits.value.tags == null) {
+    edits.value.originalTags = shown.value.funFrom || []
   }
-)
-watch(funFromText, (v) => {
-  props.item.funFrom = v.split(/[,，]/).map(s => s.trim()).filter(Boolean)
-})
+  const initial = key === 'tags' ? tagText.value : shown.value[key]
+  edits.value[key] = value === initial ? undefined : value
+}
+
+function save() {
+  const changes = {}
+  for (const key of ['name', 'desc']) {
+    const value = edits.value[key]?.trim()
+    if (value != null && value !== shown.value[key]) changes[key] = value
+  }
+  const { tags, originalTags } = edits.value
+  if (tags != null) {
+    changes.funFrom = tags.split(/[,，、]/).map(t => t.trim()).filter(Boolean).map(tag => {
+      const index = originalTags.indexOf(tag)
+      return index < 0 ? tag : props.item.funFrom[index]
+    })
+  }
+  emit('save', props.item, changes)
+}
 
 function onToggleEdit() {
   if (props.item._editing) emit('cancel', props.item)

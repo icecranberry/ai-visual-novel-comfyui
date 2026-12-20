@@ -1,0 +1,95 @@
+/* The two sidebars can leave a desktop chat as narrow as a phone. */
+:root .chat-standard .chat-header {
+  container: chat-header / inline-size;
+  gap: 8px;
+}
+:root .chat-standard .chat-header .chat-header-right { flex-shrink: 1; }
+:root .chat-standard .header-affinity { flex: none; }
+:root .chat-standard .chat-title { min-width: 0; }
+@container chat-header (max-width: 620px) {
+  :root .chat-standard .chat-header .chat-header-right { gap: 6px; max-width: min(47%, 188px); }
+  .chat-header .chat-standing-desktop span { display: none; }
+}
+@container chat-header (max-width: 460px) {
+  .chat-header .chat-header-title-row { flex-wrap: wrap; gap: 2px 6px; }
+  :root .chat-standard .chat-header .chat-header-right { max-width: 116px; }
+  .chat-header .header-reason-text { display: none; }
+  .chat-header .header-reason { text-align: center; font-size: 14px; line-height: 32px; }
+  .chat-header .affinity-reason-wrap { flex: 0 0 32px; }
+  @media (min-width: 768px) {
+    :root .chat-standard .chat-header .chat-header-right { max-width: 164px; }
+  }
+}
+:root .chat-standard .input-area .chat-input {
+  min-width: 0;
+  field-sizing: content;
+  overflow-y: auto;
+  max-height: clamp(60px, 22dvh, 120px);
+}
+:root .chat-standard .force-img-wrap .force-img-tip {
+  left: 0;
+  transform: none;
+  max-width: min(58vw, 280px);
+  width: max-content;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+:root .chat-standard .gift-notice { max-width: 100%; overflow-wrap: anywhere; }
+:root .chat-standard .chat-retry-notice { overflow-wrap: anywhere; max-height: 25dvh; overflow-y: auto; }
+:root .chat-standard .undo-bubble-btn {
+  max-width: calc(100% - 10px);
+  white-space: normal;
+  bottom: calc(100% + 4px);
+}
+:root .chat-standard .chat-retry-notice:has(~ .input-area :is(.undo-bubble-btn, .force-img-tip)) {
+  margin-bottom: 46px;
+}
+:root .chat-standard .input-area:has(.undo-bubble-btn) .force-img-tip { visibility: hidden; }
+:root .chat-standard .input-area:has(.force-img-tip) .force-img-wrap { align-self: stretch; display: flex; align-items: end; }
+:root .chat-settings .chat-settings-body { padding: 0; }
+:root .chat-settings .avatar-row { flex-wrap: wrap; gap: 8px; }
+:root .chat-settings :is(.sp-btn-small,.sp-btn) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 768px) {
+  :root .linshe-modal-overlay:has(> .chat-settings) {
+    align-items: flex-start;
+    justify-content: flex-end;
+  }
+  :root .modal-panel.chat-settings { width: min(390px, 100%); }
+}
+:root .impression-modal .impression-title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+:root .impression-modal .impression-header-actions { min-width: 0; max-width: 100%; }
+:root .impression-modal :is(.impression-status,.affinity-change-reason,.impression-group-title) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+:root .impression-modal .impression-status > span { min-width: 0; max-width: 100%; }
+:root .impression-modal :is(.impression-edit-actions,.impression-empty-row,.vad-dominant,.affinity-header,.affinity-change-row) {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+:root .impression-modal :is(.vad-dominant-tags,.vad-emotion-tag,.affinity-tag) {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+:root .impression-modal .vad-bar-end { white-space: normal; overflow-wrap: anywhere; line-height: 1.4; }
+:root .impression-modal .vad-bar-track { min-width: 60px; }
+@media (max-width: 767px) {
+  :root .impression-modal .impression-body { padding: 8px; }
+  :root .impression-modal .impression-right { min-width: 0; border-left: 0; padding: 14px 10px; }
+  :root .impression-modal :is(.impression-right,.impression-left) { overflow: visible; flex: none; }
+}
+@media (max-height: 480px) {
+  :root .chat-standard .chat-header { padding-block: 5px; }
+  :root .chat-standard .guesses-row { max-height: 22dvh; overflow-y: auto; }
+}

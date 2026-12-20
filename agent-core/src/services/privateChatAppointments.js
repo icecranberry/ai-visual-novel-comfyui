@@ -1,3 +1,6 @@
+import { selectedChatLocale } from './chatLanguage.js';
+import { appointmentReply } from './appointmentReplies.js';
+import { declinesAppointment } from './appointmentLanguage.js';
 import { config } from '../config.js';
 import { getLocalDateKey } from '../utils/localDate.js';
 import { matchesAppointmentIntent } from './appointmentDetector.js';
@@ -60,7 +63,7 @@ function formatPrivateAppointmentOffer(offer) {
 
 export function getPrivateAppointmentTurn(db, { conversationId, userRawId, userInput }) {
   if (config.features.schedule === false) return { enabled: false, allowed: false, previousOffer: null, context: '' };
-  const previousOffer = getPrivateAppointmentOffer(db, conversationId, userRawId);
+  const previousOffer = declinesAppointment(userInput) ? null : getPrivateAppointmentOffer(db, conversationId, userRawId);
   const allowed = Boolean(previousOffer) || matchesAppointmentIntent(userInput);
   const availability = allowed
     ? '【本轮预约】可以在需要核对具体时段时使用预约工具。'
@@ -172,6 +175,7 @@ function scheduleAppointment(db, characterId, args, previousOffer, now) {
 }
 
 export function createPrivateAppointmentTool(db, { characterId, userRawId, previousOffer, allowed }) {
+  const locale = selectedChatLocale();
   function accept(call, assistant) {
     function record(result) {
       const saved = { ...result, tool: PRIVATE_APPOINTMENT_TOOL_NAME };
@@ -190,7 +194,8 @@ export function createPrivateAppointmentTool(db, { characterId, userRawId, previ
     }
     return result;
   }
-  return { tool: PRIVATE_APPOINTMENT_TOOL, allowed, accept, replyInstruction: privateAppointmentReplyInstruction, fallbackReply };
+  return { tool: PRIVATE_APPOINTMENT_TOOL, allowed, accept, replyInstruction: privateAppointmentReplyInstruction,
+    fallbackReply: result => appointmentReply(locale, result) ?? fallbackReply(result) };
 }
 
 function privateAppointmentReplyInstruction(result) {

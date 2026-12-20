@@ -1,0 +1,40 @@
+.studio-camera-panel .camera :is(.frame,.studio-button,.studio-button__content,.serial,.note,.line > span,.record > div) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.studio-camera-panel .camera .people {
+  grid-template-columns: repeat(auto-fill,minmax(min(102px,100%),1fr));
+  max-height: max(136px,26dvh);
+}
+.studio-camera-panel .camera .person { grid-template-columns: minmax(0,1fr); align-content: start; }
+.studio-camera-panel .camera .person span { white-space: normal; }
+.studio-camera-panel .roll .frame .placeholder {
+  aspect-ratio: auto;
+  flex: 1;
+  min-height: 86px;
+  grid-template-rows: auto;
+  hyphens: auto;
+}
+.studio-camera-panel .roll .frame time { white-space: nowrap; }
+.studio-camera-panel .camera .record b { max-width: 12em; hyphens: auto; }
+@media (max-width: 540px) {
+  /* Keep all three blind picks visible without making long labels into narrow columns. */
+  .studio-camera-panel .camera .strip { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .studio-camera-panel .camera .frame {
+    display: grid;
+    grid-template-columns: minmax(90px,40%) minmax(0,1fr);
+    align-items: center;
+    gap: 4px 10px;
+  }
+  .studio-camera-panel .camera .frame .image { grid-area: 1 / 1 / 3; }
+  .studio-camera-panel .camera .frame :is(.line,.studio-button,.mark) { grid-column: 2; }
+  .studio-camera-panel .camera .frame .line { align-self: end; }
+  .studio-camera-panel .camera .record { grid-template-columns: 52px minmax(0,1fr); gap: 4px 10px; }
+  .studio-camera-panel .camera .record .cover { grid-row: 1 / 3; }
+  .studio-camera-panel .camera .record b { grid-column: 2; max-width: none; }
+}
+@media (pointer: coarse) {
+  .studio-camera-panel .camera .studio-button[role="button"] { min-height: 44px; }
+}

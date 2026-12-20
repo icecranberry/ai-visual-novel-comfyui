@@ -1,7 +1,7 @@
 <template>
   <div class="prompt-panel">
     <div class="pp-title">🪄 提示词与 LoRA</div>
-    <div class="pp-hint">{{ stepHint }}</div>
+    <div v-if="stepHint" class="pp-hint">{{ $ui(stepHint) }}</div>
 
     <!-- 画师串交给生图器的画师节点，位于画面描述链路最前 -->
     <div class="pp-field">
@@ -12,7 +12,7 @@
         placeholder="@ebora"
         @update:model-value="v => emit('update:modelValue', { ...modelValue, artist: v })"
       />
-      <div class="pp-preview">最终按：<code>{{ artistValue || '（无）' }}, …后续提示词</code></div>
+      <div class="pp-preview">最终按：<code>{{ $ui('{0}, …后续提示词', [artistValue || $ui('（无）')]) }}</code></div>
     </div>
 
     <!-- 硬逻辑前缀：会直接拼在最终 prompt 最前面，可改可清空（清空=用默认） -->
@@ -30,16 +30,16 @@
         :placeholder="defaultPrefix"
         @update:model-value="v => emit('update:modelValue', { ...modelValue, prefix: v })"
       />
-      <div class="pp-preview">最终会拼成：<code>{{ effectivePrefix || '（无）' }}, …其余内容</code></div>
+      <div class="pp-preview">最终会拼成：<code>{{ $ui('{0}, …其余内容', [effectivePrefix || $ui('（无）')]) }}</code></div>
     </div>
 
     <!-- LoRA：参考角色详情页的添加方式 -->
     <div class="pp-field">
       <div class="pp-label">
-        LoRA（{{ displayLoras.length }}）
+        {{ $ui('LoRA（{0}）', [displayLoras.length]) }}
         <span class="pp-default-tag" v-if="displayLoras.length === 0">未启用</span>
       </div>
-      <div class="pp-recommend">
+      <div v-if="step !== 'portrait'" class="pp-recommend">
         <span class="pp-recommend-tag">推荐</span>
         <a
           class="pp-recommend-link"
@@ -151,26 +151,27 @@ const stepHint = computed(() => STEP_HINTS[props.step] ?? '')
 
 const loraOptions = ref([])
 const pendingLoras = ref([])
-const displayLoras = computed(() => [...props.modelValue.loras, ...pendingLoras.value])
+const savedLoras = computed(() => Array.isArray(props.modelValue.loras) ? props.modelValue.loras : [])
+const displayLoras = computed(() => [...savedLoras.value, ...pendingLoras.value])
 
 function addLora() {
   pendingLoras.value.push({ path: '', weight: 1, triggerWord: '' })
 }
 
 function removeLora(idx) {
-  if (idx >= props.modelValue.loras.length) {
-    pendingLoras.value.splice(idx - props.modelValue.loras.length, 1)
+  if (idx >= savedLoras.value.length) {
+    pendingLoras.value.splice(idx - savedLoras.value.length, 1)
     return
   }
 
-  const loras = props.modelValue.loras.filter((_, i) => i !== idx)
+  const loras = savedLoras.value.filter((_, i) => i !== idx)
   emit('update:modelValue', { ...props.modelValue, loras })
 }
 
 function updateLora(idx, patch) {
-  const savedCount = props.modelValue.loras.length
+  const savedCount = savedLoras.value.length
   if (idx < savedCount) {
-    const loras = props.modelValue.loras.map((l, i) => i === idx ? { ...l, ...patch } : l)
+    const loras = savedLoras.value.map((l, i) => i === idx ? { ...l, ...patch } : l)
     emit('update:modelValue', { ...props.modelValue, loras })
     return
   }
@@ -182,7 +183,7 @@ function updateLora(idx, patch) {
     pendingLoras.value.splice(pendingIdx, 1)
     emit('update:modelValue', {
       ...props.modelValue,
-      loras: [...props.modelValue.loras, nextRow],
+      loras: [...savedLoras.value, nextRow],
     })
     return
   }
@@ -206,6 +207,8 @@ onMounted(async () => {
 <style scoped>
 .prompt-panel {
   width: 232px;
+  max-width: 100%;
+  min-width: 0;
   flex-shrink: 0;
   background: rgba(240, 236, 232);
   border-radius: 12px;
@@ -218,6 +221,7 @@ onMounted(async () => {
   top: 0;
 }
 
+.es-prompt .prompt-panel { position: static; width: 100%; }
 .pp-title { font-size: 12px; font-weight: 700; color: var(--text-bright); }
 .pp-hint { font-size: 10px; color: var(--text-secondary); line-height: 1.5; margin-top: -6px; }
 

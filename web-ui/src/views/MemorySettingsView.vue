@@ -246,7 +246,7 @@
                 <span v-for="tag in item.tags" :key="tag">{{ tag }}</span>
               </div>
               <div class="memory-index-state">
-                整理状态：{{ embeddingStateLabel(item.embedding_state) }}
+                {{ $ui('整理状态：{0}', [embeddingStateLabel(item.embedding_state)]) }}
                 <span v-if="item.embedding_error" class="index-error" :title="item.embedding_error"> · {{ item.embedding_error }}</span>
               </div>
             </div>
@@ -319,7 +319,7 @@
               <details v-if="job.memory_content" class="job-details">
                 <summary>
                   <span class="job-preview">{{ job.memory_content }}</span>
-                  <span class="job-detail-action" aria-hidden="true"></span>
+                  <span class="job-detail-action" aria-hidden="true"><span>查看详情</span><span>收起</span></span>
                 </summary>
                 <div v-if="job.memory_reasoning" class="job-reasoning">记住原因：{{ job.memory_reasoning }}</div>
                 <div v-if="job.tags.length" class="job-tags">
@@ -338,6 +338,7 @@
 </template>
 
 <script setup>
+import { locale } from '../i18n/index.js'
 import { defineAsyncComponent, computed, inject, onMounted, reactive, ref } from 'vue'
 import SettingsBackButton from '../components/SettingsBackButton.vue'
 import LinsheSelect from '../components/ui/LinsheSelect.vue'
@@ -365,21 +366,21 @@ import {
   updateMemoryConfig,
 } from '../api/index.js'
 
-const embeddingProviders = [
+const embeddingProviders = computed(() => [
   { id: 'openai', name: 'OpenAI', baseURL: 'https://api.openai.com/v1', model: 'text-embedding-3-small', dimensions: 1536 },
   { id: 'siliconflow', name: '硅基流动', baseURL: 'https://api.siliconflow.cn/v1', model: 'BAAI/bge-m3', dimensions: 1024 },
   { id: 'jina', name: 'Jina AI', baseURL: 'https://api.jina.ai/v1', model: 'jina-embeddings-v3', dimensions: 1024 },
   { id: 'custom', name: '自定义（OpenAI-compatible）' },
-]
-const rerankerProviders = [
+])
+const rerankerProviders = computed(() => [
   { id: 'jina', name: 'Jina AI', baseURL: 'https://api.jina.ai/v1', model: 'jina-reranker-v2-base-multilingual' },
   { id: 'cohere', name: 'Cohere', baseURL: 'https://api.cohere.com/v2', model: 'rerank-v3.5' },
   { id: 'siliconflow', name: '硅基流动', baseURL: 'https://api.siliconflow.cn/v1', model: 'BAAI/bge-reranker-v2-m3' },
   { id: 'voyage', name: 'Voyage AI', baseURL: 'https://api.voyageai.com/v1', model: 'rerank-2.5' },
   { id: 'custom', name: '自定义（Jina/Cohere-compatible）' },
-]
-const embeddingProviderOptions = embeddingProviders.map(item => ({ value: item.id, label: item.name }))
-const rerankerProviderOptions = rerankerProviders.map(item => ({ value: item.id, label: item.name }))
+])
+const embeddingProviderOptions = computed(() => embeddingProviders.value.map(item => ({ value: item.id, label: item.name })))
+const rerankerProviderOptions = computed(() => rerankerProviders.value.map(item => ({ value: item.id, label: item.name })))
 const memoryTypeOptions = [
   { value: '', label: '全部类型' },
   { value: 'knowledge', label: '信息' },
@@ -538,11 +539,11 @@ function applyProviderPreset(target, providers) {
 }
 function selectEmbeddingProvider(value) {
   form.embedding.provider = value
-  applyProviderPreset(form.embedding, embeddingProviders)
+  applyProviderPreset(form.embedding, embeddingProviders.value)
 }
 function selectRerankerProvider(value) {
   form.reranker.provider = value
-  applyProviderPreset(form.reranker, rerankerProviders)
+  applyProviderPreset(form.reranker, rerankerProviders.value)
 }
 
 function memoryTypeLabel(type) {
@@ -560,7 +561,7 @@ function jobStatusLabel(status) {
 function formatDate(value) {
   if (!value) return '未知时间'
   const parsed = new Date(String(value).includes('T') ? value : `${String(value).replace(' ', 'T')}Z`)
-  return Number.isNaN(parsed.getTime()) ? String(value) : parsed.toLocaleString('zh-CN', { hour12: false })
+  return Number.isNaN(parsed.getTime()) ? String(value) : parsed.toLocaleString(locale.value, { hour12: false })
 }
 function formatScore(value) { return Number.isFinite(Number(value)) ? Number(value).toFixed(3) : '—' }
 function sourceLabels(sources) {
@@ -672,10 +673,10 @@ async function triggerConsolidation() {
   finally { consolidating.value = false }
 }
 async function removeMemory(item) {
-  const prompt = `删除后，这条内容不会再被角色想起。确定删除吗？\n\n${item.judgment || item.content}`
+  const prompt = () => `删除后，这条内容不会再被角色想起。确定删除吗？\n\n${item.judgment || item.content}`
   const confirmed = confirmDialog
-    ? await confirmDialog({ title: '删除记忆', message: prompt, okText: '删除', danger: true })
-    : window.confirm(prompt)
+    ? await confirmDialog({ title: '删除记忆', get message() { return prompt() }, okText: '删除', danger: true })
+    : window.confirm(prompt())
   if (!confirmed) return
   deletingMemoryId.value = item.memory_id
   try {
@@ -876,8 +877,8 @@ textarea.ls-input { resize: vertical; font-family: ui-monospace, monospace; }
 .job-preview { min-width: 0; flex: 1; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.6; }
 .job-details[open] .job-preview { display: block; overflow: visible; }
 .job-detail-action { flex-shrink: 0; color: var(--accent); font-size: 11px; white-space: nowrap; }
-.job-detail-action::after { content: '查看详情'; }
-.job-details[open] .job-detail-action::after { content: '收起'; }
+.job-details:not([open]) .job-detail-action span:last-child,
+.job-details[open] .job-detail-action span:first-child { display: none; }
 .job-reasoning { margin-top: 4px; padding: 8px 10px; border-radius: 7px; background: rgba(85, 130, 180, .07); color: var(--text-secondary); line-height: 1.6; }
 .job-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
 .job-tags span { padding: 2px 6px; border-radius: 6px; background: rgba(var(--accent-rgb), .09); color: var(--accent); font-size: 10px; }

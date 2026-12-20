@@ -33,7 +33,7 @@
         <div class="gal-tool" role="button" tabindex="0" aria-label="返回聊天" @click="$emit('exit')" @keydown.enter.stop.prevent="$emit('exit')" @keydown.space.stop.prevent="$emit('exit')">
           <GalgameMenuFrame />
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6-6 6 6 6M4 12h16" /></svg>
-          <span>返回聊天</span>
+          <span>{{ size.width < 440 ? $msg('common.back') : '返回聊天' }}</span>
         </div>
       </div>
     </nav>
@@ -88,7 +88,7 @@
                 <div v-if="sleeping" class="gal-wake" :class="{ 'is-busy': wakeBusy }" role="button" :tabindex="wakeBusy ? -1 : 0" :aria-label="`叫醒${character.display_name}`" :aria-disabled="wakeBusy || undefined" :aria-busy="wakeBusy || undefined" @click="wake" @keydown.enter.stop.prevent="wake" @keydown.space.stop.prevent="wake">
                   <GalgameMenuFrame />
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.3A8.4 8.4 0 0 1 9.7 4a8.5 8.5 0 1 0 10.3 10.3Z" /><path d="M16 3v4m-2-2h4" /></svg>
-                  <span>{{ wakeBusy ? '正在呼唤…' : '睡着了 · 叫醒' }}</span>
+                  <span>{{ wakeBusy ? '正在呼唤…' : size.width < 420 ? $msg('chat.wake') : '睡着了 · 叫醒' }}</span>
                 </div>
               </Transition>
             </div>
@@ -99,8 +99,8 @@
             <p v-else-if="!loading && !sendBusy && !queued" class="gal-empty">故事从你的第一句话开始。</p>
           </div>
           <div class="gal-footer">
-            <span v-if="chat.failedTurn && !chat.streaming" class="gal-error" role="alert">{{ chat.failedTurn.error }} <linshe-button variant="link" size="sm" @click="chat.retryFailedMessage">重试回应</linshe-button></span>
-            <span v-else-if="error || sendError" class="gal-error" role="alert">{{ error || sendError }} <linshe-button v-if="error" variant="link" size="sm" @click="refresh">重试</linshe-button></span>
+            <span v-if="chat.failedTurn && !chat.streaming" class="gal-error" role="alert">{{ chatFailureText(chat.failedTurn.error) }} <linshe-button variant="link" size="sm" @click="chat.retryFailedMessage">重试回应</linshe-button></span>
+            <span v-else-if="error || sendError" class="gal-error" role="alert">{{ error || chatFailureText(sendError) }} <linshe-button v-if="error" variant="link" size="sm" @click="refresh">重试</linshe-button></span>
             <span v-else-if="waitStatus" role="status">{{ waitStatus }}</span>
             <span v-else-if="assetsReady">{{ advanceLabel }}</span>
             <div v-if="assetsReady && (typing || hasNext)" class="gal-next" role="button" tabindex="0" :aria-label="advanceLabel" @click="advance" @keydown.enter.stop.prevent="advance" @keydown.space.stop.prevent="advance">▾</div>
@@ -122,6 +122,8 @@
 
 <script setup>
 import { computed, ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { locale } from '../../i18n/index.js'
+import { uiText, useDisplayMessage } from '../../i18n/display.js'
 import LinsheButton from '../ui/LinsheButton.vue'
 import GalgameHistory from './GalgameHistory.vue'
 import SpeechButton from '../SpeechButton.vue'
@@ -132,6 +134,7 @@ import TownVnChoice from '../town/TownVnChoice.vue'
 import ExpressionStandingManager from '../ExpressionStandingManager.vue'
 import EmojiManagerModal from '../EmojiManagerModal.vue'
 import ImageLightbox from '../ImageLightbox.vue'
+import { chatFailureText } from '../../i18n/chat.js'
 import { useChatStore } from '../../stores/chat.js'
 import { restoreChatDraft } from '../../stores/modCode.js'
 import { onEvent } from '../../stores/unifiedStream.js'
@@ -140,6 +143,7 @@ import { useDialogueStanding } from '../../composables/useDialogueStanding.js'
 import { useDialogueEmojis } from '../../composables/useDialogueEmojis.js'
 import { standingGeometry } from '../../utils/standingGeometry.js'
 import { galgameFrame } from '../../utils/galgameFrame.js'
+import { renderedDialoguePages } from '../../utils/dialogueLayout.js'
 import { dialogueCharacters, dialogueCharacterDelay, repaginateDialogue, dialogueWaitStatus } from '../../utils/galgameDialogue.js'
 
 const props = defineProps({ character: { type: Object, required: true }, active: Boolean, draft: { type: String, default: '' }, imageMode: { type: String, default: 'smart' }, sleeping: Boolean, wakeBusy: Boolean })
@@ -161,9 +165,10 @@ const { available: emojisAvailable, checked: emojisChecked, loading: emojisLoadi
 const assetsReady = computed(() => Boolean(standing.value?.imageUrl) && !standingError.value && emojisAvailable.value && !emojisError.value)
 const assetsLoading = computed(() => standingLoading.value || emojisLoading.value || !emojisChecked.value)
 const assetNotice = computed(() => {
-  if (standingError.value || emojisError.value) return [standingError.value, emojisError.value].filter(Boolean).join('；')
-  const missing = [!standing.value?.imageUrl && '默认立绘', !emojisAvailable.value && '已启用的表情包'].filter(Boolean)
-  return `还缺少${missing.join('和')}，准备好后再开始对话吧。`
+  if (standingError.value || emojisError.value) return [standingError.value, emojisError.value].filter(Boolean).join(' ')
+  const missing = [!standing.value?.imageUrl && uiText('默认立绘'), !emojisAvailable.value && uiText('已启用的表情包')].filter(Boolean)
+  const names = new Intl.ListFormat(locale.value, { type: 'conjunction' }).format(missing)
+  return uiText('还缺少{0}，准备好后再开始对话吧。', [names])
 })
 function refreshAssets() { return Promise.all([refreshStanding(), refreshEmojis()]) }
 function closeEmojiManager() { emojiManagerOpen.value = false; refreshAssets() }
@@ -185,7 +190,7 @@ const advanceLabel = computed(() => typing.value ? '点击显示全文' : hasNex
 const canAdvance = computed(() => assetsReady.value && (typing.value || hasNext.value))
 const caughtUp = computed(() => !typing.value && !hasNext.value)
 const queued = computed(() => chat.queuedReplies[props.character.id])
-const localSending = ref(false), sendError = ref('')
+const localSending = ref(false), sendError = useDisplayMessage()
 let sendGeneration = 0
 const sendBusy = computed(() => localSending.value || chat.streaming)
 const waitStatus = computed(() => dialogueWaitStatus(chat))
@@ -200,7 +205,6 @@ const choiceStatus = computed(() => waitStatus.value)
 let typeTimer, refreshTimer, pollTimer, resizeObserver, textObserver, frameObserver, choiceObserver, resizeFrame, disposed = false
 let paginationLayout = ''
 let awaitingAfter = null
-const canvas = document.createElement('canvas'), context = canvas.getContext('2d')
 
 function paginate(reset = false) {
   if (!currentMessage.value) { pages.value = ['']; pageIndex.value = 0; revealed.value = 0; paginationSourceId.value = null; clearTimeout(typeTimer); return }
@@ -209,13 +213,13 @@ function paginate(reset = false) {
   if (!el.clientWidth || !el.clientHeight) return
   // Viewport scroll/focus events often repeat without changing the reading area.
   // Repaginating at a page boundary can otherwise jump back to the previous page.
-  const layout = JSON.stringify([currentId.value, dialogueContent.value, el.clientWidth, el.clientHeight, style.font, style.lineHeight])
+  const layout = JSON.stringify([locale.value, currentId.value, dialogueContent.value, el.clientWidth, el.clientHeight, style.font, style.lineHeight])
   if (!reset && layout === paginationLayout) return
   paginationLayout = layout
-  context.font = style.font
+  const lineHeight = parseFloat(style.lineHeight)
+  const lines = Math.max(1, Math.floor(el.clientHeight / lineHeight))
   const next = repaginateDialogue(dialogueContent.value, {
-    width: Math.max(80, el.clientWidth - 2), lines: Math.max(1, Math.floor(el.clientHeight / parseFloat(style.lineHeight))),
-    measure: char => context.measureText(char).width,
+    pages: renderedDialoguePages(el, dialogueContent.value, lines, lineHeight),
   }, { pages: pages.value, pageIndex: pageIndex.value, revealed: revealed.value }, reset || paginationSourceId.value !== currentId.value)
   pages.value = next.pages
   pageIndex.value = next.pageIndex
@@ -276,7 +280,7 @@ async function send(value) {
   }
   catch (cause) {
     if (current()) {
-      sendError.value = cause.message || '发送失败，请重试'
+      sendError.value = cause.message || (() => uiText('发送失败，请重试'))
       restore()
     }
   }
@@ -315,6 +319,7 @@ watch(playable, rows => {
   }
 })
 watch(() => dialogueContent.value + ':' + currentId.value, async () => { await nextTick(); paginate(true) })
+watch(locale, () => nextTick(() => paginate()))
 watch(paused, startTyping)
 watch(textArea, el => { textObserver?.disconnect(); if (el) { textObserver = new ResizeObserver(() => paginate()); textObserver.observe(el); paginate() } })
 watch(dialogueBox, el => {

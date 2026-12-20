@@ -2,18 +2,18 @@
   <Teleport to="body">
     <Transition name="cp-fade">
       <div v-if="open" class="cp-mask" @click.self="$emit('close')" @keydown.esc="$emit('close')">
-        <section class="cp-panel" role="dialog" aria-modal="true" :aria-label="title" tabindex="-1">
+        <section class="cp-panel" role="dialog" aria-modal="true" :aria-label="heading" tabindex="-1">
           <header class="cp-head">
             <div>
               <span class="cp-kicker">选人</span>
-              <h2>{{ title }}</h2>
+              <h2>{{ heading }}</h2>
             </div>
-            <button type="button" class="cp-close" :aria-label="`关闭${title}`" @click="$emit('close')">✕</button>
+            <button type="button" class="cp-close" :aria-label="`关闭${heading}`" @click="$emit('close')">✕</button>
           </header>
           <p v-if="!options.length" class="cp-empty" role="status">
             {{ targets.length ? '其他角色已经被选中了。' : '还没有角色卡，先去招募一位吧。' }}
           </p>
-          <div v-else class="cp-grid" role="listbox" :aria-label="title">
+          <div v-else class="cp-grid" role="listbox" :aria-label="heading">
             <button
               v-for="item in options" :key="item.actorKey"
               type="button" role="option" :aria-selected="item.actorKey === modelValue"
@@ -42,11 +42,12 @@
 // 目标范围由服务端 selectableTargets 给出（全部招募角色，不再要求入住本镇）。
 // 没有头像的角色卡退回首字占位，不会因为缺图变成空框。
 // 视觉与店铺舞台同语言：深木面板 + 木纹卡 + 3px 硬边像素风（不再用糖纸）。
+import { uiText } from '../../i18n/display.js'
 import { computed } from 'vue'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
-  title: { type: String, default: '选择角色' },
+  title: { type: String, default: '' },
   targets: { type: Array, default: () => [] },
   /** 已被另一位占用的 actorKey（合影的两个目标不能是同一人） */
   exclude: { type: String, default: '' },
@@ -54,6 +55,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['update:modelValue', 'close'])
 
+const heading = computed(() => props.title || uiText('选择角色'))
 const options = computed(() => (props.targets || []).filter(t => t && t.actorKey && t.actorKey !== props.exclude))
 function initialOf(target) {
   return String(target?.displayName || '?').trim().slice(0, 1) || '?'

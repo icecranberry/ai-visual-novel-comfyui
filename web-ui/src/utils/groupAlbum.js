@@ -42,7 +42,7 @@ function speakerOf(msg, members) {
   const member = members.find(m => m.id === msg?.speaker_character_id) || null
   return {
     key: `c${msg?.speaker_character_id ?? 'unknown'}`,
-    name: member?.display_name || msg?.speaker_name || '群成员',
+    name: member?.display_name || msg?.speaker_name || '群聊成员',
     avatar: member?.avatar_path || msg?.speaker_avatar || '',
   }
 }
@@ -92,7 +92,7 @@ export function buildSpeakerFilters(images = [], group = null) {
   }
   return [
     { key: ALL_SPEAKERS, label: '全部', count: images.length },
-    ...order.map(key => ({ key, label: labels.get(key) || '群成员', count: counts.get(key) || 0 })),
+    ...order.map(key => ({ key, label: labels.get(key) || '群聊成员', count: counts.get(key) || 0 })),
   ]
 }
 
@@ -103,12 +103,15 @@ export function filterImagesBySpeaker(images = [], speakerKey = ALL_SPEAKERS) {
 }
 
 /** 日期分组标签：今天 / 昨天 / M月D日 / YYYY年M月D日；时间不可用归入「未知时间」 */
-export function dayLabelOf(dayStart, now = new Date()) {
+export function dayLabelOf(dayStart, now = new Date(), language) {
   if (!dayStart) return '未知时间'
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
   if (dayStart === todayStart) return '今天'
-  if (dayStart === todayStart - 86400000) return '昨天'
+  if (dayStart === new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1).getTime()) return '昨天'
   const d = new Date(dayStart)
+  if (language) return d.toLocaleDateString(language, {
+    year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric', month: 'short', day: 'numeric',
+  })
   const month = d.getMonth() + 1
   const day = d.getDate()
   if (d.getFullYear() === now.getFullYear()) return `${month}月${day}日`
@@ -116,14 +119,14 @@ export function dayLabelOf(dayStart, now = new Date()) {
 }
 
 /** 按自然日分组（新的在前），标签口径与相册页一致 */
-export function groupImagesByDay(images = [], now = new Date()) {
+export function groupImagesByDay(images = [], now = new Date(), language) {
   const map = new Map()
   for (const img of images) {
     const t = timeOf(img.createdAt)
     const d = new Date(t)
     const dayStart = t ? new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() : 0
     if (!map.has(dayStart)) {
-      map.set(dayStart, { key: dayStart, label: dayLabelOf(dayStart, now), items: [] })
+      map.set(dayStart, { key: dayStart, label: dayLabelOf(dayStart, now, language), items: [] })
     }
     map.get(dayStart).items.push(img)
   }
@@ -131,10 +134,11 @@ export function groupImagesByDay(images = [], now = new Date()) {
 }
 
 /** 图片悬停提示：发言人 + 时间 */
-export function imageTooltip(img) {
+export function imageTooltip(img, language) {
   const t = timeOf(img?.createdAt)
   if (!t) return img?.speakerName || ''
   const d = new Date(t)
+  if (language) return img.speakerName + '  ' + d.toLocaleString(language, { dateStyle: 'medium', timeStyle: 'short' })
   const pad = n => String(n).padStart(2, '0')
   return `${img.speakerName}  ${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`
 }

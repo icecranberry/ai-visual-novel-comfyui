@@ -9,11 +9,11 @@ export const types = {
   skill: { label: '技能', color: '#baabff' },
   letter: { label: '信件', color: '#ffd18b' },
 }
-export const options = [
+export const options = computed(() => [
   { label: '全部类型', value: '' },
   ...Object.entries(types).map(([value, t]) => ({ label: t.label, value })),
   { label: '约定线索', value: 'promise' },
-]
+])
 const dayMs = 86400000
 const localDay = (value) => {
   const d = new Date(value)
@@ -73,7 +73,7 @@ export function useMemorySky(initial) {
         color: types[item.kind]?.color ?? '#9fc2f7',
         important: item.importance >= 4,
         promise:
-          item.kind !== 'letter' && /约定|约好|约会|承诺|相约/.test([item.title, ...(item.tags ?? [])].join(' ')),
+          item.kind !== 'letter' && /约定|约好|约会|承诺|相约|約束|待ち合わせ|デート|약속|데이트|\b(?:promis(?:e[ds]?|ing)|appointment|rendez-vous|promesse[s]?|versprech\w*|verabred\w*)\b|обеща|договорил|свидани/iu.test([item.title, ...(item.tags ?? [])].join(' ')),
       }))
       .sort((a, b) => a.at.localeCompare(b.at)),
   )

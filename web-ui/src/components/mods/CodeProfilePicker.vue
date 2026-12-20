@@ -13,11 +13,11 @@
           <div class="choice">
             <h4>{{ i + 1 }} {{ row.manifest.name }} v{{ row.manifest.version }}</h4>
             <linshe-button v-for="step in [-1, 1]" :key="step" size="sm"
-              :aria-label="(step < 0 ? '上移' : '下移') + row.manifest.name" :disabled="busy || !rows[i + step]"
+              :aria-label="$ui(step < 0 ? '上移{0}' : '下移{0}', [row.manifest.name])" :disabled="busy || !rows[i + step]"
               @click="move(i, step)">{{ step < 0 ? '上移' : '下移' }}</linshe-button>
-            <linshe-button size="sm" variant="link" :disabled="busy" :aria-label="'移出' + row.manifest.name" @click="move(i, 0)">移出</linshe-button>
+            <linshe-button size="sm" variant="link" :disabled="busy" :aria-label="$ui('移出{0}', [row.manifest.name])" @click="move(i, 0)">移出</linshe-button>
           </div>
-          <p>{{ row.file }}<strong v-if="row.file !== filename(row)"> 请另存为 {{ filename(row) }}</strong></p>
+          <p>{{ row.file }} <strong v-if="row.file !== filename(row)"> {{ $ui('请另存为 {0}', [filename(row)]) }}</strong></p>
           <p>{{ row.manifest.description }}</p>
           <code>SHA-256 {{ row.sha256 }}</code>
           <details v-for="source in row.sources" :key="source.name">
@@ -28,7 +28,7 @@
       </TransitionGroup>
       <div v-if="plan" class="instructions">
         <p><strong>按依赖排序</strong> {{ plan.order.join(' → ') || '无可启动的扩展' }}</p>
-        <p v-for="row in plan.blocked" :key="row.id" class="issue">{{ row.id }} 暂停，{{ row.reason }}</p>
+        <p v-for="row in plan.blocked" :key="row.id" class="issue">{{ $ui('{0} 暂停，{1}', [row.id, modReason(row.reason)]) }}</p>
         <p>下载清单，将它与按上面命名的 ZIP 放在同一目录 <code>{{ folder }}</code>。清单只记录文件名、摘要和顺序，已停用的同版本扩展仍会保持停用。</p>
         <p>确认信任后，先关闭试装台，再从工具箱根目录启动。</p>
         <code class="command">{{ launch }}</code>
@@ -43,6 +43,8 @@
 </template>
 
 <script setup>
+import { uiText, useDisplayMessage } from '../../i18n/display.js'
+import { modReason } from '../../i18n/mods.js'
 import { computed, ref, shallowRef } from 'vue'
 import LinsheButton from '../ui/LinsheButton.vue'
 import LinsheModal from '../ui/LinsheModal.vue'
@@ -50,7 +52,7 @@ import { chooseFile, downloadJson, inspectFile, planCode } from '../../api/mods.
 
 const maxExtensions = 64
 defineProps({ disabled: Boolean })
-const open = ref(false), busy = ref(false), error = ref(''), feedback = ref('')
+const open = ref(false), busy = ref(false), error = ref(''), feedback = useDisplayMessage()
 const rows = shallowRef([]), plan = shallowRef(null)
 const filename = row => row.manifest.id + '.zip'
 const folder = 'extensions'
@@ -83,7 +85,7 @@ function choose() {
       if (files.length + next.length > maxExtensions) throw Error(`每份清单最多 ${maxExtensions} 个扩展`)
       for (const file of files) {
         const pack = await inspectFile(file, true)
-        if (next.some(row => row.manifest.id === pack.manifest.id)) throw Error('请先移出已有的 ' + pack.manifest.id)
+        if (next.some(row => row.manifest.id === pack.manifest.id)) throw Error(uiText('请先移出已有的 {0}', [pack.manifest.id]))
         next.push({ ...pack, file: file.name })
       }
       await review(next)
@@ -98,8 +100,8 @@ function move(index, offset) {
   review(next)
 }
 async function copy() {
-  try { await navigator.clipboard.writeText(launch.value); feedback.value = '已复制' }
-  catch { feedback.value = '请手动选择上方命令并复制' }
+  try { await navigator.clipboard.writeText(launch.value); feedback.value = () => uiText('已复制') }
+  catch { feedback.value = () => uiText('请手动选择上方命令并复制') }
 }
 function download() {
   if (plan.value) downloadJson(listName.value, plan.value.profile)

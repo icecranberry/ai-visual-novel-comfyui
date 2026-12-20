@@ -12,7 +12,7 @@
       <div v-if="!entries.length" class="logs-empty">暂无日志</div>
       <div v-else class="logs-list" ref="listRef" @scroll.passive="onScroll">
         <div class="logs-spacer" :style="{ height: `${windowRange.before}px` }" aria-hidden="true"></div>
-        <div v-for="entry in visibleEntries" :key="entry.seq" :ref="el => measureEntry(entry.seq, el)" v-memo="[entry, isOpen(entry.seq), blockRevision[entry.seq], renderEpoch]" class="log-item" :data-seq="entry.seq" :data-kind="entry.kind">
+        <div v-for="entry in visibleEntries" :key="entry.seq" :ref="el => measureEntry(entry.seq, el)" v-memo="[entry, isOpen(entry.seq), blockRevision[entry.seq], renderEpoch, logLocale]" class="log-item" :data-seq="entry.seq" :data-kind="entry.kind">
           <template v-if="entry.kind === 'llm'">
             <div
               class="log-card-head"
@@ -91,6 +91,8 @@
 
 <script setup>
 import { ref, shallowRef, reactive, computed, watch, onBeforeUnmount } from 'vue'
+import { locale } from '../../i18n/index.js'
+import { uiText } from '../../i18n/display.js'
 import { getLogs, clearLogs } from '../../api/index.js'
 import LinsheModal from '../ui/LinsheModal.vue'
 import LinsheButton from '../ui/LinsheButton.vue'
@@ -110,6 +112,9 @@ const visible = computed({
 const POLL_MS = 1500
 const LOG_SOFT_CAP = 5242880
 
+// The interface dictionary can arrive after the locale ref changes. Invalidate memoized
+// rows when the translated text is ready, while retaining the parsed log and fold state.
+const logLocale = computed(() => uiText('运行日志'))
 const entries = shallowRef([]) // 已按 seq 降序；日志不可变，避免为全文建立深层响应式代理。
 const maxSeq = ref(0)
 const totalBytes = ref(0)
@@ -160,7 +165,7 @@ function usageBrief(entry) {
   return text.length > 46 ? `${text.slice(0, 46)}…` : text
 }
 
-const usedMB = computed(() => (totalBytes.value / 1048576).toFixed(1))
+const usedMB = computed(() => (totalBytes.value / 1048576).toLocaleString(locale.value, { minimumFractionDigits: 1, maximumFractionDigits: 1 }))
 const capMB = computed(() => Math.max(1, Math.round((capBytes.value || LOG_SOFT_CAP) / 1048576)))
 
 function msgRow(messages, index, key) {

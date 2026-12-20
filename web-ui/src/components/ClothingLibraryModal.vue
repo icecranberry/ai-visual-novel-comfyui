@@ -1,16 +1,17 @@
 <template>
-  <linshe-modal v-model="visibleModel" :title="`衣服库 · ${sceneLabel} — ${displayName}`" full panel-class="clothing-library-panel" body-class="clothing-library-body" :transition-ms="300" :suspended="previewLightboxOpen">
-    <p class="library-intro">选择服装 → 生成提示词与上身效果 → 应用到「{{ sceneLabel }}」。回到详情卡保存后生效。</p>
+  <linshe-modal v-model="visibleModel" :title="`衣服库 · ${sceneName(sceneLabel)} — ${displayName}`" full panel-class="clothing-library-panel" body-class="clothing-library-body" :transition-ms="300" :suspended="previewLightboxOpen">
+    <p class="library-intro">{{ $ui('选择服装 → 生成提示词与上身效果 → 应用到「{0}」。回到详情卡保存后生效。', [sceneName(sceneLabel)]) }}</p>
     <div v-if="loading" class="empty" role="status">正在加载衣服库…</div>
     <div v-else-if="loadError" class="library-error" role="alert">{{ loadError }} <linshe-button size="sm" @click="loadCatalog">重新加载</linshe-button></div>
     <div v-else class="library-workspace">
       <linshe-tabs v-model="mobilePanel" class="library-mobile-tabs" :options="[{ value: 'browse', label: '浏览衣服' }, { value: 'draft', label: `搭配与效果 · ${tags.length}` }]" aria-label="衣服库内容" />
       <div class="library-layout" :class="`is-${mobilePanel}`">
-      <section class="library-browser" aria-label="服装词条">
+      <section class="library-browser" :class="{ 'has-many-categories': categoryOptions.length > 10 }" aria-label="服装词条">
         <linshe-tabs v-model="category" class="library-categories" :options="categoryOptions" size="sm" aria-label="服装分类" />
-        <div class="library-filters">
-          <label class="library-field"><span>搜索服装</span><linshe-input v-model="query" size="lg" placeholder="中文名称、英文 tag、材质…" aria-label="搜索服装" /></label>
-          <div class="library-field"><span>细分类型</span><linshe-select v-model="subcategory" :options="subcategoryOptions" size="lg" searchable aria-label="细分类型" /></div>
+        <div class="library-filters" :class="{ 'has-subcategory': subcategory !== 'all' }">
+          <label class="library-field library-search"><span>搜索服装</span><linshe-input v-model="query" size="lg" placeholder="中文名称、英文 tag、材质…" aria-label="搜索服装" /></label>
+          <div class="library-field library-category"><span>{{ $ui('类别') }}</span><linshe-select v-model="category" :options="compactCategories" size="lg" aria-label="服装分类" /></div>
+          <div class="library-field"><span>细分类型</span><linshe-select v-model="subcategory" :title="subcategoryOptions.find(item => item.value === subcategory)?.label" :options="subcategoryOptions" size="lg" searchable wrap-selection-label aria-label="细分类型" /></div>
         </div>
         <div class="library-results-head">
           <linshe-tabs v-model="scope" :options="[{ value: 'all', label: '全部词条' }, { value: 'selected', label: `只看已选 · ${tags.length}` }]" size="sm" aria-label="词条范围" />
@@ -23,13 +24,13 @@
             <div
 v-for="item in visibleEntries" :key="item.tag" class="library-item" :class="{ 'is-selected': tags.includes(item.tag), 'is-disabled': !!disabledReason(item) }"
               role="button" :tabindex="disabledReason(item) ? -1 : 0" :aria-pressed="tags.includes(item.tag)" :aria-disabled="!!disabledReason(item)"
-              :aria-label="`${item.label}，${item.tag}${disabledReason(item) ? `，${disabledReason(item)}` : ''}`" :title="disabledReason(item) || item.description"
+              :aria-label="[item.label, item.tag, disabledReason(item)].filter(Boolean).join(' · ')" :title="disabledReason(item) || item.description"
               @click="toggleTag(item)" @keydown.enter.prevent="toggleTag(item)" @keydown.space.prevent="toggleTag(item)"
 >
               <div class="library-item-copy">
                 <div class="library-item-heading"><strong>{{ item.label }}</strong><span class="library-choice" aria-hidden="true">{{ tags.includes(item.tag) ? '✓' : '+' }}</span></div>
                 <code>{{ item.tag }}</code>
-                <p>{{ item.description }}</p>
+                <p v-if="item.description && item.description !== item.label">{{ item.description }}</p>
                 <span v-if="disabledReason(item)" class="library-item-note">{{ disabledReason(item) }}</span>
               </div>
             </div>
@@ -75,12 +76,15 @@ v-for="item in visibleEntries" :key="item.tag" class="library-item" :class="{ 'i
       </div>
     </div>
     <template #footer>
-      <linshe-button variant="primary" :disabled="busy || !result.trim()" @click="apply">应用到「{{ sceneLabel }}」</linshe-button>
+      <linshe-button variant="primary" :disabled="busy || !result.trim()" @click="apply">{{ $ui('应用到「{0}」', [sceneName(sceneLabel)]) }}</linshe-button>
     </template>
   </linshe-modal>
 </template>
 
 <script setup>
+import { useWardrobe } from '../i18n/catalogs.js'
+import { sceneName } from '../i18n/character.js'
+import { uiText, useDisplayMessage } from '../i18n/display.js'
 import { searchClothes } from '../utils/clothingSearch.js'
 import { ref, computed, watch, nextTick } from 'vue'
 import { changeCounter } from '../stores/mods.js'
@@ -106,9 +110,10 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue', 'applied'])
 const visibleModel = computed({ get: () => props.modelValue, set: value => emit('update:modelValue', value) })
 const catalog = ref({ categories: [], entries: [] })
+const { entries, categories: categoryList, subcategoryLabel } = useWardrobe(catalog, () => props.modelValue)
 let catalogVersion = -1
 const loading = ref(false)
-const loadError = ref('')
+const loadError = useDisplayMessage()
 const query = ref('')
 const category = ref('all')
 const subcategory = ref('all')
@@ -133,21 +138,22 @@ async function loadCatalog() {
     catalogVersion = version
     if (props.modelValue) restoreSelection()
   }
-  catch (err) { loadError.value = err.message || '衣服库加载失败' }
+  catch (err) { loadError.value = err.message || (() => uiText('衣服库加载失败')) }
   finally { loading.value = false }
 }
-const entryMap = computed(() => new Map(catalog.value.entries.map(entry => [entry.tag, entry])))
+const entryMap = computed(() => new Map(entries.value.map(entry => [entry.tag, entry])))
 // 仅展示当前场景适用的词条；生成中、达到选择上限属于临时状态，不改变列表。
 function isAvailableEntry(entry) {
   return entry.kind === 'outfit' && !(props.scene === 'sleep' && entry.categories.some(value => ['鞋子', '袜子'].includes(value)))
 }
-const availableEntries = computed(() => catalog.value.entries.filter(isAvailableEntry))
+const availableEntries = computed(() => entries.value.filter(isAvailableEntry))
 const categoryOptions = computed(() => {
   const categories = new Set(availableEntries.value.flatMap(entry => entry.categories))
-  return [{ value: 'all', label: '全部分类' }, ...catalog.value.categories.filter(option => categories.has(option.value))]
+  return [{ value: 'all', label: '全部分类' }, ...categoryList.value.filter(option => categories.has(option.value))]
 })
+const compactCategories = computed(() => [{ value: 'all', label: uiText('全部') }, ...categoryOptions.value.slice(1)])
 const categoryEntries = computed(() => availableEntries.value.filter(entry => category.value === 'all' || entry.categories.includes(category.value)))
-const subcategoryOptions = computed(() => [{ value: 'all', label: '全部子类' }, ...[...new Set(categoryEntries.value.flatMap(entry => entry.subcategories))].map(value => ({ value, label: value }))])
+const subcategoryOptions = computed(() => [{ value: 'all', label: uiText('全部') }, ...[...new Set(categoryEntries.value.flatMap(entry => entry.subcategories))].map(value => ({ value, label: subcategoryLabel(value) }))])
 const filtered = computed(() => {
   const entries = categoryEntries.value.filter(entry =>
     (scope.value !== 'selected' || tags.value.includes(entry.tag))

@@ -12,11 +12,17 @@ import * as api from '../api/index.js'
 import { onEvent } from './unifiedStream.js'
 import { emitSchedulePeeked } from '../utils/characterReactionProducers.js'
 
+export function hasScheduleActivity(entry) {
+  // Legacy Chinese servers omit the machine-readable flag.
+  return entry?.has_activity ?? Boolean(entry?.current_activity && entry.current_activity !== '未设置日程')
+}
+
 export const useScheduleStore = defineStore('schedule', () => {
   // ── 状态 ──
   const characters = ref([])           // 所有角色概览
   const currentSchedule = ref(null)    // 当前展开角色的详细日程
   const loading = ref(false)
+  const overviewState = ref('ready')
   const peekGenerating = ref(false)    // 瞄一眼生图中
   const peekImage = ref(null)          // 快照 base64 结果
   const peekError = ref(null)
@@ -90,7 +96,7 @@ export const useScheduleStore = defineStore('schedule', () => {
       resetTask.value.currentName = data.character_name || ''
       resetTask.value.processing = true
       if (data.status === 'error' && data.character_name) {
-        resetTask.value.errors.push({ name: data.character_name, error: data.error || '未知错误' })
+        resetTask.value.errors.push({ name: data.character_name, error: data.error || '' })
       }
     } else if (data.phase === 'complete' || data.phase === 'cancelled') {
       resetTask.value.phase = data.phase
@@ -100,7 +106,7 @@ export const useScheduleStore = defineStore('schedule', () => {
       // 静默刷新概览（不触发 loading，避免 card-grid 闪烁）
       fetchOverview(true)
     } else if (data.phase === 'error') {
-      resetTask.value.errors.push({ name: data.character_name || '本轮日程', error: data.error || '生成失败，原日程保持不变' })
+      resetTask.value.errors.push({ name: data.character_name || '', error: data.error || '生成失败，原日程保持不变' })
       resetTask.value.phase = 'cancelled'
       resetTask.value.processing = false
       resetTask.value.backgrounded = false
@@ -114,7 +120,9 @@ export const useScheduleStore = defineStore('schedule', () => {
     try {
       const data = await api.getScheduleOverview()
       characters.value = data.characters || []
+      overviewState.value = data.disabled ? 'disabled' : 'ready'
     } catch (err) {
+      overviewState.value = 'error'
       console.error('[schedule] fetchOverview failed:', err.message)
     } finally {
       if (!silent) loading.value = false
@@ -175,7 +183,7 @@ export const useScheduleStore = defineStore('schedule', () => {
   }
 
   return {
-    characters, currentSchedule, loading,
+    characters, currentSchedule, loading, overviewState,
     peekGenerating, peekImage, peekError,
     sleepingCharacters, delayedCharacters,
     resetTask,

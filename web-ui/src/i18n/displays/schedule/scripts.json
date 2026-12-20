@@ -1,0 +1,30 @@
+{
+  "components/ScheduleFilterPanel.vue": [
+    "display|statusText|||外出中",
+    "display|statusText|||空闲",
+    "label|filters|label||可互动",
+    "label|filters|label||外出中",
+    "label|filters|label||忙碌中",
+    "label|filters|label||空闲",
+    "label|summaries|label||忙碌",
+    "label|summaries|label||空闲"
+  ],
+  "views/ScheduleView.vue": [
+    "detail|ok|message||确定清空{0}的所有日程数据？\n清空后将不再自动生成日程，此操作不可撤销。",
+    "label|filterPills|label||梦乡中",
+    "label|filterPills|label||醒着",
+    "label|ok|title||清空日程",
+    "other|confirmResetAll||toastFn|启动重置失败: ",
+    "other|confirmResetAll||toastFn|重置世界线正在进行中，请等待当前任务完成",
+    "other|name|||该角色",
+    "other|onCardWake||toastFn|摇醒失败: ",
+    "other|onClearFromModal||toastFn|已清空日程",
+    "other|onClearFromModal||toastFn|清空失败: ",
+    "other|onConfirmSettings||toastFn|日程设置已保存",
+    "other|onWakeDoor||toastFn|摇醒失败: ",
+    "other|onWakePhone||toastFn|没叫醒...",
+    "other|toggleAllSchedules||toastFn|已停止 {0} 个角色的日程生成，之后不再消耗日程额度",
+    "other|toggleAllSchedules||toastFn|已恢复 {0} 个角色的日程生成",
+    "other|toggleAllSchedules||toastFn|设置失败: "
+  ]
+}

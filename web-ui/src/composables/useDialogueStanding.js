@@ -1,9 +1,10 @@
+import { uiText, useDisplayMessage } from '../i18n/display.js'
 import { ref, watch, onBeforeUnmount } from 'vue'
 import { getCharacterStandingState } from '../api/index.js'
 import { onEvent } from '../stores/unifiedStream.js'
 
 export function useDialogueStanding(characterId, active) {
-  const shown = ref(null), error = ref(''), loading = ref(true)
+  const shown = ref(null), error = useDisplayMessage(), loading = ref(true)
   let generation = 0, latest = null, disposed = false
   async function apply(data) {
     if (disposed || !active() || Number(data.characterId) !== Number(characterId())) return
@@ -17,7 +18,7 @@ export function useDialogueStanding(characterId, active) {
       }
       if (ticket === generation && !disposed) { shown.value = data; error.value = '' }
     } catch {
-      if (ticket === generation) { shown.value = { ...data, imageUrl: null }; error.value = '立绘加载失败，请重试或打开立绘管理' }
+      if (ticket === generation) { shown.value = { ...data, imageUrl: null }; error.value = () => uiText('立绘加载失败，请重试或打开立绘管理') }
     } finally { if (ticket === generation) loading.value = false }
   }
   async function refresh() {

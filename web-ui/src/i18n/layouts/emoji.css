@@ -1,0 +1,26 @@
+/* Keep the character list and the current task visible at high text widths. */
+:root .emoji-manager-modal :is(.emoji-toolbar-row, .emoji-setbar, .emoji-set-create, .emoji-progress-strip),
+:root .emoji-picker-panel .emoji-char-meta { min-width: 0; overflow-wrap: anywhere; }
+:root .emoji-manager-modal :is(.emoji-generation-actions, .emoji-set-actions, .emoji-char-count) { flex-wrap: wrap; white-space: normal; }
+:root .emoji-manager-modal .emoji-card-head { min-width: 0; gap: 4px; overflow-wrap: anywhere; }
+:root .emoji-manager-modal .emoji-card.done .emoji-card-head { padding-inline-end: 26px; min-height: 20px; }
+:root .emoji-manager-modal :is(.emoji-gen-content, .emoji-set-hint, .emoji-char-title, .emoji-error, .emoji-progress-label) {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+:root .emoji-batch-modal .standing-generation-controls { flex-direction: column; align-items: stretch; }
+:root .emoji-batch-modal .standing-generation-controls > .ls-input { flex-basis: auto; }
+:root .emoji-advanced-modal .advanced-cat-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 158px), 1fr));
+}
+:root .emoji-advanced-modal .advanced-label,
+:root .emoji-advanced-modal .advanced-hint { overflow-wrap: anywhere; }
+:root .emoji-advanced-modal .advanced-content { min-width: 0; }
+:root .emoji-advanced-modal .advanced-cat-row { min-width: 0; }
+:root .emoji-picker-panel .emoji-char-name { overflow-wrap: anywhere; white-space: normal; }
+@media (min-width: 768px) {
+  :root .emoji-manager-modal .emoji-right { overflow-y: auto; overscroll-behavior-y: contain; }
+  :root .emoji-manager-modal .emoji-right > * { flex-shrink: 0; }
+  :root .emoji-manager-modal .emoji-toolbar-row { position: static; }
+  :root .emoji-manager-modal .emoji-char-section { min-height: min(180px, 38vh); }
+}

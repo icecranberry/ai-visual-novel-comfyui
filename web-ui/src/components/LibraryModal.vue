@@ -3,6 +3,7 @@
       :model-value="modelValue"
       :title="title"
       full
+      panel-class="library-panel"
       @update:model-value="onLibraryVisibilityChange"
     >
       <template #header-extra>
@@ -115,7 +116,7 @@
               <span class="group-title">系统（{{ systemItems.length }}）</span>
               <span v-if="!isEvents" class="group-actions" @click.stop>
                 <linshe-button variant="link" size="sm" @click="setAllChecked(true)">全选</linshe-button>
-                <linshe-button variant="link" size="sm" @click="setAllChecked(false)">清空</linshe-button>
+                <linshe-button variant="link" size="sm" @click="setAllChecked(false)">取消全选</linshe-button>
               </span>
               <span class="group-hint">{{ systemOpen ? '收起' : '展开' }}</span>
             </div>
@@ -139,6 +140,7 @@
                   v-for="item in systemItems"
                   :key="item.id"
                   :item="item"
+                  :display="displayEntry(item)"
                   :is-events="isEvents"
                   :selectable="!isEvents"
                   :publishing="publishing"
@@ -187,11 +189,11 @@
           </div>
       </div>
     </linshe-modal>
-    <linshe-modal v-model="publishOpen" title="选择角色" :transition-ms="300">
+    <linshe-modal v-model="publishOpen" panel-class="library-publish-panel" title="选择角色" :transition-ms="300">
       <div class="publish-fields">
         <p class="publish-topic">
           <span class="publish-topic-label">{{ isEvents ? '奇遇话题' : '朋友圈话题' }}</span>
-          <strong class="publish-topic-name">{{ publishItem?.name }}</strong>
+          <strong class="publish-topic-name">{{ displayEntry(publishItem)?.name }}</strong>
         </p>
         <p v-if="charactersLoading" class="publish-hint" role="status">正在加载角色…</p>
         <template v-else-if="charactersError">
@@ -201,13 +203,13 @@
         <p v-else-if="!publishCharacters.length" class="publish-hint">还没有角色，先去酒馆招募吧。</p>
         <div v-else class="publish-characters" role="group" aria-label="发送角色">
           <div
-            v-for="character in publishCharacters"
+            v-for="character in sortedCharacters"
             :key="character.id"
             class="publish-character"
             :class="{ 'is-selected': publishCharacterId === character.id, 'is-disabled': publishing }"
             role="button"
             :tabindex="publishing ? -1 : 0"
-            :aria-label="character.display_name || character.name || '未命名角色'"
+            :aria-label="characterLabel(character) || character.name || '未命名角色'"
             :aria-pressed="publishCharacterId === character.id"
             :aria-disabled="publishing"
             @click="selectPublishCharacter(character.id)"
@@ -223,15 +225,15 @@
                 draggable="false"
                 @error="failedPublishAvatars.add(character.id)"
               />
-              <span v-else>{{ (character.display_name || character.name || '?').charAt(0) }}</span>
+              <span v-else>{{ (characterLabel(character) || character.name || '?').charAt(0) }}</span>
               <svg class="publish-character-check" viewBox="0 0 20 20" fill="none" aria-hidden="true">
                 <path d="m5 10 3 3 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
             </span>
-            <span class="publish-character-name">{{ character.display_name || character.name || '未命名角色' }}</span>
+            <span class="publish-character-name">{{ characterLabel(character) || character.name || '未命名角色' }}</span>
           </div>
         </div>
-        <p class="publish-hint" role="status">{{ publishing ? '正在生成，完成后会出现在列表中，可关闭此窗口等待。' : '角色将使用这个话题立即生成一条' + (isEvents ? '奇遇。' : '朋友圈。') }}</p>
+        <p class="publish-hint" role="status">{{ publishing ? '正在生成，完成后会出现在列表中，可关闭此窗口等待。' : (isEvents ? '角色将使用这个话题立即生成一条奇遇。' : '角色将使用这个话题立即生成一条朋友圈。') }}</p>
       </div>
       <template #footer>
         <linshe-button @click="publishOpen = false">{{ publishing ? '关闭' : '取消' }}</linshe-button>
@@ -242,6 +244,9 @@
 
 <script setup>
 import { ref, computed, watch, inject, nextTick, onBeforeUnmount } from 'vue'
+import { characterLabel, locale } from '../i18n/index.js'
+import { uiText, useDisplayMessage } from '../i18n/display.js'
+import { useCatalogTerms } from '../i18n/catalogs.js'
 import * as api from '../api/index.js'
 import LibraryItemCard from './LibraryItemCard.vue'
 import CollapseTransition from './CollapseTransition.vue'
@@ -268,7 +273,12 @@ const publishItem = ref(null)
 const publishCharacterId = ref(null)
 const publishCharacters = ref([])
 const charactersLoading = ref(false)
-const charactersError = ref('')
+const charactersError = useDisplayMessage()
+const sortedCharacters = computed(() => {
+  const collator = new Intl.Collator(locale.value, { sensitivity: 'base' })
+  return [...publishCharacters.value].sort((a, b) =>
+    collator.compare(characterLabel(a) || a.name || '', characterLabel(b) || b.name || ''))
+})
 const publishing = ref(false)
 const failedPublishAvatars = ref(new Set())
 
@@ -291,13 +301,9 @@ async function loadPublishCharacters() {
   charactersError.value = ''
   try {
     const result = await api.listCharacters()
-    publishCharacters.value = [...(result.characters || [])].sort((left, right) =>
-      (left.display_name || left.name || '').localeCompare(
-        right.display_name || right.name || '', 'zh-CN-u-co-pinyin', { sensitivity: 'base' },
-      ),
-    )
+    publishCharacters.value = result.characters || []
   } catch (err) {
-    charactersError.value = err.message || '角色加载失败，请重试'
+    charactersError.value = err.message || (() => uiText('角色加载失败，请重试'))
   } finally {
     charactersLoading.value = false
   }
@@ -420,6 +426,17 @@ const previewItems = ref([])
 const previewVisible = ref(false)
 const previewLeavingCount = ref(0)
 
+const translateTerm = useCatalogTerms('library', () => props.modelValue)
+
+function displayEntry(item) {
+  if (item?.source !== 'default') return item
+  return {
+    name: translateTerm(item.name),
+    desc: translateTerm(item.desc),
+    funFrom: item.funFrom?.map(translateTerm),
+  }
+}
+
 const systemItems = computed(() => items.value.filter(i => i.source === 'default'))
 const customItems = computed(() => items.value.filter(i => i.source === 'custom'))
 
@@ -503,8 +520,7 @@ watch(() => props.modelValue, async (v) => {
     await nextTick()
     directionInput.value?.focus()
   }
-})
-
+}, { immediate: true })
 
 // ── 生成器 ──
 
@@ -641,7 +657,9 @@ async function savePreview() {
       await nextTick()
     }
     items.value = [...items.value, ...saved]
-    toastFn(`已保存 ${saved.length} 条${res.errors && res.errors.length ? `，跳过 ${res.errors.length} 条无效` : ''}`)
+    toastFn(res.errors?.length
+      ? uiText('已保存 {0} 条，跳过 {1} 条无效', [saved.length, res.errors.length])
+      : uiText('已保存 {0} 条', [saved.length]))
     previewLeavingCount.value += previewItems.value.length
     previewItems.value = []
   } catch (err) {
@@ -662,7 +680,7 @@ async function addSceneDraft() {
   if (isEvents.value || !sceneImageReady.value || !direction.value.trim() || loading.value || generating.value || saving.value || describingImage.value || addingSceneDraft.value) return
   addingSceneDraft.value = true
   const draft = {
-    source: 'custom', name: '自定义事件', desc: direction.value,
+    source: 'custom', get name() { return uiText('自定义话题') }, desc: direction.value,
     _editing: true, _tempKey: `t_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
   }
   customOpen.value = true
@@ -677,7 +695,6 @@ async function addSceneDraft() {
 }
 
 function startEdit(item) {
-  item._original = JSON.stringify(item)
   item._editing = true
 }
 
@@ -687,32 +704,24 @@ function cancelEdit(item) {
     items.value = items.value.filter(i => i !== item)
     return
   }
-  if (item._original) {
-    const restored = JSON.parse(item._original)
-    const idx = items.value.indexOf(item)
-    items.value[idx] = { ...restored }
-  } else {
-    item._editing = false
-  }
+  item._editing = false
 }
 
-async function saveItem(item) {
-  if (isEvents.value) {
-    if (!item.key || !item.key.trim()) return toastFn('key 不能为空', 'error')
-    if (!item.name || !item.name.trim()) return toastFn('名称不能为空', 'error')
-  } else if (!item.name || !item.name.trim()) {
-    return toastFn('名称不能为空', 'error')
-  }
+async function saveItem(item, changes) {
+  const payload = cleanPayload({ ...item, ...changes })
+  // New entries have no visible key field. The server creates a unique key.
+  if (isEvents.value && item.id && !payload.key?.trim()) return toastFn('key 不能为空', 'error')
+  if (!payload.name?.trim()) return toastFn('名称不能为空', 'error')
 
   try {
     let saved
     if (item.id) {
-      saved = isEvents.value ? await api.updateEventType(item.id, cleanPayload(item)) : await api.updateTopic(item.id, cleanPayload(item))
+      saved = isEvents.value ? await api.updateEventType(item.id, payload) : await api.updateTopic(item.id, payload)
     } else {
-      saved = isEvents.value ? await api.createEventType(cleanPayload(item)) : await api.createTopic(cleanPayload(item))
+      saved = isEvents.value ? await api.createEventType(payload) : await api.createTopic(payload)
     }
     const idx = items.value.indexOf(item)
-    items.value[idx] = { ...saved }
+    if (idx >= 0) items.value[idx] = { ...saved }
     toastFn('已保存')
   } catch (err) {
     toastFn(err.message, 'error')
@@ -720,7 +729,7 @@ async function saveItem(item) {
 }
 
 async function removeItem(item) {
-  const ok = confirmFn ? await confirmFn(`确定删除「${item.name}」吗？`) : true
+  const ok = confirmFn ? await confirmFn(uiText('确定删除「{0}」吗？', [displayEntry(item).name])) : true
   if (!ok) return
   try {
     if (item.id) {
@@ -738,7 +747,8 @@ function addItem() {
   const blank = isEvents.value
     ? { source: 'custom', key: '', name: '', durationMin: 60, urgency: 1, funFrom: [], desc: '', _editing: true, _tempKey: `t_${Date.now()}_${Math.random().toString(36).slice(2, 6)}` }
     : { source: 'custom', name: '', desc: '', _editing: true, _tempKey: `t_${Date.now()}_${Math.random().toString(36).slice(2, 6)}` }
-  items.value.push(blank)
+  items.value.unshift(blank)
+  nextTick(() => customCardRefs.get(blank._tempKey)?.focusEditor())
 }
 </script>
 

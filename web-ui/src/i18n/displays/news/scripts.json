@@ -1,0 +1,13 @@
+{
+  "components/NewspaperModal.vue": [
+    "detail|confirmed|message||确定删除今日报纸及其配图吗？删除后无法恢复。",
+    "label|confirmed|title||删除今日报纸",
+    "other|deleteTodayPaper||toastFn|今日报纸已删除",
+    "other|deleteTodayPaper||toastFn|报纸删除失败，请稍后再试",
+    "other|detailArticle|cat||人物特稿",
+    "other|detailArticle|cat||今日异闻",
+    "other|regenPaperImage||toastFn|配图生成失败，请稍后再试",
+    "other|regeneratePaper||toastFn|今日日报已重新生成，配图将陆续更新",
+    "other|regeneratePaper||toastFn|日报重新生成失败，请稍后再试"
+  ]
+}

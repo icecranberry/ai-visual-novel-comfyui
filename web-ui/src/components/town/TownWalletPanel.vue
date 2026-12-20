@@ -22,14 +22,16 @@
 </template>
 
 <script setup>
+import { useDisplayMessage } from '../../i18n/display.js'
+import { locale } from '../../i18n/index.js'
 import { ref, watch } from 'vue'
 import TownPaperPanel from './TownPaperPanel.vue'
 import { getTownWallet } from '../../api/index.js'
 
 const props = defineProps({ open: Boolean })
 const emit = defineEmits(['close'])
-const wallet = ref(null), loading = ref(false), error = ref('')
-const money = value => Number.isFinite(value) ? value.toLocaleString('zh-CN') : '—'
+const wallet = ref(null), loading = ref(false), error = useDisplayMessage()
+const money = value => Number.isFinite(value) ? value.toLocaleString(locale.value) : '—'
 // 账目标题：能认出是谁、做了什么事，就写具体一点，别只剩「付出一笔」。
 function receiptLabel(receipt) {
   const who = receipt.npcName || '邻居'
@@ -72,7 +74,7 @@ async function refresh() {
     if (!alive || read !== reads) return
     wallet.value = data
     error.value = ''
-  } catch { if (alive && read === reads) error.value = '暂时读不到钱袋，请稍后再试。' }
+  } catch { if (alive && read === reads) error.value = () => '暂时读不到钱袋，请稍后再试。' }
   finally { if (alive && read === reads) loading.value = false }
 }
 watch(() => props.open, open => { if (open) refresh() }, { immediate: true })

@@ -1,0 +1,12 @@
+{
+  "components/photo-studio/pose3d/export.js": [
+    "error|renderPose3D||Error|无法恢复 3D 姿势，姿势数据无效。"
+  ],
+  "components/photoStudio/StudioPose3D.vue": [
+    "display|capabilityReason|||尚未检测到本地 ComfyUI 姿势控制能力。",
+    "display|jointHint|||向下拖骨盆可屈膝下蹲，脚踝尽量留在原位。",
+    "display|jointHint|||拖膝肘只改变朝向。腿伸直时，先把骨盆往下拖。",
+    "display|jointHint|||拖膝肘时手脚会跟随。左右重叠时，可在上方选中一侧。",
+    "display|jointHint|||横拖胸口转身，竖拖调整前倾，滑杆可微调侧倾。"
+  ]
+}

@@ -7,7 +7,7 @@ export function standingTaskActivity(rows) {
 }
 
 // Only report transitions we observed, never old failures on the initial load.
-export function standingTaskEndMessage(previous, rows) {
+export function standingTaskEndMessage(previous, rows, text = (source, [n]) => source.replace('{0}', n)) {
   const ended = { done: 0, stopped: 0, failed: 0 }
   for (const row of rows) {
     const before = previous[row.id]
@@ -23,8 +23,8 @@ export function standingTaskEndMessage(previous, rows) {
     }
   }
   return [
-    ended.done && `${ended.done} 项后台任务已完成`,
-    ended.stopped && `${ended.stopped} 项后台任务已停止，可在角色详情中继续`,
-    ended.failed && `${ended.failed} 项后台任务失败或部分失败，请进入角色详情查看`,
-  ].filter(Boolean).join('；')
+    ended.done && text('{0} 项后台任务已完成', [ended.done]),
+    ended.stopped && text('{0} 项后台任务已停止，可在角色详情中继续', [ended.stopped]),
+    ended.failed && text('{0} 项后台任务失败或部分失败，请进入角色详情查看', [ended.failed]),
+  ].filter(Boolean).join(' · ')
 }

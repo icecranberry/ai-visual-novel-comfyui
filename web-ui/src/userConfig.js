@@ -10,7 +10,7 @@ export const userPersona = ref('')
 export async function loadUserConfig() {
   try {
     const data = await api.getUserConfig()
-    userNickname.value = data.nickname || ''
+    userNickname.value = data.nicknameIsDefault ? '' : data.nickname || ''
     userGender.value = data.gender || ''
     userAppearance.value = data.appearance || ''
     userPersona.value = data.persona || ''

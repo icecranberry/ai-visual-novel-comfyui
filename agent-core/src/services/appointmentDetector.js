@@ -10,6 +10,7 @@
  *      由赴约卡确认到场与分享
  */
 
+import { internationalAppointmentIntent, declinesAppointment } from './appointmentLanguage.js';
 import { getSystemRules, getSystemRulesWithWorld, getWorldSetting } from '../db/index.js';
 import { chatSync } from '../llm/llm-client.js';
 import { getWorldIntegrationRule } from '../builtinRules.js';
@@ -40,7 +41,7 @@ const APPOINTMENT_PATTERNS = [
 
 export function matchesAppointmentIntent(text) {
   const t = String(text || '');
-  return APPOINTMENT_PATTERNS.some(re => re.test(t));
+  return APPOINTMENT_PATTERNS.some(re => re.test(t)) || internationalAppointmentIntent(t);
 }
 
 /** 「我」的用户人设一行描述 */
@@ -196,7 +197,7 @@ export function resolveAppointmentDate(raw, now = new Date()) {
 export async function detectAndApplyAppointment({ character, userText, replyText }) {
   try {
     if (!character?.id || config.features.schedule === false) return;
-    if (!matchesAppointmentIntent(userText)) return;
+    if (!matchesAppointmentIntent(userText) || declinesAppointment(userText)) return;
 
     console.log(`[appointment] Pattern hit for ${character.display_name}, judging...`);
     const needed = await judgeAppointmentNeeded(userText, replyText, character.display_name);

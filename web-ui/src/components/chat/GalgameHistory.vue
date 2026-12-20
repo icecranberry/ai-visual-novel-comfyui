@@ -12,7 +12,7 @@
         <header class="backlog-heading">
           <div class="backlog-title">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v15M3 4c3-1 6 0 9 2 3-2 6-3 9-2v15c-3-1-6 0-9 2-3-2-6-3-9-2Z" /><path d="m6 8 3 1m-3 3 3 1m6-4 3-1m-3 5 3-1" /></svg>
-            <div><h2>历史回顾</h2><p :title="`与${characterName}的对话`">与{{ characterName }}的对话</p></div>
+            <div><h2>历史回顾</h2><p :title="$ui('与{0}的对话', [characterName])">{{ $ui('与{0}的对话', [characterName]) }}</p></div>
           </div>
           <div class="backlog-action backlog-return" role="button" tabindex="0" aria-label="返回对话" @click="close" @keydown.enter.prevent="close" @keydown.space.prevent="close">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5-7 7 7 7M3 12h12a6 6 0 0 1 6 6" /></svg><span>返回</span>
@@ -69,6 +69,7 @@
 
 <script setup>
 import { ref, watch, nextTick } from 'vue'
+import { locale } from '../../i18n/index.js'
 import SpeechButton from '../SpeechButton.vue'
 import { historySpeechLines } from '../../utils/historySpeech.js'
 
@@ -149,7 +150,7 @@ function onKeydown(event) {
 function historyTime(value) {
   if (!value) return ''
   const date = new Date(/Z|\+\d\d:\d\d$/.test(value) ? value : value.replace(' ', 'T') + 'Z')
-  return Number.isNaN(date.valueOf()) ? '' : date.toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+  return Number.isNaN(date.valueOf()) ? '' : date.toLocaleString(locale.value, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 </script>
 

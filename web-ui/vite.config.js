@@ -1,5 +1,7 @@
 import { defineConfig, normalizePath } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import { localizeTemplates } from './scripts/localize-template.mjs'
+import { serverBoundary } from './scripts/server-boundary.mjs'
 import { statSync } from 'node:fs'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
@@ -32,7 +34,7 @@ const config = defineConfig({
   define: {
     'import.meta.env.LINSHE_AGENT_PORT': JSON.stringify(agentPort),
   },
-  plugins: [vue(), gameDevReload()],
+  plugins: [serverBoundary(), localizeTemplates(), vue(), gameDevReload()],
   server: {
     host: '0.0.0.0',
     port: 5173,

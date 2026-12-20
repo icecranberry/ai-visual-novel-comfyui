@@ -33,13 +33,15 @@
     </div>
     <div v-if="page && (page.page > 1 || page.hasNext)" class="line pages">
       <linshe-button size="sm" :disabled="loading || page.page === 1" @click="load(page.page - 1)">上一页</linshe-button>
-      第 {{ page.page }} 页
+      {{ $ui('第 {0} 页', [page.page]) }}
       <linshe-button size="sm" :disabled="loading || !page.hasNext" @click="load(page.page + 1)">下一页</linshe-button>
     </div>
   </section>
 </template>
 
 <script setup>
+import { uiText } from '../../i18n/display.js'
+import { msg } from '../../i18n/index.js'
 import { computed, onMounted, ref, shallowRef } from 'vue'
 import LinsheButton from '../ui/LinsheButton.vue'
 import ModEmptyState from './ModEmptyState.vue'
@@ -53,8 +55,8 @@ const search = defineModel('search', { type: String, required: true })
 const page = shallowRef(null), loading = ref(false), error = ref('')
 const hidden = computed(() => props.showNsfw ? 0 : page.value?.items.filter(row => row.nsfw).length ?? 0)
 const warning = computed(() => {
-  if (error.value) return error.value + (page.value ? ' 仍显示上次的结果。' : '')
-  if (page.value?.stale) return page.value.warning + '。当前显示上次的结果。'
+  if (error.value) return [error.value, page.value && uiText('仍显示上次的结果。')].filter(Boolean).join(' ')
+  if (page.value?.stale) return [page.value.warning, uiText('仍显示上次的结果。')].filter(Boolean).join(' ')
   if (page.value?.incomplete || page.value?.unreadable) return '部分仓库暂时无法读取，请稍后刷新。'
   return ''
 })
@@ -80,9 +82,12 @@ function status(item) {
     if (previous.version !== pack.version || (pack.sha256 && pack.sha256 !== previous.sha256)) changed++
   }
   const size = item.packages.length
-  const kind = [size > code && (size - code) + ' 个内容包', code && code + ' 个代码扩展'].filter(Boolean).join(' · ')
+  const kind = [
+    size > code && (size - code) + ' ' + msg('mods.contentUnit', '', { count: size - code }),
+    code && code + ' ' + msg('mods.codeUnit', '', { count: code }),
+  ].filter(Boolean).join(' · ')
   if (local === size) return { ...item, kind, note: '本地开发', action: '' }
-  const note = conflict ? '同 ID 来源冲突' : changed ? changed + ' 个有变化' : count === size ? '已安装' : count ? '已安装 ' + count + ' 个' : ''
+  const note = conflict ? '同 ID 来源冲突' : changed ? uiText('{0} 个有变化', [changed]) : count === size ? '已安装' : count ? uiText('已安装 {0} 个', [count]) : ''
   const action = conflict === size ? '查看冲突' : count === size ? '检查更新' : '预览安装'
   return { ...item, kind, note, conflict, action }
 }

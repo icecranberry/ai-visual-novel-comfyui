@@ -1,3 +1,4 @@
+import { uiText } from '../i18n/display.js'
 import { defineMenu } from '../composables/useContextMenu.js'
 import { useChatStore } from '../stores/chat.js'
 import { useProactiveStore } from '../stores/notifications.js'
@@ -19,7 +20,7 @@ async function moveToFolder(character, folderId) {
 }
 
 const flag = (field, label) => ({
-  label,
+  get label() { return uiText(label) },
   checked: ({ character }) => !!character[field],
   run: ({ character }) => useChatStore().setCharacterFlag(character, field, !character[field]),
 })

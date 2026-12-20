@@ -47,18 +47,18 @@
         </linshe-button>
       </div>
       <div class="weekdays" aria-hidden="true">
-        <span v-for="label in '一二三四五六日'" :key="label">{{ label }}</span>
+        <span v-for="label in shortWeekdays" :key="label">{{ label }}</span>
       </div>
       <div class="calendar-page">
         <Transition name="month">
-          <div :key="year + '-' + month" class="calendar-days" role="group" :aria-label="year + ' 年 ' + month + ' 月'">
+          <div :key="year + '-' + month" class="calendar-days" role="group" :aria-label="monthHeading.format(new Date(year, month - 1, 1))">
             <div v-for="day in cells" :key="day.key" class="calendar-day"
               :class="{ outside: day.outside, occupied: day.count, current: day.key === active, today: day.key === today }"
               role="button" tabindex="0" :title="day.description" :aria-label="day.description"
               :aria-current="day.key === active ? 'date' : undefined"
               @click="chooseDate(day.key)" @keydown.enter.prevent="chooseDate(day.key)" @keydown.space.prevent="chooseDate(day.key)">
               <span>{{ day.date }}</span>
-              <small v-if="day.count && !day.outside">{{ day.count }} 条</small>
+              <small v-if="day.count && !day.outside">{{ day.count }}</small>
             </div>
           </div>
         </Transition>
@@ -68,6 +68,8 @@
 </template>
 
 <script setup>
+import { calendarDay, calendarMonth, calendarYear, monthHeading, shortWeekdays } from '../i18n/index.js'
+import { uiText } from '../i18n/display.js'
 import { computed, ref, inject, onBeforeUnmount } from 'vue'
 import { momentDay } from '../stores/moments.js'
 import LinsheButton from './ui/LinsheButton.vue'
@@ -108,14 +110,14 @@ const days = computed(() => {
 function describe(date) {
   const key = momentDay(date)
   const count = days.value.get(key)?.count ?? 0
-  return { key, date: date.getDate(), count, description: key + '，' + count + ' 条动态' }
+  return { key, date: date.getDate(), count, description: key + ' · ' + uiText('动态数：{0}', [count]) }
 }
 
 const recent = computed(() => {
   const [y, m, d] = today.value.split('-').map(Number)
   return Array.from({ length: 7 }, (_, i) => {
     const date = new Date(y, m - 1, d - i)
-    const label = ['今天', '昨天'][i] ?? (date.getMonth() + 1) + '月' + date.getDate() + '日'
+    const label = calendarDay(date, i)
     return { ...describe(date), label }
   })
 })
@@ -134,9 +136,11 @@ function showCalendar() {
 const yearOptions = computed(() => {
   const years = new Set([year.value + 1, year.value, year.value - 1, Number(today.value.slice(0, 4))])
   for (const key of days.value.keys()) years.add(Number(key.slice(0, 4)))
-  return [...years].sort((a, b) => b - a).map(value => ({ value, label: value + ' 年' }))
+  return [...years].sort((a, b) => b - a).map(value => ({ value, label: calendarYear.value.format(new Date(value,0,1)) }))
 })
-const monthOptions = Array.from({ length: 12 }, (_, i) => ({ value: i + 1, label: i + 1 + ' 月' }))
+const monthOptions = computed(() => Array.from({ length: 12 }, (_, i) => ({
+  value: i + 1, label: calendarMonth.value.format(new Date(2024,i,1)),
+})))
 
 function shiftMonth(delta) {
   const target = new Date(year.value, month.value - 1 + delta, 1)

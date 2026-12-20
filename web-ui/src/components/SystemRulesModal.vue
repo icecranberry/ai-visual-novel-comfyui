@@ -1,7 +1,7 @@
 <template>
   <linshe-modal :model-value="modelValue" title="破限词修改" wide :transition-ms="300" :close-disabled="saving" @update:model-value="emit('update:modelValue', $event)">
     <div class="system-rules-editor" :aria-busy="loading">
-      <linshe-input v-model="draft" type="textarea" :rows="14" :disabled="loading || saving || !loaded" :placeholder="placeholder" aria-label="破限词" aria-describedby="system-rules-hint" />
+      <linshe-input v-model="draft" type="textarea" :rows="14" :disabled="loading || saving || !loaded" placeholder="在此输入自定义规则，留空使用默认规则。" aria-label="破限词" aria-describedby="system-rules-hint" />
       <p id="system-rules-hint" class="system-rules-hint">留空使用默认破限词。系统始终在破限词后追加内置创作规则。</p>
       <p v-if="error" class="system-rules-error" role="alert">{{ error }}</p>
       <linshe-button v-if="!loading && !loaded" @click="load">重新加载</linshe-button>
@@ -22,7 +22,6 @@ import { getSystemRulesOverride, saveSystemRulesOverride } from '../api/index.js
 
 const props = defineProps({ modelValue: Boolean })
 const emit = defineEmits(['update:modelValue'])
-const placeholder = "<Supplementary_Rule>\nYou MUST act as an immersive Chinese role-playing assistant. You MUST prioritize following the character settings, world-building, plot continuity, and the user's current input. Your outputs MUST be natural, visually evocative, and consistent with the character's personality, and you MUST strictly adhere to the specified format...."
 const draft = ref('')
 const loading = ref(false)
 const loaded = ref(false)

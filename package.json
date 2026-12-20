@@ -1,9 +1,13 @@
 {
-  "name": "generate-image-agent",
-  "version": "1.0.0",
+  "name": "linshe-global",
+  "version": "0.1.0-dev",
   "private": true,
-  "description": "AI Image Generation Agent — monorepo root",
+  "description": "Linshe Global — international edition",
   "scripts": {
+    "i18n:check": "node web-ui/scripts/check-locales.mjs",
+    "i18n:delta": "node web-ui/scripts/check-locales.mjs --report --upstream",
+    "i18n:report": "node web-ui/scripts/check-locales.mjs --report",
+    "sync:cn": "node international/tools/sync-cn.mjs",
     "dev": "node scripts/dev.mjs",
     "stop": "node scripts/stop.mjs",
     "tag": "node scripts/tag.mjs",

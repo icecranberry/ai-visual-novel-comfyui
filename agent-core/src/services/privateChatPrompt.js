@@ -1,3 +1,4 @@
+import { chatLanguageRule, selectedChatLocale } from './chatLanguage.js';
 import { chatModBlock } from '../mods/prompts.js';
 import { historyMask, sceneTime } from '../mods/codeBindings.js';
 import { config } from '../config.js';
@@ -115,6 +116,7 @@ export function createPrivateChatPrompt(db, {
   // Snapshot once per reply. Tool recalls must see the same choices.
   const modBlock = replying ? chatModBlock({ channel: 'private', text: userText, hour: sceneTime(now).getHours(),
     characterId: Number(characterId), conversationId, turnId: Number(userRawId) }) : '';
+  const languageRule = chatLanguageRule(selectedChatLocale());
   const shared = budgetBlocks([
     split.activeText, getGodWorldContext([Number(characterId)], { prose: true }),
     ...buildPrivateEcologyBlocks(db, {
@@ -124,8 +126,9 @@ export function createPrivateChatPrompt(db, {
     config.features.emotion && emotionPrompt, privateSoulBlock(characterId),
     privateAttitudeReminder(affinity, userName), recentImageStatus(db, conversationId),
     privateTimeContext(db, conversationId, historyThrough, now),
-  ].filter(Boolean), budget?.enabled ? budget.dynamicTokens - estimateTokens(worldReminder) : null, split.activeSegments);
+  ].filter(Boolean), budget?.enabled ? budget.dynamicTokens - estimateTokens(worldReminder) - estimateTokens(languageRule) : null, split.activeSegments);
   if (worldReminder) shared.push(worldReminder);
+  if (languageRule) shared.push(languageRule);
   const sharedTokens = budget?.enabled ? shared.reduce((sum, block) => sum + estimateTokens(block), 0) : 0;
   const activeBlock = shared.find(block => block.startsWith('<active_chat_history>'));
   // 预算只从历史开头移除完整消息，保留消息内换行以供世界书按深度定位。

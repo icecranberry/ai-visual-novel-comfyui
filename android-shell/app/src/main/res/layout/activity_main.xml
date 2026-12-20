@@ -338,6 +338,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:text="@string/swipe_hint"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
             android:textSize="15sp"
             android:textStyle="bold"
             android:letterSpacing="0.06"

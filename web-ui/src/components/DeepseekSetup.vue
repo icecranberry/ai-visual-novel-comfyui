@@ -3,10 +3,10 @@
     <Transition name="setup-content" mode="out-in">
       <div v-if="!editing" key="connected" class="setup-summary">
         <div class="setup-heading">
-          <h4>DeepSeek · {{ connected ? '已连接' : '已配置' }}</h4>
-          <span class="setup-status">{{ connected ? '连接成功，可以开始聊天了' : 'API Key 已保存' }}</span>
+          <h4>DeepSeek · {{ msg(connected ? 'setup.connected' : 'setup.configured') }}</h4>
+          <span class="setup-status">{{ msg(connected ? 'setup.ready' : 'setup.saved') }}</span>
         </div>
-        <p class="setup-copy">{{ preview || '已保存密钥' }} · deepseek-flash</p>
+        <p class="setup-copy">{{ preview || msg('setup.saved') }} · deepseek-flash</p>
         <div class="setup-actions">
           <linshe-button variant="primary" @click="$emit('start-chat')">开始聊天</linshe-button>
           <linshe-button variant="link" size="sm" @click="editing = true">更换 Key</linshe-button>
@@ -15,8 +15,8 @@
       </div>
       <form v-else key="form" class="setup-form" @submit.prevent="connect">
         <div class="setup-heading">
-          <h4>{{ hasApiKey ? '更换 DeepSeek Key' : '连接 DeepSeek' }}</h4>
-          <p class="setup-copy">{{ hasApiKey ? '粘贴新的 Key，连接成功后替换原来的密钥。' : '还差一步：填入 API Key，就可以开始和角色聊天了。' }}</p>
+          <h4>{{ msg(hasApiKey ? 'setup.replace' : 'setup.connect') }}</h4>
+          <p class="setup-copy">{{ msg(hasApiKey ? 'setup.replaceHint' : 'setup.intro') }}</p>
         </div>
         <div class="setup-step">
           <span class="setup-number" aria-hidden="true">1</span>
@@ -36,9 +36,9 @@
         </div>
         <p v-if="error" class="setup-error" role="alert">{{ error }}</p>
         <div class="setup-actions">
-          <linshe-button type="submit" variant="primary" :loading="busy" :disabled="busy || !key.trim()">{{ busy ? stage === 'saving' ? '正在保存…' : '正在测试连接…' : '保存并测试连接' }}</linshe-button>
+          <linshe-button type="submit" variant="primary" :loading="busy" :disabled="busy || !key.trim()">{{ msg(busy ? stage === 'saving' ? 'setup.saving' : 'setup.testing' : 'setup.test') }}</linshe-button>
           <linshe-button v-if="hasApiKey" variant="link" size="sm" :disabled="busy" @click="cancelEdit">取消更换</linshe-button>
-          <span class="setup-copy setup-hint" aria-live="polite">{{ busy ? '请稍候，正在确认 Key 是否可用' : '连接成功后保存' }}</span>
+          <span class="setup-copy setup-hint" aria-live="polite">{{ msg(busy ? 'setup.wait' : 'setup.after') }}</span>
         </div>
       </form>
     </Transition>
@@ -50,6 +50,7 @@
 </template>
 
 <script setup>
+import { msg } from '../i18n/index.js'
 import { ref } from 'vue'
 import LinsheButton from './ui/LinsheButton.vue'
 import LinsheInput from './ui/LinsheInput.vue'
@@ -86,7 +87,7 @@ async function connect() {
     emit('connected', result)
     editing.value = false
   } catch (err) {
-    error.value = err.stage === 'saving' ? err.message : describeDeepseekSetupError(err)
+    error.value = err.stage === 'saving' ? msg('error.keySave') : describeDeepseekSetupError(err, msg)
   } finally {
     busy.value = false
     stage.value = ''

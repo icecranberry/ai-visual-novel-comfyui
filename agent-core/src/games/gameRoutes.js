@@ -1,3 +1,4 @@
+import { localizedAsset } from './officialLocale.js';
 import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -131,7 +132,7 @@ export function mountGameAssets(app, getManager = initGames) {
     res.type('text/plain; charset=utf-8').sendFile(fileURLToPath(new URL('../../../docs/linshe_community_game_guide.md', import.meta.url)));
   });
   app.get('/game-sdk.js', (_req, res) => res.type('application/javascript').sendFile(fileURLToPath(new URL('./linshe-game-sdk.js', import.meta.url))));
-  app.get('/game-assets/:gameId/*', run((req, res, manager) => {
+  app.get('/game-assets/:gameId/*', run(async (req, res, manager) => {
     const game = manager.get(req.params.gameId);
     const relative = req.params[0];
     // Serve front-end files only. Never expose server sources or scenario secrets.
@@ -143,6 +144,7 @@ export function mountGameAssets(app, getManager = initGames) {
     res.setHeader('Content-Security-Policy', `sandbox allow-scripts; default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob:; connect-src ${connect}; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'`);
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'no-cache');
+    const localized = await localizedAsset(game, path.posix.relative(webRoot, relative), file, req.query.lang);
     if (path.extname(file) === '.html') {
       const gameHead = `<style>
         * { -webkit-user-select: inherit !important; user-select: inherit !important; }
@@ -157,9 +159,10 @@ export function mountGameAssets(app, getManager = initGames) {
           user-select: text !important;
         }
       </style><script src="/game-sdk.js"></script>`;
-      const html = fs.readFileSync(file, 'utf8');
+      const html = localized ?? fs.readFileSync(file, 'utf8');
       res.type('html').send(/<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, match => match + gameHead) : gameHead + html);
-    } else res.sendFile(file);
+    } else if (localized != null) res.type('application/javascript').send(localized);
+    else res.sendFile(file);
   }));
   // Existing saves can still point to files created before album storage.
   app.get('/game-media/:gameId/:sessionId/:filename', run((req, res, manager) => {

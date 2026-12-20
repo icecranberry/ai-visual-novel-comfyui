@@ -1,29 +1,43 @@
 <template>
-  <Teleport to="body">
-    <div v-if="visibleTasks.length" class="iet-root">
-      <Transition name="iet-modal">
-        <div v-if="modalTask" class="iet-modal">
-          <div class="iet-modal-card">
-            <div class="iet-modal-head">
-              <div class="iet-modal-title">{{ actionLabel(modalTask.action) }}完成</div>
-              <linshe-close-button label="关闭并保留原图" :disabled="busy" @click="onDiscard(modalTask)" />
-            </div>
-            <div class="iet-modal-preview">
-              <BeforeAfterSlider :before="modalTask.url" :after="modalTask.previewUrl" fit-mode="container" />
-            </div>
-            <div v-if="modalTask.action === 'standing'" class="iet-modal-hint">确认后将覆盖当前立绘（原立绘会被删除）</div>
-            <div class="iet-modal-actions">
-              <linshe-button variant="secondary" class="iet-btn" :disabled="busy" @click="onRerun(modalTask)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="1 4 1 10 7 10"/><polyline points="23 20 23 14 17 14"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>
-                重新生成
-              </linshe-button>
-              <linshe-button variant="danger" class="iet-btn" :disabled="busy" @click="onDiscard(modalTask)">保留原图</linshe-button>
-              <linshe-button variant="primary" class="iet-btn" :disabled="busy" @click="onApply(modalTask)">确认覆盖</linshe-button>
-            </div>
-          </div>
+  <linshe-modal
+    :model-value="!!modalTask"
+    :title="modalTask?.action === 'standing' ? $ui('立绘已生成') : modalTask?.action === 'upscale' ? $ui('细化完成') : $ui('图片已重新生成')"
+    panel-class="iet-comparison"
+    body-class="iet-comparison-body"
+    :transition-ms="300"
+    :z-index="15000"
+    full full-height
+    :close-disabled="busy"
+    :close-on-backdrop="false"
+    :close-on-escape="false"
+    @close="modalTask && onDiscard(modalTask)"
+  >
+    <!-- Closing discards the temporary result. Keep this an explicit action. -->
+    <template #close="{ close, disabled }">
+      <linshe-close-button :label="$ui('关闭并保留原图')" :disabled="disabled" @click="close()" />
+    </template>
+    <Transition name="iet-pop" mode="out-in">
+      <div v-if="modalTask" :key="modalTask.id" class="iet-comparison-content">
+        <div class="iet-modal-preview">
+          <BeforeAfterSlider :before="modalTask.url" :after="modalTask.previewUrl" fit-mode="container" />
         </div>
-      </Transition>
+        <p v-if="modalTask.action === 'standing'" class="iet-modal-hint">确认后将覆盖当前立绘（原立绘会被删除）</p>
+      </div>
+    </Transition>
+    <template #footer>
+      <div v-if="modalTask" class="iet-modal-actions">
+        <linshe-button variant="secondary" class="iet-btn" :disabled="busy" @click="onRerun(modalTask)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="1 4 1 10 7 10"/><polyline points="23 20 23 14 17 14"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>
+          重新生成
+        </linshe-button>
+        <linshe-button variant="danger" class="iet-btn" :disabled="busy" @click="onDiscard(modalTask)">保留原图</linshe-button>
+        <linshe-button variant="primary" class="iet-btn" :disabled="busy" @click="onApply(modalTask)">确认覆盖</linshe-button>
+      </div>
+    </template>
+  </linshe-modal>
 
+  <Teleport to="body">
+    <div v-if="cornerTasks.length" class="iet-root">
       <div class="iet-stack">
         <div v-for="task in cornerTasks" :key="task.id" class="iet-slot">
           <!-- 手机端收起态：屏幕右侧中下部只留一个圆环进度 + 进度数字，点一下展开详情卡 -->
@@ -69,14 +83,14 @@
                 <span v-else-if="task.status === 'running'" class="iet-spinner"></span>
                 <span v-else class="iet-state-icon">{{ task.status === 'failed' ? '!' : '✓' }}</span>
                 <div class="iet-card-text">
-                  <div class="iet-card-title">{{ cardTitleLabel(task) }}{{ cardStatusText(task) }}</div>
+                  <div class="iet-card-title">{{ cardTitleLabel(task) }} · {{ cardStatusText(task) }}</div>
                   <div v-if="task.status === 'running'" class="iet-progress" :class="{ 'iet-progress-indeterminate': progressPct(task) == null }">
                     <div v-if="progressPct(task) != null" class="iet-progress-fill" :style="{ width: progressPct(task) + '%' }"></div>
                   </div>
-                  <div v-if="['moment_backfill', 'scene_outfits'].includes(task.action) && task.status === 'running'" class="iet-error-text">{{ task.progress?.stage }}</div>
-                  <div v-if="task.status === 'failed'" class="iet-error-text">{{ task.error }}</div>
+                  <div v-if="['moment_backfill', 'scene_outfits'].includes(task.action) && task.status === 'running'" class="iet-error-text">{{ taskStage(task) }}</div>
+                  <div v-if="task.status === 'failed'" class="iet-error-text">{{ taskResult(task) }}</div>
                   <div v-else-if="task.status === 'pending_confirm'" class="iet-error-text">等待确认</div>
-                  <div v-else-if="task.status === 'ready'" class="iet-error-text">{{ ['moment_backfill', 'scene_outfits'].includes(task.action) ? task.result?.summary : isDiary(task) ? `「${task.result?.date || task.meta?.date || ''}」的事情已经记录下来了~` : '等待确认' }}</div>
+                  <div v-else-if="task.status === 'ready'" class="iet-error-text">{{ ['moment_backfill', 'scene_outfits'].includes(task.action) ? taskResult(task) : isDiary(task) ? `「${diaryDate(task)}」的事情已经记录下来了~` : '等待确认' }}</div>
                 </div>
               </div>
               <div v-if="task.action === 'moment_backfill' && task.status === 'running'" class="iet-card-actions">
@@ -98,6 +112,9 @@
 </template>
 
 <script setup>
+import LinsheModal from './ui/LinsheModal.vue'
+import { uiText } from '../i18n/display.js'
+import { taskStage, taskResult, diaryDate } from '../i18n/imageTasks.js'
 import { computed, inject, ref, watch } from 'vue'
 import { useImageEditTasksStore } from '../stores/imageEditTasks.js'
 import { useDiaryStore } from '../stores/diary.js'
@@ -117,7 +134,7 @@ async function onStopBackfill(task) {
   try {
     await stopBackfillMoments(task.id)
     await store.refresh()
-  } catch (err) { toastFn?.(err.message || '停止失败', 'error') }
+  } catch (err) { toastFn?.(err.message === '该补发任务已结束或不存在' ? uiText(err.message) : err.message || '停止失败', 'error') }
   finally { stoppingTaskId.value = null }
 }
 const busy = ref(false)
@@ -223,7 +240,7 @@ function diaryTitle(task) {
 }
 
 function cardTitleLabel(task) {
-  if (task.action === 'scene_outfits') return `${task.meta?.characterName || '角色'}的服装与形象`
+  if (task.action === 'scene_outfits') return uiText('{0}的服装与形象', [task.meta?.characterName || uiText('角色')])
   if (isDiary(task)) return diaryTitle(task)
   return actionLabel(task.action)
 }
@@ -234,7 +251,7 @@ function cardStatusText(task) {
   if (task.status === 'failed') return '失败'
   if (task.status === 'pending_confirm') return '待确认'
   if (isDiary(task)) return task.status === 'ready' ? '写好了' : '生成中'
-  return '中'
+  return uiText('进行中')
 }
 
 function progressPct(task) {
@@ -464,68 +481,6 @@ async function onRetryDiary(task) {
 
 .iet-card-actions { display: flex; gap: 8px; margin-top: 10px; }
 
-.iet-modal {
-  position: fixed; inset: 0;
-  z-index: 15000;
-  background: rgba(70, 58, 50, 0.16);
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
-  display: grid; place-items: center;
-  padding: 20px;
-}
-
-.iet-modal-card {
-  width: min(1080px, 94vw);
-  background: #F7F4EF;
-  border: 1px solid rgba(var(--accent-rgb), 0.16);
-  border-color: color-mix(in srgb, var(--accent) 24%, transparent);
-  border-radius: 18px;
-  box-shadow: 0 12px 35px rgba(50, 40, 35, 0.12);
-  max-height: 90dvh;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-}
-
-.iet-modal-head {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 18px 18px 10px;
-}
-
-.iet-modal-title { font-size: 15px; font-weight: 600; color: #3E3A36; }
-
-.iet-modal-preview {
-  padding: 0 18px;
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  place-items: center;
-}
-.iet-modal-preview :deep(.ba-slider) {
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-  border-radius: 14px;
-}
-
-.iet-modal-hint { margin: 12px 18px 0; font-size: 12.5px; line-height: 1.45; color: #8B8179; }
-
-.iet-modal-actions {
-  display: flex; gap: 10px;
-  padding: 14px 18px 18px;
-}
-.iet-modal-actions .iet-btn { flex: 1; }
-
-.iet-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-}
-.iet-btn svg { width: 15px; height: 15px; }
-
-.iet-modal-enter-active, .iet-modal-leave-active { transition: opacity 0.18s ease; }
-.iet-modal-enter-active .iet-modal-card, .iet-modal-leave-active .iet-modal-card { transition: transform 0.18s ease; }
-.iet-modal-enter-from, .iet-modal-leave-to { opacity: 0; }
-.iet-modal-enter-from .iet-modal-card, .iet-modal-leave-to .iet-modal-card { transform: scale(0.96); }
-
 /* 手机端详情卡从圆环上方渐入渐出（0.3s，符合全局窗口动效约定） */
 .iet-pop-enter-active, .iet-pop-leave-active { transition: opacity 0.3s ease, transform 0.3s ease; }
 .iet-pop-enter-from, .iet-pop-leave-to { opacity: 0; transform: translateY(6px) scale(0.96); }
@@ -558,35 +513,5 @@ async function onRetryDiary(task) {
     transform-origin: bottom right;
   }
 
-  /* 整屏对比：把高度交给「预览区 flex:1 + 图片按容器收敛」，
-     避免固定 90dvh 里图片与按钮互相挤、把按钮顶出屏幕 */
-  .iet-modal {
-    padding: 0;
-    place-items: stretch;
-  }
-  .iet-modal-card {
-    width: 100vw;
-    height: 100dvh;
-    max-height: 100dvh;
-    border: none;
-    border-radius: 0;
-    overflow: hidden;
-  }
-  .iet-modal-head {
-    padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 8px;
-  }
-  .iet-modal-preview {
-    padding: 0 12px;
-    overflow: hidden;
-  }
-  .iet-modal-preview :deep(.ba-slider) { border-radius: 12px; }
-  .iet-modal-actions {
-    flex-wrap: wrap;
-    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
-  }
-  .iet-modal-actions .iet-btn {
-    flex: 1 1 calc(50% - 5px);
-    min-height: 44px;
-  }
 }
 </style>

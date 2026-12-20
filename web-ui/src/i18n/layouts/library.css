@@ -1,0 +1,35 @@
+.library-panel .lib-body,
+.library-publish-panel .publish-fields {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.library-panel :is(.group-header, .group-actions, .gen-row, .preview-actions, .card-actions) {
+  flex-wrap: wrap;
+}
+.library-panel .gen-row .gen-input-wrap {
+  flex: 1 1 20rem;
+}
+.library-panel .gen-row .gen-input {
+  min-height: 5.8em;
+}
+.library-panel .group-section .card-desc {
+  display: block;
+  overflow: visible;
+  min-height: 0;
+}
+.library-panel :is(.edit-field, .edit-input, .item-card, .preview-actions, .tag) {
+  min-width: 0;
+  max-width: 100%;
+}
+.library-panel .card-tags .tag {
+  white-space: normal;
+}
+@media (max-width: 560px) {
+  .library-panel .gen-row .gen-input { min-height: 8em; }
+  .library-panel .gen-row > .ls-btn { margin-inline-start: auto; }
+  .library-panel .group-header .group-actions {
+    order: 1;
+    flex-basis: 100%;
+    margin-inline-start: 1.25rem;
+  }
+}

@@ -112,12 +112,12 @@ class MainActivity : AppCompatActivity() {
                 saveExecutor.execute {
                     val message = runCatching {
                         job()
-                        "已保存到相册「邻舍」"
-                    }.getOrElse { "保存失败: ${it.message}" }
+                        getString(R.string.album_saved)
+                    }.getOrElse { getString(R.string.save_reason, it.message ?: getString(R.string.album_write)) }
                     runOnUiThread { Toast.makeText(this, message, Toast.LENGTH_LONG).show() }
                 }
             } else {
-                Toast.makeText(this, "未获得相册权限，图片未保存。请在系统设置的应用权限中允许相册访问后重试。", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, getString(R.string.album_denied), Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -210,7 +210,7 @@ class MainActivity : AppCompatActivity() {
                 view: WebView, request: WebResourceRequest, error: WebResourceError
             ) {
                 if (request.isForMainFrame) {
-                    showSetup("无法连接：${error.description}\n请确认地址正确且服务已启动")
+                    showSetup(getString(R.string.connection_error, error.description))
                 }
             }
         }
@@ -550,13 +550,13 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun saveImage(name: String?, dataUrl: String?): String {
             val mime = Regex("^data:(image/[a-z0-9.+-]+);base64,").find(dataUrl ?: "")?.groupValues?.get(1)
-                ?: return "图片数据格式错误"
+                ?: return getString(R.string.image_invalid)
             val base64 = (dataUrl ?: "").substringAfter(";base64,", "")
-            if (base64.isEmpty()) return "图片数据格式错误"
+            if (base64.isEmpty()) return getString(R.string.image_invalid)
             val bytes = try {
                 Base64.decode(base64, Base64.DEFAULT)
             } catch (_: IllegalArgumentException) {
-                return "图片数据解码失败"
+                return getString(R.string.image_decode)
             }
             val cleanName = (name ?: "")
                 .replace(Regex("[\\\\/:*?\"<>|]"), "_")
@@ -573,13 +573,13 @@ class MainActivity : AppCompatActivity() {
                 }
                 if (!hasAlbumPermission()) {
                     synchronized(saveLock) {
-                        if (pendingSave != null) return "请先完成当前相册权限请求"
+                        if (pendingSave != null) return getString(R.string.permission_busy)
                         pendingSave = save
                     }
                     runOnUiThread {
                         runCatching { albumPermLauncher.launch(albumPermissions()) }.onFailure {
                             synchronized(saveLock) { pendingSave = null }
-                            Toast.makeText(this@MainActivity, "无法请求相册权限，请重试", Toast.LENGTH_LONG).show()
+                            Toast.makeText(this@MainActivity, getString(R.string.permission_error), Toast.LENGTH_LONG).show()
                         }
                     }
                     return "permission_pending"
@@ -587,7 +587,7 @@ class MainActivity : AppCompatActivity() {
                 save()
                 "ok"
             } catch (e: Exception) {
-                e.message ?: "保存失败"
+                e.message ?: getString(R.string.save_error)
             }
         }
     }
@@ -604,18 +604,18 @@ class MainActivity : AppCompatActivity() {
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
             put(MediaStore.MediaColumns.MIME_TYPE, mime)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/邻舍")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/" + getString(R.string.app_title))
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
         val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-            ?: throw IllegalStateException("无法写入相册")
+            ?: throw IllegalStateException(getString(R.string.album_write))
         try {
             contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
-                ?: throw IllegalStateException("无法写入相册")
+                ?: throw IllegalStateException(getString(R.string.album_write))
             values.clear()
             values.put(MediaStore.MediaColumns.IS_PENDING, 0)
             if (contentResolver.update(uri, values, null, null) != 1) {
-                throw IllegalStateException("无法发布图片到相册")
+                throw IllegalStateException(getString(R.string.album_publish))
             }
         } catch (e: Exception) {
             contentResolver.delete(uri, null, null)
@@ -625,8 +625,8 @@ class MainActivity : AppCompatActivity() {
 
     /** Android 8–9：写公共 Pictures 目录并触发媒体扫描（需已授权 WRITE_EXTERNAL_STORAGE） */
     private fun saveToPublicPictures(displayName: String, mime: String, bytes: ByteArray) {
-        val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "邻舍")
-        if (!dir.exists() && !dir.mkdirs()) throw IllegalStateException("无法创建相册目录")
+        val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), getString(R.string.app_title))
+        if (!dir.exists() && !dir.mkdirs()) throw IllegalStateException(getString(R.string.album_create))
         val file = uniqueFile(dir, displayName)
         try {
             file.writeBytes(bytes)

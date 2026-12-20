@@ -115,7 +115,7 @@
             </svg>
             {{ playing ? '暂停' : '回放' }}
           </linshe-button>
-          <span>{{ day.replaceAll('-', '.') }}</span>
+          <span>{{ displayDay(day) }}</span>
           <linshe-slider
             variant="fine"
             aria-label="显示截至这一天的记忆"
@@ -149,8 +149,9 @@
                 <linshe-input
                   v-model="query"
                   type="search"
-                  :placeholder="owner ? '搜摘要、标签' : '搜角色或记忆'"
-                  aria-label="搜索星图"
+                  :placeholder="$msg('common.search')"
+                  :title="owner ? '搜摘要、标签' : '搜角色或记忆'"
+                  :aria-label="owner ? '搜摘要、标签' : '搜角色或记忆'"
                 />
                 <linshe-select v-model="kind" :options="options" aria-label="记忆类型" />
               </div>
@@ -191,7 +192,7 @@
                     <span v-for="(tag, i) in current.tags" :key="i">{{ tag }}</span>
                   </div>
                   <p v-if="allTime && current.hits" class="hint">
-                    近 90 天召回 {{ current.hits }} 次 · 最近 {{ dateTime(current.recalled) }}
+                    {{ $ui('近 90 天召回 {0} 次 · 最近 {1}', [current.hits, dateTime(current.recalled)]) }}
                   </p>
                   <h4>{{ detail.range ? '来源时段的对话' : '来源消息' }}</h4>
                   <linshe-tabs
@@ -298,7 +299,7 @@
                     <i :style="{ '--dot': n.color }"></i>
                     <span class="copy">
                       <small>
-                        {{ n.day }} · {{ types[n.kind]?.label }}{{ n.promise ? ' · 约定线索' : ''
+                        {{ displayDay(n.day) }} · {{ types[n.kind]?.label }}{{ n.promise ? ' · 约定线索' : ''
                         }}{{ n.recent ? ' · 刚被召回' : '' }}
                       </small>
                       <span class="summary">{{ n.name }}</span>
@@ -338,6 +339,8 @@ import LinsheSlider from '../ui/LinsheSlider.vue'
 import LinsheInput from '../ui/LinsheInput.vue'
 import LinsheSelect from '../ui/LinsheSelect.vue'
 import ImageLightbox from '../ImageLightbox.vue'
+import { uiText } from '../../i18n/display.js'
+import { locale } from '../../i18n/index.js'
 import { types, options, useMemorySky } from './useMemorySky.js'
 import { planetarium } from './planetarium.js'
 
@@ -384,20 +387,22 @@ const scrollPositions = new Map()
 const sourceViews = computed(() => [
   ...(detail.value?.total > 20 ? [{ label: '匹配片段', value: 'matches' }] : []),
   { label: '完整时段', value: 'all' },
-  { label: '图片', value: 'photos' },
+  { label: uiText('聊天图片集'), value: 'photos' },
 ])
 const canvas = ref(null),
   photos = ref([]),
   photoIndex = ref(0)
-const format = new Intl.DateTimeFormat('zh-CN', {
+const dateOnly = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'short' }))
+const displayDay = day => day ? dateOnly.value.format(new Date(day + 'T12:00:00')) : ''
+const format = computed(() => new Intl.DateTimeFormat(locale.value, {
   year: 'numeric',
   month: '2-digit',
   day: '2-digit',
   hour: '2-digit',
   minute: '2-digit',
   hour12: false,
-})
-const dateTime = (at) => (at ? format.format(new Date(at)) : '')
+}))
+const dateTime = (at) => (at ? format.value.format(new Date(at)) : '')
 let scene
 function scrub(i) {
   pause()

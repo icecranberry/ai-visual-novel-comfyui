@@ -20,7 +20,7 @@
       </div>
     </Transition>
     <input ref="fileEl" type="file" accept="image/*" hidden @change="onFile" />
-    <div v-if="busyText" class="cbp-note" role="status">{{ busyText }}</div>
+    <div v-if="busyText" class="cbp-note" role="status">{{ $ui(busyText) }}</div>
     <BackgroundCropper v-model="cropOpen" :src="cropSrc" :title="cropContext?.target === 'galgame' ? 'Galgame 背景取景' : '聊天背景取景'" :aspect-ratio="cropContext?.aspect || 16 / 9" :saving="busy" @save="saveCrop" />
   </div>
 </template>

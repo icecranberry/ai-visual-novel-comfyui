@@ -9,6 +9,7 @@
  * launcher/build_cache/android-toolchain/ —— 仅构建缓存，不进发布包。
  */
 
+import { globalSigning } from './lib/globalSigning.mjs';
 import { spawn } from "node:child_process";
 import {
   existsSync, mkdirSync, rmSync, createWriteStream,
@@ -190,6 +191,8 @@ async function extractInto(zip, target) {
  * 构建 APK。成功返回 APK 绝对路径，失败返回 null（只 warn 不抛异常）。
  */
 export async function buildApk() {
+  const signing = globalSigning();
+  if (!signing) { warn('未找到国际版签名配置，已跳过 Android release 构建'); return null; }
   if (!existsSync(resolve(ANDROID_DIR, "settings.gradle.kts"))) {
     warn("未找到 android-shell/ 项目，跳过 APK 构建");
     return null;
@@ -326,6 +329,7 @@ export async function buildApk() {
     print: true,
     timeout: 1800000,
     env: {
+      ...signing,
       JAVA_HOME: JDK_DIR,
       ANDROID_HOME: SDK_DIR,
       ANDROID_SDK_ROOT: SDK_DIR,

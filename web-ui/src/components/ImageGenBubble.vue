@@ -30,7 +30,9 @@
         <img
           v-if="!imgError.has(i)"
           :src="img.url || img.base64"
-          class="igb-img"
+          class="igb-img" alt="放大照片" role="button" tabindex="0"
+          @keydown.enter.prevent="$emit('preview', img.url || img.base64)"
+          @keydown.space.prevent="$emit('preview', img.url || img.base64)"
           :loading="liveImage ? 'eager' : 'lazy'"
           decoding="async"
           @click="$emit('preview', img.url || img.base64)"

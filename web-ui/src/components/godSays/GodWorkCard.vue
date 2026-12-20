@@ -11,7 +11,7 @@
         <span class="delivery-mark" :class="{ pending: ['pending', 'running'].includes(delivery.status) }" aria-hidden="true">{{ delivery.status === 'done' ? '✓' : delivery.status === 'failed' ? '!' : '·' }}</span>
         <span class="delivery-name">{{ delivery.target_name || '对象已移除' }}<small>{{ delivery.kind === 'moment' ? '朋友圈' : '群聊' }}</small></span>
         <router-link v-if="delivery.status === 'done' && delivery.result?.href" class="delivery-link" :to="delivery.result.href">{{ delivery.result.partial ? '部分回应 ↗' : '查看回应 ↗' }}</router-link>
-        <span v-else class="delivery-state" :title="delivery.error || ''">{{ statusText[delivery.status] || delivery.status }}</span>
+        <span v-else class="delivery-state" :title="delivery.error || ''">{{ $ui(statusText[delivery.status]) || delivery.status }}</span>
       </div>
     </div>
     <p v-if="!isTownEffect && !event.deliveries.length" class="work-note">{{ event.kind === 'world' ? '事件已记录，当前没有需要主动回应的对象。' : '当前没有待执行的工作。' }}</p>
@@ -29,6 +29,7 @@
 </template>
 <script setup>
 import { computed, ref } from 'vue'
+import { locale } from '../../i18n/index.js'
 import LinsheButton from '../ui/LinsheButton.vue'
 import { endGodTownEffect, retryGodWorldEvent } from '../../api/index.js'
 const props = defineProps({ event: { type: Object, required: true }, timeZone: { type: String, default: 'Asia/Shanghai' } })
@@ -39,7 +40,7 @@ const failure = ref('')
 const isTownEffect = computed(() => props.event.kind === 'town_effect')
 const townEffectStatus = computed(() => {
   if (!props.event.active) return props.event.status === 'ended' ? '已结束' : '已到期'
-  const deadline = new Intl.DateTimeFormat('zh-CN', {
+  const deadline = new Intl.DateTimeFormat(locale.value, {
     timeZone: props.timeZone, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
   }).format(new Date(props.event.expires_at))
   return `全镇生效 · ${deadline}结束`

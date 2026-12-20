@@ -18,6 +18,7 @@
 <script setup>
 // 居民「动态」独立窗口：需求/心情看「状态」弹窗，这里只看最近行动记录（后端流水 + 前端足迹）。
 // 从对话框头部按钮打开，不再挤占暖纸对话框的正文空间。
+import { locale } from '../../i18n/index.js'
 import LinsheModal from '../ui/LinsheModal.vue'
 
 defineProps({
@@ -33,8 +34,9 @@ function formatActivityTime(occurredAt) {
   if (!Number.isFinite(date.getTime())) return ''
   const now = new Date()
   const sameDay = date.toDateString() === now.toDateString()
-  const hhmm = date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
-  return sameDay ? hhmm : `${date.getMonth() + 1}月${date.getDate()}日 ${hhmm}`
+  const options = { hour: '2-digit', minute: '2-digit' }
+  if (!sameDay) Object.assign(options, { month: 'short', day: 'numeric' })
+  return new Intl.DateTimeFormat(locale.value, options).format(date)
 }
 </script>
 

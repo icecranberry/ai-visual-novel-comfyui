@@ -86,6 +86,7 @@ v-for="option in options" :key="option.tone" variant="secondary" size="sm"
 </template>
 
 <script setup>
+import { uiText, useDisplayMessage } from '../../i18n/display.js'
 import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
 import ImageLightbox from '../ImageLightbox.vue'
 import LinsheButton from '../ui/LinsheButton.vue'
@@ -108,7 +109,7 @@ const imageUrl = ref(null)
 const tale = ref('')
 const options = ref([])
 const money = ref(null)
-const error = ref('')
+const error = useDisplayMessage()
 const busy = ref(false)
 const shutter = ref(false)
 const zoom = ref(false)
@@ -203,7 +204,7 @@ function beginSession(session) {
 function applyReady(data) {
   if (data.error) {
     phase.value = 'error'
-    error.value = messageForCode(data.error)
+    error.value = () => messageForCode(data.error)
     stopProgress()
     stopPhrases()
     return
@@ -221,7 +222,7 @@ function applyReady(data) {
   requestAnimationFrame(() => { shutter.value = true })
   if (money.value && money.value.delta) {
     const gain = money.value.delta > 0
-    if (toast) toast(`${gain ? '+' : ''}${money.value.delta} 金币，${kindLabel.value}${gain ? '收入' : '支出'}`, gain ? 'success' : 'info')
+    if (toast) toast(uiText(gain ? '{0} · 收入 {1} 金币' : '{0} · 支出 {1} 金币', [kindLabel.value, Math.abs(money.value.delta)]), gain ? 'success' : 'info')
     emit('money', money.value)
   }
 }
@@ -253,7 +254,7 @@ async function choose(option) {
     beginSession({ ...session, ...next, sessionId: session.sessionId })
   } catch (err) {
     busy.value = false
-    error.value = messageForCode(err.code || err.message)
+    error.value = () => messageForCode(err.code || err.message)
     if (toast) toast(error.value, 'error')
   }
 }
@@ -270,7 +271,7 @@ async function retry() {
     beginSession({ ...session, ...next, sessionId: session.sessionId })
   } catch (err) {
     busy.value = false
-    error.value = messageForCode(err.code || err.message)
+    error.value = () => messageForCode(err.code || err.message)
   }
 }
 
@@ -356,7 +357,7 @@ onBeforeUnmount(() => { unsubscribe(); stopProgress(); stopPhrases() })
 }
 .svc-wait-phrase { position: relative; min-height: 24px; display: flex; align-items: center; justify-content: center; }
 .svc-wait-phrase p { margin: 10px 0 0; font-size: .88rem; white-space: nowrap; }
-.svc-phrase-enter-active, .svc-phrase-leave-active { transition: all .45s cubic-bezier(.4, 0, .2, 1); }
+.svc-phrase-enter-active, .svc-phrase-leave-active { transition: all .3s cubic-bezier(.4, 0, .2, 1); }
 .svc-phrase-leave-to { transform: translateY(-14px); opacity: 0; }
 .svc-phrase-enter-from { transform: translateY(14px); opacity: 0; }
 
@@ -406,9 +407,9 @@ onBeforeUnmount(() => { unsubscribe(); stopProgress(); stopPhrases() })
 .svc-opt-price.is-earn { color: #3f8f5f; }
 .svc-opt-price.is-pay { color: #b06a3f; }
 
-.svc-tale-enter-active, .svc-tale-leave-active { transition: opacity .28s ease, transform .28s cubic-bezier(.22, .61, .36, 1); }
+.svc-tale-enter-active, .svc-tale-leave-active { transition: opacity .3s ease, transform .3s cubic-bezier(.22, .61, .36, 1); }
 .svc-tale-enter-from, .svc-tale-leave-to { opacity: 0; transform: translateY(10px); }
 
-.svc-modal-enter-active, .svc-modal-leave-active { transition: opacity .22s ease; }
+.svc-modal-enter-active, .svc-modal-leave-active { transition: opacity .3s ease; }
 .svc-modal-enter-from, .svc-modal-leave-to { opacity: 0; }
 </style>

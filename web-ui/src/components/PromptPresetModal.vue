@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal :model-value="modelValue" title="SillyTavern 预设" full body-class="preset-modal-body" :transition-ms="300" @update:model-value="requestClose">
+  <linshe-modal :model-value="modelValue" title="SillyTavern 预设" full panel-class="preset-dialog" body-class="preset-modal-body" :transition-ms="300" @update:model-value="requestClose">
     <template #header-extra>
       <span class="preset-status" role="status" :title="activeName ? `已启用预设：${activeName}` : '未启用预设'">
         <span v-if="activeName" class="preset-active-badge"><span aria-hidden="true">✓</span> 已启用</span>
@@ -20,7 +20,7 @@
                 <linshe-input v-model="search" size="sm" placeholder="搜索名称或正文" aria-label="搜索提示词" />
                 <linshe-button size="sm" :disabled="busy" @click="addEntry()">＋ 条目</linshe-button>
               </div>
-              <div class="preset-stats"><span>条目 <strong>{{ rows.length }}</strong></span><span>启用 <strong>{{ enabledCount }}</strong></span></div>
+              <div class="preset-stats"><span>条目 <strong>{{ rows.length }}</strong></span><span>已启用 <strong>{{ enabledCount }}</strong></span></div>
               <div class="preset-rows">
                 <div v-for="row in filteredRows" :key="row.entry.identifier" class="preset-row" :class="{'is-selected': entryId === row.entry.identifier, 'is-off': !row.entry.enabled}" draggable="true" @dragstart="dragId = row.entry.identifier" @dragover.prevent @drop.prevent="dropEntry(row)" @dragend="dragId = ''">
                   <div class="preset-row-label" role="button" tabindex="0" :aria-pressed="entryId === row.entry.identifier" @click="selectEntry(row.entry.identifier)" @keydown.enter.prevent="selectEntry(row.entry.identifier)" @keydown.space.prevent="selectEntry(row.entry.identifier)">
@@ -36,17 +36,17 @@
 
       <div class="preset-detail-panel">
         <linshe-tabs v-if="selected" v-model="view" class="preset-view-tabs" :options="[{label:'编辑提示词',value:'edit'},{label:'注入预览',value:'preview'}]" size="md" />
-        <p v-if="error && (!selected || view === 'preview')" class="preset-error" role="alert">{{ error }}</p>
+        <p v-if="error && (!selected || view === 'preview')" class="preset-error" role="alert">{{ presetDiagnostic(error) }}</p>
         <Transition name="preset-view" mode="out-in" @after-enter="scrollPreviewEntry">
           <section v-if="selected && view === 'preview'" key="preview" class="preset-preview" :aria-busy="previewing" aria-label="system1 注入预览">
             <div class="preset-preview-heading">
               <strong>预设注入方式为在邻舍原有提示词的system0和system2之间插入一个system1专门放置所有预设字段，因为输出格式和要求的不同必然会有不兼容的地方，必定需要大幅度删减</strong>
               <span v-if="result" class="preset-cache-info" :title="previewHint" tabindex="0">
                 <span class="preset-cache-label">高缓存设计 · 相同前缀可复用缓存</span>
-                <span class="preset-token-count">约 <b>{{ result.estimatedTokens }}</b> tokens</span>
+                <span class="preset-token-count">≈ <b>{{ result.estimatedTokens }}</b> tokens</span>
               </span>
             </div>
-            <p v-if="previewError" class="preset-error" role="alert">{{ result ? `更新失败，保留上次预览：${previewError}` : previewError }}</p>
+            <p v-if="previewError" class="preset-error" role="alert">{{ result ? $ui('更新失败，保留上次预览：{0}', [presetDiagnostic(previewError)]) : presetDiagnostic(previewError) }}</p>
             <div v-if="previewEntryNote" class="preset-entry-status" :class="{'is-enabled': previewEntryEnabled}" role="status">
               <span class="preset-entry-status-label">
                 <svg class="preset-entry-status-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-if="previewEntryEnabled" d="m4 10 4 4 8-8" /><path v-else d="M5 10h10" /></svg>
@@ -54,7 +54,7 @@
               </span>
               <p>{{ previewEntryNote }}</p>
             </div>
-            <pre v-if="result?.content" ref="previewOutput" class="preset-preview-output" tabindex="0" aria-label="system1 预设正文" @wheel.passive="previewScroller.cancel" @touchstart.passive="previewScroller.cancel" @pointerdown="previewScroller.cancel" @keydown="previewScroller.cancel"><span v-for="(segment, index) in previewSegments" :key="index" :data-preset-entry="segment.identifier" :class="{'preset-preview-selected': segment.selected}">{{ segment.text }}</span></pre>
+            <pre v-if="result?.content" ref="previewOutput" class="preset-preview-output" tabindex="0" :aria-label="$ui('system1 预设正文')" @wheel.passive="stopFollowingEntry" @touchstart.passive="stopFollowingEntry" @pointerdown="stopFollowingEntry" @keydown="stopFollowingEntry"><span v-for="(segment, index) in previewSegments" :key="index" :data-preset-entry="segment.identifier" :class="{'preset-preview-selected': segment.selected}">{{ segment.text }}</span></pre>
             <p v-else-if="!result && previewing" class="preset-note" role="status">正在展开预设…</p>
             <p v-else-if="!previewError" class="preset-note">{{ emptyPreviewNote }}</p>
             <div v-if="!result?.content && result?.outputSuggestions?.length" class="preset-output-suggestions">
@@ -65,8 +65,8 @@
             </div>
           </section>
           <div v-else-if="selected" key="edit" class="preset-edit-pane">
-        <p v-if="error" class="preset-error" role="alert">{{ error }}</p>
-        <p v-if="notice" class="preset-note" role="status">{{ notice }}</p>
+        <p v-if="error" class="preset-error" role="alert">{{ presetDiagnostic(error) }}</p>
+        <p v-if="notice" class="preset-note" role="status">{{ $ui(notice) }}</p>
             <Transition name="preset-view" mode="out-in">
               <section v-if="entry" :key="entry.identifier" class="preset-editor">
                 <div class="preset-editor-heading">
@@ -100,9 +100,10 @@
             </div>
           </div>
           <figure class="preset-injection-figure">
-            <svg class="preset-injection-diagram" viewBox="0 0 460 350" role="img" aria-labelledby="preset-injection-title preset-injection-desc">
+            <svg ref="diagram" class="preset-injection-diagram" :viewBox="stackDiagram ? '0 0 246 610' : '0 0 460 350'" role="img" aria-labelledby="preset-injection-title preset-injection-desc">
               <title id="preset-injection-title">预设如何装入 system1</title>
               <desc id="preset-injection-desc">从 SillyTavern JSON 中手动删减并启用条目，按顺序展开变量并汇总正文，放入 system0 与 system2 之间的独立 system1。system0 保留邻舍基础规则与世界观，system2 及后续层保留原有任务要求、人设和上下文。</desc>
+              <g :transform="stackDiagram ? 'translate(40 -65)' : undefined">
               <g class="injection-source">
                 <rect class="injection-paper-back" x="10" y="81" width="154" height="178" rx="14" transform="rotate(-4 87 170)" />
                 <rect class="injection-paper" x="6" y="76" width="154" height="178" rx="14" />
@@ -114,10 +115,14 @@
                 <text class="injection-small" x="39" y="192">变量展开的正文</text>
                 <text class="injection-muted injection-small" x="22" y="234">手动删减 · 启用条目</text>
               </g>
+              </g>
+              <g :transform="stackDiagram ? 'translate(-69 78)' : undefined">
               <g class="injection-transfer">
                 <text class="injection-muted injection-small" x="192" y="141" text-anchor="middle">按序汇总</text>
-                <path class="injection-arrow" d="M169 166h47m-7-6 7 6-7 6" />
+                <path class="injection-arrow" :d="stackDiagram ? 'M192 151v30m-6-7 6 7 6-7' : 'M169 166h47m-7-6 7 6-7 6'" />
               </g>
+              </g>
+              <g :transform="stackDiagram ? 'translate(-218 258)' : undefined">
               <g>
                 <rect class="injection-layer" x="228" y="12" width="226" height="70" rx="13" />
                 <text class="injection-title" x="246" y="39">system0</text>
@@ -138,6 +143,7 @@
                 <text class="injection-muted" x="246" y="300">邻舍原有任务要求、人设与上下文</text>
               </g>
               <text class="injection-muted injection-small" x="341" y="344" text-anchor="middle">↓ 继续原有请求结构</text>
+              </g>
             </svg>
             <figcaption>仅用于已接入预设的创作请求；变量需被引用后才会输出。</figcaption>
           </figure>
@@ -156,6 +162,9 @@
 </template>
 
 <script setup>
+import { uiText } from '../i18n/display.js'
+import { locale } from '../i18n/index.js'
+import { presetCacheInfo, presetDiagnostic } from '../i18n/presets.js'
 import { computed, inject, nextTick, onScopeDispose, ref, watch } from 'vue'
 import LinsheModal from './ui/LinsheModal.vue'
 import LinsheButton from './ui/LinsheButton.vue'
@@ -184,7 +193,7 @@ const isDirty = item => !item.id || presetSnapshot(item) !== item.baseline
 const selectedDirty = computed(() => selected.value && isDirty(selected.value))
 const dirtyCount = computed(() => items.value.filter(isDirty).length)
 const activeName = computed(() => items.value.find(p => p.active)?.name || '')
-const presetOptions = computed(() => [{label:'不加载预设',value:noPresetKey},...items.value.map(p => ({label:`${p.active ? '✓ 已启用 · ' : ''}${p.name}${isDirty(p) ? ' *' : ''}`,value:p.key}))])
+const presetOptions = computed(() => [{label:'不加载预设',value:noPresetKey},...items.value.map(p => ({label:`${p.active ? '✓ ' + uiText('已启用') + ' · ' : ''}${p.name}${isDirty(p) ? ' *' : ''}`,value:p.key}))])
 const orderOptions = computed(() => (selected.value?.document.prompt_order || []).map(p => ({label:String(p.character_id) === '100001' ? '全局排序（100001）' : `排序 ${p.character_id}`,value:String(p.character_id)})))
 const previewError = ref('')
 const previewOutput = ref(null)
@@ -204,18 +213,66 @@ const previewScroller = createPresetScroller({requestFrame:callback=>window.requ
 onScopeDispose(previewScroller.cancel)
 watch([view,selectedKey,result,()=>props.modelValue],previewScroller.cancel)
 let pendingPreviewScroll = false
+let followEntry = false
+
+function stopFollowingEntry() {
+  followEntry = false
+  pendingPreviewScroll = false
+  previewScroller.cancel()
+}
+
+// Reflow can move the selected range off screen. Once the user scrolls
+// manually, leave the viewport alone until the next explicit selection.
+function alignPreviewEntry() {
+  const output = previewOutput.value
+  if (!output || !followEntry || pendingPreviewScroll) return
+  const target = output.querySelector('.preset-preview-selected')
+  if (!target) return
+  const box = output.getBoundingClientRect()
+  const range = target.getBoundingClientRect()
+  if (range.top >= box.top && range.top < box.bottom - 12 && (range.bottom <= box.bottom || range.height > box.height)) return
+  previewScroller.cancel()
+  output.scrollTo({ top: output.scrollTop + range.top - box.top - 12, behavior: 'instant' })
+}
+
+// Changing font fallback can rewrap the body without resizing its viewport.
+watch(locale, async () => {
+  await nextTick()
+  await document.fonts?.ready
+  alignPreviewEntry()
+}, { flush: 'post' })
+watch(previewOutput, (output, previous, onCleanup) => {
+  if (!output) return
+  const observer = new ResizeObserver(alignPreviewEntry)
+  observer.observe(output)
+  onCleanup(() => observer.disconnect())
+}, { flush: 'post' })
 function scrollPreviewEntry() {
   if (view.value !== 'preview' || !pendingPreviewScroll || !previewOutput.value) return
   const output = previewOutput.value
   const target = output.querySelector('.preset-preview-selected')
   if (!target) { if (!previewing.value) pendingPreviewScroll = false; return }
+  followEntry = true
   // 仅滚动预览正文，保持左侧列表和弹窗的位置不变。
   previewScroller.scroll(output,output.scrollTop + target.getBoundingClientRect().top - output.getBoundingClientRect().top - 12)
   pendingPreviewScroll = false
 }
 watch(result, async () => { await nextTick(); scrollPreviewEntry() })
 watch(view, value => { if (value === 'preview') pendingPreviewScroll = true })
-const previewHint = computed(() => ['预设统一放在 system0 后，采用前缀复用的高缓存设计。首次请求建立缓存；后续相同前缀可复用，实际命中取决于提供商支持、缓存有效期及前缀是否保持一致。', '此处为当前草稿的模拟预览与 token 估算，不是实际缓存命中统计。角色、历史、时间或随机宏变化可能影响后续前缀的缓存复用。', ...(result.value?.warnings || [])].join('\n'))
+const previewHint = computed(() => presetCacheInfo(result.value?.warnings))
+// Arrange the existing SVG panels vertically when scaling the whole figure
+// to the available width would leave its 12px labels too small to read.
+const diagram = ref(null)
+const stackDiagram = ref(false)
+watch(diagram, (svg, previous, onCleanup) => {
+  if (!svg) return
+  const observer = new ResizeObserver(([entry]) => {
+    stackDiagram.value = entry.contentRect.width < 390
+  })
+  observer.observe(svg)
+  onCleanup(() => observer.disconnect())
+}, { flush: 'post' })
+
 const localKey = () => `draft-${crypto.randomUUID()}`
 function loaded(item) { return {...item,key:String(item.id),baseline:presetSnapshot(item)} }
 watch(() => props.modelValue, open => { if (open) load() }, {immediate:true})
@@ -239,7 +296,16 @@ async function load() {
   catch (e) { error.value = e.message }
   finally { loading.value = false }
 }
-async function mayDiscard() { return !dirtyCount.value || await confirm({title:'尚未保存',message:`放弃 ${dirtyCount.value} 份预设草稿的修改？`,okText:'放弃修改',danger:true}) }
+async function mayDiscard() {
+  if (!dirtyCount.value) return true
+  const count = dirtyCount.value
+  return confirm({
+    get title() { return uiText('尚未保存') },
+    get message() { return uiText('放弃 {0} 份预设草稿的修改？', [count]) },
+    get okText() { return uiText('放弃修改') },
+    danger: true,
+  })
+}
 async function requestClose(open) { if (busy.value || (!open && !(await mayDiscard()))) return; emit('update:modelValue', open) }
 async function selectPreset(key) {
   if (busy.value) return
@@ -273,10 +339,10 @@ async function selectEntry(id) {
 function locateOutput(suggestion) { search.value = suggestion.name; selectEntry(suggestion.identifier) }
 function addEntry(source) {
   view.value = 'edit'
-  const prompt = {identifier:crypto.randomUUID(),name:'新提示词',role:'system',content:'',system_prompt:false,marker:false,...source}
+  const prompt = {identifier:crypto.randomUUID(),name:uiText('新提示词'),role:'system',content:'',system_prompt:false,marker:false,...source}
   selected.value.document.prompts.push(prompt); order.value.push({identifier:prompt.identifier,enabled:true}); entryId.value = prompt.identifier; search.value = ''
 }
-function duplicateEntry() { addEntry({...JSON.parse(JSON.stringify(entry.value)),identifier:crypto.randomUUID(),name:`${entry.value.name} 副本`}) }
+function duplicateEntry() { addEntry({...JSON.parse(JSON.stringify(entry.value)),identifier:crypto.randomUUID(),name:uiText('{0} 副本', [entry.value.name])}) }
 function setEnabled(id, enabled) { setPresetEntryEnabled(selected.value,id,enabled) }
 function move(delta) { movePresetEntry(selected.value,entryId.value,delta) }
 function dropEntry(row) {
@@ -285,14 +351,32 @@ function dropEntry(row) {
   if (from >= 0) movePresetEntry(selected.value,dragId.value,row.index - from)
   dragId.value = ''
 }
-async function removeEntry() { if (await confirm({title:'删除提示词',message:`从所有排序中删除「${entry.value.name}」？保存后生效。`,okText:'删除',danger:true})) { removePresetEntry(selected.value,entryId.value); entryId.value = rows.value[0]?.entry.identifier || '' } }
+async function removeEntry() {
+  const { name, identifier } = entry.value
+  if (await confirm({
+    get title() { return uiText('删除提示词') },
+    get message() { return uiText('从所有排序中删除「{0}」？保存后生效。', [name]) },
+    get okText() { return uiText('删除') },
+    danger: true,
+  })) {
+    removePresetEntry(selected.value, identifier)
+    entryId.value = rows.value[0]?.entry.identifier || ''
+  }
+}
 async function importFile() {
   const input = document.createElement('input'); input.type = 'file'; input.accept = '.json,application/json'
   input.onchange = async () => {
     const file = input.files?.[0]; if (!file) return
     saving.value = true; error.value = ''; notice.value = ''
-    try { if (file.size > 4 * 1024 * 1024) throw new Error('预设文件不能超过 4 MiB'); const parsed = JSON.parse((await file.text()).replace(/^\uFEFF/,'')); const checked = await api.previewPromptPreset({document:parsed}); createDraft(checked.document,file.name.replace(/\.json$/i,''),checked.orderId); notice.value = '已导入草稿，可预览后保存并启用。' }
-    catch (e) { error.value = e.message }
+    try {
+      if (file.size > 4 * 1024 * 1024) throw new Error('预设文件不能超过 4 MiB')
+      const parsed = JSON.parse((await file.text()).replace(/^\uFEFF/, ''))
+      const checked = await api.previewPromptPreset({ document: parsed })
+      createDraft(checked.document, file.name.replace(/\.json$/i, ''), checked.orderId)
+      notice.value = '已导入草稿，可预览后保存并启用。'
+    } catch (e) {
+      error.value = e instanceof SyntaxError ? '无法读取 JSON，请检查文件格式。' : e.message
+    }
     finally { saving.value = false }
   }
   input.click()
@@ -320,7 +404,16 @@ async function saveAndActivate() {
 }
 async function removePreset() {
   const item = selected.value
-  if (!await confirm({title:'删除预设',message:`删除「${item.name}」？${item.active ? '这也会停用当前预设。' : ''}可先导出备份。`,okText:'删除',danger:true})) return
+  if (!await confirm({
+    get title() { return uiText('删除预设') },
+    get message() {
+      return item.active
+        ? uiText('删除「{0}」？这也会停用当前预设。可先导出备份。', [item.name])
+        : uiText('删除「{0}」？可先导出备份。', [item.name])
+    },
+    get okText() { return uiText('删除') },
+    danger: true,
+  })) return
   saving.value = true; error.value = ''
   try { if (item.id) await api.deletePromptPreset(item.id,item.revision); items.value = items.value.filter(p => p.key !== item.key); selectedKey.value = items.value[0]?.key || ''; emit('changed') }
   catch (e) { error.value = e.message } finally { saving.value = false }

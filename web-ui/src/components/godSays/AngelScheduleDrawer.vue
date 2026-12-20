@@ -1,8 +1,8 @@
 <template>
   <Teleport to="body">
-    <Transition name="drawer">
+    <Transition name="drawer" :duration="300">
       <div v-if="open" class="drawer-overlay" @click.self="emit('close')" @keydown.stop="onDrawerKeydown" @keyup.stop>
-        <div ref="drawerPanel" class="drawer-panel" role="dialog" aria-modal="true" :aria-label="`${char?.display_name || '天使'}的日程`" tabindex="-1" @click.stop>
+        <div ref="drawerPanel" class="drawer-panel angel-schedule" role="dialog" aria-modal="true" :aria-label="$ui('{0}的日程', [char?.display_name || $ui('天使')])" tabindex="-1" @click.stop>
           <!-- 头部：头像 + 信息 + 关闭 -->
           <div class="dr-header">
             <div class="dr-row1">
@@ -11,15 +11,15 @@
                 <span v-else class="dr-avatar-text">{{ char?.display_name?.charAt(0) || '' }}</span>
               </div>
               <div class="dr-info">
-                <h3>{{ char?.display_name || '' }}</h3>
+                <h3 :title="char?.display_name">{{ char?.display_name || '' }}</h3>
                 <div v-if="currentAct" class="dr-now">
                   <div class="dr-now-line">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>
-                    <span>{{ currentAct.activity }}</span>
+                    <span :title="currentAct.activity">{{ currentAct.activity }}</span>
                   </div>
                   <div v-if="currentAct.location" class="dr-now-line">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>
-                    <span>{{ currentAct.location }}</span>
+                    <span :title="currentAct.location">{{ currentAct.location }}</span>
                   </div>
                 </div>
                 <div v-else class="dr-now dr-no-data">还没安排日程</div>
@@ -122,6 +122,11 @@ const items = computed(() => {
 const currentAct = computed(() => items.value.find(a => a.isCurrent) || null)
 
 const drawerPanel = ref(null)
+// 拍摄时触发按钮暂时禁用，照片弹窗关闭后可能无法自行恢复焦点。
+function restoreFocus() {
+  if (props.open && document.activeElement === document.body) drawerPanel.value?.focus({ preventScroll: true })
+}
+defineExpose({ restoreFocus })
 let returnFocus = null
 watch(() => props.open, async open => {
   if (open) {
@@ -255,8 +260,8 @@ function onDrawerKeydown(event) {
 }
 
 /* ── Transition ── */
-.drawer-enter-active, .drawer-leave-active { transition: opacity 0.2s; }
-.drawer-enter-active .drawer-panel, .drawer-leave-active .drawer-panel { transition: transform 0.25s cubic-bezier(0.4,0,0.2,1); }
+.drawer-enter-active, .drawer-leave-active { transition: opacity 0.3s; }
+.drawer-enter-active .drawer-panel, .drawer-leave-active .drawer-panel { transition: transform 0.3s cubic-bezier(0.4,0,0.2,1); }
 .drawer-enter-from, .drawer-leave-to { opacity: 0; }
 .drawer-enter-from .drawer-panel { transform: translateX(40px); }
 .drawer-leave-to .drawer-panel { transform: translateX(40px); }

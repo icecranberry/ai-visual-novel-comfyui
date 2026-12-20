@@ -32,7 +32,7 @@
         <div class="wiz-inner">
         <!-- 步骤条 -->
         <div class="wiz-steps-row">
-        <div class="wiz-steps">
+        <div ref="stepStrip" class="wiz-steps">
           <div
             v-for="(s, i) in STEP_LIST" :key="s.id"
             class="wiz-step" :class="{ 'is-active': localStep === s.id, 'is-done': stepIndex > i }"
@@ -64,7 +64,7 @@
                 <span class="wiz-label">居民数量（后续还能调整）</span>
                 <div class="wiz-slider-row">
                   <input v-model.number="form.npcCount" class="wiz-slider" type="range" min="3" max="16" step="1" :style="{ '--fill': ((form.npcCount - 3) / 13 * 100) + '%' }">
-                  <span class="wiz-slider-num">{{ form.npcCount }} 人</span>
+                  <span class="wiz-slider-num">{{ $ui('{0} 人', [form.npcCount]) }}</span>
                 </div>
               </div>
               <div class="wiz-field">
@@ -90,7 +90,7 @@
                   <span class="wiz-label">🎨 自定义生成偏好</span>
                   <span class="wiz-style-tag" :class="{ 'is-now': styleTagsScope.when === 'now' }">{{ styleTagsScope.badge }}</span>
                 </div>
-                <linshe-input v-model="bpForm.styleTags" size="sm" placeholder="可留空；填写后会作为额外生成偏好" />
+                <linshe-input v-model="styleDraft" size="sm" placeholder="可留空；填写后会作为额外生成偏好" />
                 <p class="wiz-style-hint">{{ styleTagsScope.hint }}</p>
               </div>
               <div v-for="(group, gi) in listGroups" :key="'l' + gi" class="wiz-section">
@@ -145,7 +145,7 @@
                     <span class="wiz-label">🎨 自定义生成偏好</span>
                     <span class="wiz-style-tag" :class="{ 'is-now': styleTagsScope.when === 'now' }">{{ styleTagsScope.badge }}</span>
                   </div>
-                  <linshe-input v-model="bpForm.styleTags" size="sm" placeholder="可留空；填写后会作为额外生成偏好" />
+                  <linshe-input v-model="styleDraft" size="sm" placeholder="可留空；填写后会作为额外生成偏好" />
                   <p class="wiz-style-hint">{{ styleTagsScope.hint }}</p>
                 </div>
 
@@ -170,7 +170,7 @@
                       <div class="wiz-asset-info">
                         <div class="wiz-asset-name">
                           {{ item.name }}
-                          <span v-if="item.badge" class="wiz-badge" :class="'is-' + item.badge">{{ item.badgeText }}</span>
+                          <span v-if="item.badge" class="wiz-badge" :class="'is-' + item.badge">{{ $ui(item.badgeText) }}</span>
                         </div>
                         <linshe-input v-model="item.desc" size="sm" class="wiz-asset-desc" placeholder="生成提示词…" />
                       </div>
@@ -203,7 +203,7 @@
                 <div class="wiz-error" v-if="stepError">{{ stepError }}</div>
 
                 <div class="wiz-actions">
-                  <linshe-button variant="secondary" :loading="stepGenerating" @click="generateAllStep">一键生成全部（{{ stepTotal }} 张）</linshe-button>
+                  <linshe-button variant="secondary" :loading="stepGenerating" @click="generateAllStep">{{ $ui('一键生成全部（{0} 张）', [stepTotal]) }}</linshe-button>
                   <linshe-button variant="primary" :disabled="stepReadyCount < stepTotal" @click="nextFromAssetStep">
                     {{ stepReadyCount < stepTotal ? `还差 ${stepTotal - stepReadyCount} 张` : '确认，下一步 →' }}
                   </linshe-button>
@@ -227,7 +227,7 @@
                   <span class="wiz-label">🎨 自定义生成偏好</span>
                   <span class="wiz-style-tag" :class="{ 'is-now': styleTagsScope.when === 'now' }">{{ styleTagsScope.badge }}</span>
                 </div>
-                <linshe-input v-model="bpForm.styleTags" size="sm" placeholder="可留空；填写后会作为额外生成偏好" />
+                <linshe-input v-model="styleDraft" size="sm" placeholder="可留空；填写后会作为额外生成偏好" />
                 <p class="wiz-style-hint">{{ styleTagsScope.hint }}</p>
               </div>
 
@@ -235,7 +235,7 @@
                 <span class="wiz-label">居民数量</span>
                 <div class="wiz-slider-row">
                   <input v-model.number="npcSlider" class="wiz-slider" type="range" min="3" max="16" step="1" :style="{ '--fill': ((npcSlider - 3) / 13 * 100) + '%' }">
-                  <span class="wiz-slider-num">{{ npcSlider }} 人</span>
+                  <span class="wiz-slider-num">{{ $ui('{0} 人', [npcSlider]) }}</span>
                 </div>
               </div>
               <linshe-button
@@ -244,7 +244,7 @@
                 :disabled="npcSlider === (bpForm.npcs.length || 0)"
                 @click="regenRoster"
               >
-按 {{ npcSlider }} 人重新生成名单
+{{ $ui('按 {0} 人重新生成名单', [npcSlider]) }}
 </linshe-button>
 
               <TransitionGroup name="wiz-pop" tag="div" class="wiz-npc-grid">
@@ -462,7 +462,8 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, onBeforeUnmount, watch } from 'vue'
+import { uiText } from '../../i18n/display.js'
+import { nextTick, ref, reactive, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import * as api from '../../api/index.js'
 import { useTownStore } from '../../stores/town.js'
 import { AUTO_ACTION, resolveAutoAction } from '../../utils/townInitAuto.js'
@@ -499,6 +500,7 @@ const busy = ref(false)
 const worldOptions = ref([{ label: '（跟随当前激活世界观）', value: null }])
 
 const form = reactive({ worldSettingId: null, npcCount: 8, mapSize: 50 })
+const stepStrip = ref(null)
 const localStep = ref('config')
 
 // 自定义生成偏好默认值：各步骤的「🎨 自定义生成偏好」共用这一个值
@@ -547,6 +549,12 @@ let generationStyleTags = null
 let generationSaveTimer = null
 let generationSaving = false
 let generationSavePending = false
+
+// 仅本地化内置默认值。查看或切换语言不回写已保存的生成偏好。
+const styleDraft = computed({
+  get: () => bpForm.styleTags === DEFAULT_STYLE_TAGS ? uiText(DEFAULT_STYLE_TAGS) : bpForm.styleTags,
+  set: value => { bpForm.styleTags = value },
+})
 
 const STEP_LIST = [
   { id: 'config', label: '配置' },
@@ -1601,6 +1609,15 @@ watch(() => initState.value?.blueprint, (bp) => {
   if (localStep.value === 'working') localStep.value = 'groundList'
 })
 watch([() => bpForm.styleTags, stepParams], scheduleGenerationSettingsSave, { deep: true })
+watch([localStep, () => STEP_LIST.map(step => step.label).join('|')], async () => {
+  await nextTick()
+  const strip = stepStrip.value
+  const active = strip?.querySelector('.is-active')
+  if (active && strip.scrollWidth > strip.clientWidth) {
+    const offset = active.getBoundingClientRect().left - strip.getBoundingClientRect().left
+    strip.scrollLeft += offset - (strip.clientWidth - active.offsetWidth) / 2
+  }
+}, { immediate: true })
 watch(localStep, (v) => {
   if (!draftReady.value) return
   // 地皮清单/建筑清单与各自生成步骤独立，切换时不会重建提示词

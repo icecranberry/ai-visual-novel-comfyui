@@ -13,14 +13,14 @@
  * CACHE_TTL_MS），本地版本号变了（升级后）自动失效重查。
  */
 
-const REPO = 'icecranberry/galgame-with-comfyUI'
+import { GLOBAL_REPOSITORY as REPO } from '../../../agent-core/src/shared/globalEdition.js'
 const REPO_URL = `https://github.com/${REPO}`
 const API_BASE = '/api/github'
 const REQUEST_TIMEOUT_MS = 18000
 const CACHE_TTL_MS = 30 * 60 * 1000
 // 缓存键带版本号：payload 结构变了、或要丢弃旧的一份坏结果时把它 +1
-const CACHE_KEY = 'linshe:update-check:v2'
-const SEEN_KEY = 'linshe:update-seen'   // 已读版本（看过一次就不再提醒的那条）
+const CACHE_KEY = 'linshe-global:update-check:v2'
+const SEEN_KEY = 'linshe-global:update-seen'   // 已读版本（看过一次就不再提醒的那条）
 const MAX_ANNOTATIONS = 30       // 逐个 tag 取注释，封顶避免打满未认证限流
 const MAX_ANNOTATION_CHARS = 400 // 单条注释截断长度，防止长注释把弹层撑爆
 

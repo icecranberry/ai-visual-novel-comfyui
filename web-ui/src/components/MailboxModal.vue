@@ -2,7 +2,7 @@
   <Teleport to="body">
     <Transition name="mailbox-fade">
       <div v-if="visible" class="mailbox-overlay" @click.self="close">
-        <div class="mailbox-modal">
+        <div class="mailbox-modal" :class="{ 'has-detail': writing || activeLetter }" role="dialog" aria-modal="true" aria-label="信箱">
           <!-- ── Header ── -->
           <div class="mailbox-header">
             <div class="header-left">
@@ -16,7 +16,8 @@
               </div>
             </div>
             <div class="header-actions">
-              <linshe-button variant="primary" @click="startWrite">开始写一封信</linshe-button>
+              <linshe-button v-if="activeLetter" class="mailbox-back" variant="link" size="sm" @click="backToLetters">{{ $msg('common.back') }}</linshe-button>
+              <linshe-button v-if="!writing" variant="primary" @click="startWrite">开始写一封信</linshe-button>
               <linshe-button variant="icon" @click="close" title="关闭">&times;</linshe-button>
             </div>
           </div>
@@ -166,22 +167,23 @@
           <!-- ── Character Picker ── -->
           <Transition name="popup-fade">
             <div v-if="showCharPicker" class="char-picker-overlay" @click.self="showCharPicker = false">
-              <div class="char-picker-dialog">
+              <div class="char-picker-dialog" role="dialog" aria-modal="true" aria-label="选择收信人">
                 <div class="char-picker-header">
                   <span>选择收信人</span>
-                  <linshe-button variant="icon" @click="showCharPicker = false">&times;</linshe-button>
+                  <linshe-button variant="icon" aria-label="关闭" @click="showCharPicker = false">&times;</linshe-button>
                 </div>
                 <div class="char-grid">
                   <div
                     v-for="char in characters"
                     :key="char.id"
-                    class="char-card"
+                    class="char-card" role="button" tabindex="0"
+                    @keydown.enter.prevent="pickCharacter(char)" @keydown.space.prevent="pickCharacter(char)"
                     @click="pickCharacter(char)"
                   >
                     <div class="char-card-inner">
                       <img v-if="char.avatar_path" :src="char.avatar_path" class="char-avatar" />
-                      <span v-else class="char-avatar char-avatar-fallback">{{ (char.display_name || char.name || '?')[0] }}</span>
-                      <span class="char-name">{{ char.display_name || char.name }}</span>
+                      <span v-else class="char-avatar char-avatar-fallback">{{ (characterLabel(char) || char.name || '?')[0] }}</span>
+                      <span class="char-name">{{ characterLabel(char) || char.name }}</span>
                     </div>
                   </div>
                 </div>
@@ -207,6 +209,7 @@
 </template>
 
 <script setup>
+import { activityTime, characterLabel } from '../i18n/index.js'
 import { ref, watch, computed, onMounted, onUnmounted } from 'vue'
 import { useMailboxStore } from '../stores/mailbox.js'
 import { getFontFamily, loadFont, getPageDefaultFontFamily, getWriteFontFamily } from '../composables/useHandwritingFont.js'
@@ -301,28 +304,8 @@ function replyPreview(letter) {
   return text.slice(0, 40) + (text.length > 40 ? '...' : '')
 }
 
-function timeAgo(ts) {
-  if (!ts) return ''
-  const d = new Date(ts)
-  const now = new Date()
-  const diff = now - d
-
-  if (diff < 60000) return '刚刚'
-  if (diff < 3600000) return Math.floor(diff / 60000) + '分钟前'
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  if (d >= todayStart) {
-    return d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0')
-  }
-  const yesterdayStart = new Date(todayStart.getTime() - 86400000)
-  if (d >= yesterdayStart) {
-    return '昨天 ' + d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0')
-  }
-  const twoDaysAgoStart = new Date(todayStart.getTime() - 2 * 86400000)
-  if (d >= twoDaysAgoStart) {
-    return '前天 ' + d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0')
-  }
-  return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' +
-    d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0')
+function timeAgo(stamp) {
+  return activityTime(stamp, 2)
 }
 
 function estimateReply(letter) {
@@ -335,6 +318,12 @@ function estimateReply(letter) {
   return `${hr}小时后`
 }
 
+function backToLetters() {
+  activeLetter.value = null
+  activeLetterId.value = null
+  viewingLetterId.value = null
+  viewerSourceRect.value = null
+}
 function close() { emit('close') }
 function startWrite() { writing.value = false; selectedChar.value = null; activeLetter.value = null; activeLetterId.value = null; viewingLetterId.value = null; viewerSourceRect.value = null; showCharPicker.value = true }
 function pickCharacter(char) { selectedChar.value = char; showCharPicker.value = false; writing.value = true }
@@ -393,13 +382,13 @@ async function onDeleteLetter(id) {
 
 <style scoped>
 /* ── Transitions ── */
-.mailbox-fade-enter-active { transition: opacity 0.2s ease; }
-.mailbox-fade-leave-active { transition: opacity 0.15s ease; }
+.mailbox-fade-enter-active { transition: opacity 0.3s ease; }
+.mailbox-fade-leave-active { transition: opacity 0.3s ease; }
 .mailbox-fade-enter-from,
 .mailbox-fade-leave-to { opacity: 0; }
 
-.panel-fade-enter-active { transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1); }
-.panel-fade-leave-active { transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1); }
+.panel-fade-enter-active { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+.panel-fade-leave-active { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
 .panel-fade-enter-from { opacity: 0; transform: translateY(8px); }
 .panel-fade-leave-to { opacity: 0; transform: translateY(-4px); }
 
@@ -409,8 +398,8 @@ async function onDeleteLetter(id) {
 .letter-list-leave-to { opacity: 0; }
 .letter-list-move { transition: transform 0.2s ease; }
 
-.popup-fade-enter-active { transition: opacity 0.2s ease; }
-.popup-fade-leave-active { transition: opacity 0.15s ease; }
+.popup-fade-enter-active { transition: opacity 0.3s ease; }
+.popup-fade-leave-active { transition: opacity 0.3s ease; }
 .popup-fade-enter-from,
 .popup-fade-leave-to { opacity: 0; }
 
@@ -740,4 +729,50 @@ async function onDeleteLetter(id) {
 
 /* ── Write panel fills available space ── */
 .write-panel { height: 100%; }
+
+.mailbox-overlay { top: var(--visible-window-top, 0px); max-height: var(--visible-window-height, 100%); }
+.mailbox-modal { position: relative; }
+.mailbox-back { display: none; }
+.header-left, .header-actions, .detail-header-left, .char-picker-header span { min-width: 0; overflow-wrap: anywhere; }
+.header-actions > .ls-btn--icon, .char-picker-header > .ls-btn--icon { flex: none; }
+.char-picker-header { gap: 10px; }
+@media (max-width: 767px) {
+  .mailbox-modal {
+    width: calc(100vw - 16px);
+    height: min(92dvh, var(--visible-window-height, 92dvh));
+  }
+  .mailbox-header { gap: 8px; padding: 12px; }
+  .header-left { gap: 6px; flex: 1 1 auto; }
+  .header-actions { gap: 6px; flex: 0 1 56%; justify-content: flex-end; }
+  .header-actions .ls-btn--primary { flex: 0 1 auto; min-width: 0; }
+  .header-actions .mailbox-back { display: inline-flex; }
+  .has-detail .header-actions .ls-btn--primary { display: none; }
+  .mailbox-body { overflow: hidden; }
+  .mailbox-sidebar, .mailbox-main {
+    box-sizing: border-box;
+    width: 100%;
+    flex: none;
+    min-width: 0;
+    transition: transform 0.3s ease, visibility 0s linear;
+  }
+  .mailbox-modal.has-detail :is(.mailbox-sidebar,.mailbox-main) { transform: translateX(-100%); }
+  .mailbox-modal.has-detail .mailbox-sidebar, .mailbox-modal:not(.has-detail) .mailbox-main {
+    visibility: hidden;
+    transition-delay: 0s, 0.3s;
+  }
+  .detail-panel { padding: 12px; }
+  .detail-header { gap: 8px; flex-wrap: wrap; }
+  .detail-header-left { flex: 1 1 150px; gap: 8px; }
+  .char-picker-dialog { max-height: 90%; padding: 16px; }
+}
+@media (max-width: 380px) {
+  .header-left .header-svg { display: none; }
+  .header-actions { flex-basis: 60%; }
+}
+
+@media (max-width: 767px) and (max-height: 440px) {
+  .mailbox-modal { height: calc(100dvh - 12px); }
+  .mailbox-header { padding-block: 5px; }
+  .header-subtitle { display: none; }
+}
 </style>

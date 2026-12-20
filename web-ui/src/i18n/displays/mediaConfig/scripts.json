@@ -1,0 +1,15 @@
+{
+  "components/MediaAvatarSettingsModal.vue": [
+    "other|state|designing||正在构思头像",
+    "other|state|done||生成完成",
+    "other|state|failed||生成结束",
+    "other|state|generating||正在绘制"
+  ],
+  "components/MediaSettingsModal.vue": [
+    "label|layoutOptions|label||数字报刊",
+    "label|layoutOptions|label||社交平台",
+    "other|applyDraft||toastFn|草稿已填入，可继续修改；点击「创建媒体」后保存",
+    "other|removeOutlet||toastFn|媒体已删除",
+    "other|save||toastFn|媒体已创建"
+  ]
+}

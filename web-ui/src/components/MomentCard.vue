@@ -41,6 +41,12 @@
         </linshe-button>
         <Transition name="menu-pop">
           <div v-if="showMenu" class="moment-dropdown">
+            <div class="moment-dropdown-item" role="button" tabindex="0" @click.stop="onCopy" @keydown.enter.prevent="onCopy" @keydown.space.prevent="onCopy">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+                <rect x="8" y="8" width="13" height="13" rx="2" /><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" />
+              </svg>
+              复制动态图片
+            </div>
             <div class="moment-dropdown-item" role="button" tabindex="0" @click.stop="startEdit" @keydown.enter.prevent="startEdit" @keydown.space.prevent="startEdit">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
@@ -313,6 +319,7 @@
 </template>
 
 <script setup>
+import { activityTime } from '../i18n/index.js'
 import { ref, toRef, reactive, computed, nextTick, inject, useId, watch } from 'vue'
 import { useMomentsStore } from '../stores/moments.js'
 import { useChatStore } from '../stores/chat.js'
@@ -332,7 +339,7 @@ const props = defineProps({
   post: { type: Object, required: true },
 })
 
-const emit = defineEmits(['preview', 'share', 'avatar'])
+const emit = defineEmits(['preview', 'share', 'avatar', 'copy-card'])
 
 const moments = useMomentsStore()
 const chat = useChatStore()
@@ -603,6 +610,12 @@ function deckCardClass(i) {
 // 摊在最上面的那张（翻页后跟着变）：分享按这张出图，且只出一张
 const frontImageUrl = computed(() => visibleImages.value[deckIndex.value]?.url || '')
 
+function onCopy() {
+  showMenu.value = false
+  if (props.post.images?.length && !frontImageUrl.value) return toastFn?.('配图加载失败', 'error')
+  emit('copy-card', props.post, frontImageUrl.value, visibleImages.value[deckIndex.value]?.idx || 0)
+}
+
 function onShare() {
   emit('share', props.post, frontImageUrl.value)
 }
@@ -780,28 +793,8 @@ async function onLike() {
   }
 }
 
-function formatTime(iso) {
-  if (!iso) return ''
-  const d = new Date(iso)
-  const now = new Date()
-  const diff = now - d
-
-  if (diff < 60000) return '刚刚'
-  if (diff < 3600000) return Math.floor(diff / 60000) + '分钟前'
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  if (d >= todayStart) {
-    return d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0')
-  }
-  const yesterdayStart = new Date(todayStart.getTime() - 86400000)
-  if (d >= yesterdayStart) {
-    return '昨天 ' + d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0')
-  }
-  const twoDaysAgoStart = new Date(todayStart.getTime() - 2 * 86400000)
-  if (d >= twoDaysAgoStart) {
-    return '前天 ' + d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0')
-  }
-  return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' +
-    d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0')
+function formatTime(stamp) {
+  return activityTime(stamp, 2)
 }
 </script>
 
@@ -879,7 +872,7 @@ function formatTime(iso) {
 .moment-dropdown {
   position: absolute; top: 100%; right: 0;
   margin-top: 4px;
-  min-width: 120px;
+  min-width: 148px;
   background: var(--moment-popover);
   border: 1px solid var(--glass-border);
   border-radius: 10px;

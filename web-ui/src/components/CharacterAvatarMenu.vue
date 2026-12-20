@@ -9,7 +9,7 @@
               <span v-else class="avatar-pop-fallback">{{ character?.display_name?.charAt(0) || '?' }}</span>
             </div>
             <div class="avatar-pop-info">
-              <h3 class="avatar-pop-name">{{ character?.display_name }}</h3>
+              <h3 class="avatar-pop-name" :title="character?.display_name">{{ character?.display_name }}</h3>
               <div v-if="subtitle" class="avatar-pop-sub">{{ subtitle }}</div>
             </div>
           </div>

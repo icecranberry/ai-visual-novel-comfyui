@@ -47,5 +47,5 @@ onErrorCaptured(error => {
 </script>
 
 <style scoped>
-.code-failed { font-size: var(--fs-base); color: var(--danger); }
+.code-failed { overflow-wrap: anywhere; font-size: var(--fs-base); color: var(--danger); }
 </style>

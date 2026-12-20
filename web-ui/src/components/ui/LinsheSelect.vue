@@ -1,6 +1,6 @@
 <template>
   <div ref="wrapper" class="ls-select-wrapper" :class="[`ls-select--${size}`, { 'is-open': open, 'is-disabled': disabled }]">
-    <div v-if="inputMode" class="ls-select-search-trigger">
+    <div v-if="inputMode" class="ls-select-search-trigger" :class="{ 'wrap-selection': wrapSelection }">
       <linshe-input
         ref="searchInput"
         v-model="searchText"
@@ -9,9 +9,9 @@
         type="text"
         role="combobox"
         aria-autocomplete="list"
-        :aria-label="ariaLabel || placeholder"
+        :aria-label="ariaLabel || placeholder || $msg('common.select')"
         :aria-expanded="open"
-        :placeholder="placeholder"
+        :placeholder="placeholder ?? $msg('common.select')"
         autocomplete="off"
         :disabled="disabled || undefined"
         @focus="openSearch"
@@ -19,6 +19,7 @@
         @input="handleSearchInput"
         @keydown="onSearchKey"
       />
+      <span v-if="wrapSelection" aria-hidden="true" class="ls-select-current">{{ selectedLabel }}</span>
       <svg class="ls-select-chevron" :class="{ open }" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
     </div>
     <div
@@ -26,7 +27,7 @@
       class="ls-select-trigger"
       role="combobox"
       tabindex="0"
-      :aria-label="ariaLabel || placeholder"
+      :aria-label="ariaLabel || placeholder || $msg('common.select')"
       :aria-expanded="open"
       aria-haspopup="listbox"
       :aria-disabled="disabled || undefined"
@@ -35,7 +36,7 @@
       @keydown.enter.prevent="toggle"
       @keydown.space.prevent="toggle"
     >
-      <span class="ls-select-label" :class="{ placeholder: !selectedLabel }">{{ selectedLabel || placeholder }}</span>
+      <span class="ls-select-label" :class="{ placeholder: !selectedLabel, 'wrap-selection': wrapSelection }">{{ selectedLabel || (placeholder ?? $msg('common.select')) }}</span>
       <svg class="ls-select-chevron" :class="{ open }" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
     </div>
     <Teleport to="body">
@@ -80,11 +81,13 @@ defineOptions({ name: 'LinsheSelect' })
 const props = defineProps({
   modelValue: { type: [String, Number], default: '' },
   options: { type: Array, default: () => [] },
-  placeholder: { type: String, default: '请选择…' },
+  placeholder: { type: String, default: null },
   /** sm / md / lg，与 LinsheButton / LinsheInput 尺寸对齐 */
   size: { type: String, default: 'md' },
   disabled: { type: Boolean, default: false },
   searchable: { type: Boolean, default: false },
+  /** 搜索框收起时展示完整选项，保留同一个输入节点和键盘焦点。 */
+  wrapSelectionLabel: Boolean,
   /** 自由输入模式（输入即值，选项仅作联想建议），需配合可输入 UI 使用 */
   allowFreeInput: { type: Boolean, default: false },
   ariaLabel: { type: String, default: '' },
@@ -104,7 +107,7 @@ const searchText = ref('')
 const activeIndex = ref(-1)
 const isUp = ref(false)
 const panelStyle = ref({})
-const freeDirty = ref(false)
+const queryEdited = ref(false)
 
 const inputMode = computed(() => props.searchable || props.allowFreeInput)
 
@@ -114,10 +117,11 @@ const selectedLabel = computed(() => {
   if (found) return found.label
   return props.allowFreeInput ? String(props.modelValue ?? '') : ''
 })
+const wrapSelection = computed(() => props.wrapSelectionLabel && !props.allowFreeInput && !!selectedLabel.value)
 const visibleOptions = computed(() => {
   if (!inputMode.value) return props.options
   const query = normalizeSearch(searchText.value)
-  const unfiltered = !query || (searchText.value === selectedLabel.value && !(props.allowFreeInput && freeDirty.value))
+  const unfiltered = !query || (searchText.value === selectedLabel.value && !queryEdited.value)
   if (unfiltered) return props.options
   return props.options
     .map((option, index) => ({ option, index, score: fuzzyScore(option.label, query) }))
@@ -126,18 +130,28 @@ const visibleOptions = computed(() => {
     .map(item => item.option)
 })
 
-watch(selectedLabel, label => {
-  if (!open.value) searchText.value = label
+watch(selectedLabel, (label, previous) => {
+  if (!open.value || (!queryEdited.value && searchText.value === previous)) searchText.value = label
 }, { immediate: true })
+
+watch(visibleOptions, options => {
+  if (!open.value) return
+  if (activeIndex.value >= options.length) activeIndex.value = options.length ? 0 : -1
+  nextTick(positionPanel)
+})
 
 watch(open, value => {
   if (value) {
     nextTick(positionPanel)
     document.addEventListener('scroll', positionPanel, true)
     window.addEventListener('resize', positionPanel)
+    window.visualViewport?.addEventListener('resize', positionPanel)
+    window.visualViewport?.addEventListener('scroll', positionPanel)
   } else {
     document.removeEventListener('scroll', positionPanel, true)
     window.removeEventListener('resize', positionPanel)
+    window.visualViewport?.removeEventListener('resize', positionPanel)
+    window.visualViewport?.removeEventListener('scroll', positionPanel)
   }
 })
 
@@ -146,15 +160,23 @@ function positionPanel() {
   const el = wrapper.value
   if (!el) return
   const rect = el.getBoundingClientRect()
-  const wanted = Math.min(panel.value?.offsetHeight || DROP_MAX_HEIGHT, DROP_MAX_HEIGHT)
-  const spaceBelow = window.innerHeight - rect.bottom - DROP_GAP
-  const spaceAbove = rect.top - DROP_GAP
+  const wanted = Math.min(panel.value?.scrollHeight || DROP_MAX_HEIGHT, DROP_MAX_HEIGHT)
+  const viewport = window.visualViewport
+  const top = viewport?.offsetTop || 0
+  const left = viewport?.offsetLeft || 0
+  const width = viewport?.width || window.innerWidth
+  const height = viewport?.height || window.innerHeight
+  const listWidth = Math.min(Math.max(rect.width, 154), width - 16)
+  const listLeft = Math.max(left + 8, Math.min(rect.left, left + width - listWidth - 8))
+  const spaceBelow = top + height - rect.bottom - DROP_GAP - 6
+  const spaceAbove = rect.top - top - DROP_GAP - 6
   isUp.value = spaceBelow < wanted && spaceAbove > spaceBelow
   panelStyle.value = {
     // The list lives in body, outside the shortcut dialog's stacking context.
     zIndex: modalLayer?.value >= 11000 ? modalLayer.value + 1 : undefined,
-    left: `${Math.round(rect.left)}px`,
-    width: `${Math.round(rect.width)}px`,
+    left: `${Math.round(listLeft)}px`,
+    width: `${Math.floor(listWidth)}px`,
+    maxHeight: `${Math.max(0, Math.min(DROP_MAX_HEIGHT, isUp.value ? spaceAbove : spaceBelow))}px`,
     ...(isUp.value
       ? { bottom: `${Math.round(window.innerHeight - rect.top + DROP_GAP)}px` }
       : { top: `${Math.round(rect.bottom + DROP_GAP)}px` }),
@@ -175,7 +197,7 @@ function openPanel() {
   }
   if (!open.value) {
     open.value = true
-    freeDirty.value = false
+    queryEdited.value = false
     activeIndex.value = Math.max(0, visibleOptions.value.findIndex(option => option.value === props.modelValue))
     nextTick(() => searchInput.value?.focus())
   }
@@ -189,7 +211,7 @@ function select(val) {
   searchText.value = inputMode.value && empty ? '' : (option?.label || String(val ?? ''))
   open.value = false
   activeIndex.value = -1
-  freeDirty.value = false
+  queryEdited.value = false
 }
 
 function onKey(e) {
@@ -208,9 +230,9 @@ function openSearch() {
 
 function handleSearchInput() {
   open.value = true
+  queryEdited.value = true
   if (props.allowFreeInput) {
     activeIndex.value = -1
-    freeDirty.value = true
     emit('update:modelValue', searchText.value)
   } else {
     activeIndex.value = visibleOptions.value.length ? 0 : -1
@@ -227,7 +249,8 @@ function onSearchKey(event) {
     activeIndex.value = (activeIndex.value + step + length) % length
   } else if (event.key === 'Enter' && open.value && activeIndex.value >= 0) {
     event.preventDefault()
-    select(visibleOptions.value[activeIndex.value].value)
+    const option = visibleOptions.value[activeIndex.value]
+    if (option) select(option.value)
   } else if (event.key === 'Escape' && open.value) {
     event.preventDefault()
     closeSearch()
@@ -263,7 +286,7 @@ function fuzzyScore(label, normalizedQuery) {
 function closeSearch() {
   open.value = false
   activeIndex.value = -1
-  freeDirty.value = false
+  queryEdited.value = false
   searchText.value = selectedLabel.value
 }
 
@@ -290,6 +313,8 @@ onUnmounted(() => {
   document.removeEventListener('keydown', onDocumentKey)
   document.removeEventListener('scroll', positionPanel, true)
   window.removeEventListener('resize', positionPanel)
+  window.visualViewport?.removeEventListener('resize', positionPanel)
+  window.visualViewport?.removeEventListener('scroll', positionPanel)
 })
 
 defineExpose({ open: openPanel })
@@ -306,6 +331,21 @@ defineExpose({ open: openPanel })
   box-sizing: border-box;
   width: 100%; padding: 6px 30px 6px 12px;
 }
+
+/* A native search input is always one line. Keep its hit area, focus and
+   border while the selected text determines the resting height. */
+.ls-select-search-trigger.wrap-selection { display: grid; grid-template-columns: minmax(0, 1fr); }
+.wrap-selection .ls-select-search-input, .ls-select-current { grid-area: 1 / 1; min-width: 0; }
+.wrap-selection .ls-select-search-input { height: 100%; }
+.ls-select-current {
+  align-self: center; z-index: 1; padding: 7px 30px 7px 13px; pointer-events: none;
+  color: var(--text-bright); font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; hyphens: auto;
+}
+.ls-select--lg .ls-select-current { font-size: 14px; }
+.ls-select--sm .ls-select-current { font-size: 12px; padding-block: 4px; }
+.is-open > .wrap-selection .ls-select-current { visibility: hidden; }
+.ls-select-wrapper:not(.is-open) > .wrap-selection .ls-select-search-input { color: transparent; caret-color: transparent; }
+.ls-select-wrapper:not(.is-open) > .wrap-selection .ls-select-search-input::selection { background: transparent; }
 
 .ls-select-trigger {
   box-sizing: border-box; width: 100%;
@@ -328,6 +368,7 @@ defineExpose({ open: openPanel })
 .ls-select--lg .ls-select-trigger { min-height: 42px; padding: 10px 32px 10px 14px; font-size: 14px; }
 
 .ls-select-label { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ls-select-label.wrap-selection { white-space: normal; overflow-wrap: anywhere; line-height: 1.4; }
 .ls-select-label.placeholder { color: var(--text-secondary); }
 
 /* ── 悬停：边框加深一点（同 LinsheInput） ── */
@@ -367,6 +408,7 @@ defineExpose({ open: openPanel })
 
 /* ── 选项面板：轻量浮层 ── */
 .ls-select-dropdown {
+  box-sizing: border-box;
   position: fixed;
   background: var(--bg-secondary);
   border: 1px solid var(--border);
@@ -380,6 +422,7 @@ defineExpose({ open: openPanel })
 }
 .ls-select-dropdown.up { transform-origin: bottom center; }
 
+.ls-select-option > span { min-width: 0; overflow-wrap: anywhere; white-space: normal; hyphens: auto; }
 .ls-select-option {
   box-sizing: border-box;
   display: flex; align-items: center; justify-content: space-between;

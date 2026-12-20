@@ -1,8 +1,8 @@
 <template>
   <PeekFilm
-    label="房间照片" :visible="visible" :suspended="zoom"
+    :label="$ui('房间照片')" :visible="visible" :suspended="zoom"
     :heading="shot?.room" :subtitle="caption" :people="shot?.people"
-    :loading="shot?.busy" :progress="shot?.percent" :error="shot?.error" :empty="shot?.empty"
+    :loading="shot?.busy" :progress="shot?.percent" :error="photoMessage(shot?.error)" :empty="photoMessage(shot?.empty)"
     :image="shot?.url" @open-image="zoom = true" @close="visible = false"
     @retry="open(shot.id, shot.room)" @retake="open(shot.id, shot.room)"
   >
@@ -22,6 +22,8 @@
 <script setup>
 import { computed, defineAsyncComponent, inject, reactive, ref, shallowRef } from 'vue'
 import LinsheButton from '../ui/LinsheButton.vue'
+import { locale } from '../../i18n/index.js'
+import { uiText } from '../../i18n/display.js'
 import PeekFilm from '../PeekFilm.vue'
 import { takeResidencePhoto } from '../../api/index.js'
 
@@ -30,8 +32,13 @@ const toast = inject('toast', null)
 const visible = ref(false)
 const zoom = ref(false)
 const shot = shallowRef(null)
+function photoMessage(text) {
+  return ['现在房间里没有可入镜的住户', '没有生成画面描述，请重新拍照', '没有生成照片，请重试', '拍照失败，请重试',
+    '日程已关闭，无法确认谁在房间里', '这个房间正在拍照，请稍候', '房间不存在'].includes(text)
+    ? uiText(text) : text
+}
 const caption = computed(() => {
-  const names = shot.value?.people?.map(p => p.display_name).join('、')
+  const names = shot.value?.people?.map(p => p.display_name).join(['zh-CN', 'ja'].includes(locale.value) ? '、' : ', ')
   return [shot.value?.clock, names].filter(Boolean).join(' · ')
 })
 const pending = new Map()
@@ -56,7 +63,7 @@ async function open(id, room) {
     pending.delete(id)
     if (!visible.value || shot.value !== photo) {
       if (photo.url) toast?.(`「${photo.room}」的照片已保存到图库的「日程」分类`, 'success')
-      else toast?.(photo.empty || photo.error, photo.empty ? 'info' : 'error')
+      else toast?.(photoMessage(photo.empty || photo.error), photo.empty ? 'info' : 'error')
     }
   }
 }

@@ -8,7 +8,7 @@
 defineProps({ variant: { type: String, default: 'outline' }, busy: Boolean, disabled: Boolean, active: Boolean, compact: Boolean, type: { type: String, default: 'button' } })
 </script>
 <style scoped>
-.game-action { appearance:none;border:var(--game-control-border,1px) solid var(--game-line,#495455);border-radius:var(--game-control-radius,3px);background:var(--game-control-bg,transparent);color:inherit;min-height:44px;padding:11px 19px;font:inherit;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:9px;transition:background .3s,color .3s,transform .3s,border-color .3s,box-shadow .3s;line-height:1.3;text-align:center;box-shadow:var(--game-control-shadow,none); }
+.game-action { max-width:100%;min-width:0;overflow-wrap:anywhere;hyphens:auto;appearance:none;border:var(--game-control-border,1px) solid var(--game-line,#495455);border-radius:var(--game-control-radius,3px);background:var(--game-control-bg,transparent);color:inherit;min-height:44px;padding:11px 19px;font:inherit;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:9px;transition:background .3s,color .3s,transform .3s,border-color .3s,box-shadow .3s;line-height:1.3;text-align:center;box-shadow:var(--game-control-shadow,none); }
 .game-action:hover:not(:disabled) { background:var(--game-hover,#283333);border-color:var(--game-acid,#d2fa72);transform:translateY(-2px); }
 .game-action:active:not(:disabled) { transform:translateY(1px); }
 .game-action:focus-visible { outline:3px solid var(--game-focus,var(--game-acid,#d2fa72));outline-offset:4px; }
@@ -31,7 +31,7 @@ defineProps({ variant: { type: String, default: 'outline' }, busy: Boolean, disa
 .game-theme--pixel .game-action--tab::after { display:none; }
 .game-theme--pixel .game-action--tab:active:not(:disabled) { transform:none; }
 .game-theme--pixel .game-action.is-compact { font-size:13px; }
-@media(max-width:600px) { .game-theme--pixel .game-action--tab { padding:10px 12px;gap:7px;font-size:13px;white-space:nowrap; } }
+@media(max-width:600px) { .game-theme--pixel .game-action--tab { padding:10px 12px;gap:7px;font-size:13px;white-space:normal; } }
 .game-action__spinner { width:15px;height:15px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:game-action-spin .8s linear infinite;flex-shrink:0; }
 @keyframes game-action-spin { to { transform:rotate(360deg); } }
 @media(prefers-reduced-motion:reduce) { .game-action,.game-action::after { transition:none; }.game-action__spinner { animation:none; } }

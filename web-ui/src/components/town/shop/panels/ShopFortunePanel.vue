@@ -2,7 +2,7 @@
   <!-- 签筒（daily_fortune）：摇一支，结果由当日种子决定，无需选择 -->
   <div class="bf-shrine">
     <div class="bf-tube" :class="{ 'is-shaking': busy }">
-      <span v-for="n in 3" :key="n" class="bf-stick" :style="{ '--i': n }">签</span>
+      <span v-for="n in 3" :key="n" class="bf-stick" :style="{ '--i': n }" aria-hidden="true">◆</span>
     </div>
     <p class="bf-widget-hint">诚心摇一支，今天的签文由神龛写就。</p>
   </div>
@@ -23,7 +23,7 @@ defineProps({ busy: { type: Boolean, default: false } })
 }
 .bf-tube.is-shaking { animation: bf-shake 0.6s ease-in-out infinite; }
 .bf-stick {
-  width: 9px; height: 46px; border-radius: 4px; margin-top: calc(var(--i) * -4px);
+  width: 12px; height: 46px; border-radius: 4px; margin-top: calc(var(--i) * -4px);
   background: linear-gradient(180deg, #f3e2c0 0%, #d8bd8e 100%);
   border: 1px solid #6b5335;
   writing-mode: vertical-rl; text-align: center; font-size: 10px; line-height: 8px; color: #55432a;

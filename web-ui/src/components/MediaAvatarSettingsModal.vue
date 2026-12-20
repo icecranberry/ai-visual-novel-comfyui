@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal :visible="modelValue" title="头像设置" wide :transition-ms="300" @close="close">
+  <linshe-modal :visible="modelValue" title="头像设置" wide :suspended="!!zoomSrc" :transition-ms="300" @close="close">
     <div class="avatar-settings">
       <div class="avatar-intro">
         <div><h2>给路人一个独特的标记</h2><p>路人会随机选用库内头像，同一媒体里的同名路人保持一致。已有角色使用自己的头像。</p></div>
@@ -11,8 +11,8 @@
         <label for="avatar-artist">画师串</label>
         <linshe-input id="avatar-artist" v-model="artist" maxlength="2000" placeholder="例如：@ebora；留空则不使用画师串" :disabled="submitting || library.busy" />
         <p class="avatar-hint">用于本批头像，生成后记住此设置；每套画面仍会探索不同的艺术风格。</p>
-        <label for="avatar-count">本次生成 <span>{{ count }} 张</span></label>
-        <linshe-slider id="avatar-count" v-model="count" :min="10" :max="50" :step="10" :disabled="submitting || library.busy" :aria-valuetext="`${count} 张`" />
+        <label for="avatar-count">{{ $ui('本次生成 {0} 张', [count]) }}</label>
+        <linshe-slider id="avatar-count" v-model="count" :min="10" :max="50" :step="10" :disabled="submitting || library.busy" :aria-valuetext="$ui('{0} 张', [count])" />
         <div class="avatar-count-range"><span>10 张</span><span>50 张</span></div>
         <div class="avatar-create-actions">
           <linshe-button variant="primary" :loading="submitting || library.busy" :disabled="!loaded || !!loadError" @click="generate">
@@ -28,7 +28,7 @@
         <section v-if="library.progress" class="avatar-progress" aria-label="当前生成进度">
           <span role="status">{{ progressLabel }}</span>
           <progress :value="library.progress.completed + library.progress.failed" :max="library.progress.total" aria-label="头像生成进度" />
-          <span v-if="library.progress.error" class="avatar-error" role="alert">{{ library.progress.error }}</span>
+          <span v-if="library.progress.error" class="avatar-error" role="alert">{{ mediaError(library.progress.error) }}</span>
         </section>
       </Transition>
       <div class="avatar-library-heading"><h3>默认头像库</h3><span>点开查看大图</span></div>
@@ -61,6 +61,8 @@ import LinsheButton from './ui/LinsheButton.vue'
 import LinsheInput from './ui/LinsheInput.vue'
 import LinsheSlider from './ui/LinsheSlider.vue'
 import ImageLightbox from './ImageLightbox.vue'
+import { mediaError } from '../i18n/media.js'
+import { uiText, useDisplayMessage } from '../i18n/display.js'
 import * as api from '../api/index.js'
 
 const props = defineProps({ modelValue: Boolean })
@@ -68,8 +70,8 @@ const emit = defineEmits(['update:modelValue', 'changed'])
 const toast = inject('toast', null)
 const library = ref({ busy: false, avatars: [], progress: null })
 const loaded = ref(false)
-const loadError = ref('')
-const actionError = ref('')
+const loadError = useDisplayMessage()
+const actionError = useDisplayMessage()
 const direction = ref('')
 const artist = ref('@ebora')
 const count = ref(10)
@@ -86,7 +88,8 @@ const progressLabel = computed(() => {
   const p = library.value.progress
   if (!p) return ''
   const state = { designing: '正在构思头像', generating: '正在绘制', done: '生成完成', failed: '生成结束' }[p.stage] || ''
-  return `${state} · 已生成 ${p.completed} / ${p.total} 张${p.failed ? ` · ${p.failed} 张失败` : ''}`
+  const failed = p.failed ? uiText(' · {0} 张失败', [p.failed]) : ''
+  return uiText('{0} · 已生成 {1} / {2} 张{3}', [state, p.completed, p.total, failed])
 })
 async function refresh() {
   if (!props.modelValue || disposed) return
@@ -98,7 +101,7 @@ async function refresh() {
     const wasRegenerating = library.value.busy && library.value.progress?.avatarId
     library.value = data
     if (wasRegenerating && !data.busy && data.progress?.avatarId === wasRegenerating) {
-      toast?.(data.progress.stage === 'done' ? '头像已更新' : `重新生成失败：${data.progress.error || '请重试'}`, data.progress.stage === 'done' ? 'success' : 'error')
+      toast?.(data.progress.stage === 'done' ? uiText('头像已更新') : uiText('重新生成失败：{0}', [mediaError(data.progress.error) || uiText('请重试')]), data.progress.stage === 'done' ? 'success' : 'error')
       emit('changed')
     }
     if (data.busy && data.progress && !data.progress.avatarId) count.value = data.progress.total
@@ -106,7 +109,7 @@ async function refresh() {
     loaded.value = true
     loadError.value = ''
   } catch (error) {
-    if (current === revision && !disposed) loadError.value = error.message || '头像库读取失败'
+    if (current === revision && !disposed) loadError.value = () => mediaError(error.message) || uiText('头像库读取失败')
   } finally {
     if (current === revision && props.modelValue && !disposed) timer = setTimeout(refresh, 3000)
   }
@@ -119,7 +122,7 @@ async function submit(action) {
     await action()
     library.value.busy = true
   } catch (error) {
-    actionError.value = error.message || '生成请求失败'
+    actionError.value = () => mediaError(error.message) || uiText('生成请求失败')
   } finally {
     await refresh()
     submitting.value = false
@@ -144,7 +147,7 @@ async function remove(avatar) {
   try {
     await api.removeMediaAvatar(avatar.id)
     await refresh()
-  } catch (error) { actionError.value = error.message || '移出失败' }
+  } catch (error) { actionError.value = () => mediaError(error.message) || uiText('移出失败') }
   finally { removingId.value = null }
 }
 function close() {

@@ -158,6 +158,11 @@ defineExpose({
 }
 
 .is-collapsed .ls-auto-textarea__field { height: 38px; }
+/* A translated hint can need more than one line even with no text entered. */
+.is-collapsed .ls-auto-textarea__field:placeholder-shown {
+  height: auto;
+  field-sizing: content;
+}
 
 .ls-auto-textarea__ellipsis {
   position: absolute;

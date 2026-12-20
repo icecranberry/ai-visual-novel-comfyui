@@ -23,8 +23,39 @@
     const hasArtwork = () => compatible() && (work.subjectUrl || work.backgroundUrl)
     const ready = () => compatible() && work.subjectUrl && (selection.rarity !== 'UR' || work.backgroundUrl)
     let dropdown = null
+    // Keep the original form value for crafting and saves.
+    const builtInLabels = {
+      '第一型': '第一型',
+      '日常型': '日常型',
+      '学徒型': '学徒型',
+      '社团型': '社团型',
+      '便装型': '便装型',
+      '睡衣型': '睡衣型',
+      '温泉型': '温泉型',
+      '应援型': '应援型',
+      '炎夏型': '炎夏型',
+      '新春型': '新春型',
+      '圣夜型': '圣夜型',
+      '华宴型': '华宴型',
+      '花嫁型': '花嫁型',
+      '女仆型': '女仆型',
+      '旗袍型': '旗袍型',
+      '侍从型': '侍从型',
+      '武装型': '武装型',
+      '异界型': '异界型',
+      '机能型': '机能型',
+      '怪盗型': '怪盗型',
+      '狂战型': '狂战型',
+      '幻装型': '幻装型',
+      '暗堕型': '暗堕型',
+      '乖离型': '乖离型',
+      '终焉型': '终焉型',
+      '魅魔型': '魅魔型',
+      '修女型': '修女型',
+    }
+    const labelFor = name => Object.hasOwn(builtInLabels, name) ? builtInLabels[name] : name
     const choices = () => ({
-      formPrefix: data.forms.map(x => [x, x]), characterId: data.actors.map(x => [x.id, x.name]),
+      formPrefix: data.forms.map(x => [x, data.customForms?.some(form => form.name === x) ? x : labelFor(x)]), characterId: data.actors.map(x => [x.id, x.name]),
       rarity: data.rarities.map(x => [x, x]), seriesId: state().series.filter(s => s.size < 1000).map(x => [x.id, x.name]),
     })
     const selectedLabel = field => choices()[field].find(([value]) => value === selection[field])?.[1] || '请选择'

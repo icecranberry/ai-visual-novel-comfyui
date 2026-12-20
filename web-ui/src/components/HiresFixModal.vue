@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal :model-value="modelValue" title="HiresFix 细化设置" wide @update:model-value="close">
+  <linshe-modal :model-value="modelValue" title="HiresFix 细化设置" panel-class="hires-dialog" wide @update:model-value="close">
     <div class="hires-main-body">
 
           <div class="hires-section hires-params-section">
@@ -9,9 +9,9 @@
             <Transition name="hires-mode" mode="out-in">
             <div v-if="advanced" key="advanced">
             <ol class="hires-setup">
-              <li><a href="https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.2.4/RealESRGAN_x4plus_anime_6B.pth" target="_blank" rel="noopener noreferrer">下载 RealESRGAN_x4plus_anime_6B.pth（官方）</a>。</li>
-              <li>放入 <code>ComfyUI/models/upscale_models/</code>，目录不存在时创建；使用共享模型目录的用户，放入 ComfyUI 已配置的 <code>upscale_models</code> 目录。保留文件名。</li>
-              <li>在 ComfyUI Manager 中搜索并安装 <a href="https://github.com/ssitu/ComfyUI_UltimateSDUpscale" target="_blank" rel="noopener noreferrer">Ultimate SD Upscale</a> 节点包，然后重启 ComfyUI。</li>
+              <li><a href="https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.2.4/RealESRGAN_x4plus_anime_6B.pth" target="_blank" rel="noopener noreferrer">下载 RealESRGAN_x4plus_anime_6B.pth（官方）</a></li>
+              <li><code>ComfyUI/models/upscale_models/</code><br>将模型放入此目录，若目录不存在请创建。使用共享模型时，请放入 ComfyUI 配置的 upscale_models 目录。保留文件名。</li>
+              <li><a href="https://github.com/ssitu/ComfyUI_UltimateSDUpscale" target="_blank" rel="noopener noreferrer">Ultimate SD Upscale</a><br>在 ComfyUI Manager 中搜索并安装此节点包，然后重启 ComfyUI。</li>
               <li>确认下方模型文件名后保存。未完成配置时请先使用基础版；切换不会自动下载或安装。</li>
             </ol>
             <div class="form-group">
@@ -105,7 +105,7 @@
                         v-model="item.path"
                         class="fi"
                         autocomplete="off"
-                        placeholder="在ComfyUI-aki-v3(或其他名称)\ComfyUI\models\loras下搜索..."
+                        aria-label="文件路径" placeholder="查找 LoRA" title="在ComfyUI-aki-v3(或其他名称)\ComfyUI\models\loras下搜索..."
                         @focus="onLoraInputFocus(idx)"
                         @input="onLoraInput(idx)"
                         @keydown="onLoraKeydown($event, idx)"
@@ -137,14 +137,14 @@
                       step="0.05"
                       min="0"
                       max="5"
-                      class="fi lora-weight-input"
+                      class="fi lora-weight-input" aria-label="权重"
                       autocomplete="off"
                     />
                   </div>
                 </div>
                 <div class="lora-trigger-row">
                   <label class="fl lora-inline-label">触发词</label>
-                  <linshe-input v-model="item.triggerWord" class="fi" autocomplete="off" placeholder="可选，用于增强 lora 效果的提示词" />
+                  <linshe-input v-model="item.triggerWord" class="fi" autocomplete="off" aria-label="触发词" placeholder="可选" title="可选，用于增强 lora 效果的提示词" />
                   <linshe-switch v-model="item.enabled" size="sm" on-text="已启用" off-text="已禁用" />
                 </div>
               </div>
@@ -163,8 +163,7 @@
     </div>
 
     <template #footer>
-<span class="lora-civitai-label">请使用与当前底模兼容的 LoRA</span>
-      <div style="flex:1"></div>
+      <span class="lora-civitai-label">请使用与当前底模兼容的 LoRA</span>
       <linshe-button variant="primary" @click="save" :disabled="loraLoading">
         {{ loraLoading ? '保存中…' : '保存' }}
       </linshe-button>
@@ -316,7 +315,7 @@ function selectLoraFile(idx, file) {
 }
 
 function onLoraKeydown(e, idx) {
-  if (activeLoraFileIdx.value !== idx) return
+  if (e.isComposing || e.keyCode === 229 || activeLoraFileIdx.value !== idx) return
   const list = loraSuggestions.value
   if (e.key === 'ArrowDown') {
     e.preventDefault()
@@ -327,7 +326,8 @@ function onLoraKeydown(e, idx) {
   } else if (e.key === 'Enter' && loraDropdownIdx.value >= 0) {
     e.preventDefault()
     selectLoraFile(idx, list[loraDropdownIdx.value])
-  } else if (e.key === 'Escape') {
+  } else if (e.key === 'Escape' && (list.length || !lorasFiles.value.length)) {
+    e.stopPropagation()
     activeLoraFileIdx.value = null
   }
 }
@@ -447,7 +447,7 @@ async function save() {
 .form-group .fl { display: block; margin-bottom: 6px; }
 .fl { font-size: 13px; font-weight: 600; color: var(--text-bright); display: block; }
 .fl-sub { display: block; margin-top: 2px; font-size: 11px; font-weight: 400; color: var(--text-secondary); line-height: 1.45; }
-.lora-card-enter-active, .lora-card-leave-active { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); overflow: hidden; }
+.lora-card-enter-active, .lora-card-leave-active { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); overflow: hidden; }
 .lora-card-enter-from, .lora-card-leave-to { opacity: 0; max-height: 0; padding-top: 0; padding-bottom: 0; margin-bottom: 0; border-width: 0; }
 .lora-card-enter-to, .lora-card-leave-from { opacity: 1; max-height: 120px; }
 .lora-empty-hint { text-align: center; font-size: 13px; color: var(--text-secondary); padding: 14px 0 8px; margin-bottom: 0; }

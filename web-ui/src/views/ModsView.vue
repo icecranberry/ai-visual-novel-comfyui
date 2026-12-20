@@ -67,7 +67,7 @@
                   <svg v-if="!workshop?.loading" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M20 10a8 8 0 0 0-14-3L3 10m0-6v6h6m-5 4a8 8 0 0 0 14 3l3-3m0 6v-6h-6" />
                   </svg>
-                  {{ workshop?.error ? '重试' : '刷新' }}
+                  {{ workshop?.error ? '重试' : $ui('刷新市场') }}
                 </linshe-button>
               </div>
             </div>
@@ -88,7 +88,7 @@
               <linshe-button v-if="unresolved.length" size="sm" variant="link" @click="showConflicts()">
                 查看 {{ unresolved.length }} 处冲突
               </linshe-button>
-              <span v-if="codeState.refused.length" role="alert" class="paused">第 {{ codeState.refused.join('、') }} 项未通过校验，请核对启动日志。</span>
+              <span v-if="codeState.refused.length" role="alert" class="paused">{{ $ui('第 {0} 项未通过校验，请核对启动日志。', [modList(codeState.refused)]) }}</span>
             </div>
             <mod-empty-state v-if="!rows.length" title="还没有安装 Mod">
               <linshe-button @click="tab = 'workshop'">
@@ -117,12 +117,12 @@
                 <template #toggle>
                   <linshe-switch
                     v-if="mod.type === 'content' || mod.approved || mod.localOnly"
-                    :key="switches" :model-value="mod.enabled" :aria-label="'启用' + mod.name"
+                    :key="switches" :model-value="mod.enabled" :aria-label="$ui('启用{0}', [mod.name])"
                     :disabled="locked" @change="toggleMod(mod, $event)"
                   />
                   <linshe-button v-if="mod.candidate" variant="link" size="sm" :disabled="locked" @click="transfer?.acceptLocal(mod.candidate.local)">使用本地版</linshe-button>
                   <linshe-button
-                    variant="link" size="sm" :aria-label="'导出 ' + mod.name + ' ZIP'" :title="'导出 ' + mod.id + '.zip · v' + mod.version"
+                    variant="link" size="sm" :aria-label="$ui('导出 {0} ZIP', [mod.name])" :title="$ui('导出 {0}.zip · v{1}', [mod.id, mod.version])"
                     :disabled="locked" @click="transfer?.share(mod)"
                   >
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
@@ -137,7 +137,7 @@
       <p v-else-if="!error && busy" role="status" class="intro">正在读取清单…</p>
     </div>
 
-    <linshe-modal v-model="toolsOpen" :title="panelTitles[panel]" wide :close-disabled="busy" @after-leave="afterPanelLeave">
+    <linshe-modal v-model="toolsOpen" :title="$ui(panelTitles[panel] || '')" wide :close-disabled="busy" @after-leave="afterPanelLeave">
       <template v-if="state">
         <mod-code-panel
           v-if="panel === 'extension'" :selected-id="selectedCode" :project="localProject('code', selectedCode)"
@@ -162,7 +162,7 @@
             <strong>{{ mod.name }}</strong>
             <linshe-button
               v-for="step in [-1, 1]" :key="step" variant="icon" size="sm" touch-target
-              :aria-label="(step === -1 ? '上移' : '下移') + mod.name" :disabled="locked || !state.mods[index + step]"
+              :aria-label="$ui(step === -1 ? '上移{0}' : '下移{0}', [mod.name])" :disabled="locked || !state.mods[index + step]"
               @click="commit({ action: 'move', id: mod.id, to: index + step })"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="step === -1 ? 'M5 15l7-7 7 7' : 'M5 9l7 7 7-7'" /></svg>
@@ -179,7 +179,7 @@
               <span><i v-if="themes[edit.target]" class="swatch" :style="{ backgroundColor: write.value }" /> {{ write.value }} <strong v-if="write.id === edit.winner">· 生效</strong></span>
               <linshe-button size="sm" variant="link" :disabled="locked" @click="prefer(edit, write.id === edit.pinned ? null : write.id)">{{ write.id === edit.pinned ? '取消指定' : '指定此项' }}</linshe-button>
             </div>
-            <p v-if="edit.pinned && edit.winner !== edit.pinned" class="intro">指定的「{{ nameOf(edit.pinned) }}」已暂停。</p>
+            <p v-if="edit.pinned && edit.winner !== edit.pinned" class="intro">{{ $ui('指定的「{0}」已暂停。', [nameOf(edit.pinned)]) }}</p>
           </article>
         </div>
         <p v-if="error" role="alert" class="intro paused">{{ error }}</p>
@@ -205,7 +205,7 @@
             </details>
           </template>
           <template v-if="pending.action === 'details'">
-            <p v-if="currentMod?.blocked" class="paused">已暂停，{{ currentMod.blocked }}</p>
+            <p v-if="currentMod?.blocked" class="paused">{{ $ui('已暂停，{0}', [modReason(currentMod.blocked)]) }}</p>
             <mod-github-source :source="currentOrigin" />
             <div class="ops">
               <linshe-button variant="link" size="sm" :disabled="locked" @click="shareInstalled('content', pending.manifest.id)">导出 ZIP</linshe-button>
@@ -215,7 +215,7 @@
             </div>
           </template>
           <details v-if="pending.manifest.licenseText"><summary>来源和许可</summary><pre>{{ pending.manifest.licenseText }}</pre></details>
-          <p v-if="pending.replace" class="paused">将替换已安装的 v{{ installed(pending.manifest.id)?.version }}，保留启用状态和顺序。请核对作者和版本。</p>
+          <p v-if="pending.replace" class="paused">{{ $ui('将替换已安装的 v{0}，保留启用状态和顺序。请核对作者和版本。', [installed(pending.manifest.id)?.version]) }}</p>
           <details v-for="section in sections" :key="section.key" class="content-section" :open="section.items.length <= 3">
             <summary>{{ section.label }} · {{ section.items.length }}</summary>
             <div v-for="(item, i) in section.items" :key="i" class="content-item">
@@ -232,15 +232,15 @@
             </label>
             <p>其他内容对整台主机生效。世界书设为关闭或世界观被隐藏时，不加入相关词条。</p>
             <details class="entry-settings">
-              <summary>选择词条 · 已启用 {{ pending.manifest.contributes['lorebook.entries'].length - muted.length }} / {{ pending.manifest.contributes['lorebook.entries'].length }}</summary>
+              <summary>{{ $ui('选择词条 · 已启用 {0} / {1}', [pending.manifest.contributes['lorebook.entries'].length - muted.length, pending.manifest.contributes['lorebook.entries'].length]) }}</summary>
               <div v-for="item in pending.manifest.contributes['lorebook.entries']" :key="item.id" class="entry-choice">
                 <div>
                   <strong>{{ item.comment || item.id }}</strong>
-                  <p class="entry-keys">{{ item.key.join('、') }}</p>
+                  <p class="entry-keys">{{ modList(item.key) }}</p>
                   <p>{{ item.content }}</p>
                 </div>
                 <linshe-switch
-                  :model-value="!muted.includes(item.id)" :aria-label="'启用词条' + (item.comment || item.id)"
+                  :model-value="!muted.includes(item.id)" :aria-label="$ui('启用词条{0}', [item.comment || item.id])"
                   :disabled="locked" @change="enabled => setEntry(item.id, enabled)"
                 />
               </div>
@@ -259,14 +259,14 @@
         <template v-if="pending.action === 'installMany'">
           <p>以下内容一起导入，只保存一次。已有包会保留开关，新包按当前顺序追加。展开每项核对正文与作者。</p>
           <details v-for="item in pending.packages" :key="item.manifest.id" class="package-review">
-            <summary>{{ item.manifest.name }} · v{{ item.manifest.version }} · {{ item.unchanged ? '保留已有内容' : item.replace ? '替换 v' + installed(item.manifest.id)?.version : '新增' }}</summary>
+            <summary>{{ item.manifest.name }} · v{{ item.manifest.version }} · {{ item.unchanged ? '保留已有内容' : item.replace ? $ui('替换 v{0}', [installed(item.manifest.id)?.version]) : '新增' }}</summary>
             <pre>{{ JSON.stringify(item.manifest, null, 2) }}</pre>
           </details>
         </template>
         <p v-if="isInstall">只从可信来源安装。故事、服装、拍摄背景和世界书文本可能随生成请求发送给你配置的模型。</p>
-        <p v-if="pending.action === 'remove'">卸载「{{ nameOf(pending.id) }}」并停止加载其中的内容。已有聊天和图片会保留。</p>
+        <p v-if="pending.action === 'remove'">{{ $ui('卸载「{0}」并停止加载其中的内容。已有聊天和图片会保留。', [nameOf(pending.id)]) }}</p>
         <p v-if="pending.action === 'undo'">恢复上一次修改前的整套 Mod 和排序。聊天记录与已经发生的交易不受影响。</p>
-        <p v-if="pending.action === 'disableAll'">恢复原版内容，保留所有已安装的包和顺序。{{ state.hasTools ? '开发工具将停止，需手动重新启用。' : '' }}</p>
+        <p v-if="pending.action === 'disableAll'">恢复原版内容，保留所有已安装的包和顺序。{{ state.hasTools ? ' ' + $ui('开发工具将停止，需手动重新启用。') : '' }}</p>
         <p v-if="pending.action === 'reset'" class="paused">重置后会清空当前内容包清单，请先备份数据库。</p>
         <template v-if="preview">
           <p>生效顺序 {{ preview.order.map(id => nameOf(id, preview)).join(' → ') || '原版' }}</p>
@@ -278,8 +278,8 @@
             </div>
             <p v-if="fieldDiff.length > 12">此处显示前 12 项，请一并核对包内的补丁。</p>
           </details>
-          <p v-for="mod in preview.mods.filter(m => m.blocked)" :key="mod.id" class="paused">{{ mod.name }} 将暂停，{{ mod.blocked }}</p>
-          <p v-for="edit in preview.conflicts" :key="conflictKey(edit)" class="paused">{{ fieldTitle(edit) }} 有冲突，将采用「{{ nameOf(edit.winner, preview) }}」的值。</p>
+          <p v-for="mod in preview.mods.filter(m => m.blocked)" :key="mod.id" class="paused">{{ $ui('{0} 将暂停，{1}', [mod.name, modReason(mod.blocked)]) }}</p>
+          <p v-for="edit in preview.conflicts" :key="conflictKey(edit)" class="paused">{{ $ui('{0} 有冲突，将采用「{1}」的值。', [fieldTitle(edit), nameOf(edit.winner, preview)]) }}</p>
         </template>
         <p v-if="error" role="alert" class="paused">{{ error }}</p>
       </div>
@@ -305,6 +305,9 @@
 </template>
 
 <script setup>
+import { uiText, useDisplayMessage } from '../i18n/display.js'
+import { locale, msg } from '../i18n/index.js'
+import { modList, modReason } from '../i18n/mods.js'
 import { computed, inject, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import SettingsBackButton from '../components/SettingsBackButton.vue'
@@ -359,7 +362,7 @@ watch(original, suspendModPalette, { immediate: true })
 onBeforeUnmount(() => suspendModPalette(false))
 const toast = inject('toast')
 const state = shallowRef(null), pending = shallowRef(null), preview = shallowRef(null)
-const busy = ref(false), error = ref(''), tab = ref(route.query.tab === 'workshop' ? 'workshop' : 'list'), switches = ref(0)
+const busy = ref(false), error = useDisplayMessage(), tab = ref(route.query.tab === 'workshop' ? 'workshop' : 'list'), switches = ref(0)
 const open = ref(false), toolsOpen = ref(false), scope = ref('all')
 const muted = ref([])
 const locked = computed(() => busy.value || !state.value || state.value.safeMode || !!state.value.startupError)
@@ -400,7 +403,7 @@ watch(tab, value => {
   }
 })
 const tabs = computed(() => [
-  { value: 'list', label: '已安装', count: rows.value.length },
+  { value: 'list', label: msg('mods.installed'), count: rows.value.length },
   { value: 'workshop', label: '市场' },
 ])
 const panel = ref(''), selectedCode = ref(''), simulate = ref(false)
@@ -430,7 +433,7 @@ function showMore(event) {
     x: rect.right - 168, y: rect.bottom + 6, trigger,
     menu: [
       { label: '撤销上一步', when: data.canUndo, enabled: !locked.value, run: () => review({ action: 'undo' }) },
-      { label: original.value ? '恢复 Mod 配色' : '暂用原色', when: original.value || hasPalette.value, run: togglePalette },
+      { label: () => uiText(original.value ? '恢复 Mod 配色' : '暂用原色'), when: original.value || hasPalette.value, run: togglePalette },
       { divider: true },
       { label: '导出与备份', when: installedRows.value.length, enabled: !locked.value, run: () => transfer.value?.exportMods() },
       { label: '发布 Mod', run: () => showPublish() },
@@ -468,7 +471,7 @@ const fieldDiff = computed(() => {
     const from = winner(left) ?? right?.original ?? '无覆盖'
     const to = winner(right) ?? left?.original ?? '无覆盖'
     if (JSON.stringify(from) !== JSON.stringify(to)) {
-      const label = value => Array.isArray(value) ? value.join('、') || '空列表' : value
+      const label = value => Array.isArray(value) ? modList(value) || '空列表' : value
       rows.push({ path, before: label(from), after: label(to) })
     }
   }
@@ -483,25 +486,25 @@ const scopeChanged = computed(() => {
 function setEntry(id, enabled) {
   muted.value = enabled ? muted.value.filter(key => key !== id) : [...muted.value, id].sort()
 }
-const requires = computed(() => Object.entries(pending.value?.manifest?.dependencies ?? {}).map(([id, version]) => nameOf(id) + ' ' + version).join('、'))
+const requires = computed(() => modList(Object.entries(pending.value?.manifest?.dependencies ?? {}).map(([id, version]) => nameOf(id) + ' ' + version)))
 const currentMod = computed(() => installed(pending.value?.manifest?.id))
 const currentOrigin = computed(() => state.value?.origins?.['content:' + currentMod.value?.id])
 const labels = { 'chat.prompts': '对话提示', 'lorebook.entries': '世界书',
   'studio.backgrounds': '照相馆背景', 'clothing.entries': '服装', 'clothing.categories': '服装分类' }
 function summaryOf(mod) {
   if (mod.type === 'code') {
-    const platform = mod.server ? (mod.client ? '前后端' : '后端') : '前端'
-    return [mod.author, platform + '代码扩展', 'v' + mod.version].filter(Boolean).join(' · ')
+    const platform = mod.server ? (mod.client ? '前后端代码扩展' : '后端代码扩展') : '前端代码扩展'
+    return [mod.author, uiText(platform), 'v' + mod.version].filter(Boolean).join(' · ')
   }
-  const parts = Object.entries(mod.counts ?? {}).map(([key, count]) => (labels[key] ?? key) + ' × ' + count)
-  if (mod.patches) parts.push('字段修改 × ' + mod.patches)
-  return parts.join(' · ') || '内容包 · v' + mod.version
+  const parts = Object.entries(mod.counts ?? {}).map(([key, count]) => (labels[key] ? uiText(labels[key]) : key) + ' × ' + count)
+  if (mod.patches) parts.push(uiText('字段修改 × {0}', [mod.patches]))
+  return parts.join(' · ') || uiText('内容包 · v{0}', [mod.version])
 }
 function describeItem(key, item) {
   if (key === 'chat.prompts') {
     const channel = { private: '私聊', group: '群聊', both: '私聊和群聊' }[item.channel]
-    const hours = item.hours?.map(hour => hour + ' 点').join('、')
-    return { title: [channel, item.keys?.join('、'), hours].filter(Boolean).join(' · '), text: item.text }
+    const hours = modList(item.hours?.map(hour => locale.value === 'zh-CN' ? hour + ' 点' : String(hour).padStart(2, '0') + ':00'))
+    return { title: [channel, modList(item.keys), hours].filter(Boolean).join(' · '), text: item.text }
   }
   if (key === 'lorebook.entries') return { title: item.comment || item.key.join('、'), text: item.content }
   return { title: item.label, text: item.description }
@@ -521,18 +524,20 @@ const fieldLabels = {
   label: '名称', description: '描述', prompt: '提示词', order: '排列顺序', aliases: '别名', categories: '分类', subcategories: '子分类',
 }
 function fieldTitle({ target, field }) {
-  const name = themes[target] ?? (target === 'catalog.clothing' ? '服装分类' : target.replace(/^clothing\./, '服装 ').replace(/^background\./, '背景 '))
-  return name + ' · ' + (fieldLabels[field] ?? field)
+  const name = themes[target] ? uiText(themes[target]) : target === 'catalog.clothing' ? uiText('服装分类')
+    : target.startsWith('clothing.') ? uiText('服装 {0}', [target.slice(9)])
+    : target.startsWith('background.') ? uiText('背景 {0}', [target.slice(11)]) : target
+  return name + ' · ' + (fieldLabels[field] ? uiText(fieldLabels[field]) : field)
 }
 const sections = computed(() => {
   const { manifest, action } = pending.value
   const result = Object.entries(manifest.contributes ?? {})
     .filter(([key]) => key !== 'lorebook.entries' || action !== 'details')
-    .map(([key, entries]) => ({ key, label: labels[key] ?? key, items: entries.map(item => describeItem(key, item)) }))
+    .map(([key, entries]) => ({ key, label: labels[key] ? uiText(labels[key]) : key, items: entries.map(item => describeItem(key, item)) }))
   if (manifest.patches?.length) {
     const items = manifest.patches.map(({ target, field, value }) => ({
       title: fieldTitle({ target, field }),
-      text: Array.isArray(value) ? value.join('、') || '空列表' : value,
+      text: Array.isArray(value) ? modList(value) || '空列表' : value,
       color: themes[target] ? value : null,
     }))
     result.push({ key: 'patches', label: '字段修改', items })
@@ -541,7 +546,7 @@ const sections = computed(() => {
 })
 const dialogTitle = computed(() => ({
   development: 'Mod 详情',
-  installMany: '批量导入 · ' + (pending.value?.packages?.length ?? 0) + ' 个 Mod',
+  installMany: uiText('批量导入 · {0} 个 Mod', [pending.value?.packages?.length ?? 0]),
   install: pending.value?.replace ? '替换 Mod' : '安装预览', details: 'Mod 详情', undo: '撤销上一步',
   remove: '卸载 Mod', reset: '重置清单', disableAll: '停用所有内容包',
 })[pending.value?.action] ?? '')
@@ -559,7 +564,7 @@ async function perform(task) {
   error.value = ''
   try { await task() }
   catch (err) {
-    error.value = err.message || '操作未完成'
+    error.value = err.message || (() => uiText('操作未完成'))
     switches.value++
     if (err.status === 409) {
       revisionSeen = Infinity
@@ -593,7 +598,7 @@ async function showReview(input) {
     const disabled = { ...pending.value, enabled: false }
     try { preview.value = await api.preview(disabled) } catch { throw err }
     pending.value = disabled
-    error.value = err.message + '。可先安装并保持停用。'
+    error.value = () => uiText('{0}。可先安装并保持停用。', [err.message])
   }
 }
 function review(input) { return perform(() => showReview(input)) }
@@ -624,7 +629,7 @@ function selectPackage() {
       try { checked = await api.inspectFile(file) }
       catch (err) { throw new Error(file.name + ' · ' + err.message, { cause: err }) }
       const { manifest, sha256 } = checked
-      if (seen.has(manifest.id)) throw new Error('一次只能选择一个 ' + manifest.id + ' 版本')
+      if (seen.has(manifest.id)) throw new Error(uiText('一次只能选择一个 {0} 版本', [manifest.id]))
       seen.add(manifest.id)
       bytes += new TextEncoder().encode(JSON.stringify(manifest)).length
       if (bytes > 4 * 1024 * 1024) throw new Error('整组 Mod 不能超过 4 MiB')
@@ -700,7 +705,7 @@ async function applyCommand(input) {
   const affected = state.value.mods.find(mod => mod.blocked && before.order.includes(mod.id))
   if (input.action === 'move' && before.order.join() === state.value.order.join()) {
     toast?.('偏好顺序已保存，实际加载仍遵循前置关系', 'info')
-  } else if (affected) toast?.(affected.name + ' 已暂停，' + affected.blocked, 'info')
+  } else if (affected) toast?.(uiText('{0} 已暂停，{1}', [affected.name, modReason(affected.blocked)]), 'info')
   else if (input.action !== 'move' && input.action !== 'enable') {
     toast?.(input.action === 'undo' ? '已恢复上一步配置' : 'Mod 清单已更新', 'success')
   }

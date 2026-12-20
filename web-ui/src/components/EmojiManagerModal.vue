@@ -1,24 +1,27 @@
 <template>
-  <linshe-modal :model-value="show && !outfitConfirmation.open" :transition-ms="300" title="表情包管理" full panel-class="emoji-manager-modal" body-class="emoji-manager-body" @close="close">
-<div class="emoji-body">
+  <linshe-modal :model-value="show && !outfitConfirmation.open" :transition-ms="300" :title="$msg('tavern.stickers')" full panel-class="emoji-manager-modal" body-class="emoji-manager-body" @close="close">
+    <div class="emoji-body">
             <!-- 生成 prompt 时的全局扫描遮罩 -->
-            <div v-if="starting" class="emoji-gen-overlay">
-              <div class="emoji-gen-line"></div>
-              <div class="emoji-gen-glow"></div>
-              <div class="emoji-gen-content">
-                <div class="emoji-gen-label">表情脚本生成中</div>
-                <div class="emoji-gen-phrase">
-                  <Transition name="emoji-gen-phrase" mode="out-in">
-                    <p :key="scanTipIndex">{{ scanTips[scanTipIndex] }}</p>
-                  </Transition>
+            <Transition name="emoji-scan">
+              <div v-if="starting" class="emoji-gen-overlay" role="status">
+                <div class="emoji-gen-line"></div>
+                <div class="emoji-gen-glow"></div>
+                <div class="emoji-gen-content">
+                  <div class="emoji-gen-label">表情脚本生成中</div>
+                  <div class="emoji-gen-phrase">
+                    <Transition name="emoji-gen-phrase" mode="out-in">
+                      <p :key="scanTipIndex">{{ $ui(scanTipSources[scanTipIndex]) }}</p>
+                    </Transition>
+                  </div>
                 </div>
               </div>
-            </div>
+            </Transition>
+          <div class="emoji-contents" :inert="starting">
             <!-- 左侧：角色头像列表（单选） -->
             <div class="emoji-left">
              <div class="emoji-char-picker">
               <div v-if="!isMobile" class="emoji-left-title">角色列表</div>
-                <div v-if="isMobile" class="emoji-char-trigger" role="button" tabindex="0" aria-haspopup="listbox" :aria-expanded="charPickerOpen" @click="charPickerOpen = !charPickerOpen" @keydown.enter.prevent="charPickerOpen = !charPickerOpen" @keydown.space.prevent="charPickerOpen = !charPickerOpen" @keydown.escape.prevent="charPickerOpen = false">
+                <div v-if="isMobile" class="emoji-char-trigger" role="button" tabindex="0" aria-haspopup="dialog" :aria-expanded="charPickerOpen" @click="charPickerOpen = !charPickerOpen" @keydown.enter.prevent="charPickerOpen = !charPickerOpen" @keydown.space.prevent="charPickerOpen = !charPickerOpen" @keydown.escape.prevent="charPickerOpen = false">
                   <div class="emoji-char-avatar" :style="characterAvatarStyle(selectedCharacter)">{{ selectedCharacter?.avatar_path ? '' : selectedCharacterName.charAt(0) }}</div>
                   <span class="emoji-char-trigger-meta">
                     <span class="emoji-char-trigger-name">{{ selectedCharacterName }}</span>
@@ -26,16 +29,22 @@
                   </span>
                   <svg class="emoji-char-trigger-chevron" :class="{ open: charPickerOpen }" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
                 </div>
-                <Transition name="emoji-picker-fade">
-                <div v-show="!isMobile || charPickerOpen" class="emoji-char-layer" :class="{ open: isMobile && charPickerOpen }">
-                  <div v-if="isMobile" class="emoji-picker-scrim" tabindex="-1" aria-label="关闭角色列表" @click="charPickerOpen = false" @keydown.escape.prevent="charPickerOpen = false"></div>
-                  <div class="emoji-char-dropdown" role="listbox" aria-label="选择角色" @keydown.escape.prevent="charPickerOpen = false">
-                    <div v-if="isMobile" class="emoji-dropdown-head">选择角色</div>
+                <component
+                  :is="isMobile ? LinsheModal : 'div'"
+                  v-bind="isMobile ? { modelValue: charPickerOpen, title: $ui('选择角色'), transitionMs: 300, panelClass: 'emoji-picker-panel' } : { class: 'emoji-char-layer' }"
+                  @close="charPickerOpen = false"
+                >
+                  <div class="emoji-char-dropdown" role="listbox" aria-label="选择角色">
                     <div class="emoji-char-list">
                 <div
                   v-for="c in characters"
                   :key="c.id"
                   class="emoji-char-item"
+                  role="option"
+                  :aria-selected="selectedCharId === c.id"
+                  tabindex="0"
+                  @keydown.enter.prevent="selectCharacter(c.id)"
+                  @keydown.space.prevent="selectCharacter(c.id)"
                   :class="{ active: selectedCharId === c.id }"
                   @click="selectCharacter(c.id)"
                 >
@@ -68,8 +77,7 @@
                 </div>
                     </div>
                   </div>
-                </div>
-                </Transition>
+                </component>
               </div>
               <div class="emoji-batch-row">
                 <div
@@ -109,7 +117,7 @@
                 <StandingGenerationDirection v-model="style" v-model:outfit-scene="outfitScene" input-id="emoji-generation-direction" :disabled="generating" />
                 <div class="emoji-generation-footer">
                 <div class="emoji-generation-options">
-                <div class="emoji-gear" role="button" tabindex="0" title="高级设置" @click="showAdvancedSettings = true" @keydown.enter.prevent="showAdvancedSettings = true" @keydown.space.prevent="showAdvancedSettings = true">
+                <div class="emoji-gear" aria-label="高级设置" role="button" tabindex="0" title="高级设置" @click="showAdvancedSettings = true" @keydown.enter.prevent="showAdvancedSettings = true" @keydown.space.prevent="showAdvancedSettings = true">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>
                 </div>
                 <div
@@ -123,7 +131,7 @@
                   @keydown.space.prevent="toggleStyleMode"
                   title="点击切换表情包风格"
                 >
-{{ STYLE_MODE_LABELS[styleMode] || '半身LINE' }}
+{{ $ui(STYLE_MODE_LABELS[styleMode] || STYLE_MODE_LABELS.half_body) }}
 </div>
                 </div>
                 <div class="emoji-generation-actions">
@@ -161,23 +169,23 @@
               <div v-if="selectedCharId !== null" class="emoji-setbar">
                 <template v-if="selectedSets.length > 0">
                   <div class="emoji-set-chips">
-                    <div v-for="s in selectedSets" :key="s.id" class="emoji-set-choice" role="group" :aria-label="s.name">
+                    <div v-for="s in selectedSets" :key="s.id" class="emoji-set-choice" role="group" :aria-label="setName(s.name)">
                       <linshe-button
                         class="emoji-set-title"
                         variant="chip"
                         size="sm"
                         :active="selectedSetId === s.id"
-                        :title="`编辑「${s.name}」`"
+                        :title="$ui('编辑「{0}」', [setName(s.name)])"
                         @click="selectSet(s.id)"
                       >
-                        <span class="emoji-set-name">{{ s.name }}</span>
+                        <span class="emoji-set-name">{{ setName(s.name) }}</span>
                       </linshe-button>
                       <span class="emoji-set-toggle">
                         <linshe-switch
                           :model-value="!!s.is_active"
                           size="sm"
                           :disabled="setBusy || generating"
-                          :aria-label="`让「${s.name}」参与随机发送`"
+                          :aria-label="$ui('让「{0}」参与随机发送', [setName(s.name)])"
                           @update:model-value="toggleSetEnabled(s, $event)"
                         />
                       </span>
@@ -205,19 +213,19 @@
                   size="sm"
                   type="text"
                   placeholder="表情包组名称，如：圣诞Q版（留空为「默认表情包」）"
-                  @keyup.enter="confirmCreateSet"
+                  @keydown.enter="submitName($event, confirmCreateSet)"
                 />
                 <linshe-button variant="secondary" size="sm" :disabled="setBusy" @click="confirmCreateSet">创建</linshe-button>
                 <linshe-button variant="ghost" size="sm" :disabled="setBusy" @click="setCreating = false">取消</linshe-button>
               </div>
               <div v-if="setRenaming && selectedCharId !== null" class="emoji-set-create">
                 <linshe-input
-                  v-model="renameSetName"
+                  :model-value="setName(renameSetName)" @update:model-value="renameSetName = $event"
                   class="emoji-set-name-input"
                   size="sm"
                   type="text"
                   placeholder="修改表情包组名称"
-                  @keyup.enter="confirmRenameSet"
+                  @keydown.enter="submitName($event, confirmRenameSet)"
                 />
                 <linshe-button variant="secondary" size="sm" :disabled="setBusy" @click="confirmRenameSet">保存</linshe-button>
                 <linshe-button variant="ghost" size="sm" :disabled="setBusy" @click="setRenaming = false">取消</linshe-button>
@@ -237,7 +245,7 @@
               </div>
 
               <div v-if="selectedCharId !== null && emojiKeys.length > 0" class="emoji-char-section">
-                <div class="emoji-char-title">{{ charName(selectedCharId) }}<template v-if="selectedSet"> · {{ selectedSet.name }}</template></div>
+                <div class="emoji-char-title">{{ charName(selectedCharId) }}<template v-if="selectedSet"> · {{ setName(selectedSet.name) }}</template></div>
                 <div v-if="selectedSet && !doneCountInSet(selectedSet.id)" class="emoji-set-blank-hint">
                   {{ selectedSet.is_active ? '这套尚未生成图片，会暂时跳过；其他已勾选套装仍可发送。' : '这组表情包还是空的，生成后勾选即可参与随机发送。' }}
                 </div>
@@ -249,7 +257,7 @@
                     :class="{ done: isDone(selectedCharId, key), empty: !rowFor(selectedCharId, key), generating: isGenerating(selectedCharId, key), failed: isFailed(selectedCharId, key) }"
                   >
                     <div class="emoji-card-head">
-                      <span class="emoji-key">{{ key }}</span>
+                      <span class="emoji-key">{{ categoryName(key) }}</span>
                       <span class="emoji-status">
                         <span v-if="isGenerating(selectedCharId, key)">...</span>
                         <span v-else-if="isFailed(selectedCharId, key)">!</span>
@@ -259,6 +267,7 @@
                     <div
                       v-if="isDone(selectedCharId, key)"
                       class="emoji-card-delete"
+                      :aria-label="$ui('清空「{0}」的图片', [categoryName(key)])"
                       role="button"
                       tabindex="0"
                       :title="deletingKey === selectedCharId + ':' + key ? '删除中...' : '删除'"
@@ -303,7 +312,11 @@
                     </template>
 
                     <template v-else>
-                      <div class="emoji-empty-slot" @click="openUpload(selectedCharId, key)">
+                      <div class="emoji-empty-slot" role="button" tabindex="0"
+                        :aria-label="$ui('上传「{0}」的图片', [categoryName(key)])"
+                        @click="openUpload(selectedCharId, key)"
+                        @keydown.enter.prevent="openUpload(selectedCharId, key)"
+                        @keydown.space.prevent="openUpload(selectedCharId, key)">
                         <span v-if="isGenerating(selectedCharId, key) || isCardLoading(selectedCharId, key)" class="emoji-spinner"></span>
                         <span v-else class="emoji-empty-plus">+</span>
                       </div>
@@ -314,10 +327,11 @@
               </div>
             </div>
           </div>
+    </div>
   </linshe-modal>
 
     <!-- 高级设置弹窗 -->
-    <linshe-modal v-model="showAdvancedSettings" title="高级设置">
+    <linshe-modal v-model="showAdvancedSettings" :transition-ms="300" panel-class="emoji-advanced-modal" title="高级设置">
       <div class="advanced-body">
         <div class="advanced-content">
             <div class="advanced-section">
@@ -329,15 +343,13 @@
             <div class="advanced-section">
               <div class="advanced-label">生成分辨率</div>
               <div class="advanced-res-row">
-                <input
-                  v-model.number="resolutionSize"
-                  class="advanced-res-slider"
-                  type="range"
-                  min="512"
-                  max="1024"
-                  step="64"
-                  aria-label="生成分辨率"
-                />
+                  <linshe-slider
+                    v-model="resolutionSize"
+                    class="advanced-res-slider"
+                    :min="512" :max="1024" :step="64"
+                    aria-label="生成分辨率"
+                    :aria-valuetext="`${resolutionSize} × ${resolutionSize}`"
+                  />
                 <span class="advanced-res-val">{{ resolutionSize }} × {{ resolutionSize }}</span>
               </div>
               <div class="advanced-hint">表情包图片的生成边长（宽高相同），默认 512×512，范围 512–1024，步长 64。</div>
@@ -348,7 +360,7 @@
               <div class="advanced-cat-list">
                 <div v-for="(k, i) in categoryDrafts" :key="i" class="advanced-cat-row">
                   <span class="advanced-cat-index">{{ i + 1 }}</span>
-                  <linshe-input v-model="categoryDrafts[i]" class="advanced-cat-input" type="text" :disabled="categorySaving" />
+                  <linshe-input :model-value="k === emojiKeys[i] ? categoryName(k) : k" @update:model-value="categoryDrafts[i] = $event" :aria-label="$ui('表情类别 {0}', [i + 1])" class="advanced-cat-input" type="text" :disabled="categorySaving" />
                 </div>
                 </div>
               <div v-if="categoryError" class="emoji-error">{{ categoryError }}</div>
@@ -381,7 +393,7 @@
       </template>
     </linshe-modal>
     <!-- 全部生成弹窗 -->
-    <linshe-modal :model-value="showBatchDialog && !outfitConfirmation.open" :transition-ms="300" title="全部生成" @close="closeBatchDialog">
+    <linshe-modal :model-value="showBatchDialog && !outfitConfirmation.open" :transition-ms="300" title="全部生成" panel-class="emoji-batch-modal" @close="closeBatchDialog">
       <div class="advanced-body">
         <div class="advanced-content">
             <div class="advanced-section">
@@ -405,6 +417,9 @@ import { ref, computed, watch, onMounted, onBeforeUnmount, inject } from 'vue'
 import * as api from '../api/index.js'
 import LinsheModal from './ui/LinsheModal.vue'
 import LinsheButton from './ui/LinsheButton.vue'
+import LinsheSlider from './ui/LinsheSlider.vue'
+import { uiText, useDisplayMessage } from '../i18n/display.js'
+import { expressionName as categoryName } from '../i18n/character.js'
 import LinsheInput from './ui/LinsheInput.vue'
 import LinsheTabs from './ui/LinsheTabs.vue'
 import LinsheSwitch from './ui/LinsheSwitch.vue'
@@ -420,6 +435,47 @@ const emit = defineEmits(['close'])
 const toast = inject('toast')
 const confirmFn = inject('confirm', null)
 const show = ref(true)
+
+// Categories double as the keys used for image lookup. Never write a translated
+// label back into a set, a prompt or the category list on a language change.
+const setName = name => name === '默认表情包' ? uiText('默认表情包') : name
+const stickerErrors = new Set([
+  '表情类别不能重复',
+  '表情包组名称不能为空',
+  '表情包组不存在',
+  '表情包不存在',
+  '表情包不存在或不属于该角色',
+  '角色不存在',
+  '缺少图片数据',
+  '图片为空',
+  '所选服装尚未配置，请选择自动补全或使用默认外观',
+  '固定 tag 不能为空',
+  '表情类别名称不能为空',
+  '提示词生成失败',
+  '图片不能超过 6MB',
+  'ComfyUI 未返回图片',
+  '生成失败',
+])
+function stickerError(message) {
+  if (stickerErrors.has(message)) return uiText(message)
+  if (message === '仅支持 PNG / JPG / WEBP / GIF / BMP 图片') return uiText('请选择 PNG / JPG / WEBP / GIF / BMP 图片')
+  if (message === '该表情还没有 prompt，请先生成 prompt') return uiText('请先生成 prompt')
+  const count = /^表情类别固定为 (\d+) 个$/.exec(message)?.[1]
+  return count ? uiText('表情类别固定为 {0} 个', [count]) : message
+}
+function submitName(event, submit) {
+  if (event.isComposing || event.keyCode === 229) return
+  event.preventDefault()
+  submit()
+}
+function confirmSticker(title, message, okText) {
+  return confirmFn ? confirmFn({
+    get title() { return uiText(title) },
+    get message() { return message() },
+    get okText() { return uiText(okText) },
+    danger: true,
+  }) : window.confirm(message())
+}
 const selectedCharId = ref(null)
 const emojiSets = ref([])
 const selectedSetId = ref(null)
@@ -445,16 +501,16 @@ const uploadInputRef = ref(null)
 const showAdvancedSettings = ref(false)
 const categoryDrafts = ref([])
 const categorySaving = ref(false)
-const categoryError = ref('')
+const categoryError = useDisplayMessage()
 const fixedTagsDraft = ref('')
-const fixedTagsError = ref('')
+const fixedTagsError = useDisplayMessage()
 const styleMode = ref('half_body')
 const styleModeSaving = ref(false)
 const resolutionSize = ref(512)
 /** 表情包风格三种：徽章点击按此顺序循环切换 */
 const STYLE_MODE_ORDER = ['half_body', 'half_body_chibi', 'chibi_head']
 const STYLE_MODE_LABELS = { half_body: '半身LINE', half_body_chibi: '半身Q版', chibi_head: '猪鼻大头' }
-const styleModeOptions = STYLE_MODE_ORDER.map(value => ({ value, label: STYLE_MODE_LABELS[value] }))
+const styleModeOptions = computed(() => STYLE_MODE_ORDER.map(value => ({ value, label: uiText(STYLE_MODE_LABELS[value]) })))
 const styleModeHint = computed(() => {
   switch (styleMode.value) {
     case 'half_body_chibi':
@@ -554,7 +610,7 @@ function rowImage(charId, key) {
   return rowFor(charId, key)?.image_path || ''
 }
 function rowError(charId, key) {
-  return rowFor(charId, key)?.error_message || ''
+  return stickerError(rowFor(charId, key)?.error_message) || ''
 }
 /** 左侧进度：统计已勾选套装合计覆盖的类别，同名表情只计一次。 */
 function doneCount(charId) {
@@ -615,7 +671,7 @@ const batchProgressText = computed(() => {
   return `正在为「${batchCurrentName.value}」${batchPhaseLabel.value}（${batchIndex.value + 1}/${props.characters.length}）`
 })
 const imageProgressText = computed(() => {
-  if (busyKey.value) return `正在重新生成「${busyKey.value.split(':')[1]}」...`
+  if (busyKey.value) return `正在重新生成「${categoryName(busyKey.value.slice(busyKey.value.indexOf(':') + 1))}」...`
   const gen = selectedGeneratingCount.value
   if (gen > 0) {
     const done = doneCountInSet(selectedSetId.value)
@@ -624,7 +680,7 @@ const imageProgressText = computed(() => {
   if (generatingRowsCount.value > 0) return `其他角色还有 ${generatingRowsCount.value} 张表情包正在生成中`
   return ''
 })
-const scanTips = [
+const scanTipSources = [
   '正在为角色提炼表情脚本…',
   '正在翻阅角色档案与外观特征…',
   '正在推敲每个表情的镜头语言…',
@@ -645,7 +701,7 @@ async function loadOverview() {
     }
     ensureSelectedSetValid()
   } catch (err) {
-    toast?.('加载表情包数据失败: ' + err.message, 'error')
+    toast?.('加载表情包数据失败: ' + stickerError(err.message), 'error')
   }
 }
 
@@ -667,9 +723,9 @@ async function confirmCreateSet() {
     setRenaming.value = false
     await loadOverview()
     if (d.set?.id) selectedSetId.value = d.set.id
-    toast?.(`已创建并启用「${d.set?.name || '默认表情包'}」，生成图片后即可随机发送`, 'success')
+    toast?.(`已创建并启用「${setName(d.set?.name || '默认表情包')}」，生成图片后即可随机发送`, 'success')
   } catch (err) {
-    toast?.('创建表情包组失败: ' + err.message, 'error')
+    toast?.('创建表情包组失败: ' + stickerError(err.message), 'error')
   } finally {
     setBusy.value = false
   }
@@ -692,9 +748,9 @@ async function confirmRenameSet() {
     if (d.error) throw new Error(d.error)
     setRenaming.value = false
     await loadOverview()
-    toast?.(`表情包组已重命名为「${d.set?.name || renameSetName.value.trim()}」`, 'success')
+    toast?.(`表情包组已重命名为「${setName(d.set?.name || renameSetName.value.trim())}」`, 'success')
   } catch (err) {
-    toast?.('重命名失败: ' + err.message, 'error')
+    toast?.('重命名失败: ' + stickerError(err.message), 'error')
   } finally {
     setBusy.value = false
   }
@@ -710,11 +766,11 @@ async function toggleSetEnabled(target, enabled) {
     const d = await api.activateEmojiSet(target.id, enabled)
     if (d.error) throw new Error(d.error)
     await loadOverview()
-    toast?.(`「${target.name}」已${enabled ? '加入' : '移出'}随机发送`, 'success')
+    toast?.(uiText(enabled ? '「{0}」已加入随机发送' : '「{0}」已移出随机发送', [setName(target.name)]), 'success')
   } catch (err) {
     const current = emojiSets.value.find(s => s.id === target.id)
     if (current) current.is_active = previous
-    toast?.('保存表情包选择失败: ' + err.message, 'error')
+    toast?.('保存表情包选择失败: ' + stickerError(err.message), 'error')
   } finally {
     setBusy.value = false
   }
@@ -724,24 +780,23 @@ async function toggleSetEnabled(target, enabled) {
 async function removeSelectedSet() {
   const target = selectedSet.value
   if (!target || setBusy.value || generating.value) return
-  let message = `确定删除表情包组「${target.name}」吗？仅删除该组配置，已生成的图片文件与聊天记录不受影响。`
-  if (target.is_active) {
-    message += enabledSetCount.value > 1
-      ? '删除后继续从其他已勾选套装随机发送。'
-      : '删除后没有已勾选的套装，聊天时不会发表情包。'
-  }
-  const confirmed = confirmFn
-    ? await confirmFn({ title: '删除表情包组', message, okText: '删除', danger: true })
-    : window.confirm(message)
+  const confirmed = await confirmSticker('删除表情包组', () => {
+    const text = uiText('确定删除表情包组「{0}」吗？仅删除该组配置，已生成的图片文件与聊天记录不受影响。', [setName(target.name)])
+    if (!target.is_active) return text
+    const note = enabledSetCount.value > 1
+      ? uiText('删除后继续从其他已勾选套装随机发送。')
+      : uiText('删除后没有已勾选的套装，聊天时不会发表情包。')
+    return text + '\n' + note
+  }, '删除')
   if (!confirmed) return
   setBusy.value = true
   try {
     const d = await api.deleteEmojiSet(target.id)
     if (d.error) throw new Error(d.error)
     await loadOverview()
-    toast?.(`表情包组「${target.name}」已删除`, 'success')
+    toast?.(`表情包组「${setName(target.name)}」已删除`, 'success')
   } catch (err) {
-    toast?.('删除表情包组失败: ' + err.message, 'error')
+    toast?.('删除表情包组失败: ' + stickerError(err.message), 'error')
   } finally {
     setBusy.value = false
   }
@@ -755,7 +810,7 @@ async function loadCategories() {
   } catch (err) {
     emojiKeys.value = []
     categoryDrafts.value = []
-    toast?.('加载表情类别失败: ' + err.message, 'error')
+    toast?.('加载表情类别失败: ' + stickerError(err.message), 'error')
   }
   try {
     const t = await api.getEmojiFixedTags()
@@ -780,10 +835,10 @@ async function toggleStyleMode() {
     if (t.error) throw new Error(t.error)
     fixedTagsDraft.value = t.tags || fixedTagsDraft.value
     styleMode.value = t.styleMode || nextMode
-    toast?.(`表情包风格已切换为${STYLE_MODE_LABELS[styleMode.value] || nextMode}`, 'success')
+    toast?.(`表情包风格已切换为${uiText(STYLE_MODE_LABELS[styleMode.value]) || nextMode}`, 'success')
   } catch (err) {
     styleMode.value = previousMode
-    toast?.('切换表情包风格失败: ' + err.message, 'error')
+    toast?.('切换表情包风格失败: ' + stickerError(err.message), 'error')
   } finally {
     styleModeSaving.value = false
   }
@@ -812,7 +867,7 @@ async function generateAll() {
     if (generatingRowsCount.value > 0) startPolling()
     toast?.('表情包已开始生成', 'success')
   } catch (err) {
-    toast?.('生成表情包失败: ' + err.message, 'error')
+    toast?.('生成表情包失败: ' + stickerError(err.message), 'error')
   } finally {
     starting.value = false
     promptPendingCharIds.value = promptPendingCharIds.value.filter(id => id !== charId)
@@ -831,7 +886,7 @@ async function regenerateAllImages() {
     if (d.count > 0) toast?.(`已开始重新生成 ${d.count} 张表情图片`, 'success')
     else toast?.('没有可重新生成的表情，请先「完全重做」提炼提示词', 'info')
   } catch (err) {
-    toast?.('重新生成失败: ' + err.message, 'error')
+    toast?.('重新生成失败: ' + stickerError(err.message), 'error')
   }
 }
 
@@ -897,7 +952,7 @@ async function startBatchGenerate() {
     missingOutfitPolicy = await confirmStandingOutfits(() => api.preflightEmojiOutfits(chars.map(c => c.id), scene))
     if (missingOutfitPolicy === null) return
   } catch (err) {
-    toast?.('检查所选服装失败: ' + err.message, 'error')
+    toast?.('检查所选服装失败: ' + stickerError(err.message), 'error')
     return
   } finally { batchPreparing.value = false }
   showBatchDialog.value = false
@@ -937,7 +992,7 @@ async function startBatchGenerate() {
         batchCompleted.value = okCount
       } catch (err) {
         promptPendingCharIds.value = promptPendingCharIds.value.filter(id => id !== c.id)
-        toast?.(`「${name}」生成失败: ${err.message}`, 'error')
+        toast?.(`「${name}」生成失败: ${stickerError(err.message)}`, 'error')
       }
       await loadOverview()
     }
@@ -963,11 +1018,11 @@ async function generateOneImage(charId, key) {
   try {
     const d = await api.regenerateEmojiImage(charId, key, artist.value, selectedSetId.value)
     if (d.error) throw new Error(d.error)
-    if (d.ok) toast?.(`「${key}」图片已生成`, 'success')
-    else toast?.(d.error || '生成失败', 'error')
+    if (d.ok) toast?.(`「${categoryName(key)}」图片已生成`, 'success')
+    else toast?.(stickerError(d.error) || '生成失败', 'error')
     await loadOverview()
   } catch (err) {
-    toast?.('生成失败: ' + err.message, 'error')
+    toast?.('生成失败: ' + stickerError(err.message), 'error')
   } finally {
     busyKey.value = ''
   }
@@ -1006,7 +1061,7 @@ async function onUploadFileChange(e) {
   try {
     base64 = await readFileAsDataURL(file)
   } catch (err) {
-    toast?.('读取图片失败: ' + err.message, 'error')
+    toast?.('读取图片失败: ' + stickerError(err.message), 'error')
     return
   }
   const keyId = target.charId + ':' + target.key
@@ -1014,10 +1069,10 @@ async function onUploadFileChange(e) {
   try {
     const d = await api.uploadEmojiImage(target.charId, target.key, base64, selectedSetId.value)
     if (d.error) throw new Error(d.error)
-    toast?.(`「${target.key}」图片已上传`, 'success')
+    toast?.(`「${categoryName(target.key)}」图片已上传`, 'success')
     await loadOverview()
   } catch (err) {
-    toast?.('上传失败: ' + err.message, 'error')
+    toast?.('上传失败: ' + stickerError(err.message), 'error')
   } finally {
     uploadingKey.value = ''
   }
@@ -1026,18 +1081,17 @@ async function onUploadFileChange(e) {
 async function removeEmoji(charId, key) {
   const keyId = charId + ':' + key
   if (batchRunning.value || deletingKey.value || busyKey.value || uploadingKey.value) return
-  const confirmed = confirmFn
-    ? await confirmFn({ title: '清空表情图片', message: `确定清空「${key}」的图片吗？`, okText: '清空', danger: true })
-    : window.confirm(`确定清空「${key}」的图片吗？`)
+  const confirmed = await confirmSticker('清空表情图片', () =>
+    uiText('确定清空「{0}」的图片吗？', [categoryName(key)]), '清空')
   if (!confirmed) return
   deletingKey.value = keyId
   try {
     const d = await api.deleteEmoji(charId, key, selectedSetId.value)
     if (d.error) throw new Error(d.error)
     await loadOverview()
-    toast?.(`「${key}」图片已清空`, 'success')
+    toast?.(`「${categoryName(key)}」图片已清空`, 'success')
   } catch (err) {
-    toast?.('删除失败: ' + err.message, 'error')
+    toast?.('删除失败: ' + stickerError(err.message), 'error')
   } finally {
     deletingKey.value = ''
   }
@@ -1050,11 +1104,11 @@ async function saveAdvancedSettings() {
   categoryError.value = ''
   fixedTagsError.value = ''
   if (keys.length === 0 || keys.some(k => !k)) {
-    categoryError.value = '表情类别名称不能为空'
+    categoryError.value = () => uiText('表情类别名称不能为空')
     return
   }
   if (!tagsText) {
-    fixedTagsError.value = '固定 tag 不能为空'
+    fixedTagsError.value = () => uiText('固定 tag 不能为空')
     return
   }
   const size = Math.round(Number(resolutionSize.value)) || 512
@@ -1076,8 +1130,8 @@ async function saveAdvancedSettings() {
     if (t.resolution) resolutionSize.value = t.resolution.width
     toast?.('高级设置已保存', 'success')
   } catch (err) {
-    categoryError.value = err.message
-    toast?.('保存失败: ' + err.message, 'error')
+    categoryError.value = () => stickerError(err.message)
+    toast?.('保存失败: ' + stickerError(err.message), 'error')
   } finally {
     categorySaving.value = false
   }
@@ -1088,7 +1142,7 @@ function startScanTips() {
   scanTipIndex.value = 0
   let idx = 0
   scanTipTimer = setInterval(() => {
-    idx = (idx + 1) % scanTips.length
+    idx = (idx + 1) % scanTipSources.length
     scanTipIndex.value = idx
   }, 2200)
 }
@@ -1146,6 +1200,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+.emoji-contents { display: contents; }
 .emoji-body {
   flex: 1;
   min-height: 0;
@@ -1209,10 +1264,10 @@ onBeforeUnmount(() => {
   display: flex; align-items: center; justify-content: center;
 }
 .emoji-gen-phrase p {
-  margin: 0; font-size: 0.85rem; color: var(--text-secondary); white-space: nowrap;
+  margin: 0; font-size: 0.85rem; color: var(--text-secondary); overflow-wrap: anywhere;
 }
 .emoji-gen-phrase-enter-active, .emoji-gen-phrase-leave-active {
-  transition: all 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .emoji-gen-phrase-leave-to {
   transform: translateY(-14px); opacity: 0;
@@ -1650,7 +1705,7 @@ onBeforeUnmount(() => {
   transition: opacity 0.16s ease, transform 0.16s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
   user-select: none;
 }
-.emoji-card:hover .emoji-card-delete {
+.emoji-card:hover .emoji-card-delete, .emoji-card-delete:focus-visible {
   opacity: 1;
   transform: translateY(0);
 }
@@ -1711,10 +1766,13 @@ onBeforeUnmount(() => {
 }
 .emoji-card-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
-.emoji-card-actions .btn-sm {
-  flex: 1;
+.emoji-card-actions > .ls-btn {
+  flex: 1 0 max-content;
+  min-width: 0;
+  max-width: 100%;
 }
 .emoji-error {
   font-size: 11px;
@@ -1761,57 +1819,14 @@ onBeforeUnmount(() => {
 .advanced-tags-input {
   width: 100%;
   padding: 9px 12px;
-  word-break: break-all;
+  overflow-wrap: anywhere;
 }
 .advanced-res-row {
   display: flex;
   align-items: center;
   gap: 12px;
 }
-.advanced-res-slider {
-  flex: 1;
-  min-width: 0;
-  height: 16px;
-  margin: 0;
-  border: none;
-  -webkit-appearance: none;
-  appearance: none;
-  background: transparent;
-  cursor: pointer;
-}
-.advanced-res-slider::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: 2px;
-  background: var(--bg-tertiary);
-}
-.advanced-res-slider::-moz-range-track {
-  height: 4px;
-  border-radius: 2px;
-  background: var(--bg-tertiary);
-}
-.advanced-res-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--accent);
-  margin-top: -6px;
-  box-shadow: 0 1px 4px rgba(var(--accent-rgb), 0.35);
-  cursor: pointer;
-}
-.advanced-res-slider::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--accent);
-  border: none;
-  box-shadow: 0 1px 4px rgba(var(--accent-rgb), 0.35);
-  cursor: pointer;
-}
-.advanced-res-slider:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
+.advanced-res-slider { flex: 1; min-width: 0; }
 .advanced-res-val {
   flex-shrink: 0;
   min-width: 76px;
@@ -1938,9 +1953,13 @@ onBeforeUnmount(() => {
   .emoji-char-item { flex-shrink: 0; width: 100%; box-sizing: border-box; }
   .emoji-char-meta { flex: 1; width: 100%; }
 
-  .emoji-body {
-    flex: 1 0 auto;
-    overflow: visible;
+  .emoji-contents {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
     gap: 8px;
     margin: 0;
     padding: 0;
@@ -1973,34 +1992,7 @@ onBeforeUnmount(() => {
   .emoji-char-trigger-count { font-size: 11px; font-weight: 600; color: var(--text-secondary); }
   .emoji-char-trigger-chevron { color: var(--text-secondary); transition: transform 0.2s ease; }
   .emoji-char-trigger-chevron.open { transform: rotate(180deg); color: var(--accent); }
-  .emoji-char-layer.open {
-    position: fixed;
-    inset: 0;
-    z-index: 60;
-    display: block;
-  }
-  .emoji-picker-scrim {
-    position: absolute;
-    inset: 0;
-    padding: 0;
-    border: 0;
-    background: rgba(0, 0, 0, 0.24);
-    cursor: default;
-  }
-  .emoji-char-dropdown {
-    position: absolute;
-    top: calc(90px + env(safe-area-inset-top, 0px));
-    left: 0;
-    right: 0;
-    padding: 10px;
-    max-height: min(72dvh, 540px);
-    overflow: hidden;
-    border-radius: 14px;
-    background: var(--bg-secondary);
-    border: 1px solid var(--glass-border);
-    box-shadow: var(--shadow-lg);
-  }
-  .emoji-dropdown-head { padding: 10px 12px 6px; font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+  .emoji-char-dropdown { min-width: 0; }
   .emoji-char-list {
     flex-direction: column;
     overflow-y: auto;
@@ -2042,31 +2034,11 @@ onBeforeUnmount(() => {
   .emoji-char-title { display: none; }
   .emoji-card { padding: 8px; border-radius: 10px; gap: 6px; }
   .emoji-card-delete { opacity: 1; transform: none; }
-  .emoji-card-actions { flex-wrap: nowrap; }
-  .emoji-card-actions .btn-sm {
-    flex: 1 1 0;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
 
-  .emoji-picker-fade-enter-active,
-  .emoji-picker-fade-leave-active { transition: opacity 0.18s ease; }
-  .emoji-picker-fade-enter-from,
-  .emoji-picker-fade-leave-to { opacity: 0; }
-  .emoji-picker-fade-enter-active .emoji-char-dropdown,
-  .emoji-picker-fade-leave-active .emoji-char-dropdown { transition: transform 0.18s ease; }
-  .emoji-picker-fade-enter-from .emoji-char-dropdown,
-  .emoji-picker-fade-leave-to .emoji-char-dropdown { transform: translateY(-6px); }
 
-  @media (prefers-reduced-motion: reduce) {
-    .emoji-picker-fade-enter-active,
-    .emoji-picker-fade-leave-active,
-    .emoji-picker-fade-enter-active .emoji-char-dropdown,
-    .emoji-picker-fade-leave-active .emoji-char-dropdown { transition: none; }
-  }
 }
+.emoji-scan-enter-active, .emoji-scan-leave-active { transition: opacity .3s ease; }
+.emoji-scan-enter-from, .emoji-scan-leave-to { opacity: 0; }
 </style>
 
 <style>
@@ -2078,13 +2050,5 @@ onBeforeUnmount(() => {
   flex-direction: column;
   overflow: hidden;
   padding: 0;
-}
-@media (max-width: 767px) {
-  /* 手机端由正文统一滚动，设置区与图片列表一起移动。 */
-  .modal-body.emoji-manager-body {
-    overflow-y: auto;
-    overscroll-behavior-y: contain;
-    -webkit-overflow-scrolling: touch;
-  }
 }
 </style>

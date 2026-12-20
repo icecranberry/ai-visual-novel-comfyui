@@ -34,7 +34,7 @@
           <p class="bfc-desc">
             <template v-if="building.descriptionMissing"><span class="bfc-desc-missing">还没有用途描述——置空就用店名当用途描述，生成功能照常可用；补一句它做什么用会更贴合。</span></template>
             <template v-else>{{ building.description }}</template>
-            <span class="bfc-desc-source">（来源：{{ sourceLabel(building) }}）</span>
+            <span class="bfc-desc-source">{{ $ui('（来源：{0}）', [sourceLabel(building)]) }}</span>
           </p>
           <div v-if="building.features.length" class="bfc-features">
             <div v-for="feature in building.features" :key="feature.featureId" class="bfc-feature">

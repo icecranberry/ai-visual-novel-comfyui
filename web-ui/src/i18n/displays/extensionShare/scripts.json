@@ -1,0 +1,32 @@
+{
+  "components/mods/ModTransfer.vue": [
+    "detail|strategies|note||只补缺失的偏好和记录。支持分项合并的角色设置会逐人比对。",
+    "detail|strategies|note||同一记录采用备份，保留本机独有的记录。未声明分项合并的偏好会整项覆盖。",
+    "detail|strategies|note||替换备份中包含的偏好键。对应键下只在本机存在的记录也会被移除。",
+    "display|installLabel|||切换并启用本地版",
+    "display|installLabel|||确认启用",
+    "display|installLabel|||确认导入",
+    "display|installLabel|||确认替换并导入",
+    "display|installLabel|||确认覆盖偏好并安装",
+    "display|title|||从 GitHub 安装",
+    "display|title|||启用本地 Mod",
+    "display|title|||导入 Mod",
+    "display|title|||导出 Mod",
+    "label|modes|label||GitHub 文件",
+    "label|modes|label||分享 Mod",
+    "label|modes|label||私人备份",
+    "label|strategies|label||保留本机",
+    "label|strategies|label||整项替换",
+    "label|strategies|label||采用备份",
+    "notice|apply||toast|已安装所选 Mod",
+    "notice|apply||toast|已安装，部分扩展未启动，请查看详情",
+    "notice|download||toast|仓库文件已下载",
+    "notice|download||toast|已生成 ZIP",
+    "other|change|add||新增",
+    "other|change|same||同版",
+    "other|inspectGithub||Error|此仓库已不包含所选 Mod，请核对作者的发布记录。"
+  ],
+  "views/ModsView.vue": [
+    "display|actionLabel|||仅安装"
+  ]
+}

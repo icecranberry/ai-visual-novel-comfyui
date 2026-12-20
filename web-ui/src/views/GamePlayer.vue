@@ -1,8 +1,8 @@
 <template>
   <main class="game-theme game-player" :class="{ 'is-leaving': leaving }">
-    <iframe v-if="game && !error" :key="frameRevision" ref="frame" :src="game.entryUrl" @load="syncHoloInsets" :title="game.name" :allow="isOfficialTavern() || isParallelLife() || game.source === 'official' && game.id === 'holo-card-arena' ? 'autoplay' : undefined" :inert="Boolean(picturePreview)" sandbox="allow-scripts" referrerpolicy="same-origin" />
+    <iframe v-if="game && !error" :key="frameRevision" ref="frame" :src="game.entryUrl" @load="syncHoloInsets" :title="game.source === 'official' ? gameTerm(game.name) : game.name" :allow="isOfficialTavern() || isParallelLife() || game.source === 'official' && game.id === 'holo-card-arena' ? 'autoplay' : undefined" :inert="Boolean(picturePreview)" sandbox="allow-scripts" referrerpolicy="same-origin" />
     <div v-if="error || game?.source !== 'official' || !['trpg-simulator', 'midnight-tavern', 'parallel-life', 'velvet-monopoly', 'holo-card-arena'].includes(game?.id)" class="game-exit"><GameAction variant="quiet" compact @click="exit">← 游戏馆</GameAction></div>
-    <div v-if="error" class="game-error" role="alert">{{ error }}</div>
+    <div v-if="error" class="game-error" role="alert">{{ gameTerm(error) }}</div>
   </main>
   <Teleport to="body">
     <div v-if="isOfficialTrpg() || isParallelLife()" ref="pictureOverlay" tabindex="-1" style="--vel-z-index: 11000">
@@ -21,6 +21,9 @@
   <Toast v-if="hasPictureEdits()" ref="toast" />
 </template>
 <script setup>
+import { locale } from '../i18n/index.js'
+import { useCatalogTerms } from '../i18n/catalogs.js'
+const gameTerm = useCatalogTerms('arcade')
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ImageEditTaskFloater from '../components/ImageEditTaskFloater.vue'
@@ -282,7 +285,7 @@ async function receive(event) {
   if (inFlight >= 16 || JSON.stringify(data).length > 5 * 1024 * 1024) { reply({ error: '游戏请求过多或数据过大' }); return }
   seen.add(data.id); if (seen.size > 10000) seen.delete(seen.values().next().value)
   inFlight++
-  try { reply({ result: await dispatch(data.method, data.args || {}) }) } catch (error) { reply({ error: error.message, status: error.status }) } finally { inFlight-- }
+  try { reply({ result: await dispatch(data.method, data.args || {}) }) } catch (error) { reply({ error: game.value?.source === 'official' ? gameTerm(error.message) : error.message, status: error.status }) } finally { inFlight-- }
 }
 async function loadGame() {
   const revision = ++manifestRequest
@@ -290,6 +293,11 @@ async function loadGame() {
     const next = await request(devQuery)
     if (revision !== manifestRequest || abort.signal.aborted) return
     if (!next.enabled || !next.compatible) throw new Error('游戏已停用或版本不兼容')
+    if (next.source === 'official') {
+      const entry = new URL(next.entryUrl, location.origin)
+      entry.searchParams.set('lang', locale.value)
+      next.entryUrl = entry.href
+    }
     game.value = next
     error.value = ''
     pendingFrameReload = false

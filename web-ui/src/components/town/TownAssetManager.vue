@@ -131,6 +131,7 @@
 <script setup>
 import LinsheModal from '../ui/LinsheModal.vue'
 
+import { uiText } from '../../i18n/display.js'
 import { computed, ref, watch } from 'vue'
 import * as api from '../../api/index.js'
 import LinsheButton from '../ui/LinsheButton.vue'
@@ -145,7 +146,7 @@ const props = defineProps({
   open: { type: Boolean, default: false },
   asset: { type: Object, default: null },
   title: { type: String, default: '' },
-  hint: { type: String, default: '点击底色或多余白色' },
+  hint: { type: String, default: '' },
   /** 传入后用于 NPC/玩家这类需要沿用向导配置的重绘；返回最新 asset 即可 */
   regenerate: { type: Function, default: null },
 })
@@ -183,7 +184,7 @@ const tileSourceUrl = computed(() => {
 const useTileCropper = computed(() => isTileAsset.value && !!tileSourceUrl.value)
 /** 初始菱形：用户上次调的 > 生成时自动检测的 */
 const tileCropInitial = computed(() => displayAsset.value?.meta?.tileCrop || displayAsset.value?.meta?.sourceDiamond || null)
-const editorHint = computed(() => (isTileAsset.value ? '这张地皮没有裁剪前原图，重新生成后才能用菱形微调' : props.hint))
+const editorHint = computed(() => (isTileAsset.value ? '这张地皮没有裁剪前原图，重新生成后才能用菱形微调' : props.hint || uiText('点击底色或多余白色')))
 /** 这张素材在 meta 里有没有生成期的原始需求快照（desc/styleTags/朝向/占格/地标） */
 const hasRequestSnapshot = computed(() => {
   const meta = displayAsset.value?.meta || {}
@@ -498,7 +499,7 @@ watch(() => props.open, async (open) => {
   padding: 5px 9px;
 }
 
-.tam-fade-enter-active, .tam-fade-leave-active { transition: opacity 0.2s ease; }
+.tam-fade-enter-active, .tam-fade-leave-active { transition: opacity 0.3s ease; }
 .tam-fade-enter-from, .tam-fade-leave-to { opacity: 0; }
 :global(.linshe-modal.asset-manager-modal) { width: min(1360px, 96vw); }
 @media (max-width: 900px) {

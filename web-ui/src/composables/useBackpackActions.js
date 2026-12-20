@@ -1,4 +1,6 @@
 import { ref, computed, onUnmounted } from 'vue'
+import { characterLabel } from '../i18n/index.js'
+import { uiText } from '../i18n/display.js'
 import { useBackpackStore } from '../stores/backpack.js'
 import { emitAppearanceApplied, emitAppearanceRestored } from '../utils/characterReactionProducers.js'
 
@@ -299,24 +301,26 @@ export function useBackpackActions({ confirm, toast }) {
     showCharPicker.value = false
     // 小镇货摊买来的道具不是消耗品，是送给角色的礼物：送出后由后端写一段 TA 怎么用它的小故事并配图。
     const isGift = item.source_type === 'trade'
-    const effectHint = isGift
-      ? ``
-      : {
-          outfit: `会让 ${char.display_name} 换上这套服装，持续一天`,
-          world_outfit: `会让 ${char.display_name} 换上这套来自当前世界观的服装，持续一天`,
-          hairstyle: `会让 ${char.display_name} 换上这个发型，持续一天`,
-          transform: `会让 ${char.display_name} 变身成这种形态，持续一天`,
-          buff: `会让 ${char.display_name} 在接下来几小时的对话中带上这种状态`,
-          mood: `会立即把 ${char.display_name} 的心情修复为开心`,
-          favor: `会立即提升与 ${char.display_name} 的亲密度`,
-        }[item.kind] || '使用后立即生效'
-
     const ok = await confirm?.({
-      title: isGift ? '送出礼物' : '使用道具',
-      message: isGift
-        ? `确定把「${item.name}」送给 ${char.display_name} 吗？\n${effectHint}`
-        : `确定对 ${char.display_name} 使用「${item.name}」吗？\n${effectHint}`,
-      okText: isGift ? '送出' : '使用',
+      get title() { return uiText(isGift ? '送出礼物' : '使用道具') },
+      get message() {
+        const recipient = characterLabel(char) || char.name || uiText('未命名角色')
+        const effectHint = isGift
+          ? ``
+          : {
+              outfit: `会让 ${recipient} 换上这套服装，持续一天`,
+              world_outfit: `会让 ${recipient} 换上这套来自当前世界观的服装，持续一天`,
+              hairstyle: `会让 ${recipient} 换上这个发型，持续一天`,
+              transform: `会让 ${recipient} 变身成这种形态，持续一天`,
+              buff: `会让 ${recipient} 在接下来几小时的对话中带上这种状态`,
+              mood: `会立即把 ${recipient} 的心情修复为开心`,
+              favor: `会立即提升与 ${recipient} 的亲密度`,
+            }[item.kind] || '使用后立即生效'
+        return isGift
+          ? uiText('确定把「{0}」送给 {1} 吗？\n{2}', [item.name, recipient, effectHint]).trim()
+          : uiText('确定对 {0} 使用「{1}」吗？\n{2}', [recipient, item.name, effectHint])
+      },
+      get okText() { return uiText(isGift ? '送出' : '使用') },
     })
     if (!ok) { pendingItem.value = null; return }
     try {

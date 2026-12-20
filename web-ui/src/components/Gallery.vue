@@ -15,11 +15,11 @@
           :key="ch.id"
           class="char-avatar"
           :class="{ active: activeCharId === ch.id }"
-          :title="ch.display_name"
+          :title="characterLabel(ch)"
           @click="onCharChange(ch.id)"
         >
           <img v-if="ch.avatar_path" :src="ch.avatar_path" class="char-avatar-img" alt="" />
-          <span v-else>{{ ch.display_name?.charAt(0) || '?' }}</span>
+          <span v-else>{{ characterLabel(ch)?.charAt(0) || '?' }}</span>
         </div>
       </div>
     </div>
@@ -37,16 +37,16 @@
 
     <!-- 按时间分组的图片网格 -->
     <template v-if="images.length > 0">
-      <div v-for="group in visibleDayGroups" :key="group.label" class="gallery-group">
+      <div v-for="group in visibleDayGroups" :key="group.dayStart" class="gallery-group">
         <div class="group-header">
           <span class="group-label">{{ group.label }}</span>
-          <span class="group-count">{{ group.images.length }} 张</span>
-          <button
+          <span class="group-count">{{ $ui('{0} 张图片', [group.images.length]) }}</span>
+          <linshe-button
             v-if="selectMode"
-            type="button"
+            variant="chip" size="sm"
             class="group-pick"
             @click="toggleGroup(group)"
-          >{{ groupAllSelected(group) ? '取消全选' : '全选本组' }}</button>
+          >{{ groupAllSelected(group) ? '取消全选' : '全选本组' }}</linshe-button>
         </div>
         <div class="gallery-grid stagger">
           <div
@@ -88,7 +88,7 @@
     <!-- 多选操作栏（底部悬浮，选择模式下常驻） -->
     <Transition name="pick-bar">
       <div v-if="selectMode" class="pick-bar">
-        <span class="pick-count">已选 <b>{{ selectedCount }}</b> 张</span>
+        <span class="pick-count">{{ $ui('已选') }} <b>{{ selectedCount }}</b></span>
         <div class="pick-actions">
           <linshe-button size="sm" variant="secondary" :disabled="deleting" @click="selectAllVisible">全选</linshe-button>
           <linshe-button size="sm" variant="secondary" :disabled="!selectedCount || deleting" @click="clearSelection">清空</linshe-button>
@@ -98,7 +98,8 @@
             :disabled="!selectedCount || deleting"
             :loading="deleting"
             @click="doBatchDelete"
-          >删除{{ selectedCount ? ` ${selectedCount} 张` : '' }}</linshe-button>
+            :aria-label="selectedCount ? $ui('删除 {0} 张', [selectedCount]) : $ui('删除')"
+          >删除</linshe-button>
         </div>
       </div>
     </Transition>
@@ -118,6 +119,8 @@
 </template>
 
 <script setup>
+import { locale, characterLabel } from '../i18n/index.js'
+import { uiText } from '../i18n/display.js'
 import { ref, computed, inject, onMounted } from 'vue'
 import { listGalleryImages, deleteImagesBatch } from '../api/index.js'
 import ImageLightbox from './ImageLightbox.vue'
@@ -130,7 +133,7 @@ const PAGE_SIZE = 60
 
 const emit = defineEmits(['loaded', 'select-mode-change'])
 
-const confirmFn = inject('confirmFn', null)
+const confirmFn = inject('confirm', null)
 const toastFn = inject('toast', null)
 
 const images = ref([])
@@ -158,7 +161,7 @@ const folderOptions = computed(() => {
     for (const f of folders.value) sum += f.count
     all.count = sum
   }
-  return [all, ...folders.value.map(f => ({ value: f.key, label: f.label, count: f.count }))]
+  return [all, ...folders.value.map(f => ({ value: f.key, label: f.key === f.label ? f.label : uiText(f.label), count: f.count }))]
 })
 
 const allDayGroups = computed(() => {
@@ -166,7 +169,9 @@ const allDayGroups = computed(() => {
 
   const now = new Date()
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
-  const yesterdayStart = todayStart - 86400000
+  const yesterdayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1).getTime()
+  const current = new Intl.DateTimeFormat(locale.value, { month: 'short', day: 'numeric' })
+  const previous = new Intl.DateTimeFormat(locale.value, { year: 'numeric', month: 'short', day: 'numeric' })
   const thisYear = now.getFullYear()
 
   const map = new Map()
@@ -181,13 +186,9 @@ const allDayGroups = computed(() => {
     } else if (dayStart >= yesterdayStart) {
       label = '昨天'
     } else {
-      const m = d.getMonth() + 1
-      const day = d.getDate()
-      if (d.getFullYear() === thisYear) {
-        label = `${m}月${day}日`
-      } else {
-        label = `${d.getFullYear()}年${m}月${day}日`
-      }
+      label = Number.isFinite(dayStart)
+        ? (d.getFullYear() === thisYear ? current : previous).format(d)
+        : uiText('历史')
     }
 
     if (!map.has(dayStart)) {
@@ -308,10 +309,15 @@ async function doBatchDelete() {
   const urls = selectedUrls()
   if (!urls.length || deleting.value) return
 
-  const msg = `确定删除选中的 ${urls.length} 张图片吗？\n删除后无法恢复（聊天里引用了这些图的记录也会一并清理）。`
+  const prompt = () => uiText('确定删除选中的 {0} 张图片吗？\n删除后无法恢复（聊天里引用了这些图的记录也会一并清理）。', [urls.length])
   const ok = confirmFn
-    ? await confirmFn({ title: '删除图片', message: msg, okText: '删除', danger: true })
-    : window.confirm(msg)
+    ? await confirmFn({
+        get title() { return uiText('删除图片') },
+        get message() { return prompt() },
+        get okText() { return uiText('删除') },
+        danger: true,
+      })
+    : window.confirm(prompt())
   if (!ok) return
 
   deleting.value = true
@@ -600,19 +606,7 @@ defineExpose({ refresh, toggleSelectMode })
 }
 
 /* 分组头的「全选本组」 */
-.group-pick {
-  margin-left: auto;
-  padding: 3px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--glass-border);
-  background: var(--bg-tertiary);
-  color: var(--text-secondary);
-  font-family: inherit;
-  font-size: 11px; font-weight: 600;
-  cursor: pointer;
-  transition: color 0.15s, border-color 0.15s, background 0.15s;
-}
-.group-pick:hover { color: var(--accent); border-color: var(--accent); background: rgba(var(--accent-rgb), 0.08); }
+.group-pick { margin-left: auto; }
 
 /* ── 底部多选操作栏 ── */
 .pick-bar {
@@ -631,8 +625,8 @@ defineExpose({ refresh, toggleSelectMode })
 .pick-count b { color: var(--accent); font-size: 15px; font-weight: 700; }
 .pick-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 
-.pick-bar-enter-active { transition: all 0.24s cubic-bezier(0.3, 1.2, 0.5, 1); }
-.pick-bar-leave-active { transition: all 0.16s cubic-bezier(0.4, 0, 0.2, 1); }
+.pick-bar-enter-active { transition: all 0.3s cubic-bezier(0.3, 1.2, 0.5, 1); }
+.pick-bar-leave-active { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
 .pick-bar-enter-from, .pick-bar-leave-to { opacity: 0; transform: translateY(16px); }
 
 .gallery-item .img-wrapper {

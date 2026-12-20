@@ -6,6 +6,7 @@
     full
     full-height
     :transition-ms="300"
+    panel-class="studio-3d-panel"
     body-class="modal-workspace-body"
     @update:model-value="emit('update:modelValue', $event)"
     @after-leave="afterLeave"
@@ -27,17 +28,18 @@
             @webglcontextrestored="onContextRestored"
           />
           <div v-if="rendererError" class="pose-preview-error">
-            <p class="pose-note" role="alert">{{ rendererError }}</p>
+            <p class="pose-note" role="alert">{{ $ui(rendererError) }}</p>
             <studio-button :disabled="!modelValue" @click="retryRenderer">重试预览</studio-button>
           </div>
         </div>
         <figcaption class="pose-caption pose-note">
-          <span>拖动圆点调整头和手脚，菱形调整关节。拖空白处转动机位，滚轮或双指缩放。</span>
+          <span class="pose-help">拖动圆点调整头和手脚，菱形调整关节。拖空白处转动机位，滚轮或双指缩放。</span>
           <span v-if="renderedSize" class="pose-dimensions">{{ renderedSize.width }} × {{ renderedSize.height }}</span>
         </figcaption>
       </figure>
 
       <div class="pose-tools">
+        <p class="pose-note pose-help-mobile">拖动圆点调整头和手脚，菱形调整关节。拖空白处转动机位，滚轮或双指缩放。</p>
         <section v-if="!capabilityAvailable" class="pose-section">
           <h4>ComfyUI 姿势控制不可用</h4>
           <p class="pose-note" role="status">{{ capabilityReason }}</p>
@@ -46,11 +48,11 @@
             <studio-button :disabled="!modelValue" :loading="checking" @click="emit('refresh-capability')">重新检测模型</studio-button>
           </div>
           <p v-if="capability?.modelDirectory" class="pose-note">
-            将模型放入 <code>{{ capability.modelDirectory }}</code>，再点「重新检测模型」。
+            {{ $ui('模型目录') }} <code>{{ capability.modelDirectory }}</code><br />{{ $ui('放入后重新检测模型。') }}
           </p>
         </section>
 
-        <p v-if="restoreNotice" class="pose-note pose-error" role="status">{{ restoreNotice }}</p>
+        <p v-if="restoreNotice" class="pose-note pose-error" role="status">{{ $ui(restoreNotice) }}</p>
 
         <section class="pose-section">
           <h4>姿势预设</h4>
@@ -64,7 +66,7 @@
               :disabled="!canEdit"
               @click="studio?.setPose(id)"
             >
-              {{ label }}
+              {{ $ui(label) }}
             </studio-button>
           </div>
         </section>
@@ -85,18 +87,18 @@
               :active="activeJoint === key" :aria-pressed="activeJoint === key" :disabled="!canEdit"
               @click="studio?.selectJoint(key)"
             >
-              {{ name }}
+              {{ $ui(name) }}
             </studio-button>
           </div>
-          <div class="joint-controls" :aria-label="jointNames[activeJoint]" role="group">
+          <div class="joint-controls" :aria-label="$ui(jointNames[activeJoint])" role="group">
             <label v-for="(field, index) in adjustments" :key="field.label" class="joint-field">
-              <span>{{ field.label }}</span>
+              <span>{{ $ui(field.label) }}</span>
               <linshe-slider
-                variant="film" :aria-label="jointNames[activeJoint] + field.label"
+                variant="film" :aria-label="$ui(jointNames[activeJoint]) + ' · ' + $ui(field.label)"
                 :model-value="field.value" :min="field.min" :max="field.max" :step="1"
                 :disabled="!canEdit || field.disabled" @update:model-value="studio?.adjustJoint(index, $event)"
               />
-              <span class="joint-value">{{ field.value }}{{ field.unit }}</span>
+              <span class="joint-value">{{ field.unit === ' cm' ? $ui('{0} cm', [field.value]) : field.value + field.unit }}</span>
             </label>
           </div>
           <p class="pose-note">{{ jointHint }}</p>
@@ -114,7 +116,7 @@
               :disabled="!canEdit"
               @click="studio?.setView(id)"
             >
-              {{ label }}
+              {{ $ui(label) }}
             </studio-button>
           </div>
         </section>
@@ -134,6 +136,7 @@
           <form class="pose-save-form" @submit.prevent="saveView">
             <studio-input
               v-model="savedName"
+              @keydown.enter="guardComposition"
               aria-label="机位名称"
               placeholder="机位名称"
               :maxlength="40"
@@ -142,7 +145,7 @@
             <studio-button :disabled="!canSave" @click="saveView">保存机位</studio-button>
           </form>
           <p v-if="savedViews.length >= MAX_SAVED_VIEWS" class="pose-note">删除一个已保存机位后即可继续保存。</p>
-          <p v-if="savedError" class="pose-note pose-error" role="alert">{{ savedError }}</p>
+          <p v-if="savedError" class="pose-note pose-error" role="alert">{{ $ui(savedError) }}</p>
           <ul v-if="savedViews.length" class="pose-saved-list">
             <li v-for="entry in savedViews" :key="entry.id" class="pose-saved-row">
               <studio-button
@@ -173,7 +176,7 @@
 
     <template #footer>
       <div class="pose-actions">
-        <p v-if="sizeError || exportError" class="pose-note pose-error" role="alert">{{ sizeError || exportError }}</p>
+        <p v-if="sizeError || exportError" class="pose-note pose-error" role="alert">{{ $ui(sizeError || exportError) }}</p>
         <studio-button :disabled="!modelValue" @click="emit('update:modelValue', false)">取消</studio-button>
         <studio-button variant="primary" :disabled="!canApply" @click="apply">用于本次拍摄</studio-button>
       </div>
@@ -186,6 +189,7 @@ import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { capturePose3D } from '../photo-studio/pose3d/export.js'
 import { createPoseStudio } from '../photo-studio/pose3d/scene.js'
 import LinsheModal from '../ui/LinsheModal.vue'
+import { studioStatus } from '../../i18n/studio.js'
 import LinsheSlider from '../ui/LinsheSlider.vue'
 import StudioButton from './StudioButton.vue'
 import StudioInput from './StudioInput.vue'
@@ -246,7 +250,7 @@ const canApply = computed(() => canEdit.value && capabilityAvailable.value && !p
 const capabilityReason = computed(() => {
   const { reason, error } = props.capability ?? {}
   const messages = [reason, error?.message ?? error].filter(message => typeof message === 'string' && message.trim())
-  return [...new Set(messages)].join('。') || '尚未检测到本地 ComfyUI 姿势控制能力。'
+  return [...new Set(messages.map(studioStatus))].join(' ') || '尚未检测到本地 ComfyUI 姿势控制能力。'
 })
 const modelHref = computed(() => {
   if (!props.capability?.modelUrl) return ''
@@ -390,6 +394,10 @@ function writeSavedViews(entries) {
     savedError.value = '无法更新本地机位，请重试。'
     return false
   }
+}
+
+function guardComposition(event) {
+  if (event.isComposing || event.keyCode === 229) event.preventDefault()
 }
 
 function saveView() {

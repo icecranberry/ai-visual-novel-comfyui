@@ -7,13 +7,13 @@
     <p v-else-if="!status" class="trs-muted">还没有这位居民的状态记录。</p>
     <div v-else class="trs-sheet">
       <section v-if="status.mood" class="trs-block">
-        <span class="trs-mood-chip">{{ status.mood.label }}</span>
+        <span class="trs-mood-chip">{{ $ui(status.mood.label) }}</span>
         <span class="trs-sub">综合心情 {{ status.mood.value }}</span>
       </section>
       <section v-if="status.needs" class="trs-block trs-needs">
         <div v-for="(need, key) in status.needs" :key="key" class="trs-need-row">
-          <span class="trs-need-label">{{ need.label }}</span>
-          <span class="trs-need-bar" role="img" :aria-label="`${need.label} ${need.value}/100`"><i :class="{ 'is-low': need.value < 40 }" :style="{ width: need.value + '%' }"></i></span>
+          <span class="trs-need-label">{{ $ui(need.label) }}</span>
+          <span class="trs-need-bar" role="img" :aria-label="`${$ui(need.label)} ${need.value}/100`"><i :class="{ 'is-low': need.value < 40 }" :style="{ width: need.value + '%' }"></i></span>
           <span class="trs-need-value">{{ need.value }}</span>
         </div>
       </section>
@@ -39,7 +39,7 @@
         <h3>技能与习惯</h3>
         <ul class="trs-list">
           <li v-for="skill in status.skills" :key="skill.key">
-            <span>{{ skill.label }}</span>
+            <span>{{ $ui(skill.label) }}</span>
             <span class="trs-sub">Lv.{{ skill.level }}</span>
           </li>
         </ul>

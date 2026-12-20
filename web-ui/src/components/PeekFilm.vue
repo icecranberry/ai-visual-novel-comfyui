@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal :visible="visible" variant="peek" :title="label" :transition-ms="300"
+  <linshe-modal :visible="visible" variant="peek" :title="label || $ui('瞄一眼')" :transition-ms="300"
     :suspended="suspended" :z-index="zIndex" @close="emit('close')">
     <div class="peek-film" :style="{ '--peek-ratio': ratio }">
       <div class="pk-film-edge" aria-hidden="true"></div>
@@ -15,13 +15,13 @@
           </div>
           <div class="pk-wait-phrase">
             <Transition name="phrase" mode="out-in">
-              <p :key="phraseIndex">{{ phrases[phraseIndex] }}</p>
+              <p :key="phraseIndex">{{ $ui(phrases[phraseIndex]) }}</p>
             </Transition>
           </div>
         </div>
         <div v-else-if="empty || error || failed" class="pk-err" role="status">
           <p v-if="!empty">{{ failed ? '照片加载失败' : '生成失败' }}</p>
-          <span v-if="empty || error">{{ empty || error }}</span>
+          <span v-if="empty || (error && error !== $ui(failed ? '照片加载失败' : '生成失败'))">{{ empty || error }}</span>
           <linshe-button v-if="!empty" variant="secondary" @click="emit('retry')">重试</linshe-button>
         </div>
         <div v-else-if="image" class="pk-shutter-stage" :class="{ 'pk-shutter-fire': ready }"
@@ -40,7 +40,7 @@
           <div v-if="people.length" class="pk-avatars">
             <div v-for="(person, index) in people.slice(0, 3)" :key="index" class="pk-char-avatar"
               :role="avatarMenu ? 'button' : undefined" :tabindex="avatarMenu ? 0 : undefined"
-              :aria-label="avatarMenu ? person.display_name + '的角色操作' : undefined"
+              :aria-label="avatarMenu ? $ui('{0}的角色操作', [person.display_name]) : undefined"
               :aria-haspopup="avatarMenu ? 'dialog' : undefined" :title="person.display_name"
               @click.stop="avatarMenu && emit('avatar', $event)"
               @keydown.enter.stop.prevent="avatarMenu && emit('avatar', $event)"
@@ -78,7 +78,7 @@ import { useSettingsStore } from '../stores/settings.js'
 
 const props = defineProps({
   visible: Boolean,
-  label: { type: String, default: '瞄一眼' },
+  label: String,
   heading: String,
   subtitle: String,
   people: { type: Array, default: () => [] },

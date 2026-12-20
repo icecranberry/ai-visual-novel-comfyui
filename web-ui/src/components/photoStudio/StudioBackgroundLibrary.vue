@@ -17,7 +17,7 @@
               <Transition name="backdrop-content" mode="out-in">
                 <div :key="category" class="backdrop-scenes">
                   <div v-for="entry in filtered" :key="entry.id" class="backdrop-scene" :class="{ 'is-selected': selectedId === entry.id }" role="button" tabindex="0" :aria-pressed="selectedId === entry.id" @click="selectedId = entry.id" @keydown.enter.prevent="selectedId = entry.id" @keydown.space.prevent="selectedId = entry.id">
-                    <div class="backdrop-scene-heading"><span class="backdrop-number">{{ fromMod(entry) ? 'Mod' : entry.id.slice(-3) }}</span><strong>{{ entry.label }}</strong><span class="backdrop-check" aria-hidden="true">{{ selectedId === entry.id ? '✓' : '↗' }}</span></div><p>{{ entry.description }}</p>
+                    <div class="backdrop-scene-heading"><span class="backdrop-number">{{ fromMod(entry) ? 'Mod' : entry.id.slice(-3) }}</span><strong>{{ field(entry, 'label') }}</strong><span class="backdrop-check" aria-hidden="true">{{ selectedId === entry.id ? '✓' : '↗' }}</span></div><p>{{ field(entry, 'description') }}</p>
                   </div>
                   <p v-if="!filtered.length" class="backdrop-note">该分类暂无场景。</p>
                 </div>
@@ -27,7 +27,7 @@
           <div v-else key="custom" class="backdrop-custom">
             <label for="studio-background-brief">写下你想拍摄的地方</label>
             <studio-input id="studio-background-brief" v-model="description" type="textarea" :rows="8" :maxlength="1500" :disabled="busy" placeholder="例如：雨后的旧街，路灯倒映在石板路上，远处有一家亮着暖灯的花店。" />
-            <p class="backdrop-note">支持中文或英文，确认后转换为英文场景提示词。</p>
+            <p class="backdrop-note">{{ $ui('确认后，背景描述会转换为英文场景提示词。') }}</p>
           </div>
         </Transition>
       </section>
@@ -35,14 +35,15 @@
         <div class="backdrop-preview-heading"><h3>本次背景</h3></div>
         <Transition name="backdrop-content" mode="out-in">
           <div :key="mode === 'custom' ? 'custom' : selectedId" class="backdrop-proof">
-            <span class="backdrop-proof-category">{{ mode === 'custom' ? '自定义场景' : selected?.category || '默认背景' }}</span>
-            <strong>{{ mode === 'custom' ? '你的取景地' : selected?.label || '白色背景' }}</strong>
-            <p>{{ mode === 'custom' ? description || '把地点、时间与光线写在左侧。' : selected?.description || 'white background, simple background' }}</p>
+            <span class="backdrop-proof-category">{{ mode === 'custom' ? '自定义场景' : categoryName(selected?.category) || '默认背景' }}</span>
+            <strong>{{ mode === 'custom' ? '你的取景地' : field(selected, 'label') || '白色背景' }}</strong>
+            <p v-if="mode === 'custom' || selected">{{ mode === 'custom' ? description || $ui('描述地点、时间与光线。') : field(selected, 'description') }}</p>
             <p v-if="mode === 'library' && selected && fromMod(selected)" class="mod-source">Mod · {{ sources(selected) }}</p>
           </div>
         </Transition>
         <studio-button class="backdrop-random" variant="primary" block :disabled="busy || loading || !!loadError || !randomCandidates.length" title="从全部背景中随机挑选" @click="randomize">随机挑选 ↗</studio-button>
-        <p v-if="error" class="backdrop-error" role="alert">{{ error }}</p>
+        <p v-if="unavailable" class="backdrop-error" role="alert">{{ $ui('所选背景已停用，请重新选择。') }}</p>
+        <p v-else-if="error" class="backdrop-error" role="alert">{{ error }}</p>
         <p v-if="busy" class="backdrop-note" role="status">正在整理英文场景提示词…</p>
       </section>
     </div>
@@ -54,6 +55,8 @@
 </template>
 
 <script setup>
+import { useCatalogText } from '../../i18n/catalogs.js'
+import { uiText, useDisplayMessage } from '../../i18n/display.js'
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { getPhotoStudioBackgrounds, generatePhotoStudioBackground } from '../../api/index.js'
 import { changeCounter } from '../../stores/mods.js'
@@ -62,22 +65,26 @@ import LinsheTabs from '../ui/LinsheTabs.vue'
 import StudioButton from './StudioButton.vue'
 import StudioInput from './StudioInput.vue'
 
+// Persist a stable legacy label. The active locale is resolved only at render time.
+const customLabel = '自定义背景'
 const props = defineProps({ modelValue: Boolean, value: { type: Object, default: null } })
 const emit = defineEmits(['update:modelValue', 'applied'])
 const visible = computed({ get: () => props.modelValue, set: value => { if (!value) cancel(); emit('update:modelValue', value) } })
-const catalog = ref({ categories: [], entries: [] }), loading = ref(false), loadError = ref('')
-const modes = [{ value: 'library', label: '场景目录' }, { value: 'custom', label: '自定义' }]
+const catalog = ref({ categories: [], entries: [] }), loading = ref(false), loadError = useDisplayMessage()
+const { label: categoryName, category: categoryOption, field } = useCatalogText('backgrounds', () => props.modelValue)
+const modes = computed(() => [{ value: 'library', label: uiText('场景目录') }, { value: 'custom', label: uiText('自定义') }])
 const sceneScroll = ref(null)
 const mode = ref('library'), category = ref('all'), selectedId = ref(''), description = ref('')
-const busy = ref(false), error = ref('')
+const busy = ref(false), error = useDisplayMessage()
 let revision = 0, controller
 const fromMod = entry => !!(entry.modId || entry.modFields)
 const sources = entry => [...new Set([entry.modId, ...Object.values(entry.modFields ?? {})].filter(Boolean))].join('、')
 const categoryOptions = computed(() => [{ value: 'all', label: '全部分类' },
-  ...(catalog.value.entries.some(fromMod) ? [{ value: 'mod', label: 'Mod' }] : []), ...catalog.value.categories])
+  ...(catalog.value.entries.some(fromMod) ? [{ value: 'mod', label: 'Mod' }] : []), ...catalog.value.categories.map(categoryOption)])
 const selected = computed(() => catalog.value.entries.find(entry => entry.id === selectedId.value))
+const unavailable = computed(() => mode.value === 'library' && !loading.value && !loadError.value && selectedId.value && !selected.value)
 const canApply = computed(() => !busy.value && (mode.value === 'custom'
-  ? !!description.value.trim() : !loading.value && !loadError.value && (!selectedId.value || !!selected.value)))
+  ? !!description.value.trim() : !loading.value && !loadError.value && !unavailable.value))
 const filtered = computed(() => catalog.value.entries.filter(entry => category.value === 'all' ||
   (category.value === 'mod' ? fromMod(entry) : entry.category === category.value)))
 const randomCandidates = computed(() => catalog.value.entries.filter(entry => entry.id !== selectedId.value))
@@ -99,8 +106,7 @@ async function loadCatalog() {
     catalog.value = next
     catalogVersion = version
     if (!categoryOptions.value.some(item => item.value === category.value)) category.value = 'all'
-    if (mode.value === 'library') error.value = selectedId.value && !selected.value ? '所选背景已停用，请重新选择。' : ''
-  } catch (err) { if (current === latestLoad) loadError.value = err.message }
+  } catch (err) { if (current === latestLoad) loadError.value = err.message || (() => uiText('背景目录加载失败')) }
   finally { if (current === latestLoad) loading.value = false }
 }
 watch(changeCounter, () => { if (props.modelValue) void loadCatalog() })
@@ -133,9 +139,9 @@ async function apply() {
   try {
     const { prompt } = await generatePhotoStudioBackground({ description: brief, signal: controller.signal })
     if (current !== revision || !props.modelValue) return
-    if (typeof prompt !== 'string' || !prompt.trim()) throw new Error('没有获得有效的背景提示词，请重试')
-    commit({ source: 'custom', label: '自定义背景', description: brief, prompt })
-  } catch (err) { if (current === revision && props.modelValue) error.value = err.message }
+    if (typeof prompt !== 'string' || !prompt.trim()) { error.value = () => uiText('没有获得有效的背景提示词，请重试'); return }
+    commit({ source: 'custom', label: customLabel, description: brief, prompt })
+  } catch (err) { if (current === revision && props.modelValue) error.value = err.message || (() => uiText('没有获得有效的背景提示词，请重试')) }
   finally { if (current === revision) { busy.value = false; controller = undefined } }
 }
 </script>

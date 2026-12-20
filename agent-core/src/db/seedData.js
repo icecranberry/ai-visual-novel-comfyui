@@ -25,11 +25,11 @@ export const DEFAULT_SYSTEM_SETTINGS = {
   comfy_width: '768',
   comfy_height: '512',
   comfy_moments_artist: '@ebora',
-  comfy_moments_width: '1600',
-  comfy_moments_height: '1200',
+  comfy_moments_width: '1536',
+  comfy_moments_height: '1152',
   comfy_event_artist: '@ebora',
-  comfy_event_width: '1200',
-  comfy_event_height: '900',
+  comfy_event_width: '1152',
+  comfy_event_height: '864',
   // Feature Flags
   feature_soul: 'true',
   feature_memory: 'true',
@@ -124,6 +124,8 @@ export function seedAll(db) {
   const seedSetting = db.prepare(
     `INSERT OR IGNORE INTO system_settings (setting_key, setting_value) VALUES (?, ?)`
   );
+  // 国际版新建资料默认用英语回复，已有中文资料及用户选择保持不变。
+  if (!db.prepare('SELECT 1 FROM characters LIMIT 1').get()) seedSetting.run('chat_locale', 'en');
   let settingCount = 0;
   for (const [key, value] of Object.entries(DEFAULT_SYSTEM_SETTINGS)) {
     const result = seedSetting.run(key, value);

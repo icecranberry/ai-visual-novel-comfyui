@@ -1,0 +1,6 @@
+{
+  "exporter.days": "preview.size",
+  "exporter.images": "count",
+  "exporter.failedCount": "errors.length",
+  "exporter.review": "item.regions.length"
+}

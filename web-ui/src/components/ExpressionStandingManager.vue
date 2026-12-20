@@ -9,7 +9,7 @@
         <div class="es-scan-line" aria-hidden="true"></div>
         <div class="es-scan-content">
           <strong>立绘脚本生成中</strong>
-          <Transition name="es-phrase" mode="out-in"><p :key="scanTipIndex">{{ scanTips[scanTipIndex] }}</p></Transition>
+          <Transition name="es-phrase" mode="out-in"><p :key="scanTipIndex">{{ $ui(scanTips[scanTipIndex]) }}</p></Transition>
           <linshe-button size="sm" :loading="controlling" @click="controlTask()">停止任务</linshe-button>
         </div>
       </div>
@@ -17,7 +17,7 @@
     <p v-if="error" role="alert" class="es-error">{{ error }}</p>
     <Transition name="es-content" mode="out-in">
       <section v-if="editing" :key="editing.id" class="es-detail">
-        <div class="es-detail-heading"><span class="es-name">{{ editing.name }}</span><span class="es-status">{{ statusLabels[editing.status] || '未生成' }}</span></div>
+        <div class="es-detail-heading"><span class="es-name">{{ portraitName(editing) }}</span><span class="es-status">{{ statusLabels[editing.status] || '未生成' }}</span></div>
         <TownImageEditor
 v-if="editing.image_url" :key="editing.image_url" :src="editing.image_url" :asset-id="subject" crop-mode is-portrait fit-container
           generation-step="npcs" :generation-params="generation" :show-generation="false"
@@ -54,8 +54,8 @@ v-if="editing.image_url" :key="editing.image_url" :src="editing.image_url" :asse
         <div class="es-strip">
         <div class="es-grid" role="region" aria-label="立绘列表，可横向滚动" tabindex="0" @wheel="scrollHorizontalOnWheel">
           <article v-for="slot in slots" :key="slot.id" class="es-slot">
-            <div class="es-preview" role="button" tabindex="0" :aria-label="`查看${slot.name}立绘`" @click="edit(slot)" @keydown.enter="edit(slot)" @keydown.space.prevent="edit(slot)">
-              <img v-if="slot.image_url" :src="slot.image_url" :alt="slot.name" loading="lazy">
+            <div class="es-preview" role="button" tabindex="0" :aria-label="`查看${portraitName(slot)}立绘`" @click="edit(slot)" @keydown.enter="edit(slot)" @keydown.space.prevent="edit(slot)">
+              <img v-if="slot.image_url" :src="slot.image_url" :alt="portraitName(slot)" loading="lazy">
               <span v-else-if="!pendingSlots.has(slot.id)" class="es-empty"><span aria-hidden="true">＋</span>待生成</span>
               <div v-if="pendingSlots.has(slot.id)" class="es-image-loading" role="status">
                 <span v-if="!paused" class="es-spinner" aria-hidden="true"></span>
@@ -63,7 +63,7 @@ v-if="editing.image_url" :key="editing.image_url" :src="editing.image_url" :asse
               </div>
             </div>
             <div class="es-slot-title">
-              <span class="es-name">{{ slot.name }}</span>
+              <span class="es-name">{{ portraitName(slot) }}</span>
               <span class="es-status">{{ statusLabels[slot.status] || '未生成' }}</span>
             </div>
             <p v-if="slot.error" class="es-error">{{ slot.error }}</p>
@@ -77,7 +77,7 @@ v-if="editing.image_url" :key="editing.image_url" :src="editing.image_url" :asse
     <div class="es-prompt">
       <label class="es-label">生图提示词</label>
       <linshe-input v-model="prompt" type="textarea" :rows="6" :disabled="locked" />
-      <TownPromptPanel :model-value="generation" step="npcs" hide-prefix show-portrait-lora @update:model-value="generation = $event" />
+      <TownPromptPanel :model-value="generation" step="portrait" hide-prefix @update:model-value="generation = $event" />
     </div>
     <template #footer><linshe-button variant="primary" :disabled="locked || prompt.trim().length < 10" @click="savePrompt">保存提示词与配置</linshe-button></template>
   </linshe-modal>
@@ -86,6 +86,8 @@ v-if="editing.image_url" :key="editing.image_url" :src="editing.image_url" :asse
 </template>
 
 <script setup>
+import { uiText } from '../i18n/display.js'
+import { portraitName } from '../i18n/character.js'
 import { ref, computed, watch, onBeforeUnmount, inject } from 'vue'
 import { scrollHorizontalOnWheel } from '../utils/horizontalScroll.js'
 import StandingTouchLinesManager from './standing/StandingTouchLinesManager.vue'
@@ -200,7 +202,7 @@ watch(() => [props.open, subject.value], () => {
 }, { immediate: true })
 const unsubscribe = onEvent('expression_standings_updated', d => { if ((d.subject ?? d.characterId) === subject.value) refresh() })
 onBeforeUnmount(() => { clearInterval(timer); requestSeq++; unsubscribe() })
-function edit(slot) { editingId.value = slot.id; prompt.value = slot.prompt || ''; generation.value = { ...slot.generation, portraitLoras: true }; showPrompt.value = false }
+function edit(slot) { editingId.value = slot.id; prompt.value = slot.prompt || ''; generation.value = { ...slot.generation }; showPrompt.value = false }
 async function start(ids, { reusePrompts = false, missingOnly = false } = {}) {
   if (locked.value || controlling.value) return
   error.value = ''; submitting.value = missingOnly ? 'missing' : reusePrompts ? 'single' : 'all'
@@ -238,7 +240,8 @@ async function upload(event) {
   } catch (e) { error.value = e.message || '上传失败' }
 }
 async function removeImage() {
-  if (!(await confirm({ title: '删除立绘', message: `删除「${editing.value.name}」的图片？提示词会保留。`, danger: true }))) return
+  const slot = editing.value
+  if (!(await confirm({ title: '删除立绘', get message() { return uiText('删除「{0}」的图片？提示词会保留。', [portraitName(slot)]) }, danger: true }))) return
   try { await api.deleteExpressionStanding(subject.value, editingId.value); await refresh() } catch (e) { error.value = e.message }
 }
 </script>
@@ -267,10 +270,10 @@ async function removeImage() {
 .es-count { color:var(--text-secondary); font-size:var(--fs-sm); font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .es-touch-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px;flex:none}
 .es-touch-status{margin:0;font-size:var(--fs-sm);color:var(--text-secondary)}
-.es-overview { display:flex; flex-direction:column; flex:1; min-height:0; }
+.es-overview { display:flex; flex-direction:column; flex:1; min-height:0; min-width:0; overflow-y:auto; overscroll-behavior:contain; }
 .es-overview > :not(.es-strip) { flex-shrink:0; }
-.es-strip { flex:1; min-height:0; container-type:size; }
-.es-grid { display:grid; height:100%; grid-auto-flow:column; grid-auto-columns:max(140px, calc((100cqh - 40px) / 2)); gap:16px; overflow-x:auto; overflow-y:hidden; padding-bottom:12px; scrollbar-width:thin; scrollbar-color:var(--accent) var(--bg-sunken); }
+.es-strip { flex:1 0 234px; min-height:0; min-width:0; container-type:size; }
+.es-grid { display:grid; height:100%; grid-auto-flow:column; grid-auto-columns:max(158px, calc((100cqh - 40px) / 2)); gap:16px; overflow-x:auto; overflow-y:hidden; padding-bottom:12px; scrollbar-width:thin; scrollbar-color:var(--accent) var(--bg-sunken); }
 
 .es-slot { position:relative; min-width:0; min-height:0; display:flex; flex-direction:column; }
 .es-slot > .es-error { position:absolute; left:8px; right:8px; bottom:36px; max-height:40%; overflow:auto; margin:0; padding:8px; background:var(--modal-bg); border-radius:var(--radius-sm); }
@@ -279,11 +282,11 @@ async function removeImage() {
 .es-empty { display:grid; gap:8px; justify-items:center; color:var(--text-muted); font-size:var(--fs-xs); }
 .es-empty > span { font-size:28px; font-weight:300; }
 .es-progress { margin:0; flex:1; min-width:120px; }
-.es-detail { flex:1; min-height:0; display:flex; flex-direction:column; gap:8px; }
+.es-detail { flex:1; min-height:0; min-width:0; overflow-y:auto; overscroll-behavior:contain; display:flex; flex-direction:column; gap:8px; }
 .es-detail-heading { display:flex; gap:12px; align-items:center; flex-shrink:0; }
 .es-preview { position:relative; flex:1; min-height:0; display:flex; align-items:center; justify-content:center; cursor:pointer; text-align:center; background:var(--bg-sunken); border-radius:var(--radius-lg); border:1px solid var(--border); overflow:hidden; }
 .es-preview img { width:100%; height:100%; object-fit:contain; }
-.es-slot-title { flex-shrink:0; display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:8px; font-size:var(--fs-xs); }
+.es-slot-title { flex-shrink:0; display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:6px; margin-top:8px; font-size:var(--fs-xs); }
 .es-error { color:var(--fun-pink); overflow-wrap:anywhere; font-size:var(--fs-sm); }
 .es-file { display:none; }
 .es-prompt { display:grid; gap:12px; padding:12px 0; }

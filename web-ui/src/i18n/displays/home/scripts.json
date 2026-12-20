@@ -1,0 +1,8 @@
+{
+  "components/CohabitationModal.vue": [
+    "label|viewOptions|label||3D 公寓",
+    "label|viewOptions|label||房间内景",
+    "label|viewOptions|label||房间列表",
+    "label|viewOptions|label||返回公寓"
+  ]
+}

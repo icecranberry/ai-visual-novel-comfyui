@@ -41,10 +41,10 @@
         <div class="chat-header-title-row">
           <div class="chat-title">{{ store.activeGroup?.name || '群聊' }}</div>
         </div>
-        <div class="chat-header-schedule">{{ store.activeGroup?.members?.length || 0 }} 位成员{{ store.activeGroup?.topic ? ' · ' + store.activeGroup.topic : '' }}</div>
+        <div class="chat-header-schedule">{{ groupMemberCount }} {{ tr('group.memberUnit', '位成员', { count: groupMemberCount }) }}{{ store.activeGroup?.topic ? ' · ' + store.activeGroup.topic : '' }}</div>
       </div>
       <div class="chat-header-right">
-        <div class="btn-header-settings" title="群设置" @click="showSettings = true">
+        <div class="btn-header-settings" title="群设置" role="button" tabindex="0" aria-label="群设置" @click="showSettings = true" @keydown.enter.prevent="showSettings = true" @keydown.space.prevent="showSettings = true">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></svg>
         </div>
       </div>
@@ -132,7 +132,7 @@
 
       <Transition name="new-message">
         <div
-          v-if="hasNewMessages"
+          v-if="hasNewMessages && !showMentionPicker"
           role="button"
           tabindex="0"
           class="new-message-bubble"
@@ -213,7 +213,7 @@
         @pointercancel="onSendPressEnd"
         @pointerleave="onSendPressEnd"
         @contextmenu.prevent
-        :title="store.undoing ? '正在撤回…' : '发送（长按可撤回上一轮）'"
+        :title="tr(store.undoing ? 'chat.undoing' : 'chat.send')"
       >
         <svg class="send-icon" viewBox="0 0 1024 1024" fill="#fff">
           <path d="M659.655431 521.588015q23.970037-6.71161 46.022472-13.423221 19.17603-5.752809 39.310861-11.505618t33.558052-10.546816l-13.423221 50.816479q-5.752809 21.093633-10.546816 31.640449-9.588015 25.88764-22.531835 47.940075t-24.449438 38.35206q-13.423221 19.17603-27.805243 35.475655l-117.932584 35.475655 96.838951 17.258427q-19.17603 16.299625-41.228464 33.558052-19.17603 14.382022-43.625468 30.202247t-51.29588 29.243446-59.925094 13.902622-62.801498-4.314607q-34.516854-4.794007-69.033708-16.299625 10.546816-16.299625 23.011236-36.434457 10.546816-17.258427 25.40824-40.749064t31.161049-52.254682q46.022472-77.662921 89.168539-152.449438t77.662921-135.191011q39.310861-69.992509 75.745318-132.314607-45.06367 51.775281-94.921348 116.014981-43.146067 54.651685-95.88015 129.917603t-107.385768 164.434457q-11.505618 18.217228-25.88764 42.187266t-30.202247 50.816479-32.599251 55.131086-33.078652 55.131086q-38.35206 62.322097-78.621723 130.397004 0.958801-20.134831 7.670412-51.775281 5.752809-26.846442 19.17603-67.116105t38.35206-94.921348q16.299625-34.516854 24.928839-53.692884t13.423221-29.722846q4.794007-11.505618 7.670412-15.340824-4.794007-5.752809-1.917603-23.011236 1.917603-15.340824 11.026217-44.58427t31.161049-81.977528q22.052434-53.692884 58.007491-115.535581t81.018727-122.726592 97.797753-117.932584 107.865169-101.153558 110.262172-72.389513 106.906367-32.11985q0.958801 33.558052-6.71161 88.689139t-19.17603 117.932584-25.88764 127.520599-27.805243 117.453184z" />
@@ -246,6 +246,7 @@
 
     <!-- 群设置抽屉：头部标题 / 中部滚动表项 / 底部操作区三段式。
          表项再多也只撑中部滚动区，功能键永远留在屏幕内（PC 与手机同款）。 -->
+    <Teleport to="body">
     <Transition name="drawer">
       <div v-if="showSettings" class="gc-drawer-overlay" @click.self="showSettings = false">
         <div class="gc-drawer" role="dialog" aria-modal="true" aria-label="群设置">
@@ -268,7 +269,7 @@
               <div class="gc-avatar-row">
                 <div class="gc-avatar-preview" :style="groupAvatarUrl ? {} : { background: 'var(--accent)' }">
                   <img v-if="groupAvatarUrl" :src="groupAvatarUrl" alt="" />
-                  <span v-else>{{ (store.activeGroup?.name || '群').charAt(0) }}</span>
+                  <span v-else>{{ (store.activeGroup?.name || tr('group.letter', '群')).charAt(0) }}</span>
                 </div>
                 <linshe-button size="sm" @click="openGroupAvatarPicker">设置群头像</linshe-button>
                 <linshe-button
@@ -286,7 +287,7 @@
             <div class="gc-field">
               <div class="gc-member-title">
                 <span>群相册</span>
-                <span class="gc-temp-val">{{ groupImageCount }} 张</span>
+                <span class="gc-temp-val">{{ groupImageCount }} {{ tr('group.imageUnit', '张', { count: groupImageCount }) }}</span>
               </div>
               <div class="gc-avatar-row">
                 <linshe-button size="sm" @click="showGroupAlbum = true">查看群相册</linshe-button>
@@ -296,7 +297,7 @@
             <div class="gc-field">
               <div class="gc-member-title">
                 <span>温度设置</span>
-                <span class="gc-temp-val">{{ Number(editTemperature).toFixed(1) }}</span>
+                <span class="gc-temp-val">{{ Number(editTemperature).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }}</span>
               </div>
               <linshe-slider
                 aria-label="温度设置"
@@ -309,7 +310,7 @@
             <div class="gc-field">
               <div class="gc-member-title">
                 <span>携带上下文消息记忆轮数</span>
-                <span class="gc-temp-val">{{ editSummaryInterval }} 轮</span>
+                <span class="gc-temp-val">{{ editSummaryInterval }} {{ tr('group.turnUnit', '轮', { count: editSummaryInterval }) }}</span>
               </div>
               <linshe-slider
                 aria-label="携带上下文消息记忆轮数"
@@ -351,9 +352,9 @@
                 >
                   <div class="gc-member-avatar" :style="c.avatar_path ? {} : { background: 'var(--accent)' }">
                     <img v-if="c.avatar_path" :src="c.avatar_path" class="avatar-img" alt="" />
-                    <span v-else>{{ c.display_name.charAt(0) }}</span>
+                    <span v-else>{{ characterLabel(c).charAt(0) }}</span>
                   </div>
-                  <span>{{ c.display_name }}</span>
+                  <span :title="characterLabel(c)">{{ characterLabel(c) }}</span>
                 </div>
               </div>
               <span class="gc-member-hint">至少选择 2 位角色</span>
@@ -379,6 +380,7 @@
         </div>
       </div>
     </Transition>
+    </Teleport>
 
     <!-- 群相册：只收本群消息里的图片，入口在群设置的「群相册」 -->
     <GroupAlbumModal
@@ -388,11 +390,12 @@
       @deleted="onGroupImageDeleted"
     />
 
-    <CharacterAvatarMenu ref="avatarMenu" subtitle="群聊成员" />
+    <CharacterAvatarMenu ref="avatarMenu" :subtitle="$ui('群聊成员')" />
   </div>
 </template>
 
 <script setup>
+import { msg as tr, locale, chatDividerTime, characterLabel } from '../i18n/index.js'
 import ModSlot from '../components/mods/ModSlot.vue'
 import LinsheCloseButton from "../components/ui/LinsheCloseButton.vue"
 
@@ -496,6 +499,7 @@ async function onActivityChange() {
   } finally { activitySaving.value = false }
 }
 // 群设置里的群相册入口：只在抽屉打开时统计，避免长会话在后台反复重算
+const groupMemberCount = computed(() => store.activeGroup?.members?.length || 0)
 const groupImageCount = computed(() => (
   showSettings.value ? collectGroupImages(store.messages, store.activeGroup).length : 0
 ))
@@ -503,7 +507,7 @@ const canUndo = computed(() => (
   store.messages.length > 0 && !store.sending && !store.playing && !store.undoing
 ))
 const sortedCharacters = computed(() => [...chat.characters].sort((left, right) => (
-  (left.display_name || '').localeCompare(right.display_name || '', 'zh-CN-u-co-pinyin', { sensitivity: 'base' })
+  (characterLabel(left) || '').localeCompare(characterLabel(right) || '', locale.value === 'zh-CN' ? 'zh-CN-u-co-pinyin' : locale.value, { sensitivity: 'base' })
 )))
 
 // ── 头像 ──
@@ -599,18 +603,7 @@ function showTimeDivider(idx) {
 function timeLabel(iso) {
   if (!iso) return ''
   const { d, now } = chatDisplayTime(iso, 'group')
-  const diff = now - d
-  const hh = d.getHours().toString().padStart(2,'0'); const mm = d.getMinutes().toString().padStart(2,'0')
-  const time = hh + ':' + mm
-  if (d.toDateString() === now.toDateString()) return time
-  const y = new Date(now); y.setDate(y.getDate()-1)
-  if (d.toDateString() === y.toDateString()) return '昨天 ' + time
-  y.setDate(y.getDate()-1)
-  if (d.toDateString() === y.toDateString()) return '前天 ' + time
-  if (Math.floor(diff/86400000) < 7 && d.getDay() !== now.getDay()) {
-    return ['周日','周一','周二','周三','周四','周五','周六'][d.getDay()] + ' ' + time
-  }
-  return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()+' '+time
+  return chatDividerTime(d, now)
 }
 
 // ── 进入/切换群 ──
@@ -687,7 +680,7 @@ watch(showSettings, (open) => {
 
 // Esc 关闭群设置（手机端铺满整宽、点不到遮罩时靠头部关闭键与 Esc 兜底）
 function onSettingsKeydown(e) {
-  if (e.key === 'Escape') showSettings.value = false
+  if (e.key === 'Escape' && !e.defaultPrevented && !showGroupAvatarPicker.value && !showGroupAlbum.value) showSettings.value = false
 }
 watch(showSettings, (open) => {
   if (open) window.addEventListener('keydown', onSettingsKeydown)
@@ -969,7 +962,7 @@ function onMentionEscape() {
 
 function pickMention(opt) {
   if (!opt) return false
-  draft.value = applyMention(draft.value, opt.display_name)
+  draft.value = applyMention(draft.value, opt.display_name, opt.isAll)
   mention.close()
   syncInputHeight()
   inputEl.value?.focus()
@@ -1035,9 +1028,9 @@ function onSendClick() {
 async function requestUndoLastRound() {
   if (!canUndo.value) return
   const options = {
-    title: '撤回上一轮群聊',
-    message: '确定撤回上一轮群聊吗？\n上一轮用户消息和角色回复都会被删除，本轮生成的图片和已经写入的相关记忆也会一并清理。\n\n提示：长按发送键也可以快速撤回。',
-    okText: '撤回',
+    get title() { return tr('group.undoTitle') },
+    get message() { return tr('group.undoAsk') },
+    get okText() { return tr('chat.undoNow') },
     danger: true,
   }
   const confirmed = confirmFn
@@ -1047,12 +1040,12 @@ async function requestUndoLastRound() {
 
   try {
     const result = await store.undoLastRound()
-    if (!result?.deleted) toast?.('当前没有可撤回的群聊记录', 'warning')
+    if (!result?.deleted) toast?.(tr('group.noUndo'), 'warning')
     showSettings.value = false
     scrollToBottom(true)
     armLullTimer()
   } catch (err) {
-    toast?.(err.message || '撤回失败，请稍后重试', 'error')
+    toast?.(tr('chat.undoFail'), 'error')
   }
 }
 
@@ -1083,10 +1076,14 @@ async function onSaveSettings() {
 }
 
 async function onDissolve() {
-  const message = `确定解散「${store.activeGroup?.name}」吗？群消息和群记忆将被清空。`
-  const confirmed = confirmFn
-    ? await confirmFn({ title: '解散群聊', message, okText: '解散', danger: true })
-    : confirm(message)
+  const name = store.activeGroup?.name
+  const options = {
+    get title() { return tr('group.leave') },
+    get message() { return tr('group.dissolveAsk', '', { name }) },
+    get okText() { return tr('group.dissolve') },
+    danger: true,
+  }
+  const confirmed = confirmFn ? await confirmFn(options) : confirm(options.message)
   if (!confirmed) return
   await store.deleteGroup(store.activeGroupId)
   showSettings.value = false
@@ -1370,8 +1367,7 @@ async function clearGroupAvatar() {
   max-height: 240px; overflow-y: auto;
 }
 /* 出现/消失：淡入淡出 + 从输入框上方浮起（只动 opacity/transform，时长缓动走 token） */
-.mention-fade-enter-active { transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out); }
-.mention-fade-leave-active { transition: opacity var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard); }
+.mention-fade-enter-active, .mention-fade-leave-active { transition: opacity .3s var(--ease-standard), transform .3s var(--ease-standard); }
 .mention-fade-enter-from, .mention-fade-leave-to { opacity: 0; transform: translateY(6px); }
 .mention-item {
   display: flex; align-items: center; gap: 8px;
@@ -1408,7 +1404,7 @@ async function clearGroupAvatar() {
   box-shadow: -6px 0 28px rgba(0, 0, 0, 0.1);
   display: flex; flex-direction: column;
   overflow: hidden;
-  transition: transform 0.22s ease;
+  transition: transform 0.3s ease;
 }
 /* 头部：标题与关闭键常驻，不跟着表项滚走 */
 .gc-drawer-head {
@@ -1485,7 +1481,7 @@ async function clearGroupAvatar() {
   width: 100%;
 }
 
-.drawer-enter-active, .drawer-leave-active { transition: opacity 0.22s ease; }
+.drawer-enter-active, .drawer-leave-active { transition: opacity 0.3s ease; }
 .drawer-enter-from, .drawer-leave-to { opacity: 0; }
 .drawer-enter-from .gc-drawer, .drawer-leave-to .gc-drawer { transform: translateX(40px); }
 

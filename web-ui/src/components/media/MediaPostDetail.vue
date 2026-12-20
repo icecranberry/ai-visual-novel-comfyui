@@ -1,6 +1,7 @@
 <template>
   <linshe-modal
     :visible="visible"
+    :suspended="zoomActive"
     :title="kind === 'feed' ? '帖子详情' : '报刊阅读'"
     variant="comic"
     wide
@@ -22,15 +23,15 @@
         <header class="reader-head">
           <div class="reader-source">
             <span class="reader-edition">LOCAL / 现场来稿</span>
-            <span>{{ post.outlet_name || '社区' }}</span>
-            <span v-if="post.board_name">{{ post.board_name }}</span>
+            <span>{{ outletName(post) || '社区' }}</span>
+            <span v-if="post.board_name">{{ boardName(post) }}</span>
           </div>
           <h1>{{ post.title }}</h1>
           <span class="reader-head-mark" aria-hidden="true">“</span>
           <div class="reader-byline">
             <span class="reader-avatar">
               <img v-if="post.author_avatar" :src="post.author_avatar" alt="" />
-              <span v-else>{{ (post.author_name || '匿').slice(0, 1) }}</span>
+              <span v-else>{{ (post.author_name || $ui('匿名用户')).slice(0, 1) }}</span>
             </span>
             <div>
               <strong>{{ post.author_name || '匿名用户' }}</strong>
@@ -82,7 +83,7 @@
         </span>
         <span>
           <b>{{ formatNum(post.views) }}</b>
-          阅读
+          阅读量
         </span>
         <span>
           <b>{{ post.comments?.length || 0 }}</b>
@@ -100,7 +101,7 @@
             大家在聊
             <span class="discussion-bang" aria-hidden="true">!!</span>
           </h2>
-          <span>{{ post.comments?.length || 0 }} 条讨论</span>
+          <span>{{ $ui('{0} 条讨论', [post.comments?.length || 0]) }}</span>
         </div>
         <ol v-if="post.comments?.length" class="discussion-list">
           <li
@@ -110,12 +111,12 @@
           >
             <span class="comment-avatar" aria-hidden="true">
               <img v-if="comment.author_avatar" :src="comment.author_avatar" alt="" />
-              <span v-else>{{ (comment.author || '匿').slice(0, 1) }}</span>
+              <span v-else>{{ (comment.author || $ui('匿名用户')).slice(0, 1) }}</span>
             </span>
             <div class="comment-main">
               <div class="comment-heading">
                 <strong>{{ comment.author || '匿名用户' }}</strong>
-                <span>{{ String(i + 1).padStart(2, '0') }} 楼</span>
+                <span>{{ $ui('{0} 楼', [String(i + 1).padStart(2, '0')]) }}</span>
               </div>
               <p>{{ comment.content }}</p>
             </div>
@@ -154,7 +155,9 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, inject } from 'vue'
+import { locale } from '../../i18n/index.js'
+import { useMediaText, mediaCount as formatNum } from '../../i18n/media.js'
 import LinsheModal from '../ui/LinsheModal.vue'
 import MediaGameButton from './MediaGameButton.vue'
 import MediaFavoriteButton from './MediaFavoriteButton.vue'
@@ -169,6 +172,8 @@ const props = defineProps({
   regenerating: Boolean
 })
 const emit = defineEmits(['close', 'delete', 'regenerate', 'zoom', 'favorite'])
+const { outletName, boardName } = useMediaText(() => props.visible)
+const zoomActive = inject('mediaZoomActive', false)
 const paragraphs = computed(() =>
   String(props.post?.content || '')
     .split(/\n+/)
@@ -185,15 +190,9 @@ const publishedTime = computed(() => {
   if (Number.isNaN(date.getTime())) return null
   return {
     iso: date.toISOString(),
-    label: `${date.getMonth() + 1}月${date.getDate()}日 ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+    label: new Intl.DateTimeFormat(locale.value, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(date)
   }
 })
-function formatNum(n) {
-  const value = Number(n) || 0
-  return value >= 10000
-    ? `${(value / 10000).toFixed(1).replace(/\.0$/, '')}万`
-    : String(value)
-}
 function zoom() {
   emit('zoom', bustUrlIfOverwritten(props.post.image))
 }

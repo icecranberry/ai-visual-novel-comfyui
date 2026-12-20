@@ -1,0 +1,22 @@
+/* Preserve the board art. Let the info bar and long choices take a second row. */
+.intro .lobby-facts { display: flex; flex-wrap: wrap; justify-content: center; max-width: 100%; width: fit-content; margin-inline: auto; }
+.lobby-facts b { margin-inline-end: .15em; }
+.lobby-facts select { max-width: 100%; }
+.guest-section .guest-heading h2, #dialog-title, #dialog button, .round-tool { white-space: normal; overflow-wrap: anywhere; letter-spacing: normal; }
+#dialog-title { padding-inline-end: 32px; line-height: 1.16; }
+#dialog .dialog-head { min-width: 0; }
+#dialog :is(.dialog-body, .dialog-body p, .dialog-body strong, .dialog-body span) { min-width: 0; overflow-wrap: anywhere; }
+#dialog button:not(.close-btn) { line-height: 1.25; }
+.hand-card b { max-width: 100%; padding-inline: 1px; white-space: normal; overflow-wrap: anywhere; }
+.score .tracks { gap: 2px; }
+@media (max-width: 520px), (max-height: 440px) {
+  .intro .lobby-facts { gap: 3px 6px; padding-inline: 7px; }
+  .intro .lobby-facts > :not(:first-child) { padding-left: 4px; }
+  .intro .lobby-facts label { min-width: 0; }
+  .score .tracks { font-size: 10px; }
+  .score .defense-count { white-space: nowrap; }
+  .score .estate { font-size: 10px; }
+  .score .headshot i { font-size: 9px; }
+  .game-title { min-width: 0; }
+  #dialog-title { font-size: 19px; }
+}

@@ -1,7 +1,7 @@
 <template>
   <section class="developer">
     <p>此处只列出启动时指定的本机工具。请先核对权限，避免输入密钥或私人资料。重启后需要重新启用。</p>
-    <p v-if="error" class="warn" role="alert">{{ error }}</p>
+    <p v-if="error" class="warn" role="alert">{{ modReason(error) }}</p>
     <article v-for="tool in tools" :key="tool.sha256" class="card tool">
       <header>
         <h3>{{ tool.name }} <small>v{{ tool.version }} · {{ tool.id }}</small></h3>
@@ -9,7 +9,7 @@
         <linshe-button v-else size="sm" variant="primary" :disabled="locked || !!pending[tool.id]" @click="run(tool, 'enable')">本次启用</linshe-button>
       </header>
       <div class="grant">
-        <p>{{ tool.permissions.map(key => permissions[key]).join(' · ') || '只接收手动命令' }}</p>
+        <p>{{ tool.permissions.map(key => permissions[key] ? $ui(permissions[key]) : key).join(' · ') || '只接收手动命令' }}</p>
         <details><summary>核对 SHA-256</summary><code>{{ tool.sha256 }}</code></details>
       </div>
       <p v-if="tool.error" class="warn" role="alert">工具已停用。{{ tool.error }}</p>
@@ -51,6 +51,7 @@
 </template>
 
 <script setup>
+import { modReason } from '../../i18n/mods.js'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import LinsheButton from '../ui/LinsheButton.vue'
 import LinsheInput from '../ui/LinsheInput.vue'

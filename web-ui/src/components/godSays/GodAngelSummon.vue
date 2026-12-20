@@ -24,13 +24,13 @@
     <header class="summon-head">
       <h2 class="summon-title">{{ busy ? '天使正在降临' : '召唤你的天使' }}</h2>
       <div class="summon-caption" role="status" aria-live="polite">
-        <Transition name="summon-word" mode="out-in"><p :key="busy ? ritualText : 'idle'" class="summon-guide">{{ busy ? ritualText : '择定秉性，让独属于你的灵魂自光中降生' }}</p></Transition>
+        <Transition name="summon-word" mode="out-in"><p :key="busy ? ritualText : 'idle'" class="summon-guide">{{ busy ? $ui(ritualText) : '择定秉性，让独属于你的灵魂自光中降生' }}</p></Transition>
       </div>
     </header>
     <div class="summon-form">
       <div class="summon-chips" role="group" aria-label="天使性格">
         <GodSacredButton v-for="opt in options" :key="opt.key" variant="sigil" :active="selected.includes(opt.key)" :aria-pressed="selected.includes(opt.key)" :disabled="busy" touch-target @click="toggle(opt.key)">
-          {{ opt.label }}
+          {{ term(opt.label) }}
         </GodSacredButton>
         <GodSacredButton variant="sigil" :active="customOpen || !!customText.trim()" :aria-expanded="customOpen" :aria-controls="customId" :disabled="busy" touch-target @click="toggleCustom">自定义</GodSacredButton>
       </div>
@@ -55,6 +55,7 @@
 
 <script setup>
 import { computed, ref, watch, nextTick, useId, onBeforeUnmount } from 'vue'
+import { useCatalogTerms } from '../../i18n/catalogs.js'
 import GodSacredButton from './GodSacredButton.vue'
 import LinsheInput from '../ui/LinsheInput.vue'
 import CollapseTransition from '../CollapseTransition.vue'
@@ -69,6 +70,7 @@ const props = defineProps({
   custom: { type: String, default: '' },
 })
 const emit = defineEmits(['submit'])
+const term = useCatalogTerms('divine')
 const selected = ref([])
 const customOpen = ref(!!props.custom)
 const customText = ref(props.custom || '')

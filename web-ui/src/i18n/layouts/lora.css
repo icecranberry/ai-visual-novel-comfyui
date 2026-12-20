@@ -1,0 +1,59 @@
+.modal-panel.global-lora-dialog .library-toolbar .library-source { white-space: normal; }
+.modal-panel.global-lora-dialog .library-toolbar .library-source-hint { margin: 0; }
+.modal-panel.global-lora-dialog .library-list .library-item,
+.modal-panel.global-lora-dialog .library-list .library-label,
+.modal-panel.global-lora-dialog .lora-scenes-chips .ls-btn,
+.modal-panel.global-lora-dialog .lora-field-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.modal-panel.global-lora-dialog .lora-scenes-chips .ls-btn { max-width: 100%; }
+.modal-panel.global-lora-dialog .lora-picker-row { min-width: 0; }
+.modal-panel.global-lora-dialog .lora-preset-toolbar .lora-preset-action { max-width: 100%; }
+@media (max-width: 655px) {
+  .modal-panel.global-lora-dialog .library-toolbar,
+  .modal-panel.global-lora-dialog .library-list .library-item {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .modal-panel.global-lora-dialog .library-item > .ls-btn { justify-self: end; }
+  .modal-panel.global-lora-dialog .library-file .ls-select { min-width: 0; }
+  .modal-panel .modal-body .lora-preset-form {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 8px;
+  }
+  .modal-panel .modal-body .lora-preset-form .lora-name-error { grid-column: auto; }
+}
+@media (max-height: 420px) {
+  .modal-panel.global-lora-dialog .lora-footer-action { flex: 1 1 0; }
+  .modal-panel.global-lora-dialog .lora-library-entry { flex-grow: 2; }
+}
+
+.modal-panel.global-lora-dialog .lora-card-details .lora-parameter-row {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  min-width: 0;
+}
+.modal-panel.global-lora-dialog .lora-card-details .lora-trigger-input { width: 100%; }
+.modal-panel.global-lora-dialog .lora-card-details .lora-parameters { align-items: end; }
+.modal-panel.global-lora-dialog .lora-picker-details { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.modal-panel.global-lora-dialog .lora-picker-details > div { min-width: 0; }
+@media (max-width: 540px) {
+  .modal-panel.global-lora-dialog .lora-picker-row { flex-direction: column; align-items: stretch; }
+  .modal-panel.global-lora-dialog .lora-picker-details { grid-template-columns: minmax(0, 1fr); }
+  .modal-panel.global-lora-dialog .lora-picker-details > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; }
+  .modal-panel.global-lora-dialog .lora-picker-details dd { margin-inline-start: 0; }
+  .modal-panel.global-lora-dialog .lora-parameter-row:first-child { flex: 1 1 7rem; }
+}
+
+.global-lora-dialog .library-toolbar .library-source-hint {
+  display: flex;
+  gap: 2px 6px;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.global-lora-dialog .lora-path-header .ls-btn--icon { flex: none; }
+.global-lora-dialog .lora-picker-card { grid-template-columns: minmax(0, 1fr); }
+.global-lora-dialog .lora-picker-card .lora-picker-file { min-width: 0; }
+.global-lora-dialog .lora-picker-details dd { margin-inline-start: 0; }
+.global-lora-dialog .lora-model-path { min-width: 0; }

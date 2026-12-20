@@ -1,0 +1,19 @@
+{
+  "components/PromptPresetModal.vue": [
+    "label|orderOptions|label||全局排序（100001）",
+    "label|orderOptions|label||排序 {0}",
+    "label|presetOptions|label||不加载预设",
+    "other|emptyPreviewNote|||当前启用的条目只设置变量，没有输出正文。请在左侧启用读取这些变量的汇总输出条目；保存和启用不会自动打开被关闭的条目。",
+    "other|emptyPreviewNote|||当前没有可注入的正文。",
+    "other|previewEntryNote|assignment||此条目设置了变量，但本次展开中没有保留其输出（可能未被引用或已被覆盖）。",
+    "other|previewEntryNote|blank||此条目正文为空。",
+    "other|previewEntryNote|comment||此条目为注释，不参与注入。",
+    "other|previewEntryNote|disabled||此条目未启用，没有注入正文。",
+    "other|previewEntryNote|expansion||此条目的宏在当前预览上下文中展开为空。",
+    "other|previewEntryNote|marker||此条目为内容占位标记，没有独立的预设正文。",
+    "other|previewEntryNote|missing||此条目缺失，没有注入正文。",
+    "other|previewEntryNote|||此条目未加入当前排序，没有注入正文。",
+    "other|previewEntryNote|||此条目没有直接输出，内容可能通过变量由其他条目引用。",
+    "other|previewEntryNote|||此条目通过变量引用注入，已标出实际输出位置。"
+  ]
+}

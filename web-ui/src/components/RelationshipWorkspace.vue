@@ -16,7 +16,7 @@
       <aside class="relationship-roster" :class="{ 'is-focused': focusKey !== centerKey, 'is-revealed': rosterEmphasis }" @animationend.self="rosterEmphasis = false">
         <div ref="rosterHeading" class="relationship-roster-heading" tabindex="-1" role="heading" aria-level="3">
           <div v-if="focusKey !== centerKey" class="relationship-roster-avatar relationship-focus-avatar"><span>{{ nameOf(focusKey).slice(0, 1) }}</span><img v-if="byKey.get(focusKey)?.avatar_path && !failedAvatars.has(byKey.get(focusKey).avatar_path)" :src="byKey.get(focusKey).avatar_path" alt="" @error="failedAvatars.add(byKey.get(focusKey).avatar_path)" /></div>
-          <strong>{{ focusKey !== centerKey ? `${nameOf(focusKey)}的关系` : mode === 'user' ? '关系名册' : '相关角色' }}</strong>
+          <strong :title="focusKey !== centerKey ? $ui('{0}的关系', [nameOf(focusKey)]) : undefined">{{ focusKey !== centerKey ? nameOf(focusKey) : mode === 'user' ? '关系名册' : '相关角色' }}</strong>
           <span class="relationship-roster-count">{{ roster.length }}</span>
           <button v-if="focusKey !== centerKey" type="button" class="rel-button rel-icon relationship-roster-back" aria-label="返回全部关系" title="返回全部关系" @click="setRosterFocus(centerKey)">↶</button>
         </div>
@@ -46,7 +46,7 @@
   </RelationshipWindow>
 
   <RelationshipWindow
-    :visible="pairOpen" :title="`${nameOf(pairKeys[0])} 与 ${nameOf(pairKeys[1])}`" :z-index="11020"
+    :visible="pairOpen" :title="pairKeys[0] === 'user' ? $ui('我与{0}', [nameOf(pairKeys[1])]) : $ui('{0} 与 {1}', pairKeys.map(nameOf))" :z-index="11020"
     :suspended="!!confirmation" :close-disabled="saving" :before-close="confirmPairClose" wide @close="pairOpen = false" @after-leave="revealRoster"
   >
     <div class="relationship-pair-people">
@@ -61,26 +61,28 @@
           <strong>{{ nameOf(direction.source) }} → {{ nameOf(direction.target) }}</strong>
           <button type="button" class="rel-button rel-danger" v-if="direction.edge" :disabled="saving" @click="deleteDirection(direction)">删除</button>
         </div>
-        <p class="relationship-direction-desc">{{ nameOf(direction.target) }}是{{ nameOf(direction.source) }}的什么人？</p>
+        <p class="relationship-direction-desc">{{ direction.source === 'user' ? $ui('{0}是我的什么人？', [nameOf(direction.target)]) : $ui('{0}是{1}的什么人？', [nameOf(direction.target), nameOf(direction.source)]) }}</p>
         <textarea class="rel-input" v-model="drafts[direction.key]" :rows="3" :disabled="saving" :aria-label="`${nameOf(direction.source)}到${nameOf(direction.target)}的关系`" placeholder="例如：从小一起长大的朋友" />
       </section>
     </div>
     <p v-if="pairError" class="relationship-pair-error" role="alert">{{ pairError }}</p>
     <template #footer>
-      <button type="button" class="rel-button" v-if="mode === 'user' && pairKeys.some(key => key !== 'user')" :disabled="saving" @click="focusPerson">在名册中查看{{ nameOf(pairKeys.find(key => key !== 'user')) }}的关系</button>
+      <button type="button" class="rel-button" v-if="mode === 'user' && pairKeys.some(key => key !== 'user')" :disabled="saving" @click="focusPerson">{{ $ui('在名册中查看{0}的关系', [nameOf(pairKeys.find(key => key !== 'user'))]) }}</button>
       <button type="button" class="rel-button rel-primary" :disabled="saving || !hasChanges || hasBlankChange" @click="savePair">{{ saving ? '保存中…' : pairSaved && !hasChanges ? '已保存' : '保存关系' }}</button>
     </template>
   </RelationshipWindow>
-  <RelationshipWindow :visible="!!confirmation" :title="confirmation?.title || ''" :z-index="11030" @close="answerConfirmation(false)">
-    <p class="relationship-confirm-copy">{{ confirmation?.message }}</p>
+  <RelationshipWindow :visible="!!confirmation" :title="(confirmation || closingConfirmation)?.title || ''" :z-index="11030" @close="answerConfirmation(false)" @after-leave="closingConfirmation = null">
+    <p class="relationship-confirm-copy">{{ (confirmation || closingConfirmation)?.message }}</p>
     <template #footer>
       <button type="button" class="rel-button" @click="answerConfirmation(false)">取消</button>
-      <button type="button" class="rel-button rel-danger" @click="answerConfirmation(true)">{{ confirmation?.okText }}</button>
+      <button type="button" class="rel-button rel-danger" @click="answerConfirmation(true)">{{ (confirmation || closingConfirmation)?.okText }}</button>
     </template>
   </RelationshipWindow>
 </template>
 
 <script setup>
+import { locale } from '../i18n/index.js'
+import { uiText } from '../i18n/display.js'
 import { computed, inject, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import * as api from '../api/index.js'
 import { userAvatar } from '../userConfig.js'
@@ -92,17 +94,19 @@ import RelationshipCanvas from './RelationshipCanvas.vue'
 const props = defineProps({ visible: Boolean, mode: { type: String, default: 'user' }, centerCharacter: { type: Object, default: null } })
 defineEmits(['close', 'auto-deduce'])
 const toast = inject('toast', () => {})
-const confirmation = ref(null)
+const confirmation = ref(null), closingConfirmation = ref(null)
 let resolveConfirmation
 function confirm(options) {
   confirmation.value = options
   return new Promise(resolve => { resolveConfirmation = resolve })
 }
 function answerConfirmation(answer) {
+  if (!confirmation.value) return
+  closingConfirmation.value = confirmation.value
   confirmation.value = null
   resolveConfirmation?.(answer); resolveConfirmation = null
 }
-const title = computed(() => props.mode === 'user' ? '我的关系图' : `${props.centerCharacter?.display_name || '角色'} 的关系图`)
+const title = computed(() => props.mode === 'user' ? '我的关系图' : `${props.centerCharacter?.display_name || uiText('角色')} 的关系图`)
 const centerKey = computed(() => props.mode === 'user' ? 'user' : characterKey(props.centerCharacter?.id))
 const graph = ref({ nodes: [], edges: [], groups: [] })
 const scoped = computed(() => scopeRelationshipGraph(graph.value, centerKey.value))
@@ -140,7 +144,7 @@ const neighbors = computed(() => new Set(focusEdges.value.flatMap(edge => [edge.
 const connectedKeys = computed(() => new Set(scoped.value.edges.flatMap(edge => [edge.source, edge.target])))
 const roster = computed(() => canvasNodes.value.filter(node => node.key !== focusKey.value
   && (focusKey.value === 'user' ? connectedKeys.value.has(node.key) : neighbors.value.has(node.key)))
-  .sort((a, b) => a.display_name.localeCompare(b.display_name, 'zh-CN') || a.key.localeCompare(b.key)))
+  .sort((a, b) => a.display_name.localeCompare(b.display_name, locale.value) || a.key.localeCompare(b.key)))
 function nameOf(key) { return byKey.value.get(key)?.display_name || props.centerCharacter?.display_name || '角色' }
 function relationSummary(key) {
   const outgoing = focusEdges.value.find(edge => edge.source === focusKey.value && edge.target === key)
@@ -237,7 +241,7 @@ async function deleteDirection(direction) {
   if (saving.value || !direction.edge) return
   saving.value = true; pairError.value = ''
   try {
-    const ok = await confirm({ title: '删除关系', message: `确定删除「${nameOf(direction.source)} → ${nameOf(direction.target)}」的关系吗？`, okText: '删除', danger: true })
+    const ok = await confirm({ title: '删除关系', get message() { return uiText('确定删除「{0} → {1}」的关系吗？', [nameOf(direction.source), nameOf(direction.target)]) }, okText: '删除', danger: true })
     if (!ok) return
     await (direction.source === 'user' ? api.deleteUserRelationship(direction.edge.id) : api.deleteRelationship(direction.edge.id))
     graph.value = { ...graph.value, edges: graph.value.edges.filter(edge => edge.key !== direction.edge.key) }

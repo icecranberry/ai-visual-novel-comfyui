@@ -13,26 +13,29 @@ import { computed, ref } from 'vue'
  *   mention.move(1) / mention.current.value / mention.close()
  */
 
-export const MENTION_ALL_LABEL = '全体成员'
-// 手打「@所有人 / @全员」也应当落在全体成员这一项上
-export const MENTION_ALL_LABELS = ['全体成员', '所有人', '全员']
+import { locale } from '../i18n/index.js'
+import { groupMentionNames, groupMentionAliases } from '../../../agent-core/src/shared/groupMentions.js'
+
+export const MENTION_ALL_LABEL = groupMentionNames['zh-CN']
+export const MENTION_ALL_LABELS = groupMentionAliases
 // 输入框末尾的 @ 及其后的过滤词（过滤词不含空格）
 export const MENTION_QUERY_RE = /@([^\s@]*)$/
 
-const MENTION_ALL_OPTION = { key: 'all', display_name: MENTION_ALL_LABEL, isAll: true }
 
 /** 把末尾的「@过滤词」换成选中的 @对象（没有 @ 时补在末尾） */
-export function applyMention(text, label) {
+export function applyMention(text, label, isAll = false) {
   const base = String(text ?? '')
-  return MENTION_QUERY_RE.test(base) ? base.replace(/@[^\s@]*$/, `@${label} `) : `${base}@${label} `
+  const prefix = base.replace(MENTION_QUERY_RE, '')
+  const space = isAll && prefix && !/[\s\p{P}]$/u.test(prefix) ? ' ' : ''
+  return prefix + space + '@' + label + ' '
 }
 
 /** 候选列表：过滤词命中「全体成员」时首位永远是它（includeAll=false 时只列角色），其余按角色名包含匹配 */
 export function buildMentionOptions(members, query = '', includeAll = true) {
   const list = (members || []).map(m => ({ ...m, key: `m${m.id}`, isAll: false }))
-  const allMatched = includeAll && (!query || MENTION_ALL_LABELS.some(label => label.includes(query)))
+  const allMatched = includeAll && (!query || MENTION_ALL_LABELS.some(label => label.toLowerCase().includes(query.toLowerCase())))
   const matched = query ? list.filter(m => (m.display_name || '').includes(query)) : list
-  return allMatched ? [MENTION_ALL_OPTION, ...matched] : matched
+  return allMatched ? [{ key: 'all', display_name: groupMentionNames[locale.value], isAll: true }, ...matched] : matched
 }
 
 export function useMentionPicker(getMembers, { includeAll = true } = {}) {

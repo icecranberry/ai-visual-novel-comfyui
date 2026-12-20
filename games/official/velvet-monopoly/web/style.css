@@ -3422,3 +3422,25 @@ textarea:focus-visible,
     transition-duration: 0.01ms !important;
   }
 }
+/* Compact the four seats without dropping cash, defense or pressure. */
+@media (max-width: 1000px) {
+  .game-top .scores-dock { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+  .game-top .scores { min-width: 0; width: 100%; }
+  .game-top .score { min-width: 0; }
+  .score .identity { min-width: 0; }
+  .game-top .game-title { min-width: 0; }
+  #roll b { max-width: 100%; padding-inline: 3px; font-size: 11px; box-sizing: border-box; }
+}
+@media (max-width: 520px) and (orientation: portrait) {
+  .scores .score { padding-inline: 3px; }
+  .scores .score .balance { clear: both; display: block; padding-top: 3px; }
+  .scores .score .estate { font-size: 9px; padding-top: 1px; }
+  .scores .score .tracks { gap: 1px; }
+  .scores .score .defense-count { font-size: 9px; }
+  .scores .score .tracks small { font-size: 9px; letter-spacing: -.03em; }
+  .scores .score .pressure { min-width: 0; }
+  .scores .score .headshot { width: 20px; }
+  .scores .score .identity strong { line-height: 20px; }
+  .scores .score .track-icon { flex-shrink: 1; }
+  .lobby .actions #resume { white-space: nowrap; }
+}

@@ -23,7 +23,7 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:3px">
             <polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/>
             <line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/>
-          </svg>图片压缩
+          </svg>{{ $msg('exporter.compress') }}
         </linshe-button>
       </div>
     </div>
@@ -32,24 +32,16 @@
     <Gallery ref="galleryRef" @loaded="onLoaded" @select-mode-change="onSelectModeChange" />
 
     <!-- 压缩弹窗（统一 LinsheModal 基座） -->
-    <linshe-modal :visible="showModal" title="图片压缩" @close="showModal = false">
+    <linshe-modal :visible="showModal" title="图片压缩" panel-class="gallery-compression" @close="showModal = false">
             <!-- 压缩类型 -->
             <div class="section">
               <div class="section-label">压缩类型</div>
-              <div class="toggle-row">
-                <linshe-button
-                  class="toggle-btn"
-                  variant="chip"
-                  :active="compressType === 'oxipng'"
-                  @click="onTypeChange('oxipng')"
-                >OxiPng 无损</linshe-button>
-                <linshe-button
-                  class="toggle-btn"
-                  variant="chip"
-                  :active="compressType === 'avif'"
-                  @click="onTypeChange('avif')"
-                >AVIF 有损</linshe-button>
-              </div>
+              <linshe-tabs
+                :model-value="compressType"
+                aria-label="压缩类型"
+                :options="[{ value: 'oxipng', label: 'OxiPng 无损' }, { value: 'avif', label: 'AVIF 有损' }]"
+                @update:model-value="onTypeChange"
+              />
               <div class="type-desc">
                 {{ compressType === 'oxipng' ? '无损重编码 PNG，画质几乎不变，预计大小下降70%' : '转为 AVIF 格式（较新格式，过旧浏览器不支持） 有损压缩，小图压缩会微微失真，大图没区别，预计大小下降95%' }}
               </div>
@@ -65,20 +57,9 @@
 
             <!-- 定时任务开关 -->
             <div class="section">
-              <div class="section-label">定时计划压缩</div>
-              <div class="toggle-row">
-                <linshe-button
-                  class="toggle-btn"
-                  variant="chip"
-                  :active="scheduleEnabled"
-                  @click="onScheduleToggle(true)"
-                >开启</linshe-button>
-                <linshe-button
-                  class="toggle-btn"
-                  variant="chip"
-                  :active="!scheduleEnabled"
-                  @click="onScheduleToggle(false)"
-                >关闭</linshe-button>
+              <div class="schedule-toggle">
+                <label class="section-label" for="gallery-schedule">定时计划压缩</label>
+                <linshe-switch id="gallery-schedule" :model-value="scheduleEnabled" @change="onScheduleToggle" />
               </div>
               <div class="type-desc" v-if="scheduleEnabled">
                 白天每 10 分钟压缩 3 张 · 凌晨 2-5 点每 10 分钟压缩 15 张
@@ -130,9 +111,12 @@
 </template>
 
 <script setup>
+import { locale } from '../i18n/index.js'
 import { ref, reactive, computed, onMounted, onUnmounted, inject } from 'vue'
 import Gallery from '../components/Gallery.vue'
 import LinsheModal from '../components/ui/LinsheModal.vue'
+import LinsheSwitch from '../components/ui/LinsheSwitch.vue'
+import LinsheTabs from '../components/ui/LinsheTabs.vue'
 import LinsheButton from '../components/ui/LinsheButton.vue'
 import * as api from '../api/index.js'
 import { onEvent } from '../stores/unifiedStream.js'
@@ -168,7 +152,7 @@ let _unsubProgress = null
 
 const overallRatio = computed(() => {
   if (stats.totalOriginalBytes === 0) return '0'
-  return ((1 - stats.totalCompressedBytes / stats.totalOriginalBytes) * 100).toFixed(1)
+  return decimal.value.format((1 - stats.totalCompressedBytes / stats.totalOriginalBytes) * 100)
 })
 
 const progressPct = computed(() => {
@@ -176,10 +160,12 @@ const progressPct = computed(() => {
   return ((task.value.current / task.value.total) * 100).toFixed(1)
 })
 
+const decimal = computed(() => new Intl.NumberFormat(locale.value, { minimumFractionDigits: 1, maximumFractionDigits: 1 }))
+
 function formatBytes(bytes) {
   if (!bytes) return '0 KB'
   const mb = bytes / 1048576
-  if (mb >= 1) return mb.toFixed(1) + ' MB'
+  if (mb >= 1) return decimal.value.format(mb) + ' MB'
   return (bytes / 1024).toFixed(0) + ' KB'
 }
 
@@ -329,17 +315,7 @@ onUnmounted(() => {
   color: var(--text-secondary);
 }
 
-/* ── 切换按钮组 ── */
-.toggle-row {
-  display: flex;
-  gap: 0;
-  border-radius: 10px;
-  overflow: hidden;
-  border: 1px solid var(--border-strong);
-}
-.toggle-btn {
-  flex: 1;
-}
+.schedule-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 
 .type-desc {
   font-size: 12px;

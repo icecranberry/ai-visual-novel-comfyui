@@ -1,0 +1,29 @@
+{
+  "views/MaibotBridgeView.vue": [
+    "notice|deleteMemory||notify|当前没有可删除的记忆摘要",
+    "notice|derive||notify|已重新提炼并保存到插件本地",
+    "notice|derive||notify|提炼失败: ",
+    "notice|derive||notify|正在提炼行为 / 表达风格…",
+    "notice|derive||notify|没有可提炼的 base_prompt",
+    "notice|loadAll||notify|读取插件配置失败: ",
+    "notice|loadAll||notify|读取连接设置失败: ",
+    "notice|loadAll||notify|读取邻舍角色失败: ",
+    "notice|loadAll||notify|（请先配置连接设置）",
+    "notice|loadLatestMemory||notify|读取最新记忆失败: ",
+    "notice|loadPersona||notify|读取插件本地人格数据失败: ",
+    "notice|maybeAutoDerive||notify|已自动提炼并保存到插件本地",
+    "notice|maybeAutoDerive||notify|自动提炼失败: ",
+    "notice|refreshPersona||notify|已重新拉取并保存人格（persona_store.json）",
+    "notice|refreshPersona||notify|更新人格失败: ",
+    "notice|refreshPersona||notify|正在从邻舍重新拉取人格…",
+    "notice|refreshPersona||notify|该角色正在自动提炼中，请稍候再更新人格",
+    "notice|refreshPersona||notify|请先选择角色",
+    "notice|refreshPersona||notify|邻舍角色库中找不到该角色",
+    "notice|refreshPersona||notify|邻舍角色库中没有可用的 base_prompt",
+    "notice|savePersona||notify|已保存到插件本地（persona_store.json）",
+    "notice|savePersona||notify|该角色正在自动提炼中，请稍候再保存",
+    "notice|savePersona||notify|请先选择角色",
+    "notice|savePluginConfig||notify|插件配置保存失败: ",
+    "notice|saveSettings||notify|连接设置已保存"
+  ]
+}

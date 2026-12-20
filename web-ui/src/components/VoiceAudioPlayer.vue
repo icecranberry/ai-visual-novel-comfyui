@@ -1,5 +1,5 @@
 <template>
-  <div class="voice-audio" role="group" :aria-label="label">
+  <div class="voice-audio" role="group" :aria-label="audioLabel">
     <audio
 v-if="!transport && src"
 ref="media" :src="transport ? undefined : src" :preload="preload" @play="onPlay" @pause="onPause" @ended="onEnded"
@@ -9,7 +9,7 @@ ref="media" :src="transport ? undefined : src" :preload="preload" @play="onPlay"
 />
     <div class="voice-audio-row">
       <linshe-button
-variant="icon" :disabled="!src" :aria-label="`${playing ? '暂停' : '播放'}${label}`"
+variant="icon" :disabled="!src" :aria-label="$ui(playing ? '暂停{0}' : '播放{0}', [audioLabel])"
         :title="playing ? '暂停' : '播放'" @click="toggle"
 >
         <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
@@ -20,7 +20,7 @@ variant="icon" :disabled="!src" :aria-label="`${playing ? '暂停' : '播放'}${
       <div class="voice-audio-timeline">
         <div
 class="voice-audio-seek" :class="{ 'is-disabled': !duration }" role="slider" tabindex="0"
-          :aria-label="`${label}播放进度`" aria-valuemin="0" :aria-valuemax="duration" :aria-valuenow="position"
+          :aria-label="`${audioLabel}播放进度`" aria-valuemin="0" :aria-valuemax="duration" :aria-valuenow="position"
           :aria-valuetext="`${formatTime(position)} / ${formatTime(duration)}`" :aria-disabled="!duration"
           @pointerdown.prevent="beginSeek" @pointermove="moveSeek" @pointerup="endSeek" @pointercancel="dragging = false"
           @keydown="seekKey"
@@ -45,9 +45,11 @@ class="voice-audio-seek" :class="{ 'is-disabled': !duration }" role="slider" tab
 
 <script setup>
 import { computed, ref, watch, onBeforeUnmount } from 'vue'
+import { uiText } from '../i18n/display.js'
 import LinsheButton from './ui/LinsheButton.vue'
 
-const props = defineProps({ src: { type: String, default: '' }, label: { type: String, default: '音频' }, preload: { type: String, default: 'metadata' }, transport: { type: Object, default: null } })
+const props = defineProps({ src: { type: String, default: '' }, label: { type: String, default: '' }, preload: { type: String, default: 'metadata' }, transport: { type: Object, default: null } })
+const audioLabel = computed(() => props.label || uiText('音频'))
 const emit = defineEmits(['play', 'timeupdate', 'ended'])
 const media = ref(null), playing = ref(false), buffering = ref(false), muted = ref(false)
 const playback = computed(() => props.transport || media.value)

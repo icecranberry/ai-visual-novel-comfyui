@@ -1,0 +1,24 @@
+{
+  "views/PhotoStudioView.vue": [
+    "detail|capability|error||无法连接暗房，请稍后重试",
+    "display|stageLabel|||正在拍摄",
+    "error|recognizePose||Error|处理后的图片不能超过 6MB，请换张图片重试",
+    "error|revisePose||Error|参考图读取失败，请重新上传图片",
+    "label|angleOptions|label||全部角度",
+    "label|systemOptions|label||全部体系",
+    "other|finishSaved||finishToast|已应用，后续新照片自动沿用",
+    "other|finishSaved||finishToast|已应用，新片沿用已关闭",
+    "other|first|||尚未选人",
+    "other|first|||随机主角",
+    "other|retryFinish||finishToast|装裱已完成",
+    "other|reusePhotoPose3D||finishToast|无法读取这张照片的姿势",
+    "other|stageLabel|finishing||正在自动装裱",
+    "other|stageLabel|generating||正在处理画面",
+    "other|stageLabel|polishing_retry||AI 正在补全遗漏的 tag",
+    "other|stageLabel|polishing||AI 正在润色提示词",
+    "other|stageLabel|preparing||正在架好相机",
+    "other|stageLabel|queued||已进入暗房队列",
+    "other|stageLabel|sampling||正在采样",
+    "other|stageLabel|saving||正在冲印照片"
+  ]
+}

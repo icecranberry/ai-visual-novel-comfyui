@@ -44,7 +44,7 @@
         >
         <div class="ie-gap-scale"><span>0 · 不抠</span><span>低抠大块 · 高抠碎白</span><span>100 · 碎白</span></div>
         <div class="ie-gap-footer">
-          <p class="ie-gap-help"><i class="ie-gap-swatch" aria-hidden="true"></i>{{ gapPreview ? '正在预览抠后效果，保存后生效。' : '粉色区域将被整块抠透明。' }}抠白按连通的白色块计算：强度低只动大块留白，调高强度才把更细碎的白色也整块抠掉。</p>
+          <p class="ie-gap-help"><i class="ie-gap-swatch" aria-hidden="true"></i>{{ gapPreview ? '正在预览抠后效果，保存后生效。' : '粉色区域将被整块抠透明。' }} 抠白按连通的白色块计算：强度低只动大块留白，调高强度才把更细碎的白色也整块抠掉。</p>
           <linshe-button variant="ghost" size="sm" :disabled="editLocked || !gapPixelCount" @click="gapPreview = !gapPreview">{{ gapPreview ? '显示待抠标记' : '看抠后效果' }}</linshe-button>
         </div>
         <p v-if="gapError" class="ie-gap-error" role="alert">{{ gapError }}</p>

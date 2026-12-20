@@ -1,10 +1,11 @@
+import { uiText, useDisplayMessage } from '../i18n/display.js'
 import { computed, ref, watch, onBeforeUnmount } from 'vue'
 import { useSettingsStore } from '../stores/settings.js'
 import { getDialogueTranscript } from '../api/index.js'
 import { mergeDialogueMessages } from '../utils/galgameDialogue.js'
 
 export function useGalgameTranscript(characterId) {
-  const messages = ref([]), loading = ref(false), loadingOlder = ref(false), error = ref('')
+  const messages = ref([]), loading = ref(false), loadingOlder = ref(false), error = useDisplayMessage()
   const hasOlder = ref(false), latestId = ref(null), latestRole = ref(null)
   let generation = 0, initialized = false, busy = false, pending = false
   watch(characterId, () => {
@@ -37,7 +38,7 @@ export function useGalgameTranscript(characterId) {
         after = forward && data.hasMore ? data.messages.at(-1)?.id : null
       } while (after)
       error.value = ''
-    } catch (cause) { if (ticket === generation) error.value = cause.message || '对话读取失败，请重试' }
+    } catch (cause) { if (ticket === generation) error.value = cause.message || (() => uiText('对话读取失败，请重试')) }
     finally {
       if (ticket === generation) {
         busy = false; loading.value = false

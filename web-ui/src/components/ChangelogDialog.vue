@@ -1,17 +1,17 @@
 <template>
   <linshe-modal
     :model-value="visible"
-    :title="CHANGELOG_TITLE"
+    :title="$msg('notice.title')"
     wide
     @update:model-value="onModelUpdate"
   >
-    <div class="cl-topline">
+    <div v-if="entries.length" class="cl-topline">
       <span class="cl-latest">
         <span class="cl-dot" aria-hidden="true"></span>
         最新 {{ latest?.version || '—' }}
       </span>
       <span class="cl-count">
-        {{ entries.length > 1 ? `向下滚动可看历史` : '本次更新内容' }}
+        {{ $msg(entries.length > 1 ? 'notice.history' : 'notice.current') }}
       </span>
     </div>
 
@@ -36,67 +36,61 @@
 
     <div v-else class="cl-empty">
       <p class="cl-empty-title">还没有写更新说明</p>
-      <p class="cl-empty-hint">
-        编辑 <code>web-ui/src/data/changelog.js</code> 里的 <code>CHANGELOG_ENTRIES</code>，
-        下次执行 <code>npm run tag</code> 时会自动刷新标志位。
-      </p>
+    </div>
+
+    <div class="cl-foot">
+      <!-- 交流渠道：群号 / 仓库 / 主页，整块可点 -->
+      <div class="cl-links">
+        <a
+          v-for="link in COMMUNITY_LINKS"
+          :key="link.key"
+          class="cl-link"
+          :href="link.url"
+          :title="link.title"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span class="cl-link-ico" aria-hidden="true">
+            <svg v-if="link.key === 'qq'" viewBox="0 0 24 24">
+              <path d="M21 11.6c0 4.2-4 7.4-9 7.4a10.6 10.6 0 0 1-3.6-.6L4 20.4l1.4-3.6A7 7 0 0 1 3 11.6C3 7.4 7 4.2 12 4.2s9 3.2 9 7.4Z" />
+            </svg>
+            <svg v-else-if="link.key === 'github'" viewBox="0 0 16 16" class="cl-ico-fill">
+              <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
+            </svg>
+            <svg v-else viewBox="0 0 24 24">
+              <rect x="2.5" y="7" width="19" height="13.5" rx="3.5" />
+              <path d="m7.5 3 4.5 4 4.5-4M7.5 13.5h.01M16.5 13.5h.01" />
+            </svg>
+          </span>
+          <span class="cl-link-label">{{ link.label }}</span>
+          <span class="cl-link-text">{{ link.text }}</span>
+        </a>
+      </div>
+
+      <!-- 特别鸣谢：标题做成品牌渐变徽标，姓名做成带底色的彩色标签 -->
+      <div v-if="thanksRows.length" class="cl-thanks">
+        <div class="cl-thanks-head">
+          <span class="cl-thanks-badge sparkle">特别鸣谢</span>
+          <span class="cl-thanks-rule" aria-hidden="true"></span>
+        </div>
+        <div class="cl-thanks-body">
+          <div v-for="row in thanksRows" :key="row.label" class="cl-thanks-row">
+            <span class="cl-thanks-label">{{ row.label }}</span>
+            <span class="cl-thanks-names stagger">
+              <span
+                v-for="name in row.names"
+                :key="name.text"
+                class="cl-name sheen"
+                :class="`cl-t-${name.tone}`"
+              >{{ name.text }}</span>
+            </span>
+          </div>
+        </div>
+      </div>
     </div>
 
     <template #footer>
-      <div class="cl-foot">
-        <!-- 交流渠道：群号 / 仓库 / 主页，整块可点 -->
-        <div class="cl-links">
-          <a
-            v-for="link in COMMUNITY_LINKS"
-            :key="link.key"
-            class="cl-link"
-            :href="link.url"
-            :title="link.title"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <span class="cl-link-ico" aria-hidden="true">
-              <svg v-if="link.key === 'qq'" viewBox="0 0 24 24">
-                <path d="M21 11.6c0 4.2-4 7.4-9 7.4a10.6 10.6 0 0 1-3.6-.6L4 20.4l1.4-3.6A7 7 0 0 1 3 11.6C3 7.4 7 4.2 12 4.2s9 3.2 9 7.4Z" />
-              </svg>
-              <svg v-else-if="link.key === 'github'" viewBox="0 0 16 16" class="cl-ico-fill">
-                <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
-              </svg>
-              <svg v-else viewBox="0 0 24 24">
-                <rect x="2.5" y="7" width="19" height="13.5" rx="3.5" />
-                <path d="m7.5 3 4.5 4 4.5-4M7.5 13.5h.01M16.5 13.5h.01" />
-              </svg>
-            </span>
-            <span class="cl-link-label">{{ link.label }}</span>
-            <span class="cl-link-text">{{ link.text }}</span>
-          </a>
-        </div>
-
-        <!-- 特别鸣谢：标题做成品牌渐变徽标，姓名做成带底色的彩色标签 -->
-        <div v-if="thanksRows.length" class="cl-thanks">
-          <div class="cl-thanks-head">
-            <span class="cl-thanks-badge sparkle">特别鸣谢</span>
-            <span class="cl-thanks-rule" aria-hidden="true"></span>
-          </div>
-          <div class="cl-thanks-body">
-            <div v-for="row in thanksRows" :key="row.label" class="cl-thanks-row">
-              <span class="cl-thanks-label">{{ row.label }}</span>
-              <span class="cl-thanks-names stagger">
-                <span
-                  v-for="name in row.names"
-                  :key="name.text"
-                  class="cl-name sheen"
-                  :class="`cl-t-${name.tone}`"
-                >{{ name.text }}</span>
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div class="cl-foot-actions">
-          <linshe-button variant="primary" class="cl-ok" @click="close">我知道了</linshe-button>
-        </div>
-      </div>
+      <linshe-button variant="primary" class="cl-ok" @click="close">我知道了</linshe-button>
     </template>
   </linshe-modal>
 </template>
@@ -105,9 +99,9 @@
 /**
  * ChangelogDialog —— 更新说明弹窗
  *
- * 正文内容全部来自 src/data/changelog.js（手动维护），本组件只负责渲染。
+ * 正文内容全部来自 src/data/globalChangelog.js（手动维护），本组件只负责渲染。
  * 页脚的交流渠道与特别鸣谢来自 src/data/community.js ——
- * 刻意与 changelog.js 分开：改群号/名单不该触发 CHANGELOG_FLAG 变化、把弹窗重推给所有人。
+ * 刻意与 globalChangelog.js 分开：改群号/名单不该触发 CHANGELOG_FLAG 变化、把弹窗重推给所有人。
  *
  * 由 App.vue 在「首次启动」或「CHANGELOG_FLAG 变化」时调用 open() 弹出；
  * 用户关闭时 emit('close')，App.vue 据此把当前标志位记进 localStorage，
@@ -116,7 +110,7 @@
 import { computed, ref } from 'vue'
 import LinsheModal from './ui/LinsheModal.vue'
 import LinsheButton from './ui/LinsheButton.vue'
-import { CHANGELOG_ENTRIES, CHANGELOG_TITLE } from '../data/changelog.js'
+import { CHANGELOG_ENTRIES } from '../data/globalChangelog.js'
 import { COMMUNITY_LINKS, SPECIAL_THANKS } from '../data/community.js'
 
 const emit = defineEmits(['close'])
@@ -331,31 +325,15 @@ defineExpose({ open, close })
 }
 
 .cl-empty-title {
-  margin: 0 0 8px;
+  margin: 0;
   font-size: 14px;
   font-weight: 600;
   color: var(--text-bright);
 }
 
-.cl-empty-hint {
-  margin: 0;
-  font-size: 12.5px;
-  line-height: 1.8;
-  color: var(--text-secondary);
-}
-
-.cl-empty-hint code {
-  padding: 1px 5px;
-  border-radius: 5px;
-  background: rgba(var(--accent-rgb), 0.1);
-  color: var(--accent-hover);
-  font-size: 12px;
-}
-
-/* ── 页脚：交流渠道 + 特别鸣谢 + 操作 ──
-   页脚是 flex-shrink:0 的固定区，所以这块要尽量扁，
-   否则会把上面的正文挤压成一条缝。 */
+/* 交流渠道和鸣谢随正文滚动，短屏为正文和确认按钮保留空间。 */
 .cl-foot {
+  margin-top: 14px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -632,11 +610,6 @@ defineExpose({ open, close })
 .cl-t-gold   { --tone: var(--fun-gold); }
 .cl-t-purple { --tone: var(--fun-purple); }
 
-.cl-foot-actions {
-  display: flex;
-  justify-content: flex-end;
-}
-
 /* 皮肤交给 LinsheButton，这里只调尺寸 */
 .cl-ok {
   min-width: 112px;
@@ -656,6 +629,9 @@ defineExpose({ open, close })
     overflow: visible;
   }
   .cl-link {
+    max-width: 100%;
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
     font-size: 11.5px;
     padding: 4px 10px 4px 8px;
   }
@@ -666,7 +642,8 @@ defineExpose({ open, close })
     margin-bottom: 8px;
   }
   .cl-thanks-body {
-    gap: 8px 8px;
+    gap: 8px;
+    grid-template-columns: minmax(0, 1fr);
   }
   .cl-thanks-badge {
     padding: 2px 9px;

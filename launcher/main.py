@@ -1,5 +1,5 @@
 """
-邻舍.EXE 启动器入口。
+Linshe Global 启动器入口。
 """
 import sys
 import os
@@ -62,8 +62,8 @@ class _FontStyle(QProxyStyle):
 
 def main():
     app = QApplication(sys.argv)
-    app.setApplicationName("邻舍")
-    app.setApplicationDisplayName("邻舍.EXE")
+    app.setApplicationName("Linshe Global")
+    app.setApplicationDisplayName("Linshe Global")
 
     # 加载字体 → 构建代理样式 → 设为应用样式
     family = _load_font(app)

@@ -1,0 +1,23 @@
+{
+  "stores/groups.js": [
+    "error|_cutConversation||Error|当前回复还没有结束，请稍后再试",
+    "error|_cutConversation||Error|当前没有打开群聊"
+  ],
+  "views/GroupChatView.vue": [
+    "notice|clearGroupAvatar||toast|已恢复默认群头像",
+    "notice|clearGroupAvatar||toast|恢复默认群头像失败",
+    "notice|onActivityChange||toast|群聊活跃度保存失败",
+    "notice|onActivityChange||toast|群聊活跃度已保存",
+    "notice|onGroupAvatarSave||toast|群头像保存失败",
+    "notice|onGroupAvatarSave||toast|群头像已更新",
+    "notice|onSaveSettings||toast|群聊至少保留 2 个角色成员",
+    "notice|onSummaryIntervalChange||toast|记忆总结轮次保存失败",
+    "notice|onSummaryIntervalChange||toast|记忆总结轮次已保存",
+    "notice|onTemperatureChange||toast|温度设置保存失败",
+    "notice|onTemperatureChange||toast|温度设置已保存"
+  ],
+  "utils/groupAlbum.js": [
+    "label|buildSpeakerFilters|label||群聊成员",
+    "other|speakerOf|name||群聊成员"
+  ]
+}

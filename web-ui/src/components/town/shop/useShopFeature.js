@@ -154,7 +154,8 @@ export function useShopFeature({ event, scope, emit, api } = {}) {
   const backpackItems = ref([])
   const galleryItems = ref([])
   const galleryLoaded = ref(false)
-  const galleryEmptyText = ref('')
+  const galleryMessage = ref('')
+  const galleryEmptyText = computed(() => galleryMessage.value || '还没有可以展示的作品。')
   const featureLoaded = ref(false)
   const selectedTargetA = ref('')
   const selectedTargetB = ref('')
@@ -164,7 +165,8 @@ export function useShopFeature({ event, scope, emit, api } = {}) {
   const userNote = ref('')
   const quote = ref(null)
   const busy = ref(false)
-  const error = ref('')
+  const failure = ref(null)
+  const error = computed(() => failure.value ? shopFeatureErrorText(failure.value) : '')
 
   const isPair = computed(() => (eventRef.value.supportedTargetKinds || []).includes('character_pair'))
   const targetLabel = computed(() => isPair.value ? '选择两位对象' : '选择对象')
@@ -258,7 +260,7 @@ export function useShopFeature({ event, scope, emit, api } = {}) {
   const quoteSummary = computed(() => quote.value?.summary || '')
 
   function showError(err) {
-    error.value = shopFeatureErrorText(err)
+    failure.value = err
   }
 
   function selectOption(key) {
@@ -313,7 +315,7 @@ export function useShopFeature({ event, scope, emit, api } = {}) {
         mapId: eventRef.value.mapId, featureId: eventRef.value.featureId,
       })
       galleryItems.value = gallery.items || []
-      galleryEmptyText.value = gallery.emptyText || '还没有可以展示的作品。'
+      galleryMessage.value = gallery.emptyText || ''
     } catch (err) {
       showError(err)
     } finally {
@@ -340,7 +342,7 @@ export function useShopFeature({ event, scope, emit, api } = {}) {
 
   async function confirmExecute() {
     if (locked.value || !ready.value) return
-    busy.value = true; error.value = ''
+    busy.value = true; failure.value = null
     try {
       const operation = await requestOperation(currentSelection())
       if (GENERATIVE_TEMPLATES.includes(operation.templateId)) {
@@ -355,7 +357,7 @@ export function useShopFeature({ event, scope, emit, api } = {}) {
   /** 摇签/转盘：先播 0.6s 摇动/翻转动画再请求，演出与结算分离 */
   async function luckExecute() {
     if (locked.value || !ready.value) return
-    busy.value = true; error.value = ''
+    busy.value = true; failure.value = null
     await new Promise(resolve => setTimeout(resolve, 650))
     try {
       finishWith(await requestOperation(currentSelection()))
@@ -415,7 +417,7 @@ export function useShopFeature({ event, scope, emit, api } = {}) {
     selectedOptionKey.value = optionChoices.value[0]?.key || ''
     selectedFormat.value = keepsakeFormats.value[0] || 'postcard'
     userNote.value = ''
-    quote.value = null; error.value = ''
+    quote.value = null; failure.value = null
     loadFeatureContext()
   }, { immediate: true })
 

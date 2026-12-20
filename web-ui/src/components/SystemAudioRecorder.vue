@@ -7,7 +7,9 @@
   </Teleport>
 </template>
 <script setup>
-import { onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { onBeforeUnmount, ref, shallowRef, watch, watchEffect } from 'vue'
+import { locale } from '../i18n/index.js'
+import { uiText } from '../i18n/display.js'
 import LinsheButton from './ui/LinsheButton.vue'
 import SystemAudioRecorderControls from './SystemAudioRecorderControls.vue'
 import { createSystemAudioRecorder } from '../utils/systemAudioRecorder.js'
@@ -47,10 +49,10 @@ async function open() {
     const win = await window.documentPictureInPicture.requestWindow({ width: 420, height: 460 })
     if (disposed || !props.modelValue || current !== generation) { win.close(); return }
     pipWindow = win
-    win.document.title = '邻舍 · 录制系统声音'
     win.document.documentElement.dataset.theme = document.documentElement.dataset.theme || 'warm'
     for (const sheet of document.querySelectorAll('link[rel="stylesheet"], style')) win.document.head.appendChild(sheet.cloneNode(true))
     win.document.body.style.background = 'var(--bg-primary)'
+    win.document.body.style.overflowY = 'auto'
     pipBody.value = win.document.body
     win.addEventListener('pagehide', () => {
       if (pipWindow !== win) return
@@ -65,13 +67,20 @@ async function open() {
     emit('update:modelValue', false)
   }
 }
+watchEffect(() => {
+  const doc = pipBody.value?.ownerDocument
+  if (!doc) return
+  doc.documentElement.lang = locale.value
+  doc.title = uiText('邻舍 · 录制系统声音')
+})
 watch(() => props.modelValue, value => { if (!value) close() })
 defineExpose({ open })
 onBeforeUnmount(() => { disposed = true; generation++; clearTimeout(closingTimer); recorder.cancel(); stopSpeech(); disposeWindow() })
 </script>
 <style scoped>
 .recorder-desktop { padding:20px; display:flex; flex-direction:column; gap:16px; color:var(--text-primary); animation:recorder-appear .3s ease; }
-.recorder-desktop h3 { margin:0; }
+.recorder-desktop h3 { margin:0; min-width:0; overflow-wrap:anywhere; }
+.recorder-heading > :last-child { flex-shrink:0; }
 .recorder-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .recorder-desktop.is-closing { animation:recorder-disappear .3s ease forwards; pointer-events:none; }
 @keyframes recorder-appear { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }

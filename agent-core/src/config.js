@@ -98,8 +98,8 @@ defaultTimeoutMs: parseInt(process.env.VECTOR_DEFAULT_TIMEOUT_MS, 10) || 120000,
     width: parseInt(process.env.COMFYUI_WIDTH, 10) || 768,
     height: parseInt(process.env.COMFYUI_HEIGHT, 10) || 512,
     momentsArtist: process.env.COMFYUI_MOMENTS_ARTIST || process.env.COMFYUI_ARTIST || '@ebora',
-    momentsWidth: parseInt(process.env.COMFYUI_MOMENTS_WIDTH, 10) || 1600,
-    momentsHeight: parseInt(process.env.COMFYUI_MOMENTS_HEIGHT, 10) || 1200,
+    momentsWidth: parseInt(process.env.COMFYUI_MOMENTS_WIDTH, 10) || 1536,
+    momentsHeight: parseInt(process.env.COMFYUI_MOMENTS_HEIGHT, 10) || 1152,
     eventArtist: process.env.COMFYUI_EVENT_ARTIST || process.env.COMFYUI_MOMENTS_ARTIST || process.env.COMFYUI_ARTIST || '@ebora',
     eventWidth: parseInt(process.env.COMFYUI_EVENT_WIDTH, 10) || 1600,
     eventHeight: parseInt(process.env.COMFYUI_EVENT_HEIGHT, 10) || 1200,
@@ -1076,6 +1076,7 @@ export function getLlmProfiles() {
     return {
       id: p.id,
       name: p.name,
+      ...(p.defaultLabel === true ? { defaultLabel: true } : {}),
       ...maskApiKey(connection.apiKey),
       connectionType: p.connectionType || 'openai',
       hasVertexServiceAccount: Boolean(p.vertexServiceAccount),
@@ -1382,7 +1383,7 @@ function ensureNovelaiProfiles() {
   if (profiles.length > 0) return profiles;
   const profile = {
     id: newNovelaiProfileId(),
-    name: '默认配置',
+    name: '默认配置', defaultLabel: true,
     ...snapshotNovelaiSettings(),
     apiKey: normalizeNovelaiKey(getNovelaiApiKey()),
     createdAt: new Date().toISOString(),

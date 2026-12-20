@@ -3,7 +3,7 @@
     <header>
       <div class="room-line">
         <span class="day-label">{{ address }} · 当前日程</span>
-        <span class="time" role="status"><i :class="{ live: status === 'live' }"></i>{{ status === 'live' ? clock : messages[status] }}</span>
+        <span class="time" role="status"><i :class="{ live: status === 'live' }"></i>{{ status === 'live' ? clock : $ui(messages[status]) }}</span>
       </div>
       <h4>{{ room.name }}</h4>
       <div class="room-line">
@@ -11,7 +11,7 @@
         <linshe-button v-if="active" size="sm" variant="chip" @click="showSky = true">
           记忆星空
         </linshe-button>
-        <span v-else>{{ life.people.length }} 位住户</span>
+        <span v-else>{{ $ui('住户 · {0}', [life.people.length]) }}</span>
       </div>
     </header>
     <KeyRack :people="life.people" :selected="selected" @select="inspect" />
@@ -39,8 +39,7 @@
               <span class="badge" :class="person.state">{{ person.label }}</span>
             </div>
             <div class="details">
-              {{ person.woken ? '临时醒来 · 原定' : ''
-              }}{{ person.activity || (status === 'live' ? '暂无日程' : messages[status]) }}
+              {{ activityLabel(person) }}
             </div>
           </div>
         </div>
@@ -66,6 +65,7 @@
 </template>
 <script setup>
 import { ref, watch, nextTick, defineAsyncComponent, computed } from 'vue'
+import { uiText } from '../../i18n/display.js'
 import LinsheButton from '../ui/LinsheButton.vue'
 import KeyRack from './KeyRack.vue'
 const props = defineProps({
@@ -81,6 +81,10 @@ const MemorySky = defineAsyncComponent(() => import('../memorySky/MemorySky.vue'
 const showSky = ref(false)
 const active = computed(() => props.life.people.find(p => p.id === props.selected))
 watch(() => props.selected, () => { showSky.value = false })
+function activityLabel(person) {
+  const activity = person.activity || uiText(props.status === 'live' ? '暂无日程' : messages[props.status])
+  return person.woken ? uiText('临时醒来 · 原定{0}', [activity]) : activity
+}
 const messages = { loading: '正在同步', disabled: '日程已关闭', offline: '同步中断，稍后重试' }
 const list = ref(null),
   panel = ref(null)

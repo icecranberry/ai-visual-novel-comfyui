@@ -1,3 +1,4 @@
+import { bundledProvider } from './bundledProvider.js';
 import crypto from 'crypto';
 import { getDb } from '../../db/index.js';
 import { embedBatch } from '../vectorClient.js';
@@ -14,6 +15,7 @@ const LOCAL_PROFILE = Object.freeze({
 
 function builtinProvider(kind) {
   const prefix = kind === 'reranker' ? 'LINSHE_RERANK_' : 'LINSHE_EMBED_';
+  if (!process.env[prefix + 'URL'] && !process.env[prefix + 'KEY'] && !process.env[prefix + 'MODEL']) return bundledProvider(kind);
   return { enabled: true, provider: 'custom', timeoutMs: 8000,
     baseURL: process.env[prefix + 'URL'], model: process.env[prefix + 'MODEL'], apiKey: process.env[prefix + 'KEY'] };
 }

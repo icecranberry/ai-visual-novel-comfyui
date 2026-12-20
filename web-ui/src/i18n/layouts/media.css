@@ -1,0 +1,122 @@
+/* Media uses a newspaper layout and a separate, narrower reading panel.
+   Measure each column independently of the sidebar and the viewport. */
+:root .media-view .media-brand {
+  flex: 1;
+  min-width: 0;
+  container-type: inline-size;
+}
+:root .media-view .media-heading h1 {
+  font-size: clamp(24px, 18cqi, 62px);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+:root:lang(de) .media-view .media-heading h1 { font-size: clamp(22px, 14cqi, 56px); }
+:root .media-view .media-sticker { position: relative; inset: auto; flex: none; font-size: 14px; text-align: center; }
+:root .media-view .media-sticker > span { right: 0; top: -24px; font-size: 25px; }
+:root .media-view .media-console { container: media-controls / inline-size; }
+:root .media-view .console-topline { flex-wrap: wrap; }
+:root .media-view .header-actions { display: flex; flex: 1; justify-content: flex-end; }
+:root .media-view .header-actions .media-game-button {
+  flex: 1 0 auto;
+  max-width: 100%;
+  padding-inline: 10px;
+  overflow-wrap: anywhere;
+}
+:root .media-view .media-category { container: media-category / inline-size; }
+:root .media-view .frequency-intro { min-width: 0; }
+:root .media-view .frequency-intro h2 {
+  font-size: clamp(18px, 2.4cqi, 22px);
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+:root .media-view .frequency-presets { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+:root .media-view .frequency-presets button { padding-inline: 5px; gap: 4px; }
+:root .media-view .frequency-note { flex-wrap: wrap; overflow-wrap: anywhere; }
+:root .media-view .toolbar-note { flex: 1 1 max-content; flex-wrap: wrap; gap: 8px; }
+:root .media-view .toolbar-heading { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+:root .media-view .toolbar-count b { font-size: 17px; }
+:root .media-view .list-toolbar { justify-content: flex-end; }
+:root .media-view .batch-count { margin-right: auto; }
+:root .media-view .empty-copy { min-width: 0; overflow-wrap: anywhere; }
+
+@container media-controls (max-width: 550px) {
+  :root .media-view .console-label { display: none; }
+  :root .media-view .header-actions { gap: 8px; }
+  :root .media-view .header-actions .media-game-button { padding-inline: 7px; gap: 4px; }
+}
+@container media-deck (max-width: 735px) {
+  :root .media-view .media-deck-header { grid-template-columns: minmax(0, 1fr); }
+}
+/* A tablet with the chat sidebar open has the same room as a phone. */
+@container media-deck (max-width: 560px) {
+  :root .media-view .media-deck-channels {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: 8px 10px 4px;
+  }
+  :root .media-view .channel-label { writing-mode: horizontal-tb; border: 0; letter-spacing: .04em; padding: 0; }
+  :root .media-view .auto-action { grid-column: 2; grid-row: 1; }
+  :root .media-view .media-deck-channels > .tabs-scroll { grid-column: 1 / -1; grid-row: 2; width: 100%; }
+  :root .media-view .media-deck-boards { flex-direction: column; align-items: stretch; padding: 4px 10px 8px; gap: 2px; }
+}
+@container media-deck (max-width: 460px) {
+  :root .media-view .media-sticker { display: none; }
+}
+@container media-deck (max-width: 350px) {
+  :root .media-view .frequency-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container media-shell (max-width: 520px) {
+  :root .media-view .toolbar-heading { font-size: 14px; letter-spacing: normal; gap: 6px; padding-inline: 9px 14px; }
+  :root .media-view .toolbar-rule { display: none; }
+  :root .media-view .toolbar-count b { font-size: 14px; }
+}
+
+:root .media-reader-panel .reader { container: media-reader / inline-size; overflow-wrap: anywhere; }
+:root .media-reader-panel .reader-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+:root .media-reader-panel .reader-stats > span { flex-direction: column; align-items: center; text-align: center; padding: 12px 4px; }
+:root .media-reader-panel .reader-stats b { white-space: nowrap; font-size: clamp(14px, 5cqi, 24px); }
+:root .media-reader-panel .reader-actions-right { min-width: 0; }
+:root .media-reader-panel .discussion-heading { flex-wrap: wrap; }
+@container media-reader (max-width: 400px) {
+  :root .media-reader-panel .reader-head h1 { font-size: clamp(22px, 6.8cqi, 28px); hyphens: auto; }
+  :root .media-reader-panel .reader-stats > span { font-size: 11px; }
+  :root .media-reader-panel .reader-stats b { font-size: 4.7cqi; }
+}
+@media (max-width: 620px) {
+  :root .media-reader-panel .reader-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  :root .media-reader-panel .reader-actions-right { display: contents; }
+  :root .media-reader-panel .reader-actions-right > button:nth-child(2):last-child { grid-column: 1 / -1; }
+  :root .media-reader-panel .reader-actions button { min-width: 0; overflow-wrap: anywhere; padding-inline: 5px; }
+}
+
+:root :is(.media-view, .media-reader-panel) :is(.portal, .weekly, .poster) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+:root :is(.media-view, .media-reader-panel) .wk-q-text { flex: 1 1 12rem; }
+:root :is(.media-view, .media-reader-panel) .wk-asker { max-width: 100%; margin-left: auto; }
+:root :is(.media-view, .media-reader-panel) .poster { container: media-poster / inline-size; }
+:root .poster .po-hotbar { flex-wrap: wrap; }
+:root .poster .po-hotbar-text { flex: 1 1 9rem; min-width: 0; }
+:root .poster .po-issue { width: auto; height: auto; padding: 5px 8px; max-width: 38%; text-align: center; }
+:root .poster .po-issue-brand { font-size: 11px; }
+:root .poster .po-emblem { width: 66px; height: 66px; }
+:root .poster .po-emblem-mid { font-size: 12px; }
+:root .poster .po-bubble { max-width: 100%; }
+@container media-poster (max-width: 540px) {
+  :root .poster .po-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+  :root .poster .po-issue { max-width: 100%; justify-self: start; }
+  :root .poster .po-title { grid-column: 1 / -1; grid-row: 2; font-size: clamp(20px, 6cqi, 26px); letter-spacing: 0; }
+}
+@media (max-width: 600px) {
+  :root .section-reader .po-rank-row { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 10px; }
+  :root .section-reader .po-rank-bearer { grid-column: 2 / -1; }
+}
+@media (max-width: 480px) {
+  :root .section-reader .po-qa-asker,
+  :root .section-reader .po-reply-author,
+  :root .section-reader .po-qa-speaker { display: block; margin-right: 0; }
+}

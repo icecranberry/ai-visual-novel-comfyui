@@ -4,7 +4,7 @@
     <Transition name="standing-character" mode="out-in">
       <div v-if="shown.characterId" :key="shown.characterId" class="standing-actor">
         <div v-if="!shown.imageUrl" class="standing-empty" role="status">
-          <p>当前角色未生成{{ shown.missingCount || 1 }}套立绘</p>
+          <p>{{ $ui('当前角色未生成{0}套立绘', [shown.missingCount || 1]) }}</p>
           <p>请去角色卡的立绘管理内创建</p>
           <linshe-button size="sm" :loading="openingStandingManager" @click="openStandingManager">前往当前角色立绘管理 ↗</linshe-button>
         </div>
@@ -69,7 +69,9 @@ import { standingGeometry } from '../utils/standingGeometry.js'
 import { standingPresentationChanged } from '../utils/standingInteractionRules.js'
 import { onEvent, startUnifiedStream, stopUnifiedStream } from '../stores/unifiedStream.js'
 const stage = ref(null), headroom = ref(null), shown = ref({}), bubble = ref(null), hidden = ref(document.hidden), feedback = ref(0)
-const lockedGeometry = ref(null)
+// Keep scale stable across expressions, but refit the same bounds on resize.
+const referenceBounds = ref(null)
+const headroomHeight = ref(180)
 const interactionControls=ref(null),interaction=ref({enabled:false}),reaction=ref(null)
 const interactionLayer=ref(null),pendingImage=ref(false),touchContact=ref(null)
 const visual=computed(()=>reaction.value?.slot || shown.value)
@@ -120,7 +122,9 @@ const handleAndroidBack = createMobileSidebarBackHandler({
     chat.loadCharacters().catch(() => displayToast.value?.show('角色列表加载失败，请稍后重试', 'error'))
   },
 })
-const geometry = computed(() => lockedGeometry.value || standingGeometry(shown.value.bounds, size.value.width, size.value.height,{vertical:180,horizontal:0}))
+const geometry = computed(() => standingGeometry(referenceBounds.value || shown.value.bounds, size.value.width, size.value.height, {
+  horizontal: 0, vertical: headroomHeight.value,
+}))
 const visualGeometry = computed(() => standingGeometry(visual.value.bounds, geometry.value.width, geometry.value.height,{vertical:0,horizontal:0}))
 function updateBubble(reason) {
   bubble.value = reason?.text?.trim() ? reason : null
@@ -138,10 +142,7 @@ async function apply(data) {
   if (ticket !== loadVersion) return
   pendingImage.value=false
   const previous = shown.value
-  if (!lockedGeometry.value && data.imageUrl) {
-    const rect = stage.value.getBoundingClientRect()
-    lockedGeometry.value = standingGeometry(data.bounds, rect.width, rect.height, { horizontal: 0, vertical: headroom.value.getBoundingClientRect().height })
-  }
+  if (!referenceBounds.value && data.imageUrl) referenceBounds.value = data.bounds
   shown.value = data
   if (previous.characterId === data.characterId && previous.replyVersion !== undefined && data.replyVersion > previous.replyVersion) feedback.value++
   updateBubble(data.reason)
@@ -156,8 +157,14 @@ onMounted(() => {
     displayToast.value?.show('用手机查看效果更佳~', 'info', 3000)
   }
   document.documentElement.classList.add('standing-display-only')
-  observer = new ResizeObserver(entries => { const r = entries[0].contentRect; size.value = { width: r.width, height: r.height } })
+  observer = new ResizeObserver(entries => {
+    for (const { target, contentRect } of entries) {
+      if (target === headroom.value) headroomHeight.value = contentRect.height
+      if (target === stage.value) size.value = { width: contentRect.width, height: contentRect.height }
+    }
+  })
   observer.observe(stage.value)
+  observer.observe(headroom.value)
   document.addEventListener('visibilitychange', visibility)
   startUnifiedStream(); sync()
 })

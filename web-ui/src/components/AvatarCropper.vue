@@ -1,8 +1,8 @@
 <template>
   <linshe-modal
     :visible="modalVisible"
-    :title="cropImage ? '裁剪头像 — 拖拽移动图片、滚轮缩放' : title"
-    :close-disabled="isGenerating || cropSaving"
+    :title="cropImage ? $ui('裁剪头像') : title ?? $ui('选择头像')"
+    :close-disabled="closeDisabled"
     :close-on-backdrop="!cropImage"
     :before-close="beforeClose"
     :z-index="11002"
@@ -23,7 +23,7 @@
           @update:model-value="switchTab"
         />
 
-      <p v-if="selectionError" class="crop-save-error" role="alert">{{ selectionError }}</p>
+      <p v-if="selectionError" class="crop-save-error" role="alert">{{ $ui(selectionError) }}</p>
 
         <div class="avtab-stage">
           <Transition name="av-tab" :duration="300">
@@ -85,7 +85,7 @@
             <div class="gen-spinner-ring"></div>
             <div class="gen-spinner-icon">🎨</div>
           </div>
-          <div class="gen-phase">{{ genPhaseText }}</div>
+          <div class="gen-phase">{{ $ui(genPhaseText) }}</div>
           <div class="gen-progress-hint">正在超速思考，请耐心等待...</div>
         </div>
       </div>
@@ -94,6 +94,7 @@
     </div>
     <!-- 头像裁剪编辑器 -->
     <div v-else key="crop" class="crop-panel">
+      <p class="av-crop-help">拖动图片移动，滚轮或双指缩放。</p>
       <div class="crop-body">
         <canvas
 ref="cropCanvas" class="crop-canvas"
@@ -134,6 +135,7 @@ ref="cropCanvas" class="crop-canvas"
 </template>
 
 <script setup>
+import { uiText, useDisplayMessage } from '../i18n/display.js'
 import LinsheModal from './ui/LinsheModal.vue'
 import LinsheTabs from './ui/LinsheTabs.vue'
 
@@ -142,7 +144,7 @@ import { generateAvatar } from '../api/index.js'
 import LinsheButton from './ui/LinsheButton.vue'
 
 const props = defineProps({
-  title: { type: String, default: '选择头像' },
+  title: String,
   showRecentTab: { type: Boolean, default: true },
   showGenerateTab: { type: Boolean, default: false },
   characterId: { type: [Number, String], default: null },
@@ -150,6 +152,8 @@ const props = defineProps({
   recentImages: { type: Array, default: () => [] },
   recentLoading: { type: Boolean, default: false },
   generateHandler: { type: Function, default: null },
+  // Background jobs can outlive the picker when a host handles cancellation.
+  allowCloseDuringGeneration: Boolean,
   saveHandler: { type: Function, default: null },
 })
 
@@ -158,9 +162,9 @@ const emit = defineEmits(['close', 'save', 'switchToRecent'])
 const modalVisible = ref(false)
 const avTab = ref('upload')
 const tabOptions = computed(() => [
-  { label: '上传图片', value: 'upload' },
-  ...(props.showRecentTab ? [{ label: '最近图片', value: 'recent' }] : []),
-  ...(props.showGenerateTab ? [{ label: '生成头像', value: 'generate' }] : []),
+  { label: uiText('从文件'), title: uiText('上传图片'), value: 'upload' },
+  ...(props.showRecentTab ? [{ label: uiText('最近'), title: uiText('最近图片'), value: 'recent' }] : []),
+  ...(props.showGenerateTab ? [{ label: uiText('生成'), title: uiText('生成头像'), value: 'generate' }] : []),
 ])
 const fileInput = ref(null)
 const recentImgErr = ref(new Set())
@@ -170,7 +174,7 @@ const cropImage = shallowRef(null)
 const cropCanvas = ref(null)
 const previewCanvas = ref(null)
 const cropSaving = ref(false)
-const saveError = ref('')
+const saveError = useDisplayMessage()
 const selectionError = ref('')
 let disposed = false, imageRequest = 0, pendingImage = null
 
@@ -201,14 +205,15 @@ function loadCropImage(src, request = ++imageRequest, crossOrigin = false) {
 
 // ── 生成头像状态 ──
 const genStatus = ref('idle') // idle | generating | error
-const genError = ref('')
+const genError = useDisplayMessage()
 const genPhaseText = ref('准备中...')
 let _genPhaseTimer = null
 
 const isGenerating = computed(() => genStatus.value === 'generating')
+const closeDisabled = computed(() => cropSaving.value || (isGenerating.value && !props.allowCloseDuringGeneration))
 
 function tryClose() {
-  if (isGenerating.value || cropSaving.value) return
+  if (closeDisabled.value) return
   cancelImageLoad()
   modalVisible.value = false
 }
@@ -267,20 +272,21 @@ async function startGenerate() {
     const result = await (props.generateHandler ? props.generateHandler() : generateAvatar(props.characterId))
     stopPhaseCycle()
 
-    if (result.success && result.images?.length > 0) {
-      if (disposed) return
+    if (disposed || !modalVisible.value) return
+    if (result?.success && result.images?.length > 0) {
       const imgData = result.images[0]
       cancelImageLoad()
       selectionError.value = ''
       loadCropImage(imgData.base64 || imgData.url, imageRequest, !imgData.base64)
     } else {
       genStatus.value = 'idle'
-      genError.value = result.error || '图像生成失败，请重试'
+      genError.value = result?.error || (() => uiText('图像生成失败，请重试'))
     }
   } catch (err) {
     stopPhaseCycle()
+    if (disposed || !modalVisible.value) return
     genStatus.value = 'idle'
-    genError.value = err.message || '生成失败，请检查后端服务'
+    genError.value = err.message || (() => uiText('生成失败，请检查后端服务'))
     console.error('[avatar] generate failed:', err)
   }
 }
@@ -557,7 +563,7 @@ async function saveCrop() {
       modalVisible.value = false
     } else emit('save', base64)
   } catch (err) {
-    saveError.value = err.message || '头像保存失败，请重试'
+    saveError.value = err.message || (() => uiText('头像保存失败，请重试'))
     console.error('[avatar] save crop failed:', err)
   } finally { cropSaving.value = false }
 }
@@ -602,7 +608,7 @@ async function saveCrop() {
   background:var(--accent); color:var(--on-accent); font-size:18px;
   box-shadow:0 2px 0 var(--btn-lip);
 }
-.av-paste-label { flex:1; min-width:0; }
+.av-paste-label { flex:1 1 9em; min-width:0; overflow-wrap:anywhere; }
 .av-paste-keys { display:flex; align-items:center; gap:5px; }
 .av-paste-sep { font-size:13px; opacity:0.7; }
 .av-paste-keys kbd {

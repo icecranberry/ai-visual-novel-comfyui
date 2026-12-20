@@ -14,11 +14,13 @@
     "split-fonts": "node split-fonts.mjs"
   },
   "dependencies": {
+    "fflate": "^0.8.3",
     "pinia": "^2.3.0",
     "rubberband-wasm": "3.3.0",
     "three": "0.185.1",
     "vue": "^3.5.13",
     "vue-easy-lightbox": "^1.19.0",
+    "vue-i18n": "^11.5.2",
     "vue-router": "^4.5.0"
   },
   "devDependencies": {
@@ -30,6 +32,7 @@
     "eslint": "^10.9.1",
     "eslint-plugin-vue": "^10.10.0",
     "globals": "^17.11.0",
+    "magic-string": "^0.30.21",
     "postcss": "^8.5.15",
     "typescript": "^6.0.3",
     "vite": "^6.1.0"

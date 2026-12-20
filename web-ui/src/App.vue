@@ -26,7 +26,7 @@
           :class="{ 'is-hover-paused': sidebarHandleHoverPaused }"
           role="button"
           tabindex="0"
-          :aria-label="sidebarCollapsed ? '展开侧边栏' : '收起侧边栏'"
+          :aria-label="$msg(sidebarCollapsed ? 'nav.expand' : 'nav.collapse')"
           :aria-expanded="!sidebarCollapsed"
           @pointermove="sidebarHandleHoverPaused = false"
           @click="toggleSidebar"
@@ -65,12 +65,13 @@
   <!-- 手机端访问提示 Toast -->
   <Transition name="toast-slide">
     <div v-if="mobileToast.visible" class="mobile-toast">
-      <span class="toast-text">手机网页访问 <b>{{ mobileToast.url }}</b>打开邻舍</span>
+      <span class="toast-text">{{ $msg('global.phone') }} <b>{{ mobileToast.url }}</b></span>
     </div>
   </Transition>
 </template>
 
 <script setup>
+import { msg as tr } from './i18n/index.js'
 import { ref, computed, defineAsyncComponent, onMounted, onUnmounted, provide, watch } from 'vue'
 import { codePages, dialogRegistry } from './stores/modCode.js'
 import { navRoots } from './stores/modNavigation.js'
@@ -96,8 +97,8 @@ import InstallGuideDialog from './components/InstallGuideDialog.vue'
 import ChangelogDialog from './components/ChangelogDialog.vue'
 import ImageEditTaskFloater from './components/ImageEditTaskFloater.vue'
 import DiaryBookOverlay from './components/DiaryBookOverlay.vue'
-import { MAIBOT_AFTER_START_STEPS, MAIBOT_INSTALL_STEPS, MAIBOT_INTRO_TEXT } from './data/maibotTutorial.js'
-import { CHANGELOG_FLAG } from './data/changelog.js'
+import { maibotTutorial } from './data/maibotTutorial.js'
+import { CHANGELOG_FLAG } from './data/globalChangelog.js'
 
 const chat = useChatStore()
 const settings = useSettingsStore()
@@ -165,12 +166,7 @@ function showGuide(opts) {
   return guideDialog.value?.show(opts) ?? Promise.resolve()
 }
 function showInstallGuide() {
-  return showGuide({
-    title: 'MaiBot 安装教程',
-    intro: MAIBOT_INTRO_TEXT,
-    steps: MAIBOT_INSTALL_STEPS,
-    afterStartSteps: MAIBOT_AFTER_START_STEPS,
-  })
+  return showGuide(() => ({ title: 'MaiBot 安装教程', ...maibotTutorial() }))
 }
 provide('confirm', confirm)
 provide('toast', toast)
@@ -185,11 +181,11 @@ provide(dialogRegistry, Object.freeze({
 // ══════════════════════════════════════════════════
 // 更新说明 — 「内容变了就弹一次」
 //
-// CHANGELOG_FLAG 由 `npm run tag` 从 src/data/changelog.js 的内容哈希生成，
+// CHANGELOG_FLAG 由 `npm run tag` 从 src/data/globalChangelog.js 的内容哈希生成，
 // 用户浏览器里存着上次看过的值。两者不一致 = 首次启动，或更新说明被改过 → 弹一次；
 // 关闭时把当前标志位写回去，于是同一个版本只会弹一次。
 // ══════════════════════════════════════════════════
-const CHANGELOG_SEEN_KEY = 'linshe_changelog_seen'
+const CHANGELOG_SEEN_KEY = 'linshe-global.changelog-seen'
 
 function readChangelogSeen() {
   try {
@@ -340,8 +336,8 @@ onMounted(() => {
   if (sessionStorage.getItem(key)) return
   sessionStorage.setItem(key, '1')
   toast({
-    message: '端口 3099 不可用，已切换访问地址',
-    description: `本次主控地址为 http://${window.location.hostname}:${port}`,
+    message: tr('notice.port'),
+    description: tr('notice.address', '', { url: `http://${window.location.hostname}:${port}` }),
     type: 'info', duration: 10000,
   })
 })
@@ -527,7 +523,7 @@ onUnmounted(() => {
 
 /* Toast 动画：底部滑入 + 淡入 */
 .toast-slide-enter-active {
-  transition: all 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
+  transition: all 0.3s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 .toast-slide-leave-active {
   transition: all 0.3s cubic-bezier(0.55, 0.06, 0.68, 0.19);

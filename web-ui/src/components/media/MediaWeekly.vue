@@ -7,7 +7,7 @@
     <header class="wk-masthead">
       <div class="wk-mast-top">
         <span class="wk-vol">Vol.{{ data.volume }}</span>
-        <span class="wk-kind">【{{ data.kind }}】</span>
+        <span class="wk-kind">【{{ boardName(post, { name: data.kind }) }}】</span>
         <media-favorite-button v-if="showFavorite" class="wk-favorite" :post="post" whole-issue :loading="favoriteBusy" @toggle="emit('favorite', $event)" />
       </div>
       <h1 class="wk-headline">
@@ -93,6 +93,7 @@
 </template>
 
 <script setup>
+import { useMediaText } from '../../i18n/media.js'
 import { computed } from 'vue'
 import MediaFavoriteButton from './MediaFavoriteButton.vue'
 import { bustUrlIfOverwritten } from '../../utils/imageUrlRefresh.js'
@@ -107,6 +108,7 @@ const props = defineProps({
 /** 点图片 → 交给父级开 lightbox（与《邻舍日报》详情同口径） */
 const emit = defineEmits(['open', 'zoom', 'favorite'])
 
+const { boardName } = useMediaText()
 const data = computed(() => props.post?.payload || null)
 
 /** 名次变化标记的配色：上升红、下降绿（本站涨红跌绿的惯例） */

@@ -8,15 +8,16 @@
       </div>
     </div>
     <div v-if="current" class="layer-adjustment">
-      <div class="layer-setting"><label for="studio-layer-intensity">第 {{ selected + 1 }} 层强度</label><strong>{{ current.intensity }}%</strong></div>
+      <div class="layer-setting"><label for="studio-layer-intensity">{{ $ui('第 {0} 层强度', [selected + 1]) }}</label><strong>{{ current.intensity }}%</strong></div>
       <studio-range id="studio-layer-intensity" :model-value="current.intensity" :disabled="disabled" @update:model-value="$emit('update', { intensity: $event })" />
-      <studio-button v-if="['silver', 'glitch'].includes(current.filter)" variant="chip" size="compact" :active="current.grain" :aria-pressed="current.grain" :disabled="disabled" @click="$emit('update', { grain: !current.grain })">颗粒 {{ current.grain ? 'ON' : 'OFF' }}</studio-button>
+      <studio-button v-if="['silver', 'glitch'].includes(current.filter)" variant="chip" size="compact" :active="current.grain" :aria-pressed="current.grain" :disabled="disabled" @click="$emit('update', { grain: !current.grain })">颗粒 {{ current.grain ? '开' : '关' }}</studio-button>
     </div>
   </aside>
 </template>
 
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
+import { uiText } from '../../i18n/display.js'
 import StudioButton from './StudioButton.vue'
 import StudioRange from './StudioRange.vue'
 import { STUDIO_FILTERS } from '../../utils/photoStudioFinish.js'
@@ -24,20 +25,27 @@ import { STUDIO_FILTERS } from '../../utils/photoStudioFinish.js'
 const props = defineProps({ layers: { type: Array, required: true }, selected: { type: Number, required: true }, disabled: Boolean })
 defineEmits(['select', 'remove', 'update'])
 const current = computed(() => props.layers[props.selected])
-const label = filter => STUDIO_FILTERS.find(option => option.value === filter)?.label || filter
+const label = filter => uiText(STUDIO_FILTERS.find(option => option.value === filter)?.label) || filter
 const list = ref(null)
-watch(() => [props.selected, props.layers.length], async () => {
-  await nextTick()
+function revealLayer() {
   const rail = list.value, row = rail?.children[props.selected]
   if (!row) return
   const viewport = rail.getBoundingClientRect(), box = row.getBoundingClientRect()
   if (box.top < viewport.top) rail.scrollTop += box.top - viewport.top
   else if (box.bottom > viewport.bottom) rail.scrollTop += box.bottom - viewport.bottom
-}, { immediate: true })
+}
+// A translated label may wrap and move the selected row down.
+watch(() => [props.selected, ...props.layers.map(layer => label(layer.filter))], () => nextTick(revealLayer), { immediate: true })
+watch(list, (rail, _, cleanup) => {
+  if (!rail || typeof ResizeObserver === 'undefined') return
+  const observer = new ResizeObserver(revealLayer)
+  observer.observe(rail)
+  cleanup(() => observer.disconnect())
+})
 </script>
 
 <style scoped>
-.studio-filter-layers { position:absolute; z-index:2; top:10px; right:10px; width:220px; max-width:calc(100% - 20px); max-height:calc(100% - 20px); box-sizing:border-box; display:flex; flex-direction:column; gap:6px; padding:8px; border:2px solid var(--studio-ink); border-radius:2px; background:url('../../assets/studio-photocopy.svg'),var(--studio-paper); color:var(--studio-ink); box-shadow:4px 5px 0 var(--studio-shadow); overflow:auto; scrollbar-width:thin; scrollbar-color:var(--studio-line) transparent; }
+.studio-filter-layers { position:relative; width:100%; box-sizing:border-box; display:flex; flex-direction:column; gap:6px; padding:8px; border:2px solid var(--studio-ink); border-radius:2px; background:url('../../assets/studio-photocopy.svg'),var(--studio-paper); color:var(--studio-ink); box-shadow:4px 5px 0 var(--studio-shadow); overflow:auto; scrollbar-width:thin; scrollbar-color:var(--studio-line) transparent; }
 .layer-heading,.layer-setting { display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:var(--fs-xs); line-height:1.5; }
 .layer-heading { flex:none; border-bottom:1px dashed var(--studio-line); padding-bottom:4px; }
 .layer-heading span { color:var(--studio-muted); font-variant-numeric:tabular-nums; }
@@ -47,5 +55,5 @@ watch(() => [props.selected, props.layers.length], async () => {
 .layer-label { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .layer-row svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
 .layer-adjustment { flex:none; border-top:1px dashed var(--studio-line); padding-top:4px; }
-@media(max-width:760px) { .studio-filter-layers { width:190px; top:6px; right:6px; padding:6px; gap:4px; max-height:calc(100% - 12px); } }
+@media(max-width:760px) { .studio-filter-layers { padding:6px; gap:4px; } }
 </style>

@@ -1,7 +1,7 @@
 <template>
   <linshe-modal :model-value="modelValue" title="分类管理" wide :transition-ms="300" @update:model-value="emit('update:modelValue', $event)">
     <div class="folder-manager">
-      <p class="manager-hint">按来源或喜好整理邻居。每个角色归入一个分类，勾选后自动保存。</p>
+      <p class="manager-hint">按来源或喜好整理角色。每个角色归入一个分类，勾选后自动保存。</p>
       <div class="manager-toolbar">
         <linshe-select v-model="selectedId" class="manager-select" :options="folderOptions" :disabled="busy || !folders.length" aria-label="选择要管理的分类" placeholder="先新建一个文件夹" />
         <div class="manager-actions">
@@ -32,7 +32,7 @@
       <p class="manager-hint">勾选会从原分类移入这里；取消勾选会回到「未分类」。</p>
 
       <Transition name="manager-fade" mode="out-in">
-        <div :key="selectedId ?? 'empty'" class="member-list" role="group" :aria-label="`${selectedFolder?.name || '分类'}的角色`" :aria-busy="pendingIds.size > 0">
+        <div :key="selectedId ?? 'empty'" class="member-list" role="group" :aria-label="selectedFolder ? $ui('{0}的角色', [selectedFolder.name]) : $ui('未分类的角色')" :aria-busy="pendingIds.size > 0">
           <div
             v-for="character in filteredCharacters"
             :key="character.id"
@@ -55,7 +55,7 @@
             </span>
             <span class="member-check" aria-hidden="true">{{ isMember(character) ? '✓' : '＋' }}</span>
           </div>
-          <p v-if="!filteredCharacters.length" class="member-empty">{{ search.trim() ? '没有找到匹配的角色，换个名字试试。' : '还没有角色，去酒馆招募一位邻居吧。' }}</p>
+          <p v-if="!filteredCharacters.length" class="member-empty">{{ search.trim() ? '没有找到匹配的角色，换个名字试试。' : '还没有角色，去酒馆招募一位角色吧。' }}</p>
         </div>
       </Transition>
     </div>

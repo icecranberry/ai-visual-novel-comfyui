@@ -32,6 +32,8 @@
               tabindex="0"
               @click="onOpenChest"
               @keydown.enter.prevent="onOpenChest"
+              @keydown.space.prevent="onOpenChest"
+              :aria-label="chestButtonLabel"
             >
               <ChestSvg state="idle" :ready="store.chest.canOpen"/>
             </div>
@@ -45,7 +47,7 @@
               :disabled="chestProcessActive"
               @click="onOpenChest"
             >{{ chestButtonLabel }}</linshe-button>
-            <p class="bp-chest-hint">每 {{ store.chest.cooldownHours || 16 }} 小时可开启一次</p>
+            <p class="bp-chest-hint">{{ $ui('每 {0} 小时可开启一次', [store.chest.cooldownHours || 16]) }}</p>
           </section>
         </Transition>
         <!-- ── 此刻的角色状态 ── -->
@@ -153,51 +155,11 @@
       </div>
     </div>
 
-    <!-- ── 道具详情（底部抽屉） ── -->
-    <Transition name="sheet-fade">
-      <div v-if="detailItem" class="bp-sheet-overlay" @click.self="detailItem = null">
-        <div class="bp-sheet">
-          <div class="sheet-grab" aria-hidden="true"></div>
-          <div class="detail-body">
-            <div class="detail-image">
-              <img v-if="detailItem.image_url" :src="detailItem.image_url" alt=""/>
-              <ItemFallbackIcon v-else/>
-            </div>
-            <div class="detail-name-row">
-              <span class="detail-name">{{ detailItem.name }}</span>
-            </div>
-            <div class="detail-kind">{{ KIND_LABELS[detailItem.kind] || KIND_LABELS.unknown }}</div>
-            <p class="detail-desc">{{ detailItem.description }}</p>
-            <div class="detail-actions">
-              <linshe-button variant="ghost" tone="danger" @click="onDiscard(detailItem)">丢弃</linshe-button>
-              <linshe-button variant="primary" :disabled="detailItem.status !== 'ready'" @click="startUse(detailItem)">使用</linshe-button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </Transition>
-
-    <!-- ── 角色选择（底部抽屉） ── -->
-    <Transition name="sheet-fade">
-      <div v-if="showCharPicker" class="bp-sheet-overlay" @click.self="cancelPick">
-        <div class="bp-sheet">
-          <div class="sheet-grab" aria-hidden="true"></div>
-          <div class="picker-header">
-            <span>对谁使用「{{ pendingItem?.name }}」？</span>
-            <linshe-button variant="icon" @click="cancelPick">&times;</linshe-button>
-          </div>
-          <div class="char-grid">
-            <div v-for="char in sortedCharacters" :key="char.id" class="char-card" @click="pickCharacter(char)">
-              <div class="char-card-inner">
-                <img v-if="char.avatar_path" :src="char.avatar_path" class="char-avatar"/>
-                <span v-else class="char-avatar char-avatar-fallback">{{ (char.display_name || char.name || '?')[0] }}</span>
-                <span class="char-name">{{ char.display_name || char.name }}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </Transition>
+    <BackpackItemDialogs
+      :detail="detailItem" :pending="pendingItem" :picking="showCharPicker"
+      :characters="sortedCharacters" @close="detailItem = null" @cancel="cancelPick"
+      @pick="pickCharacter" @discard="onDiscard" @use="startUse"
+    />
 
     <!-- ── 全屏开箱演出 ── -->
     <!-- 礼物叙事：把小镇货摊买来的道具送给角色，图片 + 描述沿用小镇服务/打工的胶片样式 -->
@@ -217,15 +179,16 @@
 
 <script setup>
 import { computed, inject, onMounted, onUnmounted } from 'vue'
+import { locale, characterLabel } from '../i18n/index.js'
 import { useRouter } from 'vue-router'
 import LinsheButton from '../components/ui/LinsheButton.vue'
 import BackpackItemCard from '../components/BackpackItemCard.vue'
 import BackpackRecoveryCard from '../components/BackpackRecoveryCard.vue'
 import ChestSvg from '../components/ChestSvg.vue'
-import ItemFallbackIcon from '../components/ItemFallbackIcon.vue'
+import BackpackItemDialogs from '../components/BackpackItemDialogs.vue'
 import ChestRevealOverlay from '../components/ChestRevealOverlay.vue'
 import TownServiceStage from '../components/town/TownServiceStage.vue'
-import { useBackpackActions, ITEM_KIND_LABELS as KIND_LABELS } from '../composables/useBackpackActions.js'
+import { useBackpackActions } from '../composables/useBackpackActions.js'
 import { useChatStore } from '../stores/chat.js'
 
 const router = useRouter()
@@ -250,7 +213,7 @@ const {
 
 const sortedCharacters = computed(() =>
   [...chat.characters].sort((a, b) =>
-    (a.display_name || '').localeCompare(b.display_name || '', 'zh-CN')
+    (characterLabel(a) || a.name || '').localeCompare(characterLabel(b) || b.name || '', locale.value)
   )
 )
 
@@ -462,7 +425,7 @@ function onBack() {
   transform: translateY(-1px);
   box-shadow: 0 4px 0 var(--effect-shadow), inset 0 1px 0 color-mix(in srgb, var(--bg-secondary) 96%, transparent);
 }
-.effect-card.card-world-outfit,
+.effect-card.card-world_outfit,
 .effect-card.card-outfit,
 .effect-card.card-transform,
 .effect-card.card-hairstyle {
@@ -498,7 +461,7 @@ function onBack() {
   color: var(--text-secondary);
 }
 .effect-thumb img { width: 100%; height: 100%; object-fit: cover; }
-.effect-thumb.thumb-world-outfit, .effect-thumb.thumb-outfit, .effect-thumb.thumb-transform, .effect-thumb.thumb-hairstyle { background: color-mix(in srgb, var(--accent) 12%, var(--bg-secondary)); color: var(--accent); }
+.effect-thumb.thumb-world_outfit, .effect-thumb.thumb-outfit, .effect-thumb.thumb-transform, .effect-thumb.thumb-hairstyle { background: color-mix(in srgb, var(--accent) 12%, var(--bg-secondary)); color: var(--accent); }
 .effect-thumb.thumb-buff { background: color-mix(in srgb, var(--fun-purple) 12%, var(--bg-secondary)); color: var(--fun-purple); }
 .effect-thumb.thumb-mood { background: color-mix(in srgb, var(--accent) 12%, var(--bg-secondary)); color: var(--accent); }
 .effect-thumb.thumb-favor { background: color-mix(in srgb, var(--fun-gold) 12%, var(--bg-secondary)); color: var(--fun-gold); }
@@ -530,7 +493,7 @@ function onBack() {
   padding: 1px 7px;
   border-radius: 999px;
 }
-.kind-world-outfit, .kind-outfit, .kind-transform, .kind-hairstyle { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
+.kind-world_outfit, .kind-outfit, .kind-transform, .kind-hairstyle { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
 .kind-buff { background: color-mix(in srgb, var(--fun-purple) 12%, transparent); color: var(--fun-purple); }
 .kind-mood { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
 .kind-favor { background: color-mix(in srgb, var(--fun-gold) 12%, transparent); color: var(--fun-gold); }
@@ -588,108 +551,6 @@ function onBack() {
 }
 .bp-effects-empty svg { width: 18px; height: 18px; color: var(--accent-light); }
 
-/* ── 底部抽屉（详情 / 角色选择）：近实心衬底，聚焦内容 ── */
-.bp-sheet-overlay {
-  position: absolute;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.45);
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  z-index: 20;
-}
-.bp-sheet {
-  width: min(560px, 100%);
-  max-height: 88%;
-  background: var(--bg-secondary);
-  border-radius: 20px 20px 0 0;
-  padding: 10px 16px calc(16px + env(safe-area-inset-bottom));
-  display: flex;
-  flex-direction: column;
-  box-shadow: var(--shadow-lg);
-  overflow: hidden;
-}
-.sheet-grab {
-  width: 36px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--border-strong);
-  margin: 2px auto 10px;
-  flex-shrink: 0;
-}
-.detail-body {
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 4px 2px 2px;
-}
-.detail-image {
-  width: 176px;
-  height: 176px;
-  border-radius: 16px;
-  background: var(--bg-tertiary);
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 12px;
-  flex-shrink: 0;
-}
-.detail-image img { width: 100%; height: 100%; object-fit: cover; }
-.detail-name-row { display: flex; align-items: center; gap: 8px; }
-.detail-name { font-weight: 700; font-size: 16px; color: var(--text-bright); }
-.detail-kind { margin-top: 6px; font-size: 12px; color: var(--accent); font-weight: 600; }
-.detail-desc { margin: 10px 0 0; font-size: 13px; line-height: 1.7; color: var(--text-primary); text-align: center; }
-.detail-actions { display: flex; gap: 10px; margin-top: 16px; width: 100%; }
-.detail-actions > * { flex: 1; }
-
-.picker-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  font-weight: 700;
-  color: var(--text-bright);
-  margin-bottom: 12px;
-  flex-shrink: 0;
-}
-.char-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
-  gap: 8px;
-  overflow-y: auto;
-  padding-bottom: 4px;
-}
-.char-card { cursor: pointer; border-radius: 12px; transition: background 0.15s; }
-.char-card:hover { background: var(--bg-tertiary); }
-.char-card-inner { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; }
-.char-avatar { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; }
-.char-avatar-fallback {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--accent-light);
-  color: #fff;
-  font-weight: 700;
-  font-size: 18px;
-}
-.char-name {
-  font-size: 12px;
-  color: var(--text-primary);
-  text-align: center;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* 抽屉过渡：遮罩渐隐，面板自下而上滑入 */
-.sheet-fade-enter-active, .sheet-fade-leave-active { transition: opacity 0.22s ease; }
-.sheet-fade-enter-active .bp-sheet, .sheet-fade-leave-active .bp-sheet { transition: transform 0.26s cubic-bezier(0.32, 0.72, 0.35, 1); }
-.sheet-fade-enter-from, .sheet-fade-leave-to { opacity: 0; }
-.sheet-fade-enter-from .bp-sheet, .sheet-fade-leave-to .bp-sheet { transform: translateY(60%); }
-
 /* ── 列表过渡 ── */
 .item-list-enter-active { transition: all 0.3s ease; }
 .item-list-enter-from { opacity: 0; transform: translateY(8px); }
@@ -703,12 +564,6 @@ function onBack() {
 .effect-list-leave-to { opacity: 0; transform: scale(0.94); }
 .effect-list-leave-active { position: absolute; z-index: 0; }
 .effect-list-move { transition: transform 0.3s cubic-bezier(0.22, 0.61, 0.36, 1); }
-
-/* 滚动条弱化 */
-.detail-body::-webkit-scrollbar { width: 6px; }
-.detail-body::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
-.char-grid::-webkit-scrollbar { width: 6px; }
-.char-grid::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
 
 @media (prefers-reduced-motion: reduce) {
   .effect-time.urgent .effect-time-dot { animation: none; }

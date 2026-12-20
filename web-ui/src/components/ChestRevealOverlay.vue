@@ -8,7 +8,7 @@
         <div class="fs-content">
           <div v-if="chestAnim === 'charging'" class="fs-status" aria-live="polite">
             <Transition name="fs-tip" mode="out-in">
-              <span :key="tip">{{ tip }}</span>
+              <span :key="tip">{{ $ui(tip) }}</span>
             </Transition>
           </div>
           <div class="fs-stage">
@@ -30,10 +30,12 @@
                     <ItemFallbackIcon v-else/>
                   </div>
                 </div>
-                <div class="fs-item-name-row">
-                  <span class="fs-item-name">{{ item.name }}</span>
+                <div class="fs-item-copy" tabindex="0">
+                  <div class="fs-item-name-row">
+                    <span class="fs-item-name">{{ item.name }}</span>
+                  </div>
+                  <p class="fs-item-desc">{{ item.description }}</p>
                 </div>
-                <p class="fs-item-desc">{{ item.description }}</p>
               </div>
             </Transition>
           </div>
@@ -287,12 +289,7 @@ onUnmounted(stopTips)
   .fs-item-image { width: 132px; height: 132px; }
   .fs-item-halo { width: 220px; height: 220px; }
   .fs-item-rays { width: 260px; height: 260px; }
-  .fs-item-desc {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    overflow: hidden;
-  }
+
 }
 
 /* 揭示：道具从箱口渐入、冒泡般上浮弹出（弹性过冲） */

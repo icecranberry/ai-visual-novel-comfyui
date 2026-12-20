@@ -47,14 +47,14 @@ export function deepseekSetupPayload(apiKey) {
   }
 }
 
-export function describeDeepseekSetupError(error) {
+export function describeDeepseekSetupError(error, tr = (_, original) => original) {
   const message = String(error?.message || '')
-  if (/余额|insufficient.*(balance|quota)|payment|402/i.test(message)) return 'DeepSeek 余额不足，请到 DeepSeek 平台充值后重试。'
-  if (/401|unauthorized|authentication|invalid.*(key|token)|api.?key.*invalid|密钥.*无效/i.test(message)) return 'Key 无效或已失效，请重新复制完整的 DeepSeek API Key。'
-  if (/403|permission|forbidden/i.test(message)) return '这个 Key 暂时没有访问权限，请检查 DeepSeek 账号状态。'
-  if (/429|rate.?limit|too many/i.test(message)) return 'DeepSeek 请求较多，请稍等片刻再试。'
-  if (/network|fetch|timeout|timed out|econn|enotfound|网络|超时/i.test(message)) return '暂时连不上 DeepSeek，请检查网络后重试。'
-  return '暂时无法完成连接，请稍后重试；也可以选择其他接口。'
+  if (/余额|insufficient.*(balance|quota)|payment|402/i.test(message)) return tr('error.balance', 'DeepSeek 余额不足，请到 DeepSeek 平台充值后重试。')
+  if (/401|unauthorized|authentication|invalid.*(key|token)|api.?key.*invalid|密钥.*无效/i.test(message)) return tr('error.invalid', 'Key 无效或已失效，请重新复制完整的 DeepSeek API Key。')
+  if (/403|permission|forbidden/i.test(message)) return tr('error.denied', '这个 Key 暂时没有访问权限，请检查 DeepSeek 账号状态。')
+  if (/429|rate.?limit|too many/i.test(message)) return tr('error.busy', 'DeepSeek 请求较多，请稍等片刻再试。')
+  if (/network|fetch|timeout|timed out|econn|enotfound|网络|超时/i.test(message)) return tr('error.network', '暂时连不上 DeepSeek，请检查网络后重试。')
+  return tr('error.connect', '暂时无法完成连接，请稍后重试；也可以选择其他接口。')
 }
 
 export async function connectAndSaveDeepseek(apiKey, { testConnection, saveConfig, onStage = () => {} }) {

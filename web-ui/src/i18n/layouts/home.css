@@ -1,0 +1,209 @@
+/* Size the room roster and the scene by the space in the modal, including
+   when a translated notice, the keyboard or a shorter viewport takes a row. */
+:root .cohabitation-body .residence-content {
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+:root .cohabitation-body .residence-toolbar {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+:root .cohabitation-body .residence-views {
+  max-width: 100%;
+  min-width: 0;
+  grid-auto-columns: minmax(0, 1fr);
+}
+:root .cohabitation-body .residence-view-label { min-width: 0; }
+:root .cohabitation-body .selection-status {
+  order: 1;
+  flex: 1 0 100%;
+  justify-content: flex-start;
+}
+:root .cohabitation-body .selection-status > span {
+  white-space: normal;
+  flex: 1;
+}
+:root .cohabitation-body .residence-room { container-type: inline-size; }
+:root .cohabitation-body .residence-room-footer {
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+:root .cohabitation-body .residence-number {
+  text-align: center;
+  white-space: normal;
+  height: auto;
+  min-height: 34px;
+  line-height: 1.35;
+  padding-block: 4px;
+  max-width: 40%;
+}
+:root .cohabitation-body :is(.residence-pool,.room-now) {
+  overflow: auto;
+  overscroll-behavior: auto;
+}
+:root .cohabitation-body .residence-pool-avatars { min-height: 108px; }
+:root .cohabitation-body .residence-section-title { min-width: 0; }
+:root .cohabitation-body .residence-description { justify-content: flex-start; }
+:root .cohabitation-body .residence-guide svg { flex: none; }
+:root .cohabitation-body .residence-empty { flex-wrap: wrap; }
+@container (max-width: 306px) {
+  :root .cohabitation-body .with-building .residence-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 8px;
+    padding-block: 5px;
+  }
+  :root .cohabitation-body .residence-number { max-width: 100%; justify-self: start; }
+  :root .cohabitation-body .with-building .residence-name-area { grid-column: 1 / -1; }
+  :root .cohabitation-body .with-building .residence-delete-action { grid-row: 1; grid-column: 2; }
+  :root .cohabitation-body .with-building .residence-room-footer > .ls-btn { margin-inline-start: auto; }
+}
+@container (max-width: 420px) {
+  :root .cohabitation-body .residence-views { width: 100%; }
+  :root .cohabitation-body .residence-toolbar .residence-create-label { display: inline; }
+}
+@media (min-width: 768px) {
+  :root .cohabitation-body .residence-layout { min-height: 520px; }
+  :root .cohabitation-body .residence-layout.with-building:not(.is-inside) { min-height: 610px; }
+}
+@media (max-width: 767px) {
+  :root .cohabitation-body .residence-layout,
+  :root .cohabitation-body .residence-layout.with-building,
+  :root .cohabitation-body .residence-layout.with-building.is-inside {
+    flex: none;
+    grid-template-rows: auto auto;
+  }
+  :root .cohabitation-body .with-building .residence-workspace,
+  :root .cohabitation-body .is-inside .residence-workspace {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  :root .cohabitation-body .with-building .residence-workspace > .building {
+    flex: none;
+    height: clamp(330px, 52dvh, 500px);
+  }
+  :root .cohabitation-body .with-building .residence-workspace > .building.is-interior {
+    height: clamp(430px, 63dvh, 590px);
+  }
+  :root .cohabitation-body .residence-scroll {
+    flex: none;
+    width: 100%;
+    max-height: clamp(270px, 48dvh, 450px);
+    overscroll-behavior: auto;
+  }
+  :root .cohabitation-body .residence-grid { grid-template-columns: minmax(0, 1fr); }
+  :root .cohabitation-body .residence-new { text-align: center; padding-inline: 8px; }
+  :root .cohabitation-body .residence-pool-avatars { max-height: 40dvh; }
+  :root .cohabitation-body .room-now {
+    max-height: max(340px, 66dvh);
+    overscroll-behavior: auto;
+  }
+}
+
+/* The canvas and floor labels share a coordinate system. Keep controls in
+   their own rows so a translated label never obscures a picking target. */
+:root .cohabitation-body .building {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  container-type: inline-size;
+}
+:root .cohabitation-body .building .building-controls { display: contents; }
+:root .cohabitation-body .building :is(.building-view, .flat-view, .room-plan) {
+  grid-row: 2;
+  grid-column: 1;
+  position: relative;
+  inset: auto;
+  min-height: 0;
+  min-width: 0;
+}
+:root .cohabitation-body .building :is(.building-option, .building-info, .building-empty, .building-hint, .window-bar, .preview-end) {
+  grid-column: 1;
+  position: relative;
+  inset: auto;
+  transform: none;
+  justify-self: center;
+  align-self: center;
+  margin: 5px;
+  max-width: calc(100% - 12px);
+  min-width: 0;
+  width: max-content;
+  text-align: center;
+  pointer-events: auto;
+}
+:root .cohabitation-body .building :is(.building-option, .window-bar, .building-hint) { grid-row: 1; }
+:root .cohabitation-body .building .building-hint {
+  white-space: normal;
+  line-height: 1.35;
+  pointer-events: none;
+}
+:root .cohabitation-body .building .preview-end { grid-row: 3; }
+:root .cohabitation-body .building :is(.building-info,.building-empty) {
+  grid-row: 4;
+  display: flex;
+  gap: 4px;
+  padding: 2px 4px;
+}
+:root .cohabitation-body .building .building-empty { padding: 7px 10px; }
+:root .cohabitation-body .building .building-info > .ls-btn { flex: none; }
+:root .cohabitation-body .building .building-name {
+  padding-inline: 3px;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+:root .cohabitation-body .building .window-bar {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+:root .cohabitation-body .building .window-bar .ls-select-wrapper {
+  min-width: 0;
+  flex: 1 0 178px;
+}
+:root .cohabitation-body .building .window-bar .ls-btn--chip {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+:root .cohabitation-body .building .room-plan { align-content: safe center; margin: 6px; }
+:root .cohabitation-body .building.is-interior:has(.room-plan) .building-view { visibility: hidden; }
+:root .cohabitation-body .flat-view .flat-floor { white-space: normal; min-height: min-content; }
+@container (max-width: 660px) {
+  :root .cohabitation-body .building .window-bar { width: calc(100% - 12px); }
+  :root .cohabitation-body .building .window-bar .ls-select-wrapper { flex-basis: calc(100% - 50px); }
+  :root .cohabitation-body .building .window-bar .ls-btn--icon { order: -1; }
+  :root .cohabitation-body .building .window-bar .ls-btn--chip { flex: 1 1 21%; }
+}
+@container (max-width: 427px) {
+  :root .cohabitation-body .building .window-bar .ls-btn--chip { flex-basis: 45%; }
+  :root .cohabitation-body .building .building-option { width: fit-content; }
+  :root .cohabitation-body .building .building-option .ls-tabs { min-width: 0; }
+}
+:root .cohabitation-body .room-now > :is(header,.rack,.footnote) { flex: none; }
+:root .cohabitation-body .room-now :is(.room-line,.where,.rack-label) { flex-wrap: wrap; }
+:root .cohabitation-body .room-now :is(.time,.badge,.identity strong,.identity .details,.where span:last-child) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+:root .cohabitation-body .room-now .board { height: auto; flex-wrap: wrap; }
+:root .cohabitation-body .room-now .hook { flex: 1 0 86px; height: 128px; }
+:root .cohabitation-body .room-now .hook .status { max-width: 100%; white-space: normal; }
+:root .cohabitation-body .room-now .people { min-height: 182px; }
+@media (max-width:767px) {
+  :root .cohabitation-body .room-now header { display: block; }
+  :root .cohabitation-body .room-now h4 {
+    margin-block: 4px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+@media (min-width: 768px) and (max-width: 1040px) {
+  :root .cohabitation-body .with-building:not(.is-inside) .residence-workspace {
+    grid-template-rows: minmax(320px, 58%) minmax(120px, 1fr);
+  }
+}

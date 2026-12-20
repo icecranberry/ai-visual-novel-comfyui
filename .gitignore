@@ -73,3 +73,17 @@ agent-core/test/**/*.log
 
 # 开发者本机的 Mod 工作目录
 /mods/local/
+
+# International packaging and local development
+/agent-core/public/
+/Linshe Global.exe
+*.log
+*.keystore
+*.jks
+*.pem
+*.key
+*.p12
+*.pfx
+.env.*
+!.env.example
+/international/reports/

@@ -1,0 +1,56 @@
+/* Wallet and trading use the same teleported paper panel as travel. */
+:root .tl-overlay .tl-panel { overflow-wrap:anywhere; }
+:root .tl-panel .tl-header > div, :root .tl-panel .tl-footer > span { min-width:0; }
+:root .tl-panel .tl-header h2 { line-height:1.25; max-height:2.5em; overflow:auto; }
+:root .tl-panel .tl-wallet strong { display:flex; align-items:baseline; flex-wrap:wrap; font-variant-numeric:tabular-nums; }
+:root .tl-panel .tl-receipt { flex-wrap:wrap; gap:4px 12px; }
+:root .tl-panel .tl-receipt span { flex:1 1 52%; }
+:root .tl-panel .tl-receipt em { margin-inline-start:auto; }
+:root .tl-panel :is(.tnt-good-head,.tnt-good-foot,.tnt-row,.detail-actions) { flex-wrap:wrap; }
+:root .tl-panel .item-detail-dialog { max-height:100%; width:min(430px,100%); background:var(--bg-secondary); }
+:root .tl-panel .detail-body > * { flex:none; max-width:100%; }
+:root .tl-panel .detail-image { width:min(208px,100%); height:auto; aspect-ratio:1; background:var(--bg-primary); }
+:root .tl-panel .detail-name { overflow-wrap:anywhere; }
+:root .ss-frame { min-width:0; overflow-wrap:anywhere; }
+:root .ss-frame .ss-sign-title { min-width:0; line-height:1.3; max-height:2.6em; overflow:auto; }
+:root .ss-frame .ss-foot-hint { flex:1 1 135px; }
+:root .ss-frame .ss-pixel-btn { max-width:100%; white-space:normal; }
+:root .ss-frame .ss-menu { grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr)); }
+:root .ss-frame .ss-slot > * { max-width:100%; }
+:root .resident-actions { min-width:0; overflow-wrap:anywhere; }
+@media (max-width:520px) {
+  :root .tl-panel .tl-wallet { padding:12px; }
+  :root .tl-panel .tl-wallet strong { font-size:26px; }
+  :root .tl-panel .tl-footer { gap:6px; }
+  :root .tl-panel .tnt-good-head b { flex-basis:100%; }
+  :root .tl-panel .tnt-good-foot { justify-content:center; }
+  :root .tl-panel .item-detail-overlay { padding:12px; }
+  :root .ss-frame .ss-foot-hint { flex-basis:100%; order:1; }
+  :root .ss-frame .ss-foot { padding:8px; gap:6px; justify-content:space-between; }
+  :root .ss-frame .ss-foot .ss-pixel-btn:first-child { flex:1; }
+}
+@media (max-height:420px) {
+  :root .tl-panel :is(.tl-header,.tl-footer), :root .ss-frame :is(.ss-foot,.ss-sign) { padding-block:6px; }
+  :root .tl-panel .tl-header h2 { font-size:17px; }
+  :root .tl-panel .tl-footer { line-height:1.25; }
+}
+:root .tl-panel .tl-header > button, :root .tl-panel .tl-footer > button { flex-shrink:0; }
+:root .tl-panel .tl-header h2 { scrollbar-width:thin; }
+:root .tl-panel .tnt-good .tnt-desc { flex:0 0 auto; }
+:root .tl-panel .tnt-good .tnt-good-foot { margin-top:auto; }
+:root .tl-panel .tnt-good .tnt-price { overflow-wrap:anywhere; max-width:100%; }
+:root .bf-content, :root .bf-content :is(button,.bf-field,.bf-field > *) { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+:root .bf-content .bf-choices { flex-wrap:wrap; }
+:root .svc-overlay { overflow:auto; justify-content:safe center; overflow-wrap:anywhere; }
+:root .svc-overlay :is(.svc-film,.svc-tale) { max-width:100%; flex:none; }
+:root .svc-overlay .svc-wait { padding:10px; min-width:0; }
+:root .svc-overlay .svc-wait-phrase p { white-space:normal; }
+:root .svc-overlay .svc-options > * { max-width:100%; white-space:normal; }
+:root .svc-overlay .svc-bar { flex-wrap:wrap; }
+:root .svc-overlay .svc-coin { margin-inline-start:auto; }
+:root .svc-overlay .svc-body:has(.svc-wait,.svc-error) { height:auto; min-height:min(215px,60vh); aspect-ratio:auto; padding:12px; }
+@media (max-height:480px) {
+  :root .svc-overlay { padding:10px; }
+  :root .svc-overlay .svc-film:has(.svc-shot) { width:min(88vw,320px); }
+  :root .svc-overlay .svc-film-edge { height:14px; }
+}

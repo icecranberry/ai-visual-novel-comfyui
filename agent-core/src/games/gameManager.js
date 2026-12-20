@@ -12,12 +12,12 @@ import { getTrpgCast, getTrpgPlayer } from './trpgProfiles.js';
 import { velvetDossier, velvetRoster } from './velvetCast.js';
 import { buildUserImageCrossRefInfo, replaceAppearanceSection } from '../services/characterPersona.js';
 import { standingSlots } from '../services/expressionStandingAssets.js';
-import { ROOT_DIR, OFFICIAL_DIR, COMMUNITY_DIR, MEDIA_DIR, inside, validId, validateManifest, regularFile, removeManaged, bad } from './gamePaths.js';
+import { GAME_HOST_VERSION } from '../shared/globalEdition.js';
+import { OFFICIAL_DIR, COMMUNITY_DIR, MEDIA_DIR, inside, validId, validateManifest, regularFile, removeManaged, bad } from './gamePaths.js';
 
 export function createGameManager(db, { officialDir = OFFICIAL_DIR, communityDir = COMMUNITY_DIR, mediaDir = MEDIA_DIR, bridge = createGameBridge(db), services = createGameServices } = {}) {
   const repo = createGameRepository(db), plugins = new Map(), loading = new Map(), changing = new Set(), events = new EventEmitter();
   events.setMaxListeners(100);
-  const appVersion = (() => { try { return fs.readFileSync(path.join(ROOT_DIR, 'VERSION'), 'utf8').trim(); } catch { return '0.0.0'; } })();
   function readManifest(dir, options) {
     const file = regularFile(dir, 'game.json');
     if (fs.statSync(file).size > 128 * 1024) throw bad('game.json 过大');
@@ -33,7 +33,7 @@ export function createGameManager(db, { officialDir = OFFICIAL_DIR, communityDir
     return manifest;
   }
   function compatible(manifest) {
-    const minimum = (manifest.minAppVersion || '0.0.0').split('.').map(Number), actual = appVersion.split('.').map(Number);
+    const minimum = (manifest.minAppVersion || '0.0.0').split('.').map(Number), actual = GAME_HOST_VERSION.split('.').map(Number);
     for (let i = 0; i < 3; i++) { if ((actual[i] || 0) !== minimum[i]) return (actual[i] || 0) > minimum[i]; }
     return true;
   }

@@ -6,8 +6,8 @@
         <span>奇遇</span>
       </div>
       <div class="topbar-actions">
-        <div class="lib-gear" role="button" tabindex="0" @keydown.enter.prevent="libraryOpen = true" @keydown.space.prevent="libraryOpen = true" @click="libraryOpen = true" title="事件库管理"><gear-icon :size="18" /></div>
-        <div class="btn-post" role="button" tabindex="0" :class="{ 'is-disabled': stirring }" :aria-disabled="stirring" @click.stop="!stirring && (showPicker = !showPicker)" @keydown.enter.prevent.stop="!stirring && (showPicker = !showPicker)" @keydown.space.prevent.stop="!stirring && (showPicker = !showPicker)">
+        <div class="lib-gear" role="button" tabindex="0" @keydown.enter.prevent="libraryOpen = true" @keydown.space.prevent="libraryOpen = true" @click="libraryOpen = true" title="事件库管理" aria-label="事件库管理"><gear-icon :size="18" /></div>
+        <div class="btn-post" role="button" :aria-expanded="showPicker" tabindex="0" :class="{ 'is-disabled': stirring }" :aria-disabled="stirring" @click.stop="!stirring && (showPicker = !showPicker)" @keydown.enter.prevent.stop="!stirring && (showPicker = !showPicker)" @keydown.space.prevent.stop="!stirring && (showPicker = !showPicker)">
           {{ stirring ? '扰动中' : '🎬 扰动世界线' }}
         </div>
       </div>
@@ -17,7 +17,9 @@
     <Transition name="picker-fade">
       <div v-if="showPicker" ref="pickerRef" class="picker-dropdown" @click.stop>
         <div class="picker-title">选择触发奇遇的角色：</div>
-        <div v-for="c in characters" :key="c.id" class="picker-item" @click="triggerGenerate(c)">
+        <div v-if="!characters.length" class="picker-title">{{ $ui('暂无可选角色') }}</div>
+        <div v-for="c in characters" :key="c.id" class="picker-item" role="button" tabindex="0"
+          @keydown.enter.prevent="triggerGenerate(c)" @keydown.space.prevent="triggerGenerate(c)" @click="triggerGenerate(c)">
           <div class="picker-avatar" :style="c.avatar_path ? { backgroundImage: `url(${c.avatar_path})`, backgroundSize:'cover', backgroundPosition:'center' } : { background: 'var(--accent)' }">
             {{ c.avatar_path ? '' : c.display_name?.charAt(0) }}
           </div>
@@ -27,22 +29,24 @@
     </Transition>
 
     <!-- 自定义事件弹窗 -->
-    <linshe-modal v-model="showCustomModal" :title="`为 ${selectedCharacter?.display_name || ''} 触发奇遇`">
+    <linshe-modal v-model="showCustomModal" panel-class="encounter-start" :transition-ms="300" :title="`为 ${selectedCharacter?.display_name || ''} 触发奇遇`">
       <linshe-input
         type="textarea"
         v-model="customEventText"
-        class="custom-modal-input"
+        class="custom-modal-input" :aria-label="$msg('nav.events')"
         placeholder="输入事件动机，让角色按你的想法展开故事…（留空直接点「随机奇遇」）"
         rows="4"
       />
-      <div class="custom-modal-actions">
-        <linshe-button variant="secondary" class="btn-random" @click="confirmGenerate(false)" :disabled="stirring">
-          🎲 随机奇遇
-        </linshe-button>
-        <linshe-button variant="primary" class="btn-custom" @click="confirmGenerate(true)" :disabled="stirring || !customEventText.trim()">
-          开始推演
-        </linshe-button>
-      </div>
+      <template #footer>
+        <div class="custom-modal-actions">
+          <linshe-button variant="secondary" class="btn-random" @click="confirmGenerate(false)" :disabled="stirring">
+            🎲 随机奇遇
+          </linshe-button>
+          <linshe-button variant="primary" class="btn-custom" @click="confirmGenerate(true)" :disabled="stirring || !customEventText.trim()">
+            开始推演
+          </linshe-button>
+        </div>
+      </template>
     </linshe-modal>
 
     <!-- 事件库管理弹窗 -->
@@ -65,7 +69,7 @@
           <div v-for="(col, ci) in activeColumns" :key="ci" class="waterfall-col stagger">
             <div v-for="evt in col" :key="evt.id">
               <EventCard :event="evt" @updated="onEventUpdated" @avatar="(character, event) => avatarMenu?.open(character, event)" />
-              <linshe-button v-if="evt.town_origin" variant="link" size="sm" @click="returnToTown()">来自{{ evt.town_origin.sourceName }}的线索 · 回到小镇</linshe-button>
+              <linshe-button v-if="evt.town_origin" variant="link" size="sm" @click="returnToTown()">{{ $ui('来自{0}的线索 · 回到小镇', [evt.town_origin.sourceName]) }}</linshe-button>
             </div>
           </div>
         </div>
@@ -83,7 +87,8 @@
 
     <!-- 往期奇遇 -->
     <div v-if="store.history.length > 0" class="history-section">
-      <div class="history-header" @click="showHistory = !showHistory">
+      <div class="history-header" role="button" tabindex="0" :aria-expanded="showHistory"
+        @keydown.enter.prevent="showHistory = !showHistory" @keydown.space.prevent="showHistory = !showHistory" @click="showHistory = !showHistory">
         <span>📋 往期奇遇 ({{ store.filteredHistory.length }})</span>
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
           :class="{ rotated: showHistory }">
@@ -95,8 +100,8 @@
           <!-- 历史奇遇筛选条 -->
           <div class="history-filter-bar">
             <div class="filter-scroll" @wheel="scrollHorizontalOnWheel">
-              <div class="filter-avatar filter-all" :class="{ active: store.filterCharacterId === null && !store.filterEngaged }" @click="store.setFilter(null)">全部</div>
-              <div class="filter-avatar filter-heart" :class="{ active: store.filterEngaged }" @click="store.toggleFilterEngaged()" title="只看参与过的">
+              <div class="filter-avatar filter-all" role="button" tabindex="0" @keydown.enter.prevent="store.setFilter(null)" @keydown.space.prevent="store.setFilter(null)" :class="{ active: store.filterCharacterId === null && !store.filterEngaged }" @click="store.setFilter(null)">全部</div>
+              <div class="filter-avatar filter-heart" role="button" tabindex="0" @keydown.enter.prevent="store.toggleFilterEngaged()" @keydown.space.prevent="store.toggleFilterEngaged()" :class="{ active: store.filterEngaged }" @click="store.toggleFilterEngaged()" title="只看参与过的">
                 <svg viewBox="0 0 24 24" width="18" height="18" :fill="store.filterEngaged ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
                 </svg>
@@ -104,7 +109,8 @@
               <div
                 v-for="ch in charactersWithEvents"
                 :key="ch.character_id"
-                class="filter-avatar"
+                class="filter-avatar" role="button" tabindex="0" :aria-label="ch.display_name" :title="ch.display_name"
+                @keydown.enter.prevent="store.setFilter(ch.character_id)" @keydown.space.prevent="store.setFilter(ch.character_id)"
                 :class="{ active: store.filterCharacterId === ch.character_id && !store.filterEngaged }"
                 @click="store.setFilter(ch.character_id)"
               >
@@ -118,7 +124,7 @@
             <div v-for="(col, ci) in historyColumns" :key="'hc_' + ci" class="waterfall-col">
               <div v-for="eh in col" :key="'h_' + eh.id">
                 <EventCard :event="eh" :conclusion="eh.conclusion" compact @avatar="(character, event) => avatarMenu?.open(character, event)" />
-                <linshe-button v-if="eh.town_origin" variant="link" size="sm" @click="returnToTown()">来自{{ eh.town_origin.sourceName }}的线索 · 回到小镇</linshe-button>
+                <linshe-button v-if="eh.town_origin" variant="link" size="sm" @click="returnToTown()">{{ $ui('来自{0}的线索 · 回到小镇', [eh.town_origin.sourceName]) }}</linshe-button>
               </div>
             </div>
           </div>
@@ -133,6 +139,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted, watch, inject } from 'vue'
+import { locale } from '../i18n/index.js'
 import { scrollHorizontalOnWheel } from '../utils/horizontalScroll.js'
 import { useRouter, useRoute } from 'vue-router'
 import { useEventsStore } from '../stores/events.js'
@@ -164,7 +171,7 @@ const scrollEl = ref(null)
 const topbarEl = ref(null)
 const avatarMenu = ref(null)
 
-const characters = computed(() => chat.characters.filter(c => !c.events_disabled).sort((a, b) => (a.display_name || '').localeCompare(b.display_name || '', 'zh-CN')))
+const characters = computed(() => chat.characters.filter(c => !c.events_disabled).sort((a, b) => (a.display_name || '').localeCompare(b.display_name || '', locale.value)))
 
 // 筛选条：有事件的角色头像（活跃+历史合并去重）
 const charactersWithEvents = computed(() => {
@@ -182,16 +189,24 @@ const charactersWithEvents = computed(() => {
 
 const historyColumns = computed(() => splitColumns(store.visibleHistory, colCount.value))
 
-const winWidth = ref(window.innerWidth)
-
-function onResize() { winWidth.value = window.innerWidth }
-onMounted(() => window.addEventListener('resize', onResize))
-onUnmounted(() => window.removeEventListener('resize', onResize))
+// 移动端标题允许多行，桌面端的导航与会话栏可能占据大半个窗口。
+const contentWidth = ref(0)
+let observer
+onMounted(() => {
+  observer = new ResizeObserver(() => {
+    if (!pageEl.value) return
+    contentWidth.value = scrollEl.value?.clientWidth || pageEl.value.clientWidth
+    pageEl.value.style.setProperty('--event-head', (topbarEl.value?.offsetHeight || 68) + 'px')
+  })
+  observer.observe(pageEl.value)
+  observer.observe(topbarEl.value)
+})
+onUnmounted(() => observer?.disconnect())
 
 const colCount = computed(() => {
-  if (winWidth.value >= 1400) return 4
-  if (winWidth.value >= 1000) return 3
-  if (winWidth.value >= 640) return 2
+  if (contentWidth.value >= 1400) return 4
+  if (contentWidth.value >= 1000) return 3
+  if (contentWidth.value >= 640) return 2
   return 1
 })
 
@@ -336,7 +351,7 @@ function onScroll() {
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   display: flex; align-items: center; justify-content: space-between;
-  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   will-change: transform;
 }
 .header-hidden { transform: translateY(-100%); }
@@ -427,25 +442,18 @@ function onScroll() {
   display: flex; align-items: center; justify-content: center;
   color: var(--on-accent); font-size: 14px; font-weight: 700; flex-shrink: 0;
 }
-.picker-fade-enter-active { transition: all 0.2s cubic-bezier(0.4,0,0.2,1); }
-.picker-fade-leave-active { transition: all 0.15s cubic-bezier(0.4,0,0.2,1); }
+.picker-fade-enter-active { transition: all 0.3s cubic-bezier(0.4,0,0.2,1); }
+.picker-fade-leave-active { transition: all 0.3s cubic-bezier(0.4,0,0.2,1); }
 .picker-fade-enter-from, .picker-fade-leave-to { opacity: 0; transform: translateY(-8px); }
 
-.custom-modal-input {
-  width: 100%; box-sizing: border-box;
-  padding: 14px;
-  min-height: 80px;
-}
+.custom-modal-input { width: 100%; min-height: 8em; }
 .custom-modal-actions {
-  display: flex; gap: 12px; margin-top: 18px;
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 10px;
 }
-.btn-random, .btn-custom {
-  flex: 1; padding: 12px 0;
-}
-
-.modal-fade-enter-active { transition: all 0.2s cubic-bezier(0.4,0,0.2,1); }
-.modal-fade-leave-active { transition: all 0.15s cubic-bezier(0.4,0,0.2,1); }
-.modal-fade-enter-from, .modal-fade-leave-to { opacity: 0; }
+.custom-modal-actions .ls-btn { min-width: 0; width: 100%; min-height: 44px; }
 
 /* ── 筛选条（朋友圈同款）── */
 .filter-scroll {
@@ -551,7 +559,7 @@ function onScroll() {
 /* 历史奇遇筛选条 */
 .history-filter-bar { padding: 10px 0; }
 
-.slide-down-enter-active, .slide-down-leave-active { transition: all 0.25s ease; overflow: hidden; }
+.slide-down-enter-active, .slide-down-leave-active { transition: all 0.3s ease; overflow: hidden; }
 .slide-down-enter-from, .slide-down-leave-to { opacity: 0; max-height: 0; }
 .slide-down-enter-to, .slide-down-leave-from { opacity: 1; max-height: 800px; }
 

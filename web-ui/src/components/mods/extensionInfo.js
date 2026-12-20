@@ -1,5 +1,10 @@
+import { uiText } from '../../i18n/display.js'
+import { modList } from '../../i18n/mods.js'
+
+const listLabels = values => modList(values.filter(Boolean).map(label => uiText(label)))
+
 export function extensionParts(row) {
-  return [row.client && '前端脚本', row.server && '后端程序', row.css && '界面样式'].filter(Boolean).join('、')
+  return listLabels([row.client && '前端脚本', row.server && '后端程序', row.css && '界面样式'])
 }
 
 // Describe registered hooks only. Never load a disabled program to inspect it.
@@ -20,8 +25,8 @@ const features = {
 export function extensionFeatures(row, client) {
   const labels = new Set()
   const describe = key => {
-    if (key.includes('/')) labels.add('Mod 联动')
-    else if (Object.hasOwn(features, key)) labels.add(features[key])
+    if (key.includes('/')) labels.add(uiText('Mod 联动'))
+    else if (Object.hasOwn(features, key)) labels.add(uiText(features[key]))
   }
   if (client) {
     client.views.forEach((_, slot) => describe(slot))
@@ -31,21 +36,21 @@ export function extensionFeatures(row, client) {
       page.shortcuts.forEach(describe)
     }
     const api = client.interfaces
-    if (api.providers.size || api.hooks.size || api.outlets.size || api.contributions.length) labels.add('Mod 联动')
+    if (api.providers.size || api.hooks.size || api.outlets.size || api.contributions.length) labels.add(uiText('Mod 联动'))
   }
   row.filters.forEach(describe)
   row.events.forEach(describe)
-  if (row.provides?.length || row.hooks?.length) labels.add('Mod 联动')
+  if (row.provides?.length || row.hooks?.length) labels.add(uiText('Mod 联动'))
   if (!labels.size) return extensionParts(row)
-  if (row.css) labels.add('界面样式')
-  return [...labels].join('、')
+  if (row.css) labels.add(uiText('界面样式'))
+  return modList([...labels])
 }
 
 export function extensionPermissions(rows) {
   const client = rows.some(row => row.client)
   const server = rows.some(row => row.server)
-  return [
+  return listLabels([
     client && '页面数据读写', client && '本机接口调用',
     server && '本机程序权限（含文件、存档及密钥读写）', '网络访问',
-  ].filter(Boolean).join('、')
+  ])
 }

@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
     QPushButton,
 )
 from PySide6.QtCore import Qt, Signal
+from .languages import ui_text
 from .log_widget import LogWidget
 from .network import get_local_ip
 
@@ -42,8 +43,12 @@ class ServiceIndicator(QWidget):
         self._pid_label.setStyleSheet("color: #756B65; font-size: 11px;")
 
         layout.addWidget(self._dot)
-        layout.addWidget(self._text)
-        layout.addWidget(self._pid_label)
+        details = QVBoxLayout()
+        details.setSpacing(0)
+        details.addWidget(self._text)
+        details.addWidget(self._pid_label)
+        self._pid_label.hide()
+        layout.addLayout(details)
         layout.addStretch()
 
     def set_port(self, port: int):
@@ -56,6 +61,7 @@ class ServiceIndicator(QWidget):
         self._pid = pid
         self._update_dot()
         self._pid_label.setText(f"PID {pid}" if pid else "")
+        self._pid_label.setVisible(bool(pid))
 
     def _update_dot(self):
         if self._running:
@@ -85,8 +91,8 @@ class LogPage(QWidget):
         # --- 服务状态栏 ---
         status_layout = QHBoxLayout()
 
-        self.vector_indicator = ServiceIndicator("向量服务", vector_port)
-        self.agent_indicator = ServiceIndicator("主控后端", self._agent_port)
+        self.vector_indicator = ServiceIndicator(ui_text("vector"), vector_port)
+        self.agent_indicator = ServiceIndicator(ui_text("backend"), self._agent_port)
 
         status_layout.addWidget(self.vector_indicator)
         status_layout.addWidget(self.agent_indicator)
@@ -104,9 +110,9 @@ class LogPage(QWidget):
             }
         """)
         self._update_hint.hide()
-        status_layout.addWidget(self._update_hint)
+        self._update_hint.setWordWrap(True)
 
-        self.stop_btn = QPushButton("■ 停止邻舍")
+        self.stop_btn = QPushButton("■ " + ui_text("stop"))
         self.stop_btn.setStyleSheet("""
             QPushButton {
                 background: #E07B6C; color: #FCFAF8; font-size: 12px;
@@ -122,7 +128,7 @@ class LogPage(QWidget):
         self.stop_btn.setEnabled(False)
         status_layout.addWidget(self.stop_btn)
 
-        self.start_btn = QPushButton("▶ 启动服务")
+        self.start_btn = QPushButton("▶ " + ui_text("start_services"))
         self.start_btn.setStyleSheet("""
             QPushButton {
                 background: #E07B6C; color: #FCFAF8; font-size: 12px;
@@ -139,13 +145,15 @@ class LogPage(QWidget):
         status_layout.addWidget(self.start_btn)
 
         layout.addLayout(status_layout)
+        layout.addWidget(self._update_hint)
 
         # --- 手机端访问条幅（全宽橙色长条，服务运行时显示在日志窗口上方） ---
         self._mobile_banner = QLabel("")
         self._mobile_banner.setTextFormat(Qt.RichText)
         self._mobile_banner.setOpenExternalLinks(True)
         self._mobile_banner.setAlignment(Qt.AlignCenter)
-        self._mobile_banner.setFixedHeight(36)
+        self._mobile_banner.setWordWrap(True)
+        self._mobile_banner.setMinimumHeight(36)
         self._mobile_banner.setStyleSheet("""
             QLabel {
                 background: #E07B6C;
@@ -181,9 +189,9 @@ class LogPage(QWidget):
         links = []
         if self._agent_port != 3099:
             url = f"http://localhost:{self._agent_port}"
-            links.append(f'本机 <a style="color:#FCFAF8" href="{url}">{url}</a>')
+            links.append(ui_text("pc") + f' <a style="color:#FCFAF8" href="{url}">{url}</a>')
         if self._cached_ip:
-            links.append(f"手机网页访问 http://{self._cached_ip}:{self._agent_port}")
+            links.append(ui_text("phone") + f" http://{self._cached_ip}:{self._agent_port}")
         self._mobile_banner.setText("　·　".join(links))
         self._mobile_banner.setVisible(bool(links))
 
@@ -195,10 +203,10 @@ class LogPage(QWidget):
     # 版本更新提示
     # ------------------------------------------------------------------
 
-    def show_update_hint(self, visible: bool, text: str = "有新版本噢~请去版本标签页更新"):
+    def show_update_hint(self, visible: bool, text: str = ""):
         """显示或隐藏版本更新提示。"""
         if visible:
-            self._update_hint.setText(text)
+            self._update_hint.setText(text or ui_text("update"))
             self._update_hint.show()
         else:
             self._update_hint.hide()
@@ -220,7 +228,7 @@ class LogPage(QWidget):
                 }
             """)
         else:
-            self.start_btn.setText("▶ 启动服务")
+            self.start_btn.setText("▶ " + ui_text("start_services"))
             # 不忙时也要尊重服务运行状态，不能无条件启用
             all_stopped = (
                 not self.vector_indicator._running

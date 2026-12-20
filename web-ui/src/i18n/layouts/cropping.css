@@ -1,0 +1,59 @@
+/* Keep the crop instructions in the scrollable area on short screens. */
+.crop-panel .av-crop-help {
+  margin: 0 0 12px;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+}
+.avpicker-panel .av-upload-text,
+.avpicker-panel .gen-error-text,
+.modal-panel .crop-save-error,
+.bg-crop-editor .bg-crop-loading {
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.modal-panel .crop-actions,
+.bg-crop-editor .bg-crop-tools,
+.crop-body .crop-preview-container {
+  flex-wrap: wrap;
+  max-width: 100%;
+  justify-content: center;
+}
+.modal-panel .crop-actions {
+  justify-content: space-between;
+}
+.modal-panel .crop-actions > .ls-btn {
+  max-width: 100%;
+  margin-inline-start: auto;
+}
+.modal-panel .crop-actions > .ls-btn:first-child {
+  margin-inline-start: 0;
+}
+.chat-bg-panel .cbp-actions > .cbp-act {
+  flex: 1 1 7.5rem;
+}
+.chat-bg-panel .cbp-default-hint {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.chat-bg-panel .cbp-content textarea:placeholder-shown {
+  min-block-size: 5.8em;
+}
+@media (max-width: 500px) {
+  .bg-crop-editor .ls-tabs:not(:lang(zh)):not(:lang(ko)):not(:lang(ja)) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .modal-panel .crop-actions > .ls-btn {
+    flex: 1 1 max-content;
+  }
+  .crop-body .crop-preview-container {
+    gap: 8px;
+  }
+  .crop-preview-container .crop-preview {
+    width: 76px;
+    height: 76px;
+  }
+}

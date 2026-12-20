@@ -34,7 +34,7 @@
         @keydown.space.stop.prevent="$emit('node-click', node.key)"
       >
         <div class="relationship-avatar">
-          <span>{{ (node.display_name || '?').slice(0, 2) }}</span>
+          <span>{{ Array.from(node.display_name || '?').slice(0, node.key === 'user' ? 1 : 2).join('') }}</span>
           <img v-if="node.avatar_path && !failedAvatars.has(node.avatar_path)" :src="node.avatar_path" alt="" draggable="false" @error="failedAvatars.add(node.avatar_path)" />
         </div>
         <span class="relationship-name">{{ node.display_name }}</span>

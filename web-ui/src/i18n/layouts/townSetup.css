@@ -1,0 +1,39 @@
+/* Keep each of the eight setup steps legible without consuming the workspace. */
+:root .town-init-modal .modal-heading-content { gap:4px 10px; }
+:root .town-init-modal .wiz-step-hint { flex:1 1 auto; }
+:root .town-init-modal .wiz-steps-row { padding:6px 10px; min-width:0; }
+:root .town-init-modal .wiz-steps { flex-wrap:nowrap; overflow-x:auto; padding-block:3px; min-width:0; }
+:root .town-init-modal .wiz-step { flex:none; }
+:root .town-init-modal .wiz-body { overflow-wrap:anywhere; }
+:root .town-init-modal .wiz-slider { min-width:0; }
+:root .town-init-modal :is(.wiz-actions,.wiz-style-head,.wiz-section-title,.wiz-asset-card,.wiz-asset-name,.wiz-list-row,.wiz-npc-footer,.wiz-npc-sprites) {
+  flex-wrap:wrap;
+}
+:root .town-init-modal :is(.wiz-asset-ops,.wiz-style-tag,.wiz-list-name,.wiz-npc-portrait,.prompt-panel) { max-width:100%; }
+:root .town-init-modal .wiz-asset-info { flex-basis:132px; }
+:root .town-init-modal .wiz-npc-grid { grid-template-columns:minmax(0,1fr); }
+:root .town-init-modal .wiz-npc-card { min-width:0; }
+:root .town-init-modal .wiz-npc-line > * { min-width:0; }
+:root[data-theme="dark"] .town-init-modal .wiz-step:not(.is-active) { background:var(--bg-secondary); }
+@media (max-width:540px) {
+  :root .town-init-modal .wiz-body { padding:8px; }
+  :root .town-init-modal .wiz-actions > * { flex:1 1 auto; }
+  :root .town-init-modal .wiz-player-kit { grid-template-columns: minmax(0,1fr); }
+  :root .town-init-modal .wiz-player-portrait { min-height:0; }
+  :root .town-init-modal .wiz-list-name { flex-basis:100%; }
+  :root .town-init-modal .wiz-style-head { gap:4px; }
+  :root .town-init-modal .wiz-asset-ops-column { flex-direction:row; flex-wrap:wrap; }
+}
+@media (max-height:480px), (max-width:540px) {
+  :root .town-init-modal .modal-workspace-body { overflow-y:auto; }
+  :root .town-init-modal .wiz-inner { flex:none; min-height:0; overflow:visible; }
+  :root .town-init-modal .wiz-body { flex:none; overflow:visible; }
+  :root .town-init-modal .wiz-alpha-banner { margin:4px; padding:4px; }
+}
+:root[data-theme="dark"] .town-init-modal :is(.wiz-asset-card,.wiz-npc-card,.wiz-player-empty) { background:var(--bg-secondary); }
+:root[data-theme="dark"] .town-init-modal .wiz-npc-form .wiz-label { color:var(--text-secondary); }
+:root .town-init-modal .wiz-step { transition:background .3s ease,color .3s ease,transform .3s ease; }
+:root .asset-manager-modal :is(.tam-heading,.tam-title,.tam-editor,.ttc,.ie,.ttc-preview,.ttc-preview-meta),
+:root .asset-prompt-modal :is(.tpd-title,.tpd-current-text,.tpd-label,.tpd-field) { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+:root .asset-manager-modal :is(.ie-buttons,.ie-gap-heading,.ie-gap-footer,.ttc-toolbar), :root .asset-prompt-modal .tpd-rewrite { flex-wrap:wrap; }
+:root .asset-manager-modal .ie-gap-scale { gap:6px; flex-wrap:wrap; }

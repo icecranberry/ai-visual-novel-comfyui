@@ -16,7 +16,7 @@
                 <span v-else>{{ (store.characterName || '？').charAt(0) }}</span>
               </span>
               <span class="db-name">{{ store.characterName }}</span>
-              <span class="db-sub">的日记</span>
+              <span class="db-sub">{{ $ui('的日记') }}</span>
               <span class="db-date-chip">{{ dateLabel }}</span>
               <span v-if="store.generating" class="db-writing">
                 <span class="db-writing-dot"></span>正在写…
@@ -448,6 +448,7 @@ onUnmounted(() => {
 
 .db-name { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .db-sub { font-size: 12px; opacity: 0.7; }
+.db-sub:not(:lang(zh), :lang(ja), :lang(ko))::before { content: "· "; }
 .db-date-chip {
   font-size: 12px;
   padding: 2px 9px;

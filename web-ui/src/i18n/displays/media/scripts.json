@@ -1,0 +1,28 @@
+{
+  "components/EventShareCard.vue": [
+    "display|eventTitle|||奇遇事件"
+  ],
+  "views/MediaView.vue": [
+    "label|categoryOptions|badge||更新",
+    "label|ok|title||批量删除",
+    "label|outletOptions|label||全部 · ",
+    "label|outletOptions|label||我的收藏",
+    "label|outletOptions|title||收藏的数字报刊",
+    "label|outletOptions|title||收藏的社交帖子",
+    "other|applyFreq||toastFn|已关闭自动抓帖（仍可手动刷新）",
+    "other|applyFreq||toastFn|自动抓帖已设为每 {0}一批",
+    "other|batchDelete||toastFn|已删除 {0} 条",
+    "other|batchDelete||toastFn|已删除 {0} 条，{1} 条失败",
+    "other|batchRegenerate||toastFn|已排队 {0} 条，{1} 条失败",
+    "other|batchRegenerate||toastFn|已排队重新生图 {0} 条，稍候…",
+    "other|kindLabel|portal||报刊",
+    "other|kindLabel|poster||海报",
+    "other|kindLabel|weekly||周刊",
+    "other|onRefresh||toastFn|正在抓取新帖，稍候…",
+    "other|onSectionError||toastFn|「{0}」正文生成失败：{1}",
+    "other|regenerateImage||toastFn|已重新排队生图，稍候…",
+    "other|toggleFavorite||toastFn|已加入我的收藏",
+    "other|toggleFavorite||toastFn|已取消收藏",
+    "other|unsubNew||toastFn|新帖已到"
+  ]
+}
