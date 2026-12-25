@@ -173,6 +173,7 @@ macOS / Linux 使用 `python3 -m venv vector-service/venv` 创建环境，激活
 | `npm run build` | 构建前端与 Windows 启动器 |
 | `npm run apk` | 构建 Android 网页壳 |
 | `npm run release` | 打包 Windows 整合包到 `release/` |
+| `npm run sync:global` | Global 维护者同步原版并做七语适配。也可双击 [同步原版.cmd](同步原版.cmd)，详见[操作手册](international/SYNC.md) |
 
 `npm run release` 默认构建当前 Git 提交，沿用最近的国际版标签，无标签时读取该提交的 VERSION。重打指定版本时传入已存在的国际版标签，如 `npm run release -- v0.1.0`。应用源码来自对应提交，打包工具和启动器的快照识别逻辑取自当前工作区。发布前请先提交需要随包交付的业务改动。
 

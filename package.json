@@ -8,6 +8,7 @@
     "i18n:delta": "node web-ui/scripts/check-locales.mjs --report --upstream",
     "i18n:report": "node web-ui/scripts/check-locales.mjs --report",
     "sync:cn": "node international/tools/sync-cn.mjs",
+    "sync:global": "node international/tools/sync-global.mjs",
     "dev": "node scripts/dev.mjs",
     "stop": "node scripts/stop.mjs",
     "tag": "node scripts/tag.mjs",

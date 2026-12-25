@@ -17,6 +17,7 @@ import { changedMessages, changedSourceKeys } from './translation-review.mjs'
 
 const { values } = parseArgs({options: {
   report: {type: 'boolean'}, upstream: {type: 'boolean'}, since: {type: 'string'}, until: {type: 'string'},
+  strict: {type: 'boolean'},
 }})
 const root = resolve(src, '../..')
 const dictionaries = Object.fromEntries(supportedLocales.map(lang => [lang, loadJson('locales/' + lang)]))
@@ -158,6 +159,13 @@ for (const rel of readdirSync(src, { recursive:true }).sort()) {
   for (const match of code.matchAll(/(?:^|[^\w$.])(?:\$msg|msg|tr)\(\s*['"]([a-z]\w*(?:\.\w+)+)['"]\s*[,)]/gm)) {
     if (!Object.hasOwn(zh, match[1])) problems.push(file + ' missing message ' + match[1])
   }
+  // Direct phrase lookups are not counted as untranslated template nodes.
+  // Parse the quoted string so escaped line breaks and paths use their runtime value.
+  if (values.strict) for (const match of code.matchAll(/(?:^|[^\w$.])(?:\$ui|uiText)\(\s*("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')\s*[,)]/gm)) {
+    if (!/\p{Script=Han}/u.test(match[1])) continue
+    const text = babelParse('(' + match[1] + ')').program.body[0].expression.value
+    if (!displays.texts.has(text)) problems.push(file + ' missing display phrase ' + text.slice(0, 75))
+  }
   if (!file.endsWith('.vue')) continue
   for (const {key,text,kind,line,display} of inspectTemplate(code, file, maps)) {
     if (display) { matched.push({file,line,kind,phrase:text}); continue }
@@ -170,6 +178,9 @@ for (const rel of readdirSync(src, { recursive:true }).sort()) {
 for (const file of displays.scripts.keys()) problems.push('Missing UI source: '+file)
 for (const [scope, table] of maps) for (const {key} of table.values()) {
   if (!used.has(scope + '\0' + key)) problems.push('Stale source mapping: ' + scope + ' ' + key)
+}
+if (values.strict) for (const item of pending) {
+  problems.push(item.file + ':' + item.line + ' untranslated template ' + item.text.slice(0, 75))
 }
 const report = values.since || values.until || values.upstream
   ? changedMessages(values, maps) : { matched, pending }
