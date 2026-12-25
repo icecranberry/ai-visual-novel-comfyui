@@ -1,6 +1,6 @@
 <template>
   <main class="game-theme game-player" :class="{ 'is-leaving': leaving }">
-    <iframe v-if="game && !error" :key="frameRevision" ref="frame" :src="game.entryUrl" @load="syncHoloInsets" :title="game.name" :allow="isOfficialTavern() || isParallelLife() || game.source === 'official' && game.id === 'holo-card-arena' ? 'autoplay' : undefined" :inert="Boolean(picturePreview)" sandbox="allow-scripts" referrerpolicy="same-origin" />
+    <iframe v-if="game && !error" :key="frameRevision" ref="frame" :src="game.entryUrl" @load="syncGameInsets" :title="game.name" :allow="isOfficialTavern() || isParallelLife() || game.source === 'official' && game.id === 'holo-card-arena' ? 'autoplay' : undefined" :inert="Boolean(picturePreview)" sandbox="allow-scripts" referrerpolicy="same-origin" />
     <div v-if="error || game?.source !== 'official' || !['trpg-simulator', 'midnight-tavern', 'parallel-life', 'velvet-monopoly', 'holo-card-arena'].includes(game?.id)" class="game-exit"><GameAction variant="quiet" compact @click="exit">← 游戏馆</GameAction></div>
     <div v-if="error" class="game-error" role="alert">{{ error }}</div>
   </main>
@@ -31,6 +31,7 @@ import '../games/styles/game-ui.css'
 import { gameRequest } from '../api/games.js'
 import { catalogPrintRecord, catalogThumbnail } from '../games/holoPrintCache.js'
 import { createHoloArtworkLoader } from '../games/holoArtworkLoader.js'
+import { markTabletopSeen } from '../games/trpgUpdate.js'
 import { useSettingsStore } from '../stores/settings.js'
 import { startUnifiedStream, stopUnifiedStream } from '../stores/unifiedStream.js'
 import { createClientRequestId } from '../utils/clientRequestId.js'
@@ -46,6 +47,25 @@ const seen = new Set(); let inFlight = 0
 let events
 let eventRetry, manifestRequest = 0, pendingFrameReload = false
 let tavernSaveWrite
+const trpgRequests = new Map()
+function abortTrpgRequests() {
+  for (const { controller } of trpgRequests.values()) controller.abort()
+  trpgRequests.clear()
+}
+async function requestTrpgGeneration(subPath, body, signal) {
+  const path = '/ext' + subPath
+  if (!import.meta.hot || location.protocol !== 'http:') return request(path, { method: 'POST', body, signal })
+  // Vite keeps waiting for upstream headers after a browser abort. Connect
+  // directly in development so the server can cancel generation promptly.
+  const url = new URL('/api/games' + base + path, location.origin)
+  url.port = String(import.meta.env.LINSHE_AGENT_PORT)
+  const response = await fetch(url, {
+    method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' }, signal,
+  })
+  const result = await response.json()
+  if (!response.ok) throw Object.assign(new Error(result.error || 'AI 请求失败'), { status: response.status })
+  return result
+}
 const leaving = ref(false)
 const cardTiltRequested = ref(false)
 let exitTimer
@@ -60,12 +80,14 @@ const isOfficialTavern = () => game.value?.id === 'midnight-tavern' && game.valu
 const isParallelLife = () => game.value?.id === 'parallel-life' && game.value.source === 'official'
 const isOfficialHolo = () => game.value?.id === 'holo-card-arena' && game.value.source === 'official'
 // Safe-area env() values inside a sandboxed iframe may all be zero.
-function syncHoloInsets() {
-  if (!frame.value || !isOfficialHolo()) return
-  const edges = getComputedStyle(frame.value).getPropertyValue('--holo-insets').trim().split(/\s+/)
+function syncGameInsets() {
+  if (!frame.value || game.value?.source !== 'official') return
+  const type = isOfficialHolo() ? 'holo-insets' : game.value.id === 'velvet-monopoly' ? 'velvet-insets' : null
+  if (!type) return
+  const edges = getComputedStyle(frame.value).getPropertyValue('--game-insets').trim().split(/\s+/)
   const data = edges.map(edge => Number.parseFloat(edge))
   if (data.length === 4 && data.every(Number.isFinite)) {
-    frame.value.contentWindow?.postMessage({ type: 'holo-insets', channel, rpcType: 'event', data }, '*')
+    frame.value.contentWindow?.postMessage({ type, channel, rpcType: 'event', data }, '*')
   }
 }
 const android = typeof window.AndroidBridge?.startStandingGravity === 'function' ||
@@ -146,6 +168,7 @@ function closePicturePreview() {
 }
 
 watch(frame, () => {
+  abortTrpgRequests()
   cardTiltRequested.value = false
   resetPicturePreview()
 })
@@ -163,7 +186,17 @@ async function dispatch(method, args) {
   switch (method) {
     case 'bridge': return request('/sdk/bridge', { method: 'POST', body: args })
     case 'llm': return request('/sdk/llm', { method: 'POST', body: args })
-    case 'image': return request('/sdk/image', { method: 'POST', body: args })
+    case 'image': {
+      const result = await request('/sdk/image', { method: 'POST', body: args })
+      if (!isOfficialTrpg() || !args.tabletopIllustration) return result
+      // Bind the attachment to this generation. The sandbox cannot submit a URL to read.
+      const source = /^\/images\/game\/([\w-]+\.(?:png|avif))$/.exec(result.url)
+      if (!source) throw new Error('没有取得本次插画')
+      const image = await fetch(result.url, { signal: abort.signal, redirect: 'error' })
+      if (!image.ok) throw new Error('无法读取生成的插画')
+      const blob = await image.blob()
+      return { ...result, file: new File([blob], source[1], { type: blob.type }) }
+    }
     case 'save.list': return request('/sessions')
     case 'save.load': return request(`/sessions/${id()}`)
     case 'save.write': {
@@ -173,6 +206,30 @@ async function dispatch(method, args) {
       return tavernSaveWrite
     }
     case 'save.delete': return request(`/sessions/${id()}`, { method: 'DELETE' })
+    case 'tabletop.install':
+      if (!isOfficialTrpg() || !(args.file instanceof Blob)) throw new Error('请选择桌面扩展 ZIP')
+      return request('/tabletop/install', { method: 'POST', raw: true, body: args.file })
+    case 'tabletop.export': {
+      if (!isOfficialTrpg()) throw new Error('桌面导出不可用')
+      const progress = args.progress === true
+      const response = await fetch(`/api/games${base}/tabletop/${id()}/archive${progress ? '?progress=1' : ''}`, { signal: abort.signal })
+      if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || '世界导出失败')
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(await response.blob())
+      link.download = (progress ? 'keeper-' : 'world-') + id() + '.zip'
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+      return { ok: true }
+    }
+    case 'tabletop.assets': {
+      if (!isOfficialTrpg()) throw new Error('桌面素材不可用')
+      const path = `/tabletop/${id()}/assets`
+      if (!args.file) return request(path)
+      if (!(args.file instanceof File) || args.file.size > 32 * 1024 * 1024) throw new Error('请选择 32 MiB 以内的素材')
+      return request(path + '?name=' + encodeURIComponent(args.file.name), {
+        method: 'POST', raw: true, body: args.file, headers: { 'Content-Type': 'application/octet-stream' }
+      })
+    }
     case 'trpg.picture.preview': return openPicturePreview(args.url)
     case 'picture.preview': return openPicturePreview(args.url)
     case 'holo.print.read':
@@ -253,6 +310,32 @@ async function dispatch(method, args) {
       if (!['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) throw new Error('请求方法不支持')
       const body = typeof options.body === 'string' ? JSON.parse(options.body) : options.body
       const fetchOptions = { method, body }
+      // DELETE cancels only the matching request in this player and never reaches the game API.
+      if (isOfficialTrpg() && (options.npcRequestId !== undefined || options.draftRequestId !== undefined)) {
+        const npc = subPath === '/tabletop/npc-turn' && options.draftRequestId === undefined
+        const draft = subPath === '/character-draft' && options.npcRequestId === undefined
+        if (!npc && !draft) throw new Error('AI 请求与接口不匹配')
+        const id = npc ? options.npcRequestId : options.draftRequestId
+        if (typeof id !== 'string' || !/^[a-f0-9]{32}$/.test(id)) throw new Error('无效的 AI 请求编号')
+        const pending = trpgRequests.get(subPath)
+        if (method === 'DELETE') {
+          if (pending?.id === id) {
+            pending.controller.abort()
+            trpgRequests.delete(subPath)
+          }
+          return { ok: true }
+        }
+        if (method !== 'POST' || pending || leaving.value || (npc && document.hidden)) {
+          throw new Error(npc ? '当前无法发起 AI 行动' : '当前无法发起 AI 车卡')
+        }
+        const controller = new AbortController()
+        trpgRequests.set(subPath, { id, controller })
+        try {
+          return await requestTrpgGeneration(subPath, body, controller.signal)
+        } finally {
+          if (trpgRequests.get(subPath)?.controller === controller) trpgRequests.delete(subPath)
+        }
+      }
       if (isOfficialTavern() && method === 'POST') {
         fetchOptions.signal = undefined
         if (subPath === '/progress/position' && body) {
@@ -271,7 +354,16 @@ async function dispatch(method, args) {
 async function receive(event) {
   if (event.source !== frame.value?.contentWindow || event.origin !== 'null') return
   const data = event.data
-  if (data?.type === 'linshe:game:ready') { holoArtwork.clear(); cardTiltRequested.value = false; channel = createClientRequestId(); seen.clear(); frame.value.contentWindow.postMessage({ type: 'linshe:host:init', channel }, '*'); return }
+  if (data?.type === 'linshe:game:ready') {
+    if (isOfficialTrpg()) markTabletopSeen()
+    holoArtwork.clear()
+    abortTrpgRequests()
+    cardTiltRequested.value = false
+    channel = createClientRequestId()
+    seen.clear()
+    frame.value.contentWindow.postMessage({ type: 'linshe:host:init', channel }, '*')
+    return
+  }
   if (data?.type !== 'linshe:rpc' || data.channel !== channel || !Number.isSafeInteger(data.id) || seen.has(data.id)) return
   const target = event.source, requestChannel = channel, reply = result => {
     if (target !== frame.value?.contentWindow || channel !== requestChannel) return
@@ -326,9 +418,9 @@ function connectGameEvents() {
 
 onMounted(async () => {
   window.addEventListener('message', receive)
-  if (route.params.gameId === 'holo-card-arena') {
-    window.addEventListener('resize', syncHoloInsets, { signal: abort.signal })
-    window.screen.orientation?.addEventListener('change', syncHoloInsets, { signal: abort.signal })
+  if (['holo-card-arena', 'velvet-monopoly'].includes(route.params.gameId)) {
+    window.addEventListener('resize', syncGameInsets, { signal: abort.signal })
+    window.screen.orientation?.addEventListener('change', syncGameInsets, { signal: abort.signal })
   }
   window.addEventListener('image-overwritten', refreshGamePicture)
   import.meta.hot?.on('linshe:game-reload', refreshGameFrame)
@@ -336,6 +428,7 @@ onMounted(async () => {
   if (!abort.signal.aborted && (!error.value || devQuery)) connectGameEvents()
 })
 onBeforeUnmount(() => {
+  abortTrpgRequests()
   resetPicturePreview()
   if (hasPictureEdits()) stopUnifiedStream()
   window.removeEventListener('message', receive)
@@ -352,7 +445,7 @@ onBeforeUnmount(() => {
 .game-player.is-leaving { opacity: 0; pointer-events: none; }
 iframe {
   width: 100%; height: 100%; border: 0; display: block;
-  --holo-insets: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  --game-insets: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 }
 .game-exit { position: absolute; left: max(12px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); opacity: .85; transition: opacity .3s; background:#101c24a8;backdrop-filter:blur(10px); }
 .game-exit:hover, .game-exit:focus-within { opacity: 1; }

@@ -19,16 +19,17 @@ import fs from 'fs';
 import { saveGameOutput } from '../games/gameMedia.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { submitWorkflow, apiToGui, guiToApi } from './comfyClient.js';
+import { submitWorkflow, apiToGui, guiToApi, waitForComfyStartup } from './comfyClient.js';
 import { getWorkflowPromptFields, randomizeWorkflowSeeds } from './imageWorkflowMetadata.js';
 import { loraTriggerEntries, markLoraWorkflow, recomposeLoraWorkflow } from './imageLoraProvenance.js';
 import { animaLoaderNode, remapInputs, remapSlot } from './animaRemap.js';
 import { collectSharedLoraTriggers } from './characterLoraPrompt.js';
+import { reserveTownGeneration } from './town/townAIService.js';
 import { config, getNovelaiApiKey } from '../config.js';
 import { matchesGlobalLoraScene } from '../utils/globalLora.js';
 import { generateNovelaiImage } from './novelaiClient.js';
 import {
-  captureLocalComfyHealth, isImageProviderUnavailable, normalizeImageProvider,
+  captureComfyHealth, isImageProviderUnavailable, normalizeImageProvider,
   reportComfyConnectionFailure, reportComfyConnectionSuccess, unavailableImageResult,
 } from './imageServiceHealth.js';
 import { acquireSlot, releaseSlot } from './llmConcurrency.js';
@@ -44,7 +45,7 @@ const PRO_WORKFLOW_PATH = path.join(WORKFLOW_DIR, PRO_WORKFLOW);
 
 let lastUsedWorkflowMode = (config.workflow?.mode === 'base') ? 'base' : 'turbo';
 
-function pathToMode(wfPath) {
+export function pathToMode(wfPath) {
   const name = path.basename(wfPath);
   if (name === PRO_WORKFLOW) return 'base';
   if (name === ACTIVE_WORKFLOW) return 'turbo';
@@ -195,10 +196,11 @@ function buildWorkflow(promptText, overrides = {}) {
   const forceBase = overrides.workflowOverrideMode === 'base';
   let wfPath = forceBase ? PRO_WORKFLOW_PATH : resolveWorkflowPath(workflowScene);
   // 全局 LoRA 前置 + 角色 LoRA，按 path 去重（全局优先），关闭的 LoRA 跳过
-  const globalLoras = overrides.globalLoraSnapshot ?? filterGlobalLoras(config.comfyui.globalLora || [], overrides.scene);
+  const globalLoras = (overrides.globalLoraSnapshot ?? filterGlobalLoras(config.comfyui.globalLora || [], overrides.scene))
+    .filter(l => l.enabled !== false);
   const providedLoras = (overrides.loras || [])
     .map(l => ({ ...l, path: normalizeLoraValue(l.path) }))
-    .filter(l => l.path && typeof l.path === 'string');
+    .filter(l => l.path && typeof l.path === 'string' && l.enabled !== false);
   const seen = new Set();
   const loras = [...globalLoras, ...providedLoras].filter(l => {
     if (seen.has(l.path)) return false;
@@ -348,7 +350,8 @@ export function injectLoraNodes(wf, loras, inheritRemap = false) {
   const downstreamNodeId = oldLink ? oldLink[3] : null;
   const downstreamNode = downstreamNodeId ? wf.nodes.find(n => n.id === downstreamNodeId) : null;
 
-  if (!downstreamNode) {
+  const targetSlot = oldLink?.[4];
+  if (!downstreamNode?.inputs?.[targetSlot]) {
     console.warn('[imageSkill] Cannot inject lora nodes: downstream node not found for link #' + oldLinkId);
     return [];
   }
@@ -360,10 +363,6 @@ export function injectLoraNodes(wf, loras, inheritRemap = false) {
 
   // 删除 UNETLoader → 下游节点的旧 link
   wf.links = wf.links.filter(l => l[0] !== oldLinkId);
-
-  // 清除下游节点的 model 输入 link
-  const downstreamModelInput = downstreamNode.inputs.find(inp => inp.name === 'model');
-  if (downstreamModelInput) downstreamModelInput.link = null;
 
   // 生成新 ID（确保不冲突）
   let maxNodeId = Math.max(wf.last_node_id || 0, ...(wf.nodes || []).map(n => n.id));
@@ -421,12 +420,9 @@ export function injectLoraNodes(wf, loras, inheritRemap = false) {
   // 最后一个 lora → 原始下游节点（保留用户中间链路）
   const finalLinkId = outputLinkIds[outputLinkIds.length - 1];
   const finalLoraNodeId = loraNodeIds[loras.length - 1];
-  const targetSlot = downstreamNode.inputs.findIndex(inp => inp.name === 'model');
-
-  if (targetSlot >= 0) {
-    downstreamNode.inputs[targetSlot].link = finalLinkId;
-  }
-  wf.links.push([finalLinkId, finalLoraNodeId, 0, downstreamNode.id, targetSlot >= 0 ? targetSlot : 0, 'MODEL']);
+  // 保留原插槽，转接点和自定义节点的输入名称不一定是 model。
+  downstreamNode.inputs[targetSlot].link = finalLinkId;
+  wf.links.push([finalLinkId, finalLoraNodeId, 0, downstreamNode.id, targetSlot, 'MODEL']);
 
   // 更新 workflow 元数据
   wf.last_node_id = maxNodeId;
@@ -486,7 +482,7 @@ async function submitWithRetry(rawPrompt, {
   workflowOverrideMode, transformWorkflow, comfyBase,
   sourceWorkflow,
   imageProvider = config.comfyui.imageProvider,
-  localComfyHealth,
+  comfyHealth,
   outputScope, modContext, modNegative,
   normalizeCountTags = true,
   normalizeComfyCountTags = normalizeCountTags,
@@ -507,6 +503,8 @@ async function submitWithRetry(rawPrompt, {
     : undefined;
 
   // 2. 构建 workflow
+  // 首次连接可能把仅安装 Base 的新环境切到 Base，须在选择模板前等探测结果。
+  if (!sourceWorkflow) await waitForComfyStartup(signal);
   const recomposed = sourceWorkflow ? recomposeLoraWorkflow(
     sourceWorkflow.prompt || guiToApi(sourceWorkflow.workflow), sourceWorkflow.generation,
     globalLoraSnapshot ?? filterGlobalLoras(config.comfyui.globalLora || [], sourceWorkflow.generation?.scene),
@@ -552,10 +550,10 @@ async function submitWithRetry(rawPrompt, {
       const result = await submitWorkflow(wf, (p) => {
         if (onProgress) onProgress({ stage: 'generating', ...p });
       }, recomposed?.generation, {
-        signal, onPreview, base: comfyBase,
+        signal, onPreview, base: comfyBase, wfMode, scene,
         onApiPrompt: attempt === 0 ? logFinalPrompt : undefined,
       });
-      reportComfyConnectionSuccess(localComfyHealth);
+      reportComfyConnectionSuccess(comfyHealth);
       if (result.images.length > 0) {
         console.log(`\n🎨 [imageSkill] 图片生成完成: ${result.images.length} 张 (workflow: ${wfMode}, promptId: ${result.promptId})`);
         return { success: true, images: result.images, source: 'api', promptId: result.promptId, wfMode };
@@ -565,7 +563,7 @@ async function submitWithRetry(rawPrompt, {
       signal?.throwIfAborted();
       if (err?.name === 'AbortError') throw err;
       console.error(`[imageSkill] ComfyUI attempt ${attempt + 1} failed:`, err.message);
-      if (reportComfyConnectionFailure(localComfyHealth, err)) return { ...unavailableImageResult(), wfMode };
+      if (reportComfyConnectionFailure(comfyHealth, err)) return { ...unavailableImageResult(comfyHealth?.detail), wfMode };
       lastResult = { success: false, images: [], source: null, error: err.message };
     }
 
@@ -577,7 +575,7 @@ async function submitWithRetry(rawPrompt, {
   }
 
   console.log('[imageSkill] All ComfyUI submit attempts exhausted, generation failed');
-  return { success: false, images: [], source: null, error: lastResult?.error || 'All ComfyUI attempts exhausted', wfMode };
+  return { success: false, images: [], source: null, error: lastResult?.error || 'ComfyUI 没有返回图片，请检查工作流的输出节点。', wfMode };
 }
 
 // 从提交图读取转义后的画面描述。原图重生可能只有正向编码节点。
@@ -625,7 +623,7 @@ async function _execute(rawPrompt, opts) {
   const submissionOptions = {
     ...opts,
     imageProvider: provider,
-    localComfyHealth: provider === 'comfyui' ? captureLocalComfyHealth() : null,
+    comfyHealth: provider === 'comfyui' ? captureComfyHealth() : null,
   };
   activeTaskCount++;
   let slotAcquired = false;
@@ -668,7 +666,7 @@ async function _execute(rawPrompt, opts) {
         ...(comfy ? {
           width: opts.width ?? config.comfyui.width, height: opts.height ?? config.comfyui.height,
           customWorkflow: !!opts.customWorkflow, qualityPrompt: opts.qualityPrompt ?? config.comfyui.qualityPrompt ?? '',
-          characterLoras: (submissionOptions.loras || []).map(({ path, weight, triggerWord }) => ({ path, weight, triggerWord })),
+          characterLoras: (submissionOptions.loras || []).map(({ path, weight, triggerWord, enabled }) => ({ path, weight, triggerWord, enabled })),
         } : {}),
       });
     }
@@ -730,6 +728,7 @@ export function isImageQueueIdle() {
 }
 
 export async function generateImage(rawPrompt, opts = {}) {
+  reserveTownGeneration('image', opts.featureId);
   const provider = imageProviderForRequest(opts);
   if (isImageProviderUnavailable(provider)) return unavailableWithTrace(imageTrace(opts, provider));
   if (opts.priority === 'low') {

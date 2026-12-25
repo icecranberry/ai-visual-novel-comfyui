@@ -153,7 +153,7 @@ export function validateMemoryAction(input = {}) {
   return { action, sourceMemoryIds, memory: normalizeMemory(input.memory) };
 }
 
-export function applyMemoryActions({ conversationId, sourceRawStartId, sourceRawEndId, sourceMessageId = null, actions, eventTime = null, dedupeKey = null }) {
+export function applyMemoryActions({ conversationId, sourceRawStartId, sourceRawEndId, sourceMessageId = null, sourceEventId = null, actions, eventTime = null, dedupeKey = null }) {
   if (dedupeKey !== null && (typeof dedupeKey !== 'string' || !dedupeKey.length || dedupeKey.length > 256)) {
     throw new Error('无效的记忆来源标识');
   }
@@ -180,9 +180,9 @@ export function applyMemoryActions({ conversationId, sourceRawStartId, sourceRaw
           memory_id, memory_type, subject, judgment, reasoning, tags, content_hash, status,
           source_raw_start_id, source_raw_end_id, embedding_profile, embedding_state, updated_at,
           keywords, perspectives, episodic_note, semantic_note,
-          event_time, valid_from, valid_to, importance, strength, retrieval_count, soul_snapshot
+          event_time, valid_from, valid_to, importance, strength, retrieval_count, soul_snapshot, source_event_id
         ) VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, CURRENT_TIMESTAMP,
-                  ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, NULL, ?, 1.0, 0, ?)
+                  ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, NULL, ?, 1.0, 0, ?, ?)
       `).run(
         conversationId, sourceMessageId, legacyType, item.memory.judgment, JSON.stringify(item.memory.tags),
         memoryId, item.memory.memoryType, item.memory.subject, item.memory.judgment, item.memory.reasoning,
@@ -190,7 +190,7 @@ export function applyMemoryActions({ conversationId, sourceRawStartId, sourceRaw
         profile?.fingerprint || null, profile ? 'pending' : 'disabled',
         JSON.stringify(item.memory.keywords), JSON.stringify(item.memory.perspectives),
         item.memory.episodicNote, item.memory.semanticNote,
-        eventTime, item.memory.importance, soulSnapshot
+        eventTime, item.memory.importance, soulSnapshot, sourceEventId
       );
       for (const entity of item.memory.entities) {
         const entityId = upsertMemoryEntity(db, entity.name);
@@ -595,6 +595,30 @@ export async function ensureDefaultMemoryIndexes() {
   wakeMemoryIndexWorker();
   console.log(`[memory] default index initialization scheduled: total=${total}, concurrency=${INDEX_CONCURRENCY}`);
   return { total, queued: total, triplesBackfilled };
+}
+
+// 只清理本次体检列出的失败项。自动重试期间碎片也会暂时标为 failed，交给在途任务处理。
+export function skipFailedIndexJobs(fragmentIds) {
+  const db = getDb();
+  return db.transaction(() => {
+    const skipped = db.prepare(`
+      UPDATE memory_fragments SET embedding_state = 'skipped', embedding_error = NULL
+      WHERE id IN (SELECT value FROM json_each(?)) AND embedding_state = 'failed'
+        AND memory_id NOT IN (
+          SELECT memory_id FROM memory_index_jobs
+          WHERE job_type = 'upsert' AND status IN ('pending', 'processing') AND memory_id IS NOT NULL
+        )
+      RETURNING memory_id
+    `).all(JSON.stringify(fragmentIds));
+    if (skipped.length) {
+      db.prepare(`
+        DELETE FROM memory_index_jobs
+        WHERE job_type = 'upsert' AND status = 'failed'
+          AND memory_id IN (SELECT value FROM json_each(?))
+      `).run(JSON.stringify(skipped.map(row => row.memory_id)));
+    }
+    return { skipped: skipped.length };
+  })();
 }
 
 export async function retryFailedIndexJobs() {

@@ -181,7 +181,7 @@
       </template>
 
               <div class="char-grid">
-                <div v-for="char in characters" :key="char.id" class="char-card" @click="pickCharacter(char)">
+                <div v-for="char in recipients(characters, pendingItem)" :key="char.id" class="char-card" @click="pickCharacter(char)">
                   <div class="char-card-inner">
                     <img v-if="char.avatar_path" :src="char.avatar_path" class="char-avatar"/>
                     <span v-else class="char-avatar char-avatar-fallback">{{ (char.display_name || char.name || '?')[0] }}</span>
@@ -212,6 +212,7 @@
 </template>
 
 <script setup>
+import { recipients } from '../composables/useBackpackActions.js'
 import LinsheModal from './ui/LinsheModal.vue'
 
 import { ref, watch, onUnmounted, inject } from 'vue'
@@ -531,7 +532,7 @@ function close() {
 .effect-time.urgent .effect-time-dot {
   background: #cc6a5c;
   box-shadow: 0 0 0 3px rgba(204, 106, 92, 0.16);
-  animation: effect-pulse 1.6s ease-in-out infinite;
+  animation: effect-pulse 1.6s ease-in-out;
 }
 .effect-remove {
   flex: 0 0 auto;

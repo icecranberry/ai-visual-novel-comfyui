@@ -1,5 +1,5 @@
 import Database from 'better-sqlite3';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { migrateGameSchema } from './gameSchema.js';
 import fs from 'fs';
 import path from 'path';
@@ -7,7 +7,7 @@ import { fileURLToPath } from 'url';
 import { config } from '../config.js';
 import { canRestoreStoredLlmProfile, parseStoredLlmProfiles } from '../llm/storedProfiles.js';
 import { initSettingsHandle, loadSystemSettings, migrateComfyResolutions } from './settings.js';
-import { initWorldRepository, migrateWorldLanguageStyle } from './worldRepository.js';
+import { initWorldRepository, migrateWorldLanguageStyle, migrateWorldContentTier } from './worldRepository.js';
 import { migrateLorebooks } from './lorebookRepository.js';
 import { migratePresets } from './presetRepository.js';
 import { seedAll } from './seedData.js';
@@ -42,12 +42,14 @@ import { migrateMediaAvatarLibrary } from './mediaAvatarSchema.js';
 import { migrateMediaFavorites } from './mediaFavorites.js';
 import { migrateTtsSchema, recoverSpeechJobs } from './ttsSchema.js';
 import { migrateGodSaysSchema } from './godSaysSchema.js';
+import { migrateUserParticipation } from './userParticipation.js';
 import { migrateCohabitationSchema } from './cohabitationRepository.js';
 import { migratePhotoStudioSchema, recoverPhotoStudioFinishes } from './photoStudioSchema.js';
 import { migrateGallerySchema } from './gallerySchema.js';
 import { migrateWardrobeSchema } from './wardrobeSchema.js';
 import { migrateKeepsakeSchema } from './keepsakeSchema.js';
 import { migrateBorrowedCameraSchema } from './borrowedCameraSchema.js';
+import { migrateLifeTrajectorySchema } from './lifeTrajectorySchema.js';
 import { migrateMeetupSchema } from './meetupSchema.js';
 
 export const DEFAULT_EMOJI_KEYS = [
@@ -207,13 +209,15 @@ function initSchema(db) {
     );
     CREATE INDEX IF NOT EXISTS idx_proactive_image_conversation ON proactive_image_turns(conversation_id, raw_id);
     CREATE INDEX IF NOT EXISTS idx_private_image_task ON private_chat_image_turns(task_id);
+    CREATE INDEX IF NOT EXISTS idx_private_image_conversation ON private_chat_image_turns(conversation_id, user_raw_id);
     CREATE VIEW IF NOT EXISTS private_image_bindings AS
       SELECT conversation_id, raw_id, message_id, task_id, scene, snapshot_json, user_raw_id FROM private_chat_image_turns
       UNION ALL
       SELECT conversation_id, raw_id, message_id, task_id, scene, snapshot_json, NULL FROM proactive_image_turns;
     CREATE TABLE IF NOT EXISTS private_chat_replies (
       user_raw_id INTEGER PRIMARY KEY REFERENCES raw_messages(id) ON DELETE CASCADE,
-      raw_id INTEGER NOT NULL REFERENCES raw_messages(id) ON DELETE CASCADE
+      raw_id INTEGER NOT NULL REFERENCES raw_messages(id) ON DELETE CASCADE,
+      image_policy TEXT
     );
     CREATE TABLE IF NOT EXISTS private_chat_unread (
       character_id INTEGER PRIMARY KEY REFERENCES characters(id) ON DELETE CASCADE,
@@ -368,6 +372,7 @@ function initSchema(db) {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL UNIQUE,
       display_name TEXT NOT NULL,
+      translated_names TEXT NOT NULL DEFAULT '{}',
       base_prompt TEXT NOT NULL,
       avatar_path TEXT,
       standing_url TEXT,
@@ -736,6 +741,7 @@ function initSchema(db) {
       idle_budget_used INTEGER DEFAULT 0,
       last_message_at DATETIME,
       last_seen_at DATETIME,
+      last_seen_message_id INTEGER NOT NULL DEFAULT 0,
       rag_last_extracted_raw_id INTEGER DEFAULT 0,
       rag_user_rounds_pending INTEGER DEFAULT 0,
       -- 《邻舍日报》群聊注入记账：newspaper_paper_id 是已计数的报纸 id（换期即重置），
@@ -810,6 +816,79 @@ function initSchema(db) {
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
     CREATE INDEX IF NOT EXISTS idx_town_assets_kind ON town_assets(kind, status);
+
+    -- 生活配置只引用本图的地点、道具和居民。移动/重绘素材不重建生活进度。
+    CREATE TABLE IF NOT EXISTS town_behavior_plans (
+      map_id INTEGER PRIMARY KEY REFERENCES town_maps(id) ON DELETE CASCADE,
+      revision INTEGER NOT NULL,
+      source_hash TEXT NOT NULL,
+      plan_json TEXT NOT NULL,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+
+    -- 地图级的生活扩展。旧档保留原需求、关系与复式账本，在启用新版规则后才补充状态。
+    CREATE TABLE IF NOT EXISTS town_world_needs (
+      world_id TEXT NOT NULL, world_epoch INTEGER NOT NULL, map_id INTEGER NOT NULL REFERENCES town_maps(id) ON DELETE CASCADE,
+      actor_id TEXT NOT NULL, group_key TEXT NOT NULL, value REAL NOT NULL CHECK(value BETWEEN 0 AND 100),
+      settled_at INTEGER, PRIMARY KEY(world_id,world_epoch,map_id,actor_id,group_key)
+    );
+    CREATE TABLE IF NOT EXISTS town_social_ties (
+      world_id TEXT NOT NULL, world_epoch INTEGER NOT NULL, map_id INTEGER NOT NULL REFERENCES town_maps(id) ON DELETE CASCADE,
+      actor_id TEXT NOT NULL, peer_id TEXT NOT NULL, rivalry INTEGER NOT NULL DEFAULT 0 CHECK(rivalry BETWEEN 0 AND 100),
+      jealousy INTEGER NOT NULL DEFAULT 0 CHECK(jealousy BETWEEN 0 AND 100),
+      last_met INTEGER NOT NULL, last_decay INTEGER NOT NULL, note TEXT NOT NULL,
+      PRIMARY KEY(world_id,world_epoch,map_id,actor_id,peer_id), CHECK(actor_id<>peer_id)
+    );
+    -- 职业／同住／收支习惯是每个居民在这一张地图上的经历，独立于角色卡和岗位权限。
+    CREATE TABLE IF NOT EXISTS town_life_paths (
+      world_id TEXT NOT NULL, world_epoch INTEGER NOT NULL, map_id INTEGER NOT NULL REFERENCES town_maps(id) ON DELETE CASCADE,
+      actor_id TEXT NOT NULL, progress_json TEXT NOT NULL,
+      PRIMARY KEY(world_id,world_epoch,map_id,actor_id)
+    );
+    -- 店铺沿用原地点和经营账户，只记本镇居民生意的兴衰与主理人。
+    CREATE TABLE IF NOT EXISTS town_trade_paths (
+      world_id TEXT NOT NULL, world_epoch INTEGER NOT NULL, map_id INTEGER NOT NULL REFERENCES town_maps(id) ON DELETE CASCADE,
+      venue_key TEXT NOT NULL, progress_json TEXT NOT NULL,
+      PRIMARY KEY(world_id,world_epoch,map_id,venue_key)
+    );
+    -- 个人经历保留在本图。过往档案仅供回忆，当前模拟才可转述和报喜。
+    CREATE TABLE IF NOT EXISTS town_player_memories (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      world_id TEXT NOT NULL, world_epoch INTEGER NOT NULL, map_id INTEGER NOT NULL REFERENCES town_maps(id) ON DELETE CASCADE,
+      player_id TEXT NOT NULL, actor_id TEXT NOT NULL, source TEXT NOT NULL,
+      topic TEXT NOT NULL, action TEXT NOT NULL, line TEXT NOT NULL, occurred_at INTEGER NOT NULL,
+      peer_id TEXT, venue_key TEXT, place_key TEXT, heard_from TEXT, shared_with TEXT, historical INTEGER NOT NULL DEFAULT 0,
+      audience TEXT NOT NULL DEFAULT 'private',
+      outcome TEXT, outcome_at INTEGER, outcome_key TEXT,
+      UNIQUE(world_id,world_epoch,map_id,player_id,actor_id,source),
+      UNIQUE(world_id,world_epoch,map_id,player_id,outcome_key)
+    );
+    CREATE INDEX IF NOT EXISTS town_player_memory_actor ON town_player_memories
+      (world_id,world_epoch,map_id,player_id,actor_id,occurred_at DESC);
+    CREATE INDEX IF NOT EXISTS town_player_memory_topic ON town_player_memories
+      (world_id,world_epoch,map_id,player_id,actor_id,topic,occurred_at DESC) WHERE heard_from IS NULL;
+    CREATE INDEX IF NOT EXISTS town_player_memory_outcome ON town_player_memories
+      (world_id,world_epoch,map_id,player_id,actor_id,outcome_at DESC) WHERE outcome_at IS NOT NULL;
+    -- 居民来邀使用原奇遇页，按 actor_id 同时支持 NPC 和没有托管档案的入住角色。
+    CREATE TABLE IF NOT EXISTS town_life_invitations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      world_id TEXT NOT NULL, world_epoch INTEGER NOT NULL, map_id INTEGER NOT NULL REFERENCES town_maps(id) ON DELETE CASCADE,
+      source TEXT NOT NULL, kind TEXT NOT NULL, actor_id TEXT NOT NULL, peer_id TEXT,
+      status TEXT NOT NULL CHECK(status IN ('open','agreed','completed','cancelled','expired','missed')),
+      story_json TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL,
+      answered_at INTEGER, ended_at INTEGER, choice TEXT, conclusion TEXT, hidden INTEGER NOT NULL DEFAULT 0,
+      UNIQUE(world_id,world_epoch,map_id,source)
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS town_life_one_invite ON town_life_invitations(world_id,world_epoch,actor_id)
+      WHERE status IN ('open','agreed');
+    CREATE INDEX IF NOT EXISTS town_life_invite_time ON town_life_invitations(world_id,world_epoch,map_id,created_at DESC);
+    CREATE TABLE IF NOT EXISTS town_life_records (
+      world_id TEXT NOT NULL, world_epoch INTEGER NOT NULL, map_id INTEGER NOT NULL REFERENCES town_maps(id) ON DELETE CASCADE,
+      source TEXT NOT NULL, kind TEXT NOT NULL, actor_id TEXT, peer_id TEXT, venue_key TEXT, text TEXT NOT NULL,
+      occurred_at INTEGER NOT NULL, PRIMARY KEY(world_id,world_epoch,map_id,source)
+    );
+    CREATE INDEX IF NOT EXISTS town_life_recent ON town_life_records(world_id,world_epoch,map_id,occurred_at DESC);
+    CREATE INDEX IF NOT EXISTS town_life_interval ON town_life_records(world_id,world_epoch,map_id,actor_id,kind,occurred_at DESC);
 
     CREATE TABLE IF NOT EXISTS town_map_assets (
       map_id INTEGER NOT NULL REFERENCES town_maps(id) ON DELETE CASCADE,
@@ -931,6 +1010,7 @@ function initSchema(db) {
       character_event_json TEXT,
       world_state_json TEXT,
       world_dismissed INTEGER NOT NULL DEFAULT 0,
+      is_favorite INTEGER NOT NULL DEFAULT 0,
       moment_done INTEGER NOT NULL DEFAULT 0,
       complaint_after DATETIME,                      -- UTC（与 datetime('now') 同口径比较）
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -980,8 +1060,10 @@ function initSchema(db) {
   // Indexes
   db.exec(`
     CREATE INDEX IF NOT EXISTS idx_messages_conv ON messages(conversation_id, created_at);
+    CREATE INDEX IF NOT EXISTS idx_messages_unread ON messages(conversation_id, id) WHERE role = 'assistant';
     CREATE INDEX IF NOT EXISTS idx_messages_raw ON messages(raw_id);
     CREATE INDEX IF NOT EXISTS idx_raw_messages_conv ON raw_messages(conversation_id, created_at);
+    CREATE INDEX IF NOT EXISTS idx_raw_messages_conv_id ON raw_messages(conversation_id, id);
     CREATE INDEX IF NOT EXISTS idx_private_chat_tool_calls_user ON private_chat_tool_calls(user_raw_id, id);
     CREATE INDEX IF NOT EXISTS idx_fragments_conv ON memory_fragments(conversation_id);
     CREATE INDEX IF NOT EXISTS idx_fragments_type ON memory_fragments(fragment_type);
@@ -1019,6 +1101,10 @@ function initSchema(db) {
     CREATE INDEX IF NOT EXISTS idx_town_chat_enc ON town_chat_messages(encounter_id, created_at);
   `);
 
+  if (!db.pragma('table_info(private_chat_replies)').some(column => column.name === 'image_policy')) {
+    db.exec('ALTER TABLE private_chat_replies ADD COLUMN image_policy TEXT');
+  }
+
   // Partial unique index for raw_messages client_msg_id (SQLite 3.8+)
   try {
     db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_raw_client_msg ON raw_messages(client_msg_id) WHERE client_msg_id IS NOT NULL`);
@@ -1048,6 +1134,10 @@ function initSchema(db) {
   // 迁移: town_newspapers 加 world_dismissed 列（日报手动消除世界影响）；
   // 必须在外键重建之后执行——重建出的表不带该列
   migrateNewspaperWorldDismissed(db);
+  // 旧库的报纸表可能在上方重建，收藏列要在重建后补齐。
+  if (!db.pragma('table_info(town_newspapers)').some(c => c.name === 'is_favorite')) {
+    db.exec('ALTER TABLE town_newspapers ADD COLUMN is_favorite INTEGER NOT NULL DEFAULT 0');
+  }
 
   // 迁移: town_encounters 加 outcome_json / polished_summary（M0 相遇规则结算）
   migrateTownEncounterOutcome(db);
@@ -1085,10 +1175,12 @@ function initSchema(db) {
   // 迁移: 日程系统 — characters 表新增 schedule 相关列
   migrateScheduleSchema(db);
   migrateCohabitationSchema(db);
+  migrateUserParticipation(db);
   migratePhotoStudioSchema(db);
   migrateWardrobeSchema(db);
   migrateKeepsakeSchema(db);
   migrateBorrowedCameraSchema(db);
+  migrateLifeTrajectorySchema(db);
   migrateMeetupSchema(db);
   migrateGameSchema(db);
 
@@ -1136,6 +1228,7 @@ function initSchema(db) {
   // 迁移: 将 global_rules.world_setting 移至 world_settings 表（多套世界观）
   migrateWorldSettings(db);
   migrateWorldLanguageStyle(db);
+  migrateWorldContentTier(db);
 
   // 空表补默认激活世界观：前端世界观弹窗的保存依赖选中项，空表时写入无法落库
   seedDefaultWorldSetting(db);
@@ -1154,6 +1247,19 @@ function initSchema(db) {
 
   // 迁移: 群头像 — group_chats 表新增 avatar_path 列
   migrateGroupAvatarSchema(db);
+
+  // 旧群沿用时间戳能确定的最后一条已读消息。此后只按消息 ID 推进，同秒消息也可区分。
+  if (!db.prepare('PRAGMA table_info(group_chats)').all().some(col => col.name === 'last_seen_message_id')) {
+    db.transaction(() => {
+      db.exec(`
+        ALTER TABLE group_chats ADD COLUMN last_seen_message_id INTEGER NOT NULL DEFAULT 0;
+        UPDATE group_chats SET last_seen_message_id = COALESCE((
+          SELECT MAX(m.id) FROM messages m
+          WHERE m.conversation_id = 'group_' || group_chats.id AND m.created_at <= group_chats.last_seen_at
+        ), 0) WHERE last_seen_at IS NOT NULL;
+      `);
+    })();
+  }
 
   // 迁移: 角色置顶 — characters 表新增 pinned 列
   migratePinSchema(db);
@@ -1672,6 +1778,9 @@ export function migrateCharacterPersonaSchema(db) {
 function migrateMomentsSchema(db) {
   try {
     const cols = db.prepare(`PRAGMA table_info(characters)`).all();
+    if (!cols.some(c => c.name === 'translated_names')) {
+      db.exec("ALTER TABLE characters ADD COLUMN translated_names TEXT NOT NULL DEFAULT '{}'");
+    }
     if (!cols.find(c => c.name === 'next_moment_at')) {
       db.exec(`ALTER TABLE characters ADD COLUMN next_moment_at DATETIME`);
       console.log('[db] Added characters.next_moment_at column');
@@ -2654,6 +2763,8 @@ export {
   getSystemRules,
   listWorldSettings,
   getActiveWorldSetting,
+  getActiveWorldTier,
+  normalizeWorldTier,
   getWorldSettingById,
   createWorldSetting,
   updateWorldSetting,
@@ -2885,6 +2996,35 @@ export function migrateChatBgSchema(db) {
   }
 }
 
+const LEGACY_MEDIA_PROMPT_HASHES = {
+  狸狸通讯社: 'a8e4ca651223622a2646ea3dcc1afdbd3bed35e920a58b267cb8fe8286235a84',
+  狸狸八卦: 'bedf86249e481b50d52091c3c8e91a4d6c25872a0c8a8209022354adaa35b63f',
+  网络热门: '74014f2d0b02725bb9f30154fab3e85c2349262bc9403b3358f995f4cf88a450',
+  世界尽头酒馆: '1042d87546255bcec6f88505be08be652ddefcc161aae29398fef7ce01e74267',
+  公司脉脉: '18dbaacc9a082bc8964f4c3efa3046738243a92f90ccf95aa3ddb28e71f0b779',
+  幻月暗所: '848a0a57e4de80a0704d4005c5ea0806ef0600e17385a64f4776815f497285d0',
+};
+
+/** 仅刷新未被用户改动过的默认媒体提示词，避免覆盖自定义编辑。 */
+export function migrateMediaDefaultPrompts(db) {
+  const migrated = db.prepare(`SELECT 1 FROM system_settings WHERE setting_key = 'media_prompts_natural_v2_migrated'`).get();
+  if (migrated) return;
+  const selectRow = db.prepare(`SELECT id, prompt FROM media_outlets WHERE name = ?`);
+  const updateRow = db.prepare(`UPDATE media_outlets SET prompt = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`);
+  db.transaction(() => {
+    for (const outlet of DEFAULT_MEDIA_OUTLETS) {
+      const legacyHash = LEGACY_MEDIA_PROMPT_HASHES[outlet.name];
+      if (!legacyHash) continue;
+      const row = selectRow.get(outlet.name);
+      if (!row?.prompt) continue;
+      const norm = String(row.prompt).replace(/\r\n/g, '\n').trim();
+      const hash = createHash('sha256').update(norm, 'utf8').digest('hex');
+      if (hash === legacyHash) updateRow.run(outlet.prompt, row.id);
+    }
+    db.prepare(`INSERT OR REPLACE INTO system_settings (setting_key, setting_value) VALUES ('media_prompts_natural_v2_migrated', '1')`).run();
+  })();
+}
+
 /** 一次性升级旧报刊；后续启动尊重用户选择的媒体类型。 */
 export function migrateMediaOutletLayouts(db) {
   const migrated = db.prepare(`SELECT 1 FROM system_settings WHERE setting_key = 'media_layout_editable_migrated'`).get();
@@ -2940,6 +3080,7 @@ function migrateMediaSchema(db) {
       //（出刊只出骨架 → 立即可读；图后台串行补；正文点开才生成）。
       // 老帖仍按 payload 形态渲染（MediaWeekly / MediaPoster 保留），不会白丢内容。
       migrateMediaOutletLayouts(db);
+      migrateMediaDefaultPrompts(db);
     } catch { /* ignore */ }
 
     const seeded = db.prepare(
@@ -3188,6 +3329,7 @@ export function migrateChatMemoryV2Schema(db) {
       ['status', "TEXT NOT NULL DEFAULT 'active'"],
       ['source_raw_start_id', 'INTEGER'],
       ['source_raw_end_id', 'INTEGER'],
+      ['source_event_id', 'INTEGER'],
       ['embedding_profile', 'TEXT'],
       ['embedding_state', "TEXT NOT NULL DEFAULT 'disabled'"],
       ['embedding_error', 'TEXT'],

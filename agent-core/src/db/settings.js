@@ -8,7 +8,7 @@ import { config, GROUP_SUMMARY_MAX_ROUNDS, LLM_ASSIGNABLE_IDS, restoreDefaultLlm
 import { canonicalFeatureId, DETAILED_MODULE_IDS } from '../llm/featureCatalog.js';
 import { LEGACY_FAST_FEATURE_IDS, LEGACY_FAST_MODULE_IDS } from '../llm/legacyRouting.js';
 import { parseStoredLlmProfiles } from '../llm/storedProfiles.js';
-import { enabledGlobalLoras, loraLibraryFields, loraPathKey } from '../utils/globalLora.js';
+import { configuredGlobalLoras, loraLibraryFields, loraPathKey } from '../utils/globalLora.js';
 
 let _db = null;
 
@@ -49,6 +49,7 @@ const DB_ONLY_KEYS = new Set([
   'tts_api_config',
   'tts_api_key',
   'last_moments_seen_at',
+  'last_life_tracks_seen_ms',
   'last_events_seen_at',
   'llm_profiles',
   'llm_profiles_recovery_backup',
@@ -150,6 +151,7 @@ export const SETTING_TO_CONFIG = {
   comfy_quality_prompt:    { obj: 'comfyui',   key: 'qualityPrompt',   type: 'string'  },
   comfy_negative_prompt:   { obj: 'comfyui',   key: 'negativePrompt',  type: 'string'  },
   feature_privateChatNarration: { obj: 'features', key: 'privateChatNarration', type: 'bool' },
+  feature_chatImageWillingness: { obj: 'features', key: 'chatImageWillingness', type: 'string' },
   feature_soul:                  { obj: 'features', key: 'soul',             type: 'bool' },
   soul_mids:                     { obj: 'soul',     key: 'mids',             type: 'json' },
   feature_memory:                { obj: 'features', key: 'memory',           type: 'bool' },
@@ -173,7 +175,6 @@ export const SETTING_TO_CONFIG = {
   feature_groupChat:                 { obj: 'features', key: 'groupChat',              type: 'bool' },
   feature_town:                      { obj: 'features', key: 'town',                  type: 'bool' },
   feature_townLLM:                   { obj: 'features', key: 'townLLM',               type: 'bool' },
-  feature_townAutoLLM:               { obj: 'features', key: 'townAutoLLM',           type: 'bool' },
   feature_bgmMuted:                  { obj: 'features', key: 'bgmMuted',              type: 'bool' },
   feature_groupIdleBudget:           { obj: 'features', key: 'groupIdleBudget',        type: 'int'  },
   group_activity: { obj: 'groupChat', key: 'activity', type: 'int' },
@@ -186,6 +187,7 @@ export const SETTING_TO_CONFIG = {
   user_gender:                     { obj: 'user',     key: 'gender',            type: 'string' },
   user_appearance:                 { obj: 'user',     key: 'appearance',        type: 'string' },
   user_persona:                    { obj: 'user',     key: 'persona',           type: 'string' },
+  user_join_moments_and_media:     { obj: 'user',     key: 'joinMomentsAndMedia', type: 'bool' },
   workflow_mode:                   { obj: 'workflow',key: 'mode',             type: 'string' },
   workflow_custom_template:        { obj: 'workflow',key: 'customTemplate',   type: 'string' },
   comfy_global_lora:              { obj: 'comfyui',  key: 'globalLora',       type: 'json' },
@@ -288,12 +290,12 @@ function migrateGlobalLoraLibrary(db, rows) {
     }
   }
 
-  const activeValue = JSON.stringify(enabledGlobalLoras(active));
+  const activeValue = JSON.stringify(configuredGlobalLoras(active));
   const write = db.prepare('INSERT OR REPLACE INTO system_settings (setting_key, setting_value) VALUES (?, ?)');
   db.transaction(() => {
     if (activeRow && activeValue !== activeRow.setting_value) write.run('comfy_global_lora', activeValue);
     if (presets.length) {
-      const cleaned = presets.filter(Boolean).map(preset => ({ ...preset, loras: enabledGlobalLoras(preset.loras) }));
+      const cleaned = presets.filter(Boolean).map(preset => ({ ...preset, loras: configuredGlobalLoras(preset.loras) }));
       write.run(GLOBAL_LORA_PRESETS_KEY, JSON.stringify({ ...settings, presets: cleaned }));
     }
     write.run(GLOBAL_LORA_LIBRARY_KEY, JSON.stringify({ loras: [...library.values()], revision: 0 }));

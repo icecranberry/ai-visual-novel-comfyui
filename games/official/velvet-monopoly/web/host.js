@@ -3,6 +3,12 @@
 ;(() => {
   'use strict'
   const sdk = window.LinSheGameSDK
+  sdk?.on('velvet-insets', (values) => {
+    const sides = ['top', 'right', 'bottom', 'left']
+    if (!Array.isArray(values) || values.length !== sides.length ||
+        !values.every((value) => Number.isFinite(value) && value >= 0)) return
+    sides.forEach((side, i) => document.documentElement.style.setProperty('--safe-' + side, values[i] + 'px'))
+  })
   const localKey = 'linshe.velvet.local.v1'
   const gameKey = 'local-'
   const versions = new Map()
@@ -89,16 +95,13 @@
     const saved = available.find((item) => item.gameState.phase !== 'finale') || available[0]
     return saved ? track({ ...saved, ended: saved.gameState.phase === 'finale' }) : null
   }
-  async function wardrobe(sessionId) {
+  async function wardrobe(sessionId, enter = false) {
     if (isLocal(sessionId) || !connected) return null
     try {
-      return await call('wardrobe', { sessionId })
+      return await call('wardrobe', { sessionId, enter })
     } catch {
       return null
     }
-  }
-  function retryStanding(sessionId, name, level) {
-    return call('wardrobe-retry', { sessionId, name, level })
   }
 
   function save(sessionId, gameState) {
@@ -122,6 +125,7 @@
           turnVersion: versions.get(sessionId) || 0,
         })
         versions.set(sessionId, result.turnVersion)
+        return result.wardrobe
       })
     writes.set(sessionId, active)
     active
@@ -254,7 +258,6 @@
     open,
     resume,
     wardrobe,
-    retryStanding,
     save,
     negotiate,
     appraise,

@@ -5,7 +5,6 @@
   let audio = new window.VelvetAudio()
   const $ = (id) => document.getElementById(id)
   const asset = (name) => './assets/ui/' + name
-  const fallbackPortrait = (i) => asset('guest-' + i + '.webp')
   const money = (n) => '¥' + Number(n || 0).toLocaleString('zh-CN')
   const esc = (x) =>
     String(x ?? '').replace(
@@ -17,6 +16,8 @@
     if (typeof raw !== 'string' || !raw) return ''
     try {
       const u = new URL(raw, location.href)
+      // Older saves can still point at the retired built-in portraits.
+      if (/\/assets\/ui\/guest-[0-3]\.webp$/.test(u.pathname)) return ''
       return (u.origin === location.origin && ['file:', 'https:', 'http:'].includes(u.protocol)) ||
         /^data:image\/(?:png|webp|jpeg|gif);base64,/i.test(raw) ||
         u.protocol === 'blob:'
@@ -26,7 +27,8 @@
       return ''
     }
   }
-  const portrait = (p, i) => safeUrl(p?.avatar) || safeUrl(p?.portrait) || fallbackPortrait(i)
+  const guestImage = (p) => safeUrl(p?.avatar) || safeUrl(p?.portrait)
+  const portrait = (p, i) => guestImage(p) || fallbackPortrait(p, i)
   const face = (p, i, mood) => safeUrl(p?.portraits?.[mood]) || safeUrl(p?.portrait) || portrait(p, i)
   const icons = {
     exit: '<path d="m13 5-7 7 7 7M6 12h14"/>',
@@ -45,13 +47,45 @@
     if (icons[el.dataset.action]) el.innerHTML = icon(el.dataset.action)
   })
   const colors = ['#229ddd', '#fa668c', '#9468da', '#11ac87']
-  const localGuests = [
-    { name: '绯音', description: '驻唱歌手。善于抓住一句话里的迟疑，喜欢划定自己的领地。' },
-    { name: '白砚', description: '收藏家。寡言克制，偏爱精心经营的高级套房。' },
-    { name: '陆弦', description: '夜班调酒师。谈判机敏，惯于用一句玩笑打开局面。' },
-  ].map((p, i) => ({ ...p, avatar: fallbackPortrait(i + 1), portrait: fallbackPortrait(i + 1) }))
+  // The board and standing frames need image URLs. Keep the four seat
+  // initials in memory only, never in the game ledger.
+  const seatIcons = []
+  function fallbackPortrait(p, i) {
+    const glyph = [...p.name][0] || String(i + 1)
+    if (seatIcons[i]?.glyph === glyph) return seatIcons[i].url
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 128
+    const ctx = canvas.getContext('2d')
+    ctx.fillStyle = '#fffefa'
+    ctx.fillRect(0, 0, 128, 128)
+    ctx.fillStyle = colors[i]
+    ctx.font = 'bold 80px system-ui'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(glyph, 64, 66, 104)
+    const url = canvas.toDataURL()
+    seatIcons[i] = { glyph, url }
+    return url
+  }
+  // Match the host's A–Z character order inside this standalone game.
+  const byName = new Intl.Collator('zh-CN-u-co-pinyin', { sensitivity: 'base', numeric: true })
+  const pinyinInitials = [...'ABCDEFGHJKLMNOPQRSTWXYZ'].reverse()
+  function initial(name) {
+    const [first = ''] = name.trim()
+    if (/\p{Script=Han}/u.test(first))
+      return pinyinInitials.find((letter) => byName.compare(first, '\uFDD0' + letter) >= 0) || '#'
+    return first.normalize('NFKD').toUpperCase().match(/^[A-Z]/)?.[0] || '#'
+  }
+  function sortGuests(guests) {
+    const order = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ#'
+    return guests
+      .map((guest) => ({ guest, rank: order.indexOf(initial(guest.name)) }))
+      .sort((a, b) => a.rank - b.rank || byName.compare(a.guest.name, b.guest.name))
+      .map(({ guest }) => guest)
+  }
   let cast = [],
     candidates = [],
+    rosterNotice = '',
     connected = false,
     townCoins = null,
     session = null,
@@ -70,7 +104,7 @@
     busy = false
   let inspecting = false
   let aiFast = false
-  const compactBoard = matchMedia('(max-width: 680px) and (orientation: portrait)')
+  const compactBoard = matchMedia('(max-width: 820px) and (orientation: portrait), (max-height: 540px) and (orientation: landscape)')
   let drag = null,
     charge = null,
     suppressClick = false,
@@ -96,7 +130,6 @@
     warpTargetKey = '',
     wardrobe = null,
     wardrobeTimer = null,
-    stageCollapsed = false,
     lastStageSig = '',
     lastSnapshot = null
   const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -219,6 +252,9 @@
     const viewKey = kind === 'decision' ? [kind, state.decision.kind, state.decision.turns].join('|') :
       kind === 'finale' ? kind + '|' + settleTargetSeat : kind
     const sectionChanged = !replacing && !overlay.hidden && viewKey !== dialog.dataset.viewKey
+    const scrollArea = kind === 'finale' ? '.victory-ledger' : '.dialog-body'
+    const samePage = !overlay.hidden && !replacing && (!sectionChanged || kind === 'finale')
+    const scrollTop = samePage ? dialog.querySelector(scrollArea)?.scrollTop : 0
     if (overlay.hidden) lastFocus = document.activeElement
     ++dialogToken
     clearTimeout(timer)
@@ -242,6 +278,8 @@
       '</h2></header><div class="dialog-body">' +
       content +
       '</div>'
+    if (scrollTop) dialog.querySelector(scrollArea).scrollTop = scrollTop
+    if (!samePage) dialog.scrollTop = 0
     const frame = dialog.querySelector('[data-standing-seat]')
     if (frame) {
       if (previousFrame?.dataset.standingSeat === frame.dataset.standingSeat)
@@ -264,6 +302,7 @@
   }
   async function closePanel(force = false) {
     if (!panel || (!force && ['decision', 'finale'].includes(panel))) return
+    if (!force && panel === 'standing-preview') return showSeat(dossierSeat)
     if (!force && panel === 'photo') return returnFromPhoto()
     if (!force && panel === 'print') return showAlbum()
     if (!force && panel === 'album' && state?.phase === 'finale') return showFinale()
@@ -306,33 +345,39 @@
     )
     return {
       ...p,
-      avatar: portrait(p, i),
-      portrait: safeUrl(p.portrait) || portrait(p, i),
+      avatar: guestImage(p),
+      portrait: safeUrl(p.portrait) || safeUrl(p.avatar),
       portraits: { ...p.portraits, ...expressions },
       color: colors[i],
     }
   }
   function guestCard(p, i, action, label, idx) {
+    const src = guestImage(p)
+    const name = p?.name || '待入席'
+    const avatar = src
+      ? '<img src="' + esc(src) + '" alt=""' + (p.avatar ? '' : ' class="from-portrait"') + '>'
+      : esc(p ? [...name][0] : '–')
     return (
       '<button class="guest-card" style="--seat-color:' +
       colors[i] +
       '" ' +
       (action ? 'data-action="' + action + '"' + attr('id', idx) : 'disabled') +
-      '><img src="' +
-      esc(portrait(p, i)) +
-      '" alt=""><span><small>' +
+      ' title="' + esc(name) + '"><span class="guest-avatar" aria-hidden="true">' +
+      avatar +
+      '</span><span><small>' +
       esc(label) +
       '</small><strong>' +
-      esc(p.name) +
+      esc(name) +
       '</strong></span>' +
       (action ? '<i aria-hidden="true" class="edit">↗</i>' : '') +
       '</button>'
     )
   }
   function drawLobby() {
-    $('lineup').innerHTML = cast
-      .map((p, i) => guestCard(p, i, i ? 'pick' : '', i ? '第 ' + (i + 1) + ' 席' : '玩家 · 我', i))
+    $('lineup').innerHTML = colors
+      .map((_, i) => guestCard(cast[i], i, i && cast[i] ? 'pick' : '', i ? '第 ' + (i + 1) + ' 席' : '玩家 · 我', i))
       .join('')
+    if (!compiling) $('lobby-status').textContent = rosterNotice
     $('resume').hidden = !saved
     $('resume').textContent = saved?.gameState?.phase === 'finale' ? '回看终局 ↗' : '接续上局 ↗'
     $('start').disabled = compiling || switching || cast.length !== 4
@@ -350,7 +395,7 @@
       '邀请入席',
       'GUEST LIST',
       '<p>选择第 ' +
-        i +
+        (i + 1) +
         ' 席的来客。已入席的来客可交换座位。</p><div class="roster-list">' +
         cards +
         '</div>',
@@ -363,19 +408,15 @@
     connected = data.connected
     townCoins = data.townCoins
     document.getElementById('exit-game').hidden = window.parent === window
-    const me = makeGuest(data.player?.name ? data.player : { name: '你' }, 0)
+    const me = data.player?.name ? data.player : { name: '你' }
     const seen = new Set([me.name])
-    candidates = [...(data.characters || []), ...localGuests].filter(
+    const guests = (data.characters || []).filter(
       (c) => c?.name && !seen.has(c.name) && seen.add(c.name),
     )
-    // A host player can share a name with one of the default residents.
-    if (candidates.length < 3)
-      candidates.push({
-        name: seen.has('礼宾官') ? '值夜礼宾官' : '礼宾官',
-        avatar: fallbackPortrait(3),
-        description: '熟悉每一张地契的午夜礼宾官。',
-      })
-    cast = [me, ...candidates.slice(0, 3).map((p, i) => makeGuest(p, i + 1))]
+    cast = [me, ...guests.slice(0, 3)]
+    candidates = sortGuests(guests)
+    if (!connected) rosterNotice = data.reason ? '角色读取失败，请重新进入游戏' : '请从游戏馆进入以读取角色'
+    else if (guests.length < 3) rosterNotice = '还需添加 ' + (3 - guests.length) + ' 位角色才能开局'
     try {
       saved = await H.resume()
       if (saved?.gameState) {
@@ -394,8 +435,13 @@
     if (!session || !state) return
     const current = session.sessionId
     H.save(current, state)
-      .then(() => {
-        if (session?.sessionId === current) saveIssue = ''
+      .then((unlocked) => {
+        if (session?.sessionId !== current) return
+        saveIssue = ''
+        if (unlocked) {
+          applyWardrobe(unlocked)
+          if (saved?.sessionId === current) saved.wardrobe = wardrobe
+        }
       })
       .catch((error) => {
         if (session?.sessionId !== current) return
@@ -405,7 +451,7 @@
       })
   }
   async function enter(resume = false) {
-    if (compiling || switching || !cast.length) return
+    if (compiling || switching || (!resume && cast.length !== 4)) return
     compiling = true
     switching = true
     drawLobby()
@@ -415,11 +461,17 @@
         ? '正在为三位来客编写本局牌谱…'
         : '正在布置棋桌…'
     try {
-      const item = resume ? saved : await H.open(cast.slice(1))
+      const players = cast.map(makeGuest)
+      const item = resume ? saved : await H.open(players.slice(1))
       if (!item) throw new Error('没有可接续的牌局')
       const next = resume
         ? E.restoreGame(item.gameState)
-        : E.createGame({ players: cast, boardThemes: item.boardThemes, aiProfiles: item.aiProfiles, roundLimit: Number($('round-limit').value) })
+        : E.createGame({
+            players,
+            boardThemes: item.boardThemes,
+            aiProfiles: item.aiProfiles,
+            roundLimit: Number($('round-limit').querySelector('input:checked').value),
+          })
       session = item
       state = next
       inspecting = false
@@ -441,7 +493,6 @@
       summaryText = ''
       warpTargetKey = ''
       wardrobe = item.wardrobe || null
-      stageCollapsed = compactBoard.matches
       lastStageSig = ''
       clearTimeout(wardrobeTimer)
       speechSeq = resume ? (next.log.at(-1)?.seq ?? -1) : -1
@@ -451,13 +502,21 @@
       scene = new window.VelvetMonopolyScene($('scene'), {
         onHover: hover,
         onPick: pick,
+        canNavigate: () => !busy && !panel && !drag && !charge && !switching,
+        onNavigate: (zoomed) => {
+          if (inspecting === zoomed) return
+          inspecting = zoomed
+          setZoomLabel()
+        },
         onImpact: (s) => audio.play('dice', s),
         onStep: () => audio.play('step'),
       })
       draw()
       if (!resume) persist()
-      if (connected && !session.sessionId.startsWith('local-') && wardrobe && !wardrobe.done) {
-        pollWardrobe(session.sessionId, epoch)
+      // New games start their queue in /open. Resuming can reuse a local
+      // snapshot, so explicitly restart missing work on entry only.
+      if (connected && !session.sessionId.startsWith('local-') && (resume || !wardrobe?.done)) {
+        pollWardrobe(session.sessionId, epoch, resume)
       }
       if (resume && state.phase === 'finale' && !session.sessionId.startsWith('local-')) {
         const activeId = session.sessionId
@@ -484,7 +543,6 @@
     } finally {
       compiling = false
       switching = false
-      $('lobby-status').textContent = ''
       drawLobby()
       pump()
     }
@@ -522,7 +580,7 @@
       (collared ? '<em class="collar-tag">项圈</em>' : '')
     return `<button class="score${state.turn === i ? ' active' : ''}${i === 0 ? ' is-me' : ''}" style="--seat-color:${colors[i]}" data-action="seat" data-id="${i}" aria-current="${i === state.turn}" aria-label="${name}，位于${square}，现金 ${money(p.cash)}，地契 ${ownedCount} 处，总资产 ${money(E.netWorth(state, i) + p.debt)}，衣着防线 ${p.attireLevel} 层，羞耻度 ${p.shame}%">
       <span class="headshot"><img src="${esc(portrait(p, i))}" alt="">${i === 0 ? '<i>我</i>' : ''}</span>
-      <span class="identity"><span class="seat-heading"><strong>${name}</strong><span class="where" title="当前所在格">${square}</span></span><span class="balance">${money(p.cash)}</span><small class="estate">产 ${money(E.netWorth(state, i) + p.debt)} · ${ownedCount}契${flags ? ' <span class="seat-flags">' + flags + '</span>' : ''}</small>
+      <span class="identity"><span class="seat-heading"><strong>${name}</strong><span class="where" title="当前所在格">${square}</span></span><span class="balance">${money(p.cash)}</span><small class="estate"><span class="estate-total">产 ${money(E.netWorth(state, i) + p.debt)} · ${ownedCount}契</span>${flags ? ' <span class="seat-flags">' + flags + '</span>' : ''}</small>
       <span class="tracks" title="衣着防线 ${p.attireLevel}/4 · 羞耻度 ${p.shame}%"><span class="clothes">${shirts}</span><span class="defense-count">防 ${p.attireLevel}/4</span><i class="track-icon heart" aria-hidden="true"></i><span class="pressure" style="--shame:${p.shame}%"><i></i></span><small>${p.shame}%</small></span></span></button>`
   }
   function myDistrictHoldings() {
@@ -606,7 +664,7 @@
     add(p?.expressions?.find((e) => e.id === 'normal')?.url, 4, true)
     add(p?.portrait, 4, p?.portrait !== p?.avatar)
     add(p?.avatar, 4, false)
-    add(fallbackPortrait(i), 4, false)
+    add(fallbackPortrait(p, i), 4, false)
     return choices
   }
   function standingFor(p, i) {
@@ -619,9 +677,12 @@
       ? '<span class="standing-collar" title="' + esc(owner.name) + ' 的从属项圈">' +
         chipIcons.patron + '<span>从属项圈</span></span>'
       : ''
+    const preview = skin === 'contract-face'
+      ? '<button class="standing-open" data-action="view-standing" aria-label="查看当前立绘">' + icon('zoom') + '</button>'
+      : ''
     return '<div class="standing-frame ' + skin + '" data-standing-seat="' + i +
       '" data-mood="' + esc(mood) + '" data-heat="' + heat + '"><span class="standing-photo"></span>' +
-      (showName ? '<strong>' + esc(p.name) + '</strong>' : '') + collar + '</div>'
+      (showName ? '<strong>' + esc(p.name) + '</strong>' : '') + collar + preview + '</div>'
   }
   function refreshPanelStanding(frame) {
     const seat = Number(frame.dataset.standingSeat)
@@ -671,26 +732,31 @@
     }
     load(0)
   }
-  function pollWardrobe(sid, at) {
+  function applyWardrobe(next) {
+    // A poll sent before a save may arrive after its unlock notification.
+    if (next.turnVersion < wardrobe?.turnVersion) return
+    wardrobe = next
+    drawTurnStage()
+    const frame = $('dialog').querySelector('[data-standing-seat]')
+    if (panel && frame) refreshPanelStanding(frame)
+    if (panel === 'seat') refreshWardrobeStrip(dossierSeat)
+  }
+  function pollWardrobe(sid, at, enter = false) {
     clearTimeout(wardrobeTimer)
     if (!connected || at !== epoch || session?.sessionId !== sid) return
     wardrobeTimer = setTimeout(async () => {
       if (at !== epoch || session?.sessionId !== sid) return
-      const next = await H.wardrobe(sid)
+      const next = await H.wardrobe(sid, enter)
       if (at !== epoch || session?.sessionId !== sid) return
       if (!next) return pollWardrobe(sid, at)
-      wardrobe = next
-      drawTurnStage()
-      const frame = $('dialog').querySelector('[data-standing-seat]')
-      if (panel && frame) refreshPanelStanding(frame)
-      if (panel === 'seat') refreshWardrobeStrip(dossierSeat)
+      applyWardrobe(next)
       const stillPending =
         next.running ||
         Object.values(next.seats || {}).some((s) =>
           Object.values(s.tiers || {}).some((t) => !t.url && t.status !== 'failed'),
         )
       if (stillPending && !next.done) pollWardrobe(sid, at)
-    }, 2800)
+    }, enter ? 0 : 2800)
   }
   function drawTurnStage() {
     const el = $('turn-stage')
@@ -700,24 +766,12 @@
       return
     }
     el.hidden = false
-    el.classList.toggle('collapsed', stageCollapsed)
     const seat = state.turn
     const p = state.players[seat]
     const info = standingFor(p, seat)
     const sig = `${seat}|${info.url}`
     const stageChanged = sig !== lastStageSig
     el.style.setProperty('--seat-color', colors[seat])
-    const syncBadge = wardrobe?.running
-      ? '<span class="stage-sync" title="' +
-        esc(wardrobe.label || '正在后台按层准备递进立绘') +
-        '"><i aria-hidden="true"></i><b>' +
-        esc(wardrobe.label || '立绘生成中') +
-        '</b><em>' +
-        (wardrobe.readyCount || 0) +
-        '/' +
-        (wardrobe.totalCount || 16) +
-        '</em></span>'
-      : ''
     const subLabel =
       p.attireLevel +
       '/4 ' +
@@ -725,9 +779,6 @@
       ' · 羞耻' +
       p.shame +
       '%'
-    const toggleAria = stageCollapsed ? '展开左侧角色立绘' : '收起左侧角色立绘'
-    const toggleTitle = stageCollapsed ? '展开立绘' : '收起立绘'
-    const toggleLabel = stageCollapsed ? '▸ 立绘' : '✕'
     const existingWrap = el.querySelector('.stage-figure-wrap')
     const existingImg = existingWrap?.querySelector('img.stage-figure:not(.outgoing)')
     if (existingWrap && existingImg && !stageChanged) {
@@ -735,54 +786,35 @@
       if (meta) {
         meta.innerHTML = '<strong>' + esc(p.name) + '</strong><small>' + subLabel + '</small>'
       }
-      const syncSlot = el.querySelector('.stage-sync-slot')
-      if (syncSlot) syncSlot.innerHTML = syncBadge
       const plate = el.querySelector('.stage-plate')
       if (plate) plate.dataset.id = String(seat)
-      const toggleBtn = el.querySelector('.stage-toggle-btn')
-      if (toggleBtn) {
-        toggleBtn.setAttribute('aria-label', toggleAria)
-        toggleBtn.setAttribute('title', toggleTitle)
-        toggleBtn.textContent = toggleLabel
-      }
       return
     }
     const prevSrc = existingImg?.getAttribute('src')
-    const prevWasFull = existingWrap?.classList.contains('is-full')
+    const prevWasCard = existingImg?.classList.contains('card-crop')
     const outgoingHtml =
       stageChanged && prevSrc && !reduced()
-        ? '<img class="stage-figure outgoing' + (prevWasFull ? '' : ' card-crop') + '" src="' + esc(prevSrc) + '" alt="" aria-hidden="true">'
+        ? '<img class="stage-figure outgoing' + (prevWasCard ? ' card-crop' : '') + '" src="' + esc(prevSrc) + '" alt="" aria-hidden="true">'
         : ''
     lastStageSig = sig
     el.innerHTML =
-      '<div class="stage-figure-wrap ' +
-      (info.fullBody ? 'is-full' : 'is-card') +
-      '">' +
+      '<div class="stage-figure-wrap">' +
       outgoingHtml +
       '<img class="stage-figure' +
+      (info.fullBody ? '' : ' card-crop') +
       (stageChanged && !reduced() ? ' entering' : '') +
       '" src="' +
       esc(info.url) +
       '" alt="' +
       esc(p.name) +
       ' 当前立绘"></div>' +
-      '<div class="stage-sync-slot">' +
-      syncBadge +
-      '</div>' +
-      '<div class="stage-bar"><button type="button" class="stage-plate" data-action="seat"' +
+      '<button type="button" class="stage-plate" data-action="seat"' +
       attr('id', seat) +
-      '><span class="stage-turn-dot"></span><span class="stage-meta-copy"><strong>' +
+      '><span class="stage-compact-label">▸ 立绘</span><span class="stage-turn-dot"></span><span class="stage-meta-copy"><strong>' +
       esc(p.name) +
       '</strong><small>' +
       subLabel +
-      '</small></span></button>' +
-      '<button type="button" class="stage-toggle-btn" data-action="toggle-stage" aria-label="' +
-      toggleAria +
-      '" title="' +
-      toggleTitle +
-      '">' +
-      toggleLabel +
-      '</button></div>'
+      '</small></span></button>'
     const oldOut = el.querySelector('img.stage-figure.outgoing')
     if (oldOut) setTimeout(() => oldOut.remove(), 310)
   }
@@ -795,13 +827,22 @@
       mine = state.turn === 0 && state.phase === 'ready'
     scene.update({
       tiles: state.tiles.map((t) => ({ ...t, rent: E.rentFor(state, t) })),
-      players: state.players.map((p, i) => ({ ...p, avatar: portrait(p, i), emotion: seatMood(p) })),
+      players: state.players.map((p, i) => {
+        const emotion = seatMood(p)
+        return {
+          ...p,
+          avatar: portrait(p, i),
+          portrait: safeUrl(p.portrait),
+          portraits: { [emotion]: safeUrl(p.portraits?.[emotion]) },
+          emotion,
+        }
+      }),
       active: state.turn,
     })
     $('round').textContent = '第 ' + state.round + ' / ' + state.roundLimit + ' 轮'
     $('scores').innerHTML = state.players.map(scoreCard).join('')
     drawTurnStage()
-    if (inspecting) scene.inspect(state.players[0].position)
+    if (inspecting && !scene.manualAim) scene.inspect(state.players[0].position)
     const hand = state.players[0].hand
     $('hand').innerHTML = hand
       .map((id, i) => {
@@ -865,7 +906,11 @@
       if (panel) await closePanel(true)
       if (at !== epoch) return
       const speed = aiFast && next.turn ? 2 : 1
-      await Promise.all(moved.map(({ seat, from, to }) => scene.transfer(seat, from, to, { fast: !!next.turn, speed })))
+      // A swap moves two pawns together, but only one can steer the camera.
+      const lead = moved.find(({ seat }) => seat === next.turn) || moved[0]
+      await Promise.all(moved.map(({ seat, from, to }) =>
+        scene.transfer(seat, from, to, { fast: !!next.turn, speed, follow: seat === lead.seat }),
+      ))
     } finally {
       if (at === epoch) {
         busy = false
@@ -881,8 +926,10 @@
       p = state.players[i]
     el.innerHTML = '<img alt="" src="' + esc(portrait(p, i)) + '"><span>' + esc(line.slice(0, 56)) + '</span>'
     el.hidden = false
-    el.style.left = Math.max(5, Math.min(innerWidth - el.offsetWidth - 8, point.x + 10)) + 'px'
-    el.style.top = Math.max(95, Math.min(innerHeight - 120, point.y - el.offsetHeight - 17)) + 'px'
+    const board = $('scene').getBoundingClientRect()
+    el.style.left = Math.max(board.left + 5, Math.min(board.right - el.offsetWidth - 8, point.x + 10)) + 'px'
+    el.style.top = Math.max(board.top + (compactBoard.matches ? 6 : 95),
+      Math.min(board.bottom - el.offsetHeight - 8, point.y - el.offsetHeight - 17)) + 'px'
     clearTimeout(speechTimer)
     speechTimer = setTimeout(() => {
       el.hidden = true
@@ -1024,6 +1071,11 @@
   }
   async function roll(power, restoring = false) {
     if (busy || panel || switching || !state || (!restoring && state.phase !== 'ready')) return
+    if (inspecting && (compactBoard.matches || scene.manualAim)) {
+      inspecting = false
+      setZoomLabel()
+      scene.inspect(null)
+    }
     busy = true
     const at = epoch
     try {
@@ -1348,7 +1400,7 @@
             : d.kind === 'auction'
               ? 'VELVET AUCTION'
               : 'TOWN SQUARE'
-    scene.focus(Number.isInteger(d.tile) ? d.tile : null)
+    if (!compactBoard.matches) scene.focus(Number.isInteger(d.tile) ? d.tile : null)
     audio.mood(deal || dareActor)
     audio.heartbeat = (deal || dareActor || photo || d.kind === 'moment') &&
       [tenant, facePlayer].some((actor) => actor && (actor.attireLevel <= 1 || actor.shame >= 75))
@@ -1481,7 +1533,9 @@
       money(p.debt) +
       '</span><span>净资产 ' +
       money(E.netWorth(state, i)) +
-      '</span></div>'
+        '</span>' +
+        (compactBoard.matches ? '<span>位置 ' + esc(state.tiles[p.position].name) + '</span>' : '') +
+        '</div>'
     const track =
       '<div class="track-stats"><span class="track-icon gem" aria-hidden="true"></span>衣着防线 ' +
       p.attireLevel +
@@ -1512,6 +1566,7 @@
         stats +
         track +
         (i === 0 && townCoins != null ? '<p>小镇钱包 ' + esc(townCoins) + ' 金币</p>' : '') +
+        '<span class="wardrobe-hint" hidden>待解锁更多立绘<span>❤</span>~</span>' +
         '</div><div class="deal-controls">' +
         (i === 0 ? myDistrictHoldings() : list ? '<ul class="ledger">' + list + '</ul>' : '<p>尚未持有地契</p>') +
         '<div class="wardrobe-strip" hidden></div>' +
@@ -1527,34 +1582,42 @@
   function refreshWardrobeStrip(seat) {
     const strip = $('dialog').querySelector('.wardrobe-strip')
     if (!strip) return
-    const seatTiers = wardrobe?.seats?.[state.players[seat].name]?.tiers
-    const cards = seatTiers
-      ? ['3', '2', '1', '0']
-          .map((k) => {
-            const t = seatTiers[k]
-            if (t?.status === 'retrying') return '<div class="wardrobe-thumb"><small>' + esc(t.label) + ' · 重试中</small></div>'
-            if (t?.status === 'failed') {
-              return '<div class="wardrobe-thumb"><small>' + esc(t.label) + ' · 失败</small><button class="text-button" data-action="retry-standing"' + attr('id', k) + '>重试</button></div>'
-            }
-            if (!safeUrl(t?.url)) return ''
-            return (
-              '<div class="wardrobe-thumb"><img src="' +
-              esc(t.url) +
-              '" alt="' +
-              esc(t.label) +
-              '"><small>' +
-              esc(t.label) +
-              '</small></div>'
-            )
-          })
-          .filter(Boolean)
-          .join('')
-      : ''
+    const player = state.players[seat]
+    const record = wardrobe?.seats?.[player.name]
+    const lowest = Math.min(player.attireLevel, record?.lowest ?? 4)
+    $('dialog').querySelector('.wardrobe-hint').hidden = !record || lowest === 0
+    const current = standingChoices(player, seat, seatMood(player))[0]
+    const cards = [4, 3, 2, 1, 0]
+      .filter((level) => level >= lowest && level !== current.level)
+      .map((level) => {
+        const tier = level === 4
+          ? { label: E.ATTIRE_NAMES[4], url: player.portraits?.normal || player.portrait }
+          : record?.tiers[level]
+        if (!tier) return ''
+        const label = esc(tier.label)
+        if (!safeUrl(tier.url) || tier.url === current.url) return ''
+        return `<button class="wardrobe-thumb" data-action="view-standing" aria-label="查看${label}立绘">
+          <img src="${esc(tier.url)}" alt=""><small>${label}</small></button>`
+      })
+      .join('')
     if (strip.wardrobeCards !== cards) {
       strip.wardrobeCards = cards
       strip.innerHTML = cards
       strip.hidden = !cards
     }
+  }
+  function viewStanding(button) {
+    if (panel !== 'seat') return
+    const image = button.querySelector('img') || button.closest('.standing-frame')?.querySelector('.standing-photo img:last-child')
+    const url = safeUrl(image?.getAttribute('src'))
+    if (!url) return
+    const name = state.players[dossierSeat].name
+    showPanel(
+      'standing-preview', name, '',
+      `<div class="photo-viewer"><button class="photo-zoom" data-action="zoom-print" aria-label="放大立绘" aria-pressed="false">
+        <img class="photo-print" src="${esc(url)}" alt="${esc(image.alt || name)}"></button></div>`,
+      { wide: true },
+    )
   }
   function showRules() {
     showPanel(
@@ -1562,6 +1625,7 @@
       '棋桌规则',
       'HOUSE RULES',
       '<ol class="rules-list"><li><b>28 格环岛。</b> 快捷局 10 轮，标准局 18 轮。每个街区有 3 张地契，集齐后租金按 1.5 倍收取。点击自己的铭牌可查看各街区的持有进度。</li>' +
+        (compactBoard.matches ? '<li><b>查看棋盘。</b>双指缩放，放大后用一根手指拖动。轻点地块查看详情，点工具栏的全景按钮复位。</li>' : '') +
         '<li><b>道具与补牌。</b> 每回合掷骰前可主动打一张。经过起点可补牌。每隔三轮，轮到自己行动时若手牌不足两张，再补一张。迷雾封牌期间可用免单披肩解除封锁。</li>' +
         '<li><b>关门议价。</b> 房主可主动开价。你可以接约、反议价或照价结账，每笔最多谈三轮。预设条款在羞耻达到 70 时额外减租 10 个百分点。自拟条款按具体动作与双方状态裁定，最高减租 85%，落印后才结算。</li>' +
         '<li><b>防线与追光。</b> 防线归零后无法继续用衣物抵债，高租金可改用留影、亲密互动或项圈。自己回合开始时若羞耻满格，道具暂封一轮并回落至 80%，仍可掷骰或用披肩。</li>' +
@@ -2101,7 +2165,9 @@
         '</p></div>' +
         (options.length
           ? '<div class="choice-grid">' +
-            options.map((t) => button('cast-card', t.label, t.value)).join('') +
+            options.map((t) => compactBoard.matches && t.kind === 'steps'
+              ? button('cast-card', t.value + ' 格', t.value, state.tiles[(state.players[0].position + t.value) % state.tiles.length].name)
+              : button('cast-card', t.label, t.value)).join('') +
             '</div>'
           : '<p class="empty">本轮没有符合条件的目标，可保留此牌。</p>'),
     )
@@ -2226,7 +2292,7 @@
         '</div>',
     )
   }
-  async function handle(action, id) {
+  async function handle(action, id, source) {
     switch (action) {
       case 'start':
         return enter()
@@ -2239,13 +2305,13 @@
         const i = Number($('dialog').dataset.seat),
           p = candidates[Number(id)],
           other = cast.findIndex((c) => c.name === p.name)
-        if (other > 0) cast[other] = makeGuest(cast[i], other)
-        cast[i] = makeGuest(p, i)
+        if (other > 0) cast[other] = cast[i]
+        cast[i] = p
         drawLobby()
         return closePanel()
       }
       case 'zoom': {
-        if (!state || !scene) break
+        if (!state || !scene || (busy && compactBoard.matches)) break
         inspecting = !inspecting
         setZoomLabel()
         scene.inspect(inspecting ? state.players[0].position : null)
@@ -2266,25 +2332,8 @@
         return showRules()
       case 'seat':
         return showSeat(Number(id))
-      case 'retry-standing': {
-        const at = epoch, seat = dossierSeat, level = Number(id)
-        if (panel !== 'seat' || !Number.isInteger(seat)) break
-        const name = state.players[seat].name
-        const trigger = $('dialog').querySelector('[data-action="retry-standing"][data-id="' + level + '"]')
-        if (trigger) trigger.disabled = true
-        try {
-          const next = await H.retryStanding(session.sessionId, name, level)
-          if (at !== epoch) return
-          wardrobe = next
-          pollWardrobe(session.sessionId, epoch)
-        } finally {
-          if (at === epoch && panel === 'seat' && dossierSeat === seat) {
-            if (trigger) trigger.disabled = false
-            refreshWardrobeStrip(seat)
-          }
-        }
-        break
-      }
+      case 'view-standing':
+        return viewStanding(source)
       case 'back':
         return showBack()
       case 'lobby':
@@ -2299,7 +2348,7 @@
         const imageButton = $('dialog').querySelector('.photo-zoom')
         const zoom = imageButton.getAttribute('aria-pressed') !== 'true'
         imageButton.setAttribute('aria-pressed', String(zoom))
-        imageButton.setAttribute('aria-label', zoom ? '缩回照片' : '放大照片')
+        imageButton.setAttribute('aria-label', (zoom ? '缩回' : '放大') + (panel === 'standing-preview' ? '立绘' : '照片'))
         break
       }
       case 'card':
@@ -2313,11 +2362,8 @@
         warpTargetKey = id
         if (panel === 'decision') decision()
         break
-      case 'toggle-stage':
-        stageCollapsed = !stageCollapsed
-        drawTurnStage()
-        break
       case 'focus-tile': {
+        if (scene?.followAim) break
         const tid = Number(id)
         if (panel && !['decision', 'finale'].includes(panel)) await closePanel(true)
         if (scene && Number.isInteger(tid)) {
@@ -2396,14 +2442,17 @@
     }
   })
   compactBoard.addEventListener('change', () => {
-    stageCollapsed = compactBoard.matches
     if (state) draw()
+  })
+  window.addEventListener('resize', () => {
+    $('speech').hidden = true
+    $('tile-tip').hidden = true
   })
   document.addEventListener('click', (e) => {
     const el = e.target.closest('button[data-action]')
     if (el && !el.disabled && !el.closest('.closing')) {
       audio.unlock().catch(() => {})
-      run(() => handle(el.dataset.action, el.dataset.id))
+      run(() => handle(el.dataset.action, el.dataset.id, el))
     }
   })
   $('overlay').addEventListener('click', (e) => {

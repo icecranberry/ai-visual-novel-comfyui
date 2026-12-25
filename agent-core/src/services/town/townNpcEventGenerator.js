@@ -1,3 +1,4 @@
+import { getUserImageName } from '../userSearch.js';
 /**
  * 镇民 NPC 奇遇生成器
  *
@@ -18,7 +19,6 @@ import { getTimeTag, getLightNoteWithWeather } from '../timeLight.js';
 import { getWorldIntegrationRule } from '../../builtinRules.js';
 import { extractFirstJson, parseJsonWithRepair } from '../../utils/llmJson.js';
 import { buildEventPromptPrefix } from '../eventExpressionRules.js';
-import { createTownNarrativeService } from './townNarrativeService.js';
 import {
   broadcastNewEvent,
   broadcastEventUpdate,
@@ -32,7 +32,6 @@ export const TOWN_NPC_EVENT_DURATION_MIN = 60;
 // ambient 场景兼容：仅在玩家手动创建时，
 // 给已落库的场景补一段角色对白。纯表现层——契约不过/预算耗尽/零模型一律不落
 // narrative_json，卡片维持纯描述；叙事永不参与事件结算。
-const townNarrative = createTownNarrativeService({ narrativeConfig: config.town.narrative });
 
 // ── ID 与素材工具 ──
 
@@ -84,6 +83,13 @@ export function townNpcEventDto(row, npcName = null) {
     last_interaction_at: row.last_interaction_at ? toISO(row.last_interaction_at) : null,
     narrative: narrativeOf(row),
   };
+  // 只引用地图中既有的图像。重绘后由素材 key 取当前版本，缺图时仍可选择。
+  if (row.event_type_key === 'town.outing' && Array.isArray(dto.narrative?.options)) {
+    const asset = getDb().prepare("SELECT image_path FROM town_assets WHERE key=? AND kind IN ('building','prop') AND status='ready'");
+    for (const option of dto.narrative.options) {
+      if (option?.assetKey) option.image = asset.get(option.assetKey)?.image_path || null;
+    }
+  }
   delete dto.narrative_json; // 原始串不透出，前端只读解析后的 narrative
   return dto;
 }
@@ -137,9 +143,9 @@ function ambientImageNote(npc, companion) {
 }
 
 function townPlayerInfo(db) {
-  const player = db.prepare("SELECT display_name, appearance_desc FROM town_players WHERE id='me'").get();
+  const player = db.prepare("SELECT appearance_desc FROM town_players WHERE id='me'").get();
   return {
-    playerName: (player?.display_name || '').trim() || '玩家',
+    playerName: getUserImageName(),
     playerAppearance: (player?.appearance_desc || '').trim(),
   };
 }
@@ -186,8 +192,8 @@ export async function generateTownNpcEvent(npc, options = {}) {
   const imageRulesText = imageRules?.rule_content || '';
   const worldIntegrationBlock = worldSetting ? getWorldIntegrationRule('event') : '';
 
-  const { playerName, playerAppearance } = options.playerName
-    ? { playerName: options.playerName, playerAppearance: '' }
+  const { playerName, playerAppearance } = options.playerName?.trim()
+    ? { playerName: options.playerName.trim(), playerAppearance: '' }
     : townPlayerInfo(db);
   const displayName = npc.display_name;
   const isAmbient = options.ambient === true;
@@ -282,7 +288,7 @@ ${timeTag}${locationLine}
     try {
       rawResult = await chatSync(msgs, {
         ...route, presetPlacement: 'cache', temperature: 0.7, response_format: { type: 'json_object' }, label: '镇民奇遇生成',
-        lorebook: { staticTexts, cacheBoundary, personaTexts: [personaMsg], characterName: displayName },
+        lorebook: { userName: playerName, staticTexts, cacheBoundary, personaTexts: [personaMsg], characterName: displayName },
       });
       const jsonStr = extractFirstJson(rawResult);
       if (!jsonStr) throw new Error('No JSON found in LLM response');
@@ -304,7 +310,7 @@ ${timeTag}${locationLine}
   // 3. 生图（镇民无 LoRA，走事件画师）
   const originalEventPrompt = eventData.prompt;
   let imageUrl = null;
-  try {
+  if (config.town.aiImages || options.image?.generateImageRaw) try {
     const genResult = await generateImageRaw(eventData.prompt, {
       ragQuery: eventData.description,
       artist: config.comfyui.eventArtist,
@@ -381,36 +387,6 @@ ${timeTag}${locationLine}
     options.afterPersist?.(id);
     return id;
   }).immediate();
-
-  // 保留手动 ambient 场景的对白补充能力，预算与契约由 narrate 处理。
-  // 常规玩家邀请（town.custom）不追加叙事；此处不会创建新的奇遇。
-  if (isAmbient && config.features.townLLM && config.features.townAutoLLM) {
-    try {
-      const { source, narrative } = await townNarrative.narrate({
-        sourceEventId: townNpcEventRef(eventId),
-        factsVersion: 1,
-        facts: {
-          text: `事件「${eventData.title}」：${eventData.description}`,
-          fallbackSummary: eventData.description.slice(0, 80),
-          fallbackLine: `${npc.display_name}正忙着手头的事。`,
-        },
-        allowedSpeakers: [
-          { actorId: `npc:${npc.id}`, displayName: npc.display_name },
-          ...(companion ? [{ actorId: `companion:${npc.id}`, displayName: companion.name }] : []),
-        ],
-        choices: [], // 对白增强口径：不重标选项，玩家按钮仍用 choice_a/b
-        worldId: options.worldId ?? 'town',
-        nowUtcMs: now.getTime(),
-        mode: 'auto',
-        chatSync,
-      });
-      if (source === 'model') {
-        db.prepare('UPDATE town_npc_events SET narrative_json = ? WHERE id = ?').run(JSON.stringify(narrative), eventId);
-      }
-    } catch (err) {
-      console.warn('[townNpcEventGen] narrative enhancement skipped:', err?.message || err);
-    }
-  }
 
   const event = db.prepare(`SELECT * FROM town_npc_events WHERE id = ?`).get(eventId);
   broadcastNewEvent(townNpcEventDto(event));
@@ -537,7 +513,7 @@ ${npcPersonaBlock(npc, playerName, playerAppearance)}` },
       rawBranchResult = await chatSync(msgs, {
         ...route,
         presetPlacement: 'cache', temperature: 0.7, response_format: { type: 'json_object' }, label: '镇民奇遇分支',
-        lorebook: { staticTexts, cacheBoundary, personaTexts: [msgs.at(-2).content], characterName: displayName },
+        lorebook: { userName: playerName, staticTexts, cacheBoundary, personaTexts: [msgs.at(-2).content], characterName: displayName },
       });
       const jsonStr = extractFirstJson(rawBranchResult);
       if (!jsonStr) throw new Error('No JSON found in LLM response');
@@ -562,7 +538,7 @@ ${npcPersonaBlock(npc, playerName, playerAppearance)}` },
     // 3. 生图
     const originalBranchPrompt = branchData.prompt;
     let imageUrl = null;
-    try {
+    if (config.town.aiImages || deps.image?.generateImageRaw) try {
       const genResult = await generateImageRaw(branchData.prompt, {
         ragQuery: branchData.description || event.description,
         artist: config.comfyui.eventArtist,
@@ -733,7 +709,7 @@ ${historyText}
   try {
     const result = await chatSync(msgs, {
       featureId: 'town.eventEnding', ...deps.route, presetPlacement: 'cache', temperature: 0.7, response_format: { type: 'json_object' }, label: '镇民奇遇结局',
-      lorebook: { staticTexts, cacheBoundary, personaTexts: [msgs.at(-2).content], characterName: displayName },
+      lorebook: { userName: playerName, staticTexts, cacheBoundary, personaTexts: [msgs.at(-2).content], characterName: displayName },
     });
     const jsonStr = extractFirstJson(result);
     if (!jsonStr) throw new Error('No JSON found');

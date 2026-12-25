@@ -621,18 +621,18 @@ async function main() {
 
   const launcherDir = resolve(ROOT, "launcher");
 
-  // 烘焙版本号到 __init__.py（打包进 exe，运行后恢复）
+  // 只写入项目版本兜底值，保留启动器自身的 __version__。
   let _initPyOrig = null;
   if (VERSION !== "dev") {
     const { readFileSync, writeFileSync } = await import("node:fs");
     const initPy = resolve(launcherDir, "launcher", "__init__.py");
     _initPyOrig = readFileSync(initPy, "utf-8");
     let modified = _initPyOrig.replace(
-      /__version__\s*=\s*"[^"]*"/,
-      `__version__ = "${VERSION}"`
+      /^PROJECT_VERSION\s*=\s*"[^"]*"/m,
+      () => `PROJECT_VERSION = ${JSON.stringify(VERSION)}`
     );
     writeFileSync(initPy, modified, "utf-8");
-    log(`版本已写入 __init__.py: ${VERSION}`);
+    log(`已写入随包项目版本 ${VERSION}`);
   }
 
   try {
@@ -720,8 +720,8 @@ async function main() {
 
     // robocopy 排除目录
     const robocopyExclude = [".git", "node_modules", "release", "__pycache__", ".cache", "_linshe_launcher", RUNTIME_DIR, CACHE_DIR];
-    // 运行时临时快照（如 agent-core/townstate.tmp.json）不属于发布内容，别带进用户包里
-    const robocopyExcludeFiles = ["*.tmp.json", "github-proxy*.json", "github-proxy*.json.*.tmp"];
+    // 回退复制不读取 .gitignore。排除本机配置和运行时快照，保留 .env.example。
+    const robocopyExcludeFiles = [".env", "*.tmp.json", "github-proxy*.json", "github-proxy*.json.*.tmp"];
     const rcOk = await robocopy(ROOT, RELEASE_DIR, robocopyExclude, robocopyExcludeFiles);
     if (!rcOk) { fail("文件复制失败!"); process.exit(1); }
   } else {
@@ -838,7 +838,8 @@ async function main() {
     "",
     "【首次使用，非常重要】",
     "！！！<<<ComfyUI内核版本需要更新到v0.23.0以上，否则不支持Anima>>>！！！",
-    "anima_baseV10、qwen_image_vae、anima_baseV10_txt需要都在ComfyUI的models目录下的子文件夹内",
+    "默认工作流优先使用 Anima Base 1.0 Bedovyy INT8 和 Turbo 1.1，已有 Base BF16 和 Turbo 1.0 仍可用。",
+    "请确认当前 ComfyUI 能识别所选模型（diffusion_models）、anima_baseV10_txt（text_encoders）和 qwen_image_vae（vae）。",
     "",
     "【使用步骤】",
     "1. 双击运行 邻舍.EXE.exe",

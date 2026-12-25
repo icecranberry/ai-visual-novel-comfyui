@@ -186,7 +186,7 @@ const props = defineProps({
   placing: Boolean,
   clock: String,
   weather: Object,
-  focused: Number,
+  focused: [Number, String],
   lives: { type: Map, required: true },
 })
 const emit = defineEmits(['activate', 'focus-room', 'place', 'update:split', 'update:previewId', 'inspect', 'focus-person'])
@@ -421,7 +421,8 @@ onBeforeUnmount(() => {
 .floor-glow {
   stroke: var(--accent-2);
   filter: blur(var(--edge-width));
-  animation: expand-glow 2.4s var(--ease-standard) infinite;
+  opacity: 0;
+  animation: expand-glow 2.4s var(--ease-standard);
 }
 .floor-rim {
   stroke: var(--accent-hover);

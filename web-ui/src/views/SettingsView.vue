@@ -167,6 +167,7 @@
         <p class="fd">Anima文生图模型的数据库大约在2025年9月，过新的角色不识别，越久的角色特征越稳定</p>
         <p class="fd">切换模型之后首次生图需要加载模型所以会慢一点</p>
 
+        <linshe-switch v-model="includeUser" on-text="我入镜" off-text="我入镜" aria-label="自由构图中我入镜" />
         <div class="free-scene-row">
           <div class="free-scene-input-wrap">
             <linshe-auto-textarea
@@ -696,6 +697,23 @@
             <div class="td">开启后，角色会在台词前后描写动作与场景。关闭后只显示台词，历史消息也同步切换。</div>
           </div>
           <linshe-switch :model-value="settingsStore.privateChatNarration === true" :disabled="savingNarration || settingsStore.privateChatNarration === null" aria-label="私聊三段式" @change="saveNarration" />
+        </div>
+
+        <div class="toggle-row freq-row">
+          <div>
+            <div class="tl">聊天发图意愿</div>
+            <Transition name="freq-hint" mode="out-in">
+              <div :key="imageWillingness.value" id="image-willingness-hint" class="td">灵性配图下，{{ imageWillingness.hint }}</div>
+            </Transition>
+          </div>
+          <div class="freq-control">
+            <linshe-slider
+              v-model="imageWillingnessIndex" :min="0" :max="IMAGE_WILLINGNESS_STEPS.length - 1"
+              :disabled="savingImageWillingness" aria-label="聊天发图意愿" :aria-valuetext="imageWillingness.label"
+              aria-describedby="image-willingness-hint" @change="saveImageWillingness"
+            />
+            <span class="freq-val">{{ imageWillingness.label }}</span>
+          </div>
         </div>
 
         <div class="toggle-row freq-row">
@@ -1326,7 +1344,7 @@ import { canManageMods } from '../stores/mods.js'
 import DeepseekSetup from '../components/DeepseekSetup.vue'
 import LlmRoutingModal from '../components/LlmRoutingModal.vue'
 import { canUseDeepseekSetup, initialLlmSetupMode, readLlmSetupPreference, writeLlmSetupPreference } from '../utils/llmSetup.js'
-import { getConfig, updateComfyConfig, updateLlmConfig, testLlmConnection, fetchLlmModels, fetchLlmApiKey, updateFeatureFlag, imageProviderHealth, testStyle, testHires, updateProactiveFreq, updateEventFreq, updateMomentFreq, updateDisturbMode, updateDisturbSettings, updateWeatherCity, getArtistFavorites, addArtistFavorite, deleteArtistFavorite, listCharacters, restoreWorkflow, getWorkflows, updateWorkflowMode, updateWorkflowScene, getLlmProfiles, addLlmProfile, deleteLlmProfile, getLlmProfileConfig, getLlmRouting, setLlmRouting, getNovelaiProfiles, addNovelaiProfile, deleteNovelaiProfile, activateNovelaiProfile } from '../api/index.js'
+import { getConfig, updateComfyConfig, updateLlmConfig, testLlmConnection, fetchLlmModels, fetchLlmApiKey, updateFeatureFlag, imageProviderHealth, imageRequestError, testStyle, testHires, updateProactiveFreq, updateEventFreq, updateMomentFreq, updateDisturbMode, updateDisturbSettings, updateWeatherCity, getArtistFavorites, addArtistFavorite, deleteArtistFavorite, listCharacters, restoreWorkflow, getWorkflows, updateWorkflowMode, updateWorkflowScene, getLlmProfiles, addLlmProfile, deleteLlmProfile, getLlmProfileConfig, getLlmRouting, setLlmRouting, getNovelaiProfiles, addNovelaiProfile, deleteNovelaiProfile, activateNovelaiProfile } from '../api/index.js'
 import { useSettingsStore } from '../stores/settings.js'
 import { useImageServiceStatus } from '../stores/imageService.js'
 import ImageLightbox from '../components/ImageLightbox.vue'
@@ -1501,6 +1519,20 @@ const connDirty = ref(false)
 const connSaved = ref(false)
 const features = reactive({ memory: false, serializeBackgroundLLM: false, backgroundLLMMaxConcurrency: 3, mergeMessages: false, weather: true })
 const savingNarration = ref(false)
+const IMAGE_WILLINGNESS_STEPS = [
+  { value: 'reserved', label: '克制', hint: '角色偏爱文字，通常等你想看时才发图。' },
+  { value: 'occasional', label: '偶尔', hint: '角色偶尔分享特别想让你看到的瞬间。' },
+  { value: 'natural', label: '自然', hint: '连续 10 轮没发图，下一轮会尝试配图。' },
+  { value: 'active', label: '积极', hint: '连续 5 轮没发图，下一轮会尝试配图。' },
+  { value: 'eager', label: '热衷', hint: '连续 3 轮没发图，下一轮会尝试配图。' },
+]
+function savedImageWillingnessIndex() {
+  const index = IMAGE_WILLINGNESS_STEPS.findIndex(step => step.value === features.chatImageWillingness)
+  return index < 0 ? IMAGE_WILLINGNESS_STEPS.findIndex(step => step.value === 'active') : index
+}
+const imageWillingnessIndex = ref(savedImageWillingnessIndex())
+const imageWillingness = computed(() => IMAGE_WILLINGNESS_STEPS[imageWillingnessIndex.value])
+const savingImageWillingness = ref(false)
 const eventFreqSlider = ref(1)
 function frequencyTimeLabel(minutes) {
   return minutes % 60 === 0 ? `${minutes / 60} 小时` : `${minutes} 分钟`
@@ -2287,6 +2319,7 @@ onMounted(async () => {
     settingsStore.setComfySize(data.comfy.width, data.comfy.height)
     settingsStore.privateChatNarration ??= data.features?.privateChatNarration ?? false
     Object.assign(features, data.features)
+    imageWillingnessIndex.value = savedImageWillingnessIndex()
     proactiveStepIndex.value = savedProactiveStep()
     eventFreqSlider.value = features.eventFreq ?? 1
     momentFreqStepIdx.value = momentStepFromValue(features.momentFreq, features.momentFreqMode)
@@ -2573,7 +2606,7 @@ async function saveComfyUrl() {
     // 保存会同步进当前激活的配置快照，刷新胶囊上的密钥/模型状态
     if (imageProvider.value === 'novelai') await loadNovelaiProfiles()
   } catch (err) {
-    toastFn?.(err.message || '生图连接设置保存失败', 'error')
+    toastFn?.(imageRequestError(err), 'error')
   }
 }
 
@@ -2725,6 +2758,21 @@ async function saveNarration(enabled) {
   }
 }
 
+
+async function saveImageWillingness() {
+  const step = imageWillingness.value
+  savingImageWillingness.value = true
+  try {
+    await saveFeature('chatImageWillingness', step.value)
+    features.chatImageWillingness = step.value
+    toastFn?.(`聊天发图意愿已设为「${step.label}」`, 'success')
+  } catch (error) {
+    imageWillingnessIndex.value = savedImageWillingnessIndex()
+    toastFn?.(`聊天发图意愿保存失败：${error.message}`, 'error')
+  } finally {
+    savingImageWillingness.value = false
+  }
+}
 
 // 滑块松手时触发，持久化到后端并更新 features
 async function saveProactiveFrequency() {
@@ -2888,6 +2936,7 @@ async function startPromptEdit() {
   promptEditRef.value?.focusToEnd()
 }
 // 画面描述框：收起态单行省略展示 ↔ 聚焦展开编辑
+const includeUser = ref(false)
 const sceneDescFocused = ref(false)
 const sceneDescRef = ref(null)
 
@@ -3066,6 +3115,7 @@ async function executeStyleTest({ prompt = '', sceneDesc = '', reuseSceneLoras =
       ...params,
       prompt,
       sceneDesc,
+      includeUser: includeUser.value,
       reuseSceneLoras,
       alreadyPrepared,
     }, {
@@ -3089,7 +3139,7 @@ async function executeStyleTest({ prompt = '', sceneDesc = '', reuseSceneLoras =
       styleError.value = result.error || `生成失败，请检查${imageProvider.value === 'novelai' ? ' NovelAI' : ' ComfyUI'} 连接`
     }
   } catch (err) {
-    styleError.value = '请求失败: ' + (err.message || '网络错误')
+    styleError.value = imageRequestError(err)
   } finally {
     styleTesting.value = false
   }
@@ -3140,7 +3190,7 @@ async function runHiresTest() {
       hiresError.value = result.error || '测试细化失败，请检查 ComfyUI 连接'
     }
   } catch (err) {
-    hiresError.value = '请求失败: ' + (err.message || '网络错误')
+    hiresError.value = imageRequestError(err)
   } finally {
     hireTesting.value = false
   }

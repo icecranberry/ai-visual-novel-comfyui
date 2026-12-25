@@ -22,7 +22,7 @@ import { chatWithPreset } from './presets/narrative.js';
  * 为避免靠名字匹配出错，发帖人**按下标指派**：提示词里明确「第 N 条由『某某』本人发布」。
  */
 
-import { getDb, getSetting, setSetting, getSystemRules, getWorldSetting, getGlobalRule } from '../db/index.js';
+import { getDb, getSetting, setSetting, getSystemRules, getSystemRulesWithWorld, getWorldSetting, getGlobalRule } from '../db/index.js';
 import { getWorldIntegrationRule } from '../builtinRules.js';
 import { chatSync } from './lorebook/runtime.js';
 import { generateImageRaw } from './imageSkill.js';
@@ -33,9 +33,9 @@ import { broadcast } from './unifiedStreamBus.js';
 import { MEDIA_PUBLICATION_ORDER, publishMediaPostIfReady, isMediaPostPublished } from './mediaPublication.js';
 import { config } from '../config.js';
 import { extractFirstJson, parseJsonWithRepair } from '../utils/llmJson.js';
-import { buildCharacterPersona } from './characterPersona.js';
 import { charArtistOverrideWithFallback } from './characterImageOpts.js';
 import { mediaAvatarLibrary } from './mediaAvatarLibrary.js';
+import { pickMediaParticipants, mediaParticipantPersona, portalParticipantRefs, resolvePortalParticipant } from './mediaParticipants.js';
 
 /** 一次刷新默认抽多少条 */
 export const DEFAULT_BATCH_SIZE = 6;
@@ -133,6 +133,15 @@ function clampText(v, max) {
 
 function randInt(min, max) {
   return Math.floor(min + Math.random() * (max - min + 1));
+}
+
+// 每位入选者独占一个随机栏目，生成导语和记录门户人选共用这次分配。
+function assignIssueSections(participants, sectionCount) {
+  const available = Array.from({ length: sectionCount }, (_, index) => index);
+  return participants.map(person => {
+    const [sectionIndex] = available.splice(randInt(0, available.length - 1), 1);
+    return { person, sectionIndex };
+  });
 }
 
 // ══════════════════════════════════════════
@@ -278,6 +287,9 @@ export function deleteBoard(boardId) {
 // ══════════════════════════════════════════
 
 function mapPostRow(r) {
+  const payload = safeParse(r.payload_json, null);
+  // 栏目选角只用于后续撰稿，尤其不能把化名背后的身份发给读者。
+  if (payload?.sectionCast) delete payload.sectionCast;
   return {
     id: r.id,
     is_favorite: r.favorited_at != null,
@@ -306,7 +318,7 @@ function mapPostRow(r) {
     })),
     image: r.image,
     // 周刊/海报的结构化正文（feed 形态为 null）
-    payload: safeParse(r.payload_json, null),
+    payload,
     layout: r.layout || 'feed',
     created_at: r.created_at,
   };
@@ -439,11 +451,7 @@ function claimPostForImage(postId) {
 export function pickActiveCharacters(count = 2) {
   const n = Math.max(0, Math.min(3, count));
   if (!n) return [];
-  return getDb().prepare(`
-    SELECT id, display_name, avatar_path, short_prompt, base_prompt, loras, custom_workflow, artist_override
-    FROM characters
-    ORDER BY RANDOM() LIMIT ?
-  `).all(n);
+  return pickMediaParticipants(getDb(), n);
 }
 
 /** 提示词：让 LLM 产出 { posts: [...] } */
@@ -466,23 +474,26 @@ export function buildFormatPrompt(outlet, boards, authors) {
 ${JSON.stringify({
   posts: [{
     board: `板块名（${boardRule}）`,
-    title: '帖子标题（≤30字，符合该媒体的标题风格）',
-    content: '帖子正文（60~300字，有具体细节，符合该媒体的文体）',
+    title: '帖子标题（≤25字，像真人在社交平台随手起的一句标题或钩子，口语直接，不写成新闻标题或作文题目）',
+    content: '帖子正文（15~260字，长短随主题自然变化：随手晒图或吐槽一两句就够，讲经历、攻略或挂人再展开写；像真人发动态那样直接开口，不要为了凑字数硬铺背景或升华总结）',
     tags: ['标签1', '标签2'],
     author: '发布者名（见下方作者要求）',
     likes: 1200,
     views: 14400,
-    comments: [{ author: '评论者名', content: '评论内容（20~80字）' }],
-    image_prompt: '英文插画描述（一段完整英文：写清画面主体、动作、地点、光线；不出现任何文字、边框或水印；必填非空字符串）',
+    comments: [{ author: '网名', content: '评论（3~60字，像真网友随手敲的反应）' }],
+    image_prompt: '英文画面描述（贴合帖子要分享的随手拍、现场抓拍或生活物件画面，写清主体、动作/状态、地点与光线；不出现任何文字、手机边框、社交UI或水印；必填非空字符串）',
   }],
 }, null, 2)}
 
 字段要求：
 - ${boardRule}。
 - 作者要求：${authorRule}
-- 同一批次内每条帖子的**板块、主题、作者都必须明显不同**，禁止同质化与模板化。
+- 同一批次内每条帖子的**板块、主题、篇幅、作者都必须明显不同**，禁止同质化与模板化。
+- 发帖质感（重要）：每条帖子是一个具体的人此刻随手发出来的分享、吐槽、提问或见闻。直接从想说的那件事开口，正文不要复述标题；禁止“大家好今天我想分享……”开场、禁止“你们觉得呢/欢迎在评论区聊聊”问卷结尾、禁止鸡汤感悟和升华总结。
+- 若由角色本人发帖：用 Ta 平时的网感、口吻和生活视角随手分享一件事，像本人真在上网发帖，不要像自我介绍或背诵人设卡。
+- 匿名发帖者的网名要像真实网友（日常词组、外号、拼音缩写或带数字），禁止“暴躁老哥01”“冷静分析帝”这类贴标签式名字。
 - "likes"/"views" 必须为 JSON 整数（示例为 1200/14400）：普通帖子点赞 20~3000；由上面点名的那几位角色本人发的帖子，因为有关注度，点赞要给到 800~12000。views 相应放大。
-- "comments"：每条帖子 1~4 条评论，观点要有支持、反对、质疑、调侃、歪楼等不同声音，禁止清一色附和、禁止"同上/+1"这类无信息量回复。
+- "comments"：每条帖子 1~4 条评论。按帖子性质自然互动——大多数评论像真人刷到帖子的短反应（几字到二十来字：接梗、共鸣、问一句具体细节、吐槽或歪楼）；只有讨论、求助或争议帖才自然出现不同意见或反驳，不要给每条日常闲聊或晒物帖硬凑“正反双方辩论”。禁止「太真实了」「深有同感」「说得太对了」等 AI 捧场话，也禁止纯「+1/同上」。
 - "image_prompt" 每条帖子必填，必须是非空英文字符串，不得省略、留空或填 null。
 - 所有 title/content/comments 用中文；所有 image_prompt 用英文。
 - 内容必须符合 <world_setting> 的时代感与生活细节，不出现世界观之外的事物。${imageRules ? `\n\n生图规则（所有 image_prompt 必须遵守）：\n${imageRules}` : ''}`;
@@ -496,7 +507,7 @@ function buildMaterialsPrompt(outlet, boards, authors, count) {
 
   const authorBlock = authors.length
     ? `\n【本次由以下角色本人发帖（按顺序对应第 1~${authors.length} 条）】\n`
-      + authors.map((a, i) => `${i + 1}. ${a.display_name}\n${buildCharacterPersona(a, { variant: 'short', person: a.display_name }) || '（无补充资料）'}`).join('\n\n')
+      + authors.map((a, i) => `${i + 1}. ${a.display_name}\n${mediaParticipantPersona(a)}`).join('\n\n')
     : '';
 
   return `本次要为「${outlet.name}」生成 ${count} 条新帖子。
@@ -550,7 +561,7 @@ export function normalizeMediaDraft(raw, boards, authors = []) {
       title,
       content,
       tags: (Array.isArray(item?.tags) ? item.tags : []).map(t => clampText(t, 12)).filter(Boolean).slice(0, 5),
-      author_type: author ? 'character' : 'anonymous',
+      author_type: author?.isUser ? 'user' : author ? 'character' : 'anonymous',
       character_id: author ? author.id : null,
       author_name: author ? author.display_name : (clampText(item?.author, 24) || '匿名用户'),
       author_avatar: author ? (author.avatar_path || null) : null,
@@ -578,23 +589,28 @@ export function normalizeMediaDraft(raw, boards, authors = []) {
 // ══════════════════════════════════════════
 
 // 思考强度 low（默认），保留嘉宾的即时反应，输出按已有刊物结构填写。
-const MEDIA_INTERVIEW_RULES = `访谈和多人问答中，每位嘉宾按自己的经历、身份、知情范围和与其他人的交情说话。
-先回答提问中最想回应的一点。后开口的人可以接住上一位说的一个细节、补充自己的见闻、纠正一处或追问一句，不轮流复述问题。
-吐槽、接梗、歪楼和点名随人和话题出现。有人认真回答，有人只补一句，也可以都把事情平实地讲清楚。`;
+const MEDIA_INTERVIEW_RULES = `访谈和多人问答中，每位嘉宾按自己的经历、身份、知情范围和交情说话。
+先回答提问中最想回应的一点；后开口的人接住上一位提到的具体细节，补充见闻、纠偏或反驳，不轮流复述问题。
+语气符合各自性格与说话习惯：有人言简意赅，有人顺势跑题或调侃两句，有真实的信息交锋；禁止嘉宾互相捧哏、复读大道理或用“确实，这也说明了……”收尾。`;
 
-function buildMediaInterviewRequest(outlet, formatRules, task, scanText = task) {
+// 默认 low：人选和栏目分工由程序决定，模型只需按刊物风格创作与取景。
+function buildIssueRequest(outlet, formatRules, task, participants, { interview = false, scanText = task } = {}) {
   const worldSetting = getWorldSetting();
   const staticTexts = [
-    [getSystemRules({ roleplay: false }), worldSetting].filter(Boolean).join('\n\n'),
+    worldSetting ? getSystemRulesWithWorld({ roleplay: false }) : getSystemRules({ roleplay: false }),
     worldSetting && getWorldIntegrationRule('interaction'),
-    MEDIA_INTERVIEW_RULES,
+    interview && MEDIA_INTERVIEW_RULES,
     outlet?.prompt,
     formatRules,
   ].filter(Boolean);
   const msgs = staticTexts.map(content => ({ role: 'system', content }));
   const cacheBoundary = { index: msgs.length - 1, offset: formatRules.length };
+  const personaTexts = participants.map(person => `【本期人物：${person.display_name}】\n${mediaParticipantPersona(person)}`);
+  for (const content of personaTexts) msgs.push({ role: 'system', content });
   msgs.push({ role: 'user', content: worldSetting ? `${task}\n\n请遵循 <world_setting> 中的世界观设定。` : task });
-  return { msgs, lorebook: { staticTexts, cacheBoundary, history: [{ role: 'user', content: scanText }] } };
+  const history = [...personaTexts.map(content => ({ role: 'system', content })), { role: 'user', content: scanText }];
+  const user = participants.find(person => person.isUser);
+  return { msgs, lorebook: { staticTexts, cacheBoundary, personaTexts, history, ...(user && { userName: user.display_name }) } };
 }
 
 /** 周刊的输出格式约束（结构对齐游戏内《狸狸周刊》的实际版式） */
@@ -659,7 +675,7 @@ function buildWeeklyFormatPrompt() {
   name 是栏目名。每组 items 的 asker 是不带 @ 的提问人网名，q 是口语问题。answers 有 **2~5 名嘉宾**分段作答，每条 speaker 是说话人的名字，text 是他实际说的话。
 - "tail"：从 rank / threads 里挑 **1~2 个**输出（可以都出）。
   rank 的 title 是榜单名，notice 是榜单声明，可填空字符串。rows 有 5~8 项，每项写名次 rank、面具名 mask、变动 change、持有人 bearer。change 用 ▲、▼、NEW，未公开可用「？？」。
-  threads 的 title 是跟帖区标题，stat 是互动数简介。replies 有 5~10 项，每项写网名 author 与跟帖 text。有队形刷屏、有人破坏队形、有官方号插入温馨提示、有歪楼。
+  threads 的 title 是跟帖区标题，stat 是互动数简介。replies 有 5~8 项，每项写网名 author 与跟帖 text，贴合读者真实反应（调侃、吐槽、追问、歪楼各有差异，不要硬凑固定套路）。
   两种 tail 的字段按各自示例填写，省略另一种的专用字段。
 - "credits"：记者名/编辑名都要带「狸」字的刊物风格。
 - 中文文字字段用中文。image_prompt 是本期头版大图的非空英文描述。
@@ -670,7 +686,7 @@ function buildWeeklyFormatPrompt() {
  * 生成一期周刊（落库为 1 条 media_post，结构化数据存 payload_json）。
  * @param {object} outlet
  */
-async function generateWeeklyIssue(outlet, manual = false) {
+async function generateWeeklyIssue(outlet, manual, participants) {
   const db = getDb();
 
   // 上一期的卷号（本期 = 上期 + 1；首次出刊从 Vol.1 起）
@@ -681,8 +697,17 @@ async function generateWeeklyIssue(outlet, manual = false) {
   `).get(outlet.id);
   const prevVolume = Number(safeParse(prev?.payload_json, null)?.volume) || 0;
 
-  const task = `请出《狸狸周刊》新的一期。本期卷号为 ${prevVolume + 1}。不得重复往期的头条与栏目内容。按固定格式仅返回一个 JSON 对象。`;
-  const { msgs, lorebook } = buildMediaInterviewRequest(outlet, buildWeeklyFormatPrompt(), task);
+  // 先在原有的 2～4 栏范围内确定本期栏数，避免把嘉宾指派给不存在的栏目。
+  const columnCount = randInt(2, 4);
+  const assignments = assignIssueSections(participants, columnCount);
+  const task = [
+    `请出《狸狸周刊》新的一期。本期卷号为 ${prevVolume + 1}。不得重复往期的头条与栏目内容。`,
+    assignments.length && `本期 columns 数组恰好有 ${columnCount} 个访谈栏目。指定嘉宾只在各自分配的栏目作答，其他嘉宾按话题安排。`,
+    ...assignments.map(({ person, sectionIndex }) => `第 ${sectionIndex + 1} 栏邀请${person.display_name}担任嘉宾，至少在一组问答中以本人名字作为 speaker，按本人的经历和语气回答。`),
+    assignments.length && '头版配图描绘其中至少一位指定嘉宾参与报道事件的瞬间，英文描述写明其外观与动作。',
+    '按固定格式仅返回一个 JSON 对象。',
+  ].filter(Boolean).join('\n');
+  const { msgs, lorebook } = buildIssueRequest(outlet, buildWeeklyFormatPrompt(), task, participants, { interview: true });
 
   const raw = await chatWithPreset(msgs, {
     featureId: 'media.weekly', presetPlacement: 'cache', temperature: 0.9, response_format: { type: 'json_object' }, label: `media:${outlet.name}`, lorebook,
@@ -793,37 +818,37 @@ export function normalizeWeeklyDraft(raw, prevVolume = 0) {
 /** 海报的输出格式约束（结构对齐游戏内《狸狸八卦》的海报版式） */
 function buildPosterFormatPrompt() {
   const imageRules = String(getGlobalRule('image_prompt')?.rule_content || '').trim();
-  return `请严格按照以下 JSON 格式输出这一张海报，不要输出任何解释或 JSON 以外的文字：
+  return `只返回一个合法的 JSON 对象。严格使用下面的字段和结构生成一张海报，禁止代码围栏、解释或额外字段。
 
 {
-  "issueNo": 数字（本期编号，接上一期 +1）,
-  "hotline": "热点速报条（一行，把本期最大爆点喊出来）",
-  "bigTitle": "大标题（4~6字，押韵或玩梗，是刊物的固定栏名风格）",
-  "bubbles": ["爆点气泡1（4~8字，如「小鸟胃？大胃袋！」）", "爆点气泡2", "爆点气泡3（可选）"],
-  "caption": ["旁白第1行", "旁白第2行", "旁白第3行"],
+  "issueNo": 1,
+  "hotline": "独家！金嗓子在夜市卖起了烤红薯！",
+  "bigTitle": "薯你最响",
+  "bubbles": ["开嗓叫卖", "一炉售罄"],
+  "caption": ["金嗓子昨夜钻进了夜市。", "她替摊主照看了十分钟炉子。", "摊主回来时，连最后一只红薯也卖完了！"],
   "panels": [
-    { "label": "小图标签（如「开拓者砂金抢拍杀红眼」）", "image_prompt": "英文：这张小图的画面描述" }
+    { "label": "临时接班", "image_prompt": "A woman in a green coat ties an apron beside a street oven in warm lantern light." },
+    { "label": "最后一只", "image_prompt": "The woman in a green coat passes a steaming sweet potato across the market stall under amber lights." }
   ],
-  "credits": { "reporter": "记者名", "editor": "编辑名" },
-  "image_prompt": "英文：主图（本期主角被拍到的那个瞬间）"
+  "credits": { "reporter": "茶狸", "editor": "灯狸" },
+  "image_prompt": "A singer in a green coat calls out to a queue beside a glowing sweet potato oven at a lantern-lit night market."
 }
 
-字段要求：
+所有字段必填。issueNo 为本次指定的整数编号。除编号、数组与对象外，各字段均为非空字符串。示例事件与人物仅展示格式。
 - "hotline"：一行，感叹号拉满，把最大的瓜喊出来。
 - "bigTitle"：4~6 字，要够夸张够梗（这是刊物固定栏名，每期风格一致）。
 - "bubbles"：**2~3 个**，每个 4~8 字，是整张海报最抢眼的部分（会做成爆炸贴纸效果）。
 - "caption"：**3~5 行**，每行一句、短促有力，交代事件来龙去脉（谁被拍到、在哪、发生了什么、什么反应）。
-- "panels"：**2~3 个**小图，每个配一行图注式标签。
-- "credits"：记者名要带「狸」字。
-- 所有文字字段用中文；image_prompt 用英文。
+- "panels"：**2~3 个**小图对象，每个用 label 写一行图注，image_prompt 描述这个具体镜头。
+- "credits"：reporter 是带「狸」字的记者名，editor 是编辑名。
+- 顶层 image_prompt 为主角被抓拍的瞬间。所有 image_prompt 用英文，分别写清人物外观、动作、场景和光线，其余文案用中文。
 - 内容必须符合 <world_setting>，但要用**化名或外号**称呼当事人（保持小报那种「不点名但大家都知道是谁」的调调）。
 - 严禁重复往期的瓜；每期必须是新瓜。${imageRules ? `\n\n生图规则（image_prompt 必须遵守）：\n${imageRules}` : ''}`;
 }
 
 /** 生成一张海报（落库为 1 条 media_post；主图走 image，小图存在 payload 里） */
-async function generatePosterIssue(outlet, manual = false) {
+async function generatePosterIssue(outlet, manual, participants) {
   const db = getDb();
-  const worldSetting = getWorldSetting();
 
   // 上一期的编号
   const prev = db.prepare(`
@@ -833,15 +858,15 @@ async function generatePosterIssue(outlet, manual = false) {
   `).get(outlet.id);
   const prevNo = Number(safeParse(prev?.payload_json, null)?.issueNo) || 0;
 
-  const msgs = [
-    { role: 'system', content: [getSystemRules({ roleplay: false }), worldSetting].filter(Boolean).join('\n\n') },
-    { role: 'system', content: outlet.prompt },
-    { role: 'system', content: buildPosterFormatPrompt() },
-    { role: 'user', content: `请出《狸狸八卦》新的一期海报。上一期编号是 ${prevNo || '（尚无，本期为 01）'}，本期编号用 ${prevNo + 1}。\n\n必须是全新的瓜，不得重复往期。` },
-  ];
+  const task = [
+    `请出《狸狸八卦》新的一期海报。本期编号用 ${prevNo + 1}。必须是全新的瓜，不得重复往期。`,
+    participants.length && `本期主角是${participants[0].display_name}。围绕此人写一件符合其身份的趣事，公开文案统一用一个化名或外号，不披露真名。主图与小图都要拍到同一位主角，按资料保持外观一致。`,
+    '按固定格式仅返回一个 JSON 对象。',
+  ].filter(Boolean).join('\n');
+  const { msgs, lorebook } = buildIssueRequest(outlet, buildPosterFormatPrompt(), task, participants);
 
   const raw = await chatSync(msgs, {
-    featureId: 'media.poster', temperature: 0.95, response_format: { type: 'json_object' }, label: `media:${outlet.name}`,
+    featureId: 'media.poster', temperature: 0.95, response_format: { type: 'json_object' }, label: `media:${outlet.name}`, lorebook,
   });
   const jsonStr = extractFirstJson(raw);
   if (!jsonStr) throw new Error('LLM 未返回 JSON');
@@ -927,46 +952,48 @@ export function normalizePosterDraft(raw, prevNo = 0) {
 /** 门户的门户层格式（骨架，故意写得短，产出控制在一千多字符） */
 function buildPortalFormatPrompt() {
   const imageRules = String(getGlobalRule('image_prompt')?.rule_content || '').trim();
-  return `本期请**只输出门户骨架**（不要写正文内容），严格按以下 JSON 格式，不要输出任何解释或 JSON 以外的文字：
+  return `只输出门户骨架，不写栏目正文。只返回一个合法的 JSON 对象，严格使用以下字段和结构，禁止代码围栏、解释和额外字段：
 
 {
   "issue": 1,
-  "title": "本期总标题（震撼体，把本期最劲爆的那件事写进去，≤40字）",
-  "lead": "一句话导语（勾人，≤60字）",
+  "title": "末班船开回来了，掌舵的竟是老裁缝！",
+  "lead": "老裁缝在渡口解开了系了三年的缆绳。",
   "sections": [
     {
       "key": "headline",
-      "name": "板块名（4~12字，是这一块的小标题）",
-      "lead": "这一块的导语（一句话剧透这块讲什么，≤45字）",
-      "image_prompt": "英文：这一块的头图画什么（用于配图，也用作点开后的详情配图）"
+      "name": "渡口夜航",
+      "lead": "老裁缝谈起第一次掌舵时差点撞上桥墩的经历。",
+      "image_prompt": "An elderly tailor in a striped shirt steers a ferry under a stone bridge at dusk."
     },
     {
       "key": "gossip",
-      "name": "第二个板块名（4~12字，与其他板块主题不同）",
-      "lead": "第二块的具体导语（≤45字，不重复第一块）",
-      "image_prompt": "英文：第二块独立的头图，写清主体、动作、环境、光线"
+      "name": "巷口新招牌",
+      "lead": "花店老板把招牌倒着挂了一周，今天终于说了原因。",
+      "image_prompt": "A florist in a green apron flips a wooden sign in a sunny alley lined with roses."
     },
     {
       "key": "column",
-      "name": "第三个板块名（4~12字，与其他板块主题不同）",
-      "lead": "第三块的具体导语（≤45字，不重复其他板块）",
-      "image_prompt": "英文：第三块独立的头图，写清主体、动作、环境、光线"
+      "name": "厨房来信",
+      "lead": "读者寄来三种让煎饼更脆的做法。",
+      "image_prompt": "Thin pancakes sizzle in a cast iron pan by a kitchen window in morning light."
     },
     {
       "key": "ranking",
-      "name": "第四个板块名（4~12字，与其他板块主题不同）",
-      "lead": "第四块的具体导语（≤45字，不重复其他板块）",
-      "image_prompt": "英文：第四块独立的头图，写清主体、动作、环境、光线"
+      "name": "夜市人气榜",
+      "lead": "修伞摊连续三个雨夜拿下排队人数第一。",
+      "image_prompt": "A long line of colorful umbrellas curves around a repair stall under amber lanterns."
     }
   ],
-  "credits": { "reporter": "记者/撰稿名", "editor": "编辑名" }
+  "credits": { "reporter": "茶狸", "editor": "灯狸" }
 }
 
-字段要求：
-- "issue"：示例中的 1 仅为数字格式示意，实际使用用户消息指定的本期编号。
+所有字段必填。示例人物和事件仅展示格式。除编号、数组与对象外，各字段均为非空字符串。
+- "issue" 是本次指定的整数编号。title 是突出最大看点的总标题（≤40字），顶层 lead 是一句导语（≤60字）。credits 中 reporter 为记者名，editor 为编辑名（遵循本刊署名习惯）。
+- 区分于传统报纸的客观消息体，数字报刊更像杂志/专栏/特刊：有鲜明的刊物视角、人物切口、话题策展或小报趣味，栏目之间拉开题材与写法差异。
+- 栏目 name 为 4~12 字的小标题，栏目 lead 为一句具体导语（≤45字）。
 - "sections"：**必须恰好 4 个栏目，不多不少**，彼此主题明显不同，合起来覆盖本期所有看点。
 - "key"：各栏目的唯一英文短标识，全小写无空格，不得重复；示例标识可按栏目性质调整。
-- 每块的 "lead" 要具体、有信息量，让人想点开看 —— 不要写「详见内文」这类空话。
+- 每块的 "lead" 要具体、有信息量，让人想点开看 —— 禁止写「详见内文」「带你一探究竟」「不容错过」「究竟发生了什么」等空洞套话。
 - 每块的 "image_prompt" 必须独立可画：写清主体、动作、环境、光线；各块画面不要重复。
 - 所有中文文字字段用中文；image_prompt 用英文。
 - 内容必须符合 <world_setting>。
@@ -1006,16 +1033,16 @@ const MEDIA_SECTION_BODY_RULES = `只写本次指定栏目的正文，只返回�
 }
 
 示例只展示结构。每项 type 取下列某一种，其余字段按该类示例填写，文字字段均为字符串。
-- 按这个板块的**性质**挑块类型用，不要五种全上：
-  · 访谈/问答性质 → 多用 "qa"。asker 是网名，q 是问题，answers 为 2~5 名嘉宾分段作答，每条填写 speaker（说话人）和 text（原话）。
-  · 榜单性质 → 用 "rank"。title 为标题，notice 为可空的声明，rows 有 5~8 行，逐项填写名次 rank、面具名 mask、变动 change、持有人 bearer。
-  · 需要网友反应 → 用 "replies"。title 为标题，stat 为互动数，replies 有 5~10 条，每条填写 author（网名）和 text（跟帖），有队形刷屏、有人破坏队形、有官方号插话。
-  · 八卦/事件叙述 → 用 "caption"。lines 为 3~5 个短句组成的数组。
+- 按这个板块的**性质**和本刊风格挑合适的块组合，不要生搬硬套五种全上：
+  · 访谈/问答性质 → 用 "qa" 配少量导语或过渡 "p"。asker 是网名，q 是具体问题，answers 为 2~5 名嘉宾分段作答，每条填写 speaker（说话人）和 text（原话），说话符合各自身份与口吻，彼此接得上细节、不端着打官腔。
+  · 专栏/深度报道/特写 → 以 "p" 为主（自然分段，讲清来龙去脉、现场细节与编采视角），可按需夹 "qa" 或 "caption"。
+  · 榜单性质 → 用 "rank" 配短评 "p" 或 "replies"。title 为标题，notice 为可空的声明，rows 有 5~8 行，逐项填写名次 rank、面具名/标签 mask、变动 change、持有人 bearer。
+  · 需要网友反应 → 用 "replies"。title 为标题，stat 为互动数，replies 有 4~8 条，每条填写 author（网名）和 text（跟帖），围绕正文具体细节吐槽、补料、调侃或歪楼；不要机械套用“刷屏队形+破坏队形+官方温馨提示”的固定公式。
+  · 八卦/事件叙述 → 用 "caption" 配 "p" 或 "replies"。lines 为 3~5 个短句组成的数组。
   · 交代背景 / 承上启下 → 用 "p"。text 为一个自然段。
 - **块数 3~8 个**，内容要扎实、具体，符合板块性质。
-- 沿用你本刊一贯的人称、语气、口癖与署名风格。
-- 所有文字用中文。至少含一个 "qa" 或 "caption" 块（保证有可读的对话感）。
-- 内容必须符合当前世界观，且不得与本期其它板块重复。`;
+- 沿用你本刊一贯的人称、语气、口癖与署名风格，和传统日报的新闻简讯区分开，也不要写成零散的社交平台口水话；禁用「不仅……更……」「值得一提的是」「在这个……的时代」「让我们拭目以待」等 AI 套话与鸡汤总结。
+- 所有文字用中文，内容必须符合当前世界观，且不得与本期其它板块重复。`;
 
 /**
  * 规范化门户骨架（纯函数，便于单测）。
@@ -1077,9 +1104,8 @@ function isPortalPayload(payload) {
  * 生成一期门户草稿（第 1 层）。后台串行补齐所有头图后发布。
  * 返回草稿标识；发布后才通知前端，栏目正文仍按需生成。
  */
-async function generatePortalIssue(outlet, manual = false) {
+async function generatePortalIssue(outlet, manual, participants) {
   const db = getDb();
-  const worldSetting = getWorldSetting();
 
   // 查历史最大期号，避免旧数据重复编号、媒体类型切换后最新一条没有期号而重置。
   const prev = db.prepare(`
@@ -1090,19 +1116,22 @@ async function generatePortalIssue(outlet, manual = false) {
   `).get(outlet.id);
   const prevIssue = Number(prev?.issue) || 0;
 
-  const msgs = [
-    { role: 'system', content: [getSystemRules({ roleplay: false }), worldSetting].filter(Boolean).join('\n\n') },
-    { role: 'system', content: outlet.prompt },
-    { role: 'system', content: buildPortalFormatPrompt() },
-    { role: 'user', content: `请出《${outlet.name}》新的一期。上一期是第 ${prevIssue || '（尚无，本期为第 1 期）'} 期，本期编号用 ${prevIssue + 1}。\n\n只出骨架，不要写正文。必须是全新一期。` },
-  ];
+  const assignments = assignIssueSections(participants, 4);
+  const task = [
+    `请出《${outlet.name}》全新的一期，本期编号用 ${prevIssue + 1}。`,
+    ...assignments.map(({ person, sectionIndex }) => `第 ${sectionIndex + 1} 栏围绕${person.display_name}展开。让此人作为当事人或受访者出现在导语和头图中，英文配图描述写明其外观和动作。`),
+    participants.length && '遵循本刊称呼规则，要求匿名时在公开文案中使用化名或外号。其余栏目另选话题。',
+    '只出骨架，不写正文，按固定格式仅返回一个 JSON 对象。',
+  ].filter(Boolean).join('\n');
+  const { msgs, lorebook } = buildIssueRequest(outlet, buildPortalFormatPrompt(), task, participants);
 
   const raw = await chatSync(msgs, {
-    featureId: 'media.portal', temperature: 0.9, response_format: { type: 'json_object' }, label: `media:${outlet.name}`,
+    featureId: 'media.portal', temperature: 0.9, response_format: { type: 'json_object' }, label: `media:${outlet.name}`, lorebook,
   });
   const jsonStr = extractFirstJson(raw);
   if (!jsonStr) throw new Error('LLM 未返回 JSON');
   const p = normalizePortalDraft(parseJsonWithRepair(jsonStr), prevIssue);
+  if (assignments.length) p.sectionCast = portalParticipantRefs(p.sections, assignments);
 
   // content 存一份纯文本（列表摘要 / 搜索用），结构存 payload
   const plain = [
@@ -1227,8 +1256,15 @@ export async function generatePortalSection(postId, sectionKey) {
 
   const outlet = db.prepare('SELECT * FROM media_outlets WHERE id = ?').get(row.outlet_id);
   const context = `本期总标题：${payload.title}\n栏目：${section.name}\n已经公开的导语：${section.lead || '（无）'}`;
-  const task = `${context}\n\n写这一栏的正文，按固定格式仅返回一个 JSON 对象。`;
-  const { msgs, lorebook } = buildMediaInterviewRequest(outlet, MEDIA_SECTION_BODY_RULES, task, context);
+  const person = resolvePortalParticipant(db, payload, sectionKey);
+  const task = [
+    context,
+    person && `本栏当事人或受访者是${person.display_name}，请按人物资料展开导语中的事件，沿用已公开的称呼，使用化名时不披露真名。`,
+    '写这一栏的正文，按固定格式仅返回一个 JSON 对象。',
+  ].filter(Boolean).join('\n\n');
+  const { msgs, lorebook } = buildIssueRequest(outlet, MEDIA_SECTION_BODY_RULES, task, person ? [person] : [], {
+    interview: true, scanText: context,
+  });
   const raw = await chatWithPreset(msgs, {
     presetPlacement: 'cache', temperature: 0.9, response_format: { type: 'json_object' }, featureId: 'media.section', label: `media:${outlet?.name || '门户'}·板块`, lorebook,
   });
@@ -1299,15 +1335,19 @@ export async function generateMediaBatch({ outletId = null, count = DEFAULT_BATC
     if (!outlet) throw new Error('没有可用的媒体（请先在媒体设置里添加）');
 
     // 按形态分派：周刊/海报/门户一次出一期（刊），都不是「一批帖子」
-    if (outlet.layout === 'portal') return await generatePortalIssue(outlet, manual);
-    if (outlet.layout === 'weekly') return await generateWeeklyIssue(outlet, manual);
-    if (outlet.layout === 'poster') return await generatePosterIssue(outlet, manual);
+    if (['portal', 'weekly', 'poster'].includes(outlet.layout)) {
+      const participants = withCharacters ? pickActiveCharacters(outlet.layout === 'poster' ? 1 : randInt(1, 2)) : [];
+      if (outlet.layout === 'portal') return await generatePortalIssue(outlet, manual, participants);
+      if (outlet.layout === 'weekly') return await generateWeeklyIssue(outlet, manual, participants);
+      return await generatePosterIssue(outlet, manual, participants);
+    }
 
     const boards = listBoards(outlet.id);
     // 角色数量受帖数限制：最多 3 个、且不超过总帖数的一半（否则整版都是角色帖，不像真实社区）
     const authorCount = !withCharacters ? 0 : Math.min(3, Math.max(1, Math.floor(n / 2)));
     const authors = pickActiveCharacters(authorCount);
 
+    // 默认 low，作者由程序指定，模型只需按资料创作帖子和配图描述。
     const worldSetting = getWorldSetting();
     const msgs = [
       { role: 'system', content: [getSystemRules({ roleplay: false }), worldSetting].filter(Boolean).join('\n\n') },
@@ -1316,7 +1356,9 @@ export async function generateMediaBatch({ outletId = null, count = DEFAULT_BATC
       { role: 'user', content: buildMaterialsPrompt(outlet, boards, authors, n) },
     ];
 
+    const user = authors.find(person => person.isUser);
     const raw = await chatWithPreset(msgs, {
+      ...(user && { lorebook: { userName: user.display_name } }),
       temperature: 0.9,
       response_format: { type: 'json_object' },
       featureId: 'media.feed', label: `media:${outlet.name}`,
