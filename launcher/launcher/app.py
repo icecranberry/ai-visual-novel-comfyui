@@ -544,7 +544,7 @@ class MainWindow(LauncherWindow):
     def _migration_busy(self):
         if not self._settings_page.migrating():
             return False
-        Toast(self._content, "数据迁移中，请等待完成").show_toast()
+        Toast(self._content, ui_text("migration_busy")).show_toast()
         return True
 
     def _on_launch(self):
@@ -655,7 +655,7 @@ class MainWindow(LauncherWindow):
                 or self._closing or self._git.is_busy()):
             return
         if self._runner.any_active() or self._maibot_runner.any_active():
-            Toast(self._content, "请先停止服务再修复运行环境").show_toast()
+            Toast(self._content, ui_text("repair_stop")).show_toast()
             return
         self._begin_build(manual=True)
 
@@ -855,7 +855,7 @@ class MainWindow(LauncherWindow):
 
     def _start_maibot(self):
         if self._closing or self._settings_page.migrating() or self._building or self._switching_version:
-            self._maibot_page.mark_launch_failed(["请等待当前操作完成"])
+            self._maibot_page.mark_launch_failed([ui_text("wait_operation")])
             return
         if not self._maibot_page.is_installed():
             self._switch_page(self.PAGE_MAIBOT)
@@ -1030,11 +1030,11 @@ class MainWindow(LauncherWindow):
                     subprocess.Popen([env.exe], cwd=os.path.dirname(env.exe), shell=False)
                     QTimer.singleShot(3000, self._check_comfy)
                 except OSError:
-                    Toast(self._content, "启动失败，请检查 ComfyUI 启动程序").show_toast()
+                    Toast(self._content, ui_text("comfy_failed")).show_toast()
             else:
                 self._switch_page(self.PAGE_SETTINGS)
                 Toast(self._content, ui_text("comfy_import") if env.import_offline
-                      else "请先安装绘图环境，或选择 ComfyUI 启动程序").show_toast()
+                      else ui_text("comfy_install")).show_toast()
         if self._launch_pending:
             self._launch_pending = False
             if not (env.exe or env.port or env.external):
@@ -1042,7 +1042,7 @@ class MainWindow(LauncherWindow):
                 self._log_page.set_busy_state(False)
                 self._switch_page(self.PAGE_SETTINGS)
                 Toast(self._content, ui_text("comfy_import") if env.import_offline
-                      else "请先按下方说明安装绘图环境，已安装的请启动 ComfyUI").show_toast()
+                      else ui_text("comfy_guide")).show_toast()
                 return
             self._switch_page(self.PAGE_LOG)
             self._begin_build(launch=True)
@@ -1160,7 +1160,7 @@ class MainWindow(LauncherWindow):
     def _hide_to_tray(self, remember=False):
         if not self._tray.isVisible() or self._tray.icon().isNull() or not QSystemTrayIcon.isSystemTrayAvailable():
             self.show_main_window()
-            Toast(self._content, "系统托盘暂不可用，请稍后重试").show_toast()
+            Toast(self._content, ui_text("tray_unavailable")).show_toast()
             return
         if remember:
             self._save_setting("close_action", "minimize")
@@ -1229,7 +1229,7 @@ class MainWindow(LauncherWindow):
 
         if self._building or self._switching_version:
             event.ignore()
-            Toast(self._content, "正在检查或写入项目文件，请等待完成或在版本页取消操作").show_toast()
+            Toast(self._content, ui_text("files_busy")).show_toast()
             return
 
         self._closing = True

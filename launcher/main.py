@@ -71,7 +71,7 @@ def main():
             return
     except RuntimeError as exc:
         from PySide6.QtWidgets import QMessageBox
-        QMessageBox.warning(None, "邻舍.EXE", str(exc))
+        QMessageBox.warning(None, app.applicationDisplayName(), str(exc))
         return
     app.aboutToQuit.connect(instance.release)
 

@@ -5,6 +5,7 @@ import os
 import sys
 import time
 
+from .languages import ui_text
 from PySide6.QtCore import QLockFile, QStandardPaths
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 
@@ -29,7 +30,7 @@ class SingleInstance:
                     raise RuntimeError(self._server.errorString())
                 return True
             if self._lock.error() != QLockFile.LockFailedError:
-                raise RuntimeError("无法创建启动器实例锁，请检查临时目录权限。")
+                raise RuntimeError(ui_text("instance_lock"))
             sock = QLocalSocket()
             if sys.platform == "win32":
                 info = self._lock.getLockInfo()
@@ -41,7 +42,7 @@ class SingleInstance:
                 sock.disconnectFromServer()
                 return False
             time.sleep(0.05)
-        raise RuntimeError("此目录的启动器正在启动或退出，请稍后再试。")
+        raise RuntimeError(ui_text("instance_busy"))
 
     def attach(self, window):
         def activate():

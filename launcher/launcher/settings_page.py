@@ -68,7 +68,7 @@ class MigrateWorker(QThread):
         try:
             self._copy_items()
         except Exception as exc:
-            self.all_done.emit([], [f"迁移中断，旧版数据已保留（{exc}）"])
+            self.all_done.emit([], [ui_text("migration_aborted", error=str(exc))])
 
     def _copy_items(self):
         # 两边都可能有其他启动器启动的数据库服务。不能在服务写入时拷贝。
@@ -82,7 +82,7 @@ class MigrateWorker(QThread):
                 continue
             try:
                 if os.path.normcase(os.path.realpath(proc.cwd())) in service_dirs:
-                    self.all_done.emit([], [f"请先停止新旧目录中的服务（PID {proc.pid}）"])
+                    self.all_done.emit([], [ui_text("migration_pid", pid=str(proc.pid))])
                     return
             except (psutil.NoSuchProcess, psutil.AccessDenied):
                 continue
@@ -109,7 +109,7 @@ class MigrateWorker(QThread):
                         files.append((group, rel))
 
         if not files:
-            self.all_done.emit([], failures or ["未找到任何可迁移的文件"])
+            self.all_done.emit([], failures or [ui_text("migration_no_files")])
             return
 
         copied = set()
@@ -332,19 +332,13 @@ class SettingsPage(QWidget):
         migrate_content_layout.setContentsMargins(0, 4, 0, 0)
         migrate_content_layout.setSpacing(10)
 
-        migrate_desc = QLabel(
-            "如果无法通过版本管理拉取新版本，可以下载最新版本安装包后，"
-            "使用此功能将旧版本中的对话记录、角色数据、生成图片、记忆数据、API Key 等迁移到新版本。"
-        )
+        migrate_desc = QLabel(ui_text("migration_desc"))
         migrate_desc.setWordWrap(True)
         migrate_desc.setStyleSheet("color: #756B65; font-size: 12px; background: transparent; border: none;")
         migrate_content_layout.addWidget(migrate_desc)
 
         # 迁移内容说明
-        migrate_items_label = QLabel(
-            "迁移内容：agent-core/data（数据库/图片/头像）、"
-            "vector-service/chroma_data（向量记忆库）、agent-core/.env（API Key 等配置）"
-        )
+        migrate_items_label = QLabel(" · ".join(rel for _, rel in MIGRATE_ITEMS))
         migrate_items_label.setWordWrap(True)
         migrate_items_label.setStyleSheet(
             "color: #B09890; font-size: 11px; background: transparent; border: none;"
@@ -354,12 +348,12 @@ class SettingsPage(QWidget):
         # 选择旧版本文件夹
         select_row = QHBoxLayout()
         select_row.setSpacing(10)
-        self.migrate_select_btn = QPushButton("选择旧版本文件夹")
+        self.migrate_select_btn = QPushButton(ui_text("migration_select"))
         self.migrate_select_btn.setStyleSheet(secondary_btn_style())
         self.migrate_select_btn.clicked.connect(self._on_select_migrate_source)
         select_row.addWidget(self.migrate_select_btn)
 
-        self.migrate_path_label = QLabel("未选择")
+        self.migrate_path_label = QLabel(ui_text("migration_none"))
         self.migrate_path_label.setStyleSheet(
             "color: #B09890; font-size: 12px; background: transparent; border: none;"
         )
@@ -370,7 +364,7 @@ class SettingsPage(QWidget):
         # 迁移按钮
         migrate_btn_row = QHBoxLayout()
         migrate_btn_row.setSpacing(10)
-        self.migrate_start_btn = QPushButton("开始迁移")
+        self.migrate_start_btn = QPushButton(ui_text("migration_start"))
         self.migrate_start_btn.setStyleSheet(primary_btn_style())
         self.migrate_start_btn.clicked.connect(self._on_start_migrate)
         self.migrate_start_btn.setEnabled(False)
@@ -514,7 +508,7 @@ class SettingsPage(QWidget):
         """用户选择旧版本文件夹。"""
         path = QFileDialog.getExistingDirectory(
             self,
-            "选择旧版本的邻舍根目录",
+            ui_text("migration_root"),
             "",
         )
         if not path:
@@ -523,7 +517,7 @@ class SettingsPage(QWidget):
         # 智能检测：用户可能选了旧版本根目录，也可能选了外层目录
         detected = self._detect_source_root(path)
         if detected is None:
-            self.migrate_path_label.setText("❌ 未找到有效数据")
+            self.migrate_path_label.setText(ui_text("migration_empty"))
             self.migrate_path_label.setStyleSheet(
                 "color: #C95F4F; font-size: 12px; background: transparent; border: none;"
             )
@@ -588,19 +582,19 @@ class SettingsPage(QWidget):
         if not self._migrate_source_path or self.migrating():
             return
         if not self.can_migrate():
-            self._set_migrate_status("请先停止服务并等待构建结束", error=True)
+            self._set_migrate_status(ui_text("migration_stop"), error=True)
             return
 
         target = self._target_project_path
         if not target:
-            self._set_migrate_status("❌ 无法确定当前安装目录", error=True)
+            self._set_migrate_status(ui_text("migration_missing"), error=True)
             return
 
         source = self._migrate_source_path
 
         # 安全检查：源和目标不能相同
         if os.path.normcase(os.path.realpath(source)) == os.path.normcase(os.path.realpath(target)):
-            self._set_migrate_status("❌ 源目录和目标目录相同，无需迁移", error=True)
+            self._set_migrate_status(ui_text("migration_same"), error=True)
             return
 
         # 确认对话框
@@ -609,13 +603,11 @@ class SettingsPage(QWidget):
         )
         reply = QMessageBox.question(
             self,
-            "确认数据迁移",
-            f"即将从以下路径复制数据：\n\n"
-            f"源 (旧版本):\n  {source}\n\n"
-            f"目标 (当前版本):\n  {target}\n\n"
-            f"将复制以下内容：\n"
-            f"{item_lines}"
-            f"\n\n目标目录中已有的文件将被覆盖。\n\n确定要执行迁移吗？",
+            ui_text("migration_confirm"),
+            f"{ui_text('migration_from')}\n  {source}\n\n"
+            f"{ui_text('migration_to')}\n  {target}\n\n"
+            f"{ui_text('migration_copy')}\n{item_lines}\n\n"
+            f"{ui_text('migration_overwrite')}",
             QMessageBox.Yes | QMessageBox.No,
             QMessageBox.No,
         )
@@ -623,14 +615,14 @@ class SettingsPage(QWidget):
             return
 
         if not self.can_migrate():
-            self._set_migrate_status("请先停止服务并等待构建结束", error=True)
+            self._set_migrate_status(ui_text("migration_stop"), error=True)
             return
         self.migrate_progress.setStyleSheet(_progress_bar_style())
         self.migrate_status_label.setToolTip("")
         # 禁用按钮，显示进度条
         self.migrate_start_btn.setEnabled(False)
         self.migrate_select_btn.setEnabled(False)
-        self.migrate_status_label.setText("⏳ 正在统计文件...")
+        self.migrate_status_label.setText(ui_text("migration_count"))
         self.migrate_status_label.setStyleSheet(
             "color: #756B65; font-size: 12px; background: transparent; border: none;"
         )
@@ -655,11 +647,11 @@ class SettingsPage(QWidget):
         """更新进度条。"""
         pct = int(current / total * 100) if total > 0 else 0
         self.migrate_progress.setValue(pct)
-        self.migrate_progress.setFormat(f"{current}/{total} 个文件  ({pct}%)")
+        self.migrate_progress.setFormat(f"{current}/{total}  ({pct}%)")
 
     def _on_migrate_current_item(self, item_name: str):
         """更新当前正在复制的项目名。"""
-        self.migrate_status_label.setText(f"⏳ 正在迁移: {item_name} ...")
+        self.migrate_status_label.setText(f"⏳ {item_name} …")
         self.migrate_status_label.setStyleSheet(
             "color: #756B65; font-size: 12px; background: transparent; border: none;"
         )
@@ -674,19 +666,18 @@ class SettingsPage(QWidget):
             self.migrate_status_label.setToolTip("\n".join(failed_items))
             msg_parts = []
             if success_items:
-                msg_parts.append(f"✓ 成功: {', '.join(success_items)}")
-            more = f" 等 {len(failed_items)} 项" if len(failed_items) > 1 else ""
-            msg_parts.append(f"❌ 失败：{failed_items[0]}{more}，请保留旧数据并重试")
+                msg_parts.append(f"✓ {', '.join(success_items)}")
+            msg_parts.append("❌ " + failed_items[0])
+            msg_parts.append(ui_text("migration_failures", count=str(len(failed_items))))
             self._set_migrate_status("\n".join(msg_parts), error=True)
-            self.migrate_progress.setFormat("⚠ 部分失败")
+            self.migrate_progress.setFormat(ui_text("migration_error"))
             self.migrate_progress.setStyleSheet(_progress_bar_style(error=True))
         else:
             self._set_migrate_status(
-                f"✓ 迁移完成! 已复制 {len(success_items)} 项数据。\n"
-                f"旧版本数据已保留。",
+                "✓ " + ui_text("migration_success", count=str(len(success_items))),
                 error=False,
             )
-            self.migrate_progress.setFormat("✓ 完成")
+            self.migrate_progress.setFormat(ui_text("migration_done"))
             self.migrate_progress.setStyleSheet(_progress_bar_style(done=True))
 
     def _set_migrate_status(self, text: str, error: bool = False):
