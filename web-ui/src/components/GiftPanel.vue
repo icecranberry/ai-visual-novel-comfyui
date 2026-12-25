@@ -405,7 +405,7 @@ function doSend() {
   background:
     radial-gradient(ellipse 40% 50% at 30% 40%, rgba(255,255,255,0.12) 0%, transparent 60%),
     radial-gradient(ellipse 30% 40% at 70% 60%, rgba(255,255,255,0.06) 0%, transparent 50%);
-  animation: giftGlowDrift 6s ease-in-out infinite alternate;
+  animation: giftGlowDrift 6s ease-in-out;
   pointer-events: none; z-index: 0;
 }
 
@@ -419,7 +419,7 @@ function doSend() {
     transparent 64%
   );
   background-size: 300% 100%;
-  animation: giftShimmer 4s ease-in-out infinite;
+  animation: giftShimmer 4s ease-in-out;
   pointer-events: none; z-index: 1;
 }
 
@@ -445,15 +445,15 @@ function doSend() {
 }
 .deco-sparkle-1 {
   top: 8px; left: 14px;
-  animation: sparklePulse 3s ease-in-out infinite;
+  animation: sparklePulse 3s ease-in-out both;
 }
 .deco-sparkle-2 {
   bottom: 7px; right: 12px;
-  animation: sparklePulse 3s ease-in-out infinite 1.5s;
+  animation: sparklePulse 3s ease-in-out 1.5s both;
 }
 .deco-heart {
   top: 7px; right: 24px;
-  animation: heartFloat 4s ease-in-out infinite;
+  animation: heartFloat 4s ease-in-out both;
 }
 
 .gift-next-label {
@@ -485,11 +485,10 @@ function doSend() {
 
 /* ── Keyframes ── */
 @keyframes giftGlowDrift {
-  0%   { transform: translate(0%, 0%); }
+  0%, 100% { transform: translate(0%, 0%); }
   25%  { transform: translate(5%, -3%); }
   50%  { transform: translate(-3%, 5%); }
   75%  { transform: translate(-5%, -2%); }
-  100% { transform: translate(3%, 3%); }
 }
 @keyframes giftShimmer {
   0%     { background-position: 300% 0; }
@@ -514,7 +513,7 @@ function doSend() {
   margin-bottom: 16px;
 }
 .confirm-icon-pulse {
-  animation: pulseHeart 2s ease-in-out infinite;
+  animation: pulseHeart 2s ease-in-out;
 }
 @keyframes pulseHeart {
   0%, 100% { transform: scale(1); }

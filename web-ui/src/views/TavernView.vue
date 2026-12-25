@@ -4,99 +4,120 @@
       <h2 @click="isMobile && toggleMobileSidebar?.()" :class="{ 'is-clickable': isMobile }">酒馆</h2>
     </div>
 
+    <ClothingLibraryModal v-model="myWardrobe" character-id="user" display-name="我" :nickname="userNicknameInput" scene-label="我的临时造型"
+      :base-prompt="userAppearanceInput" :current-appearance="userAppearanceInput" @applied="applyLook($event.appearance)" />
     <linshe-modal v-model="showProfileEditor" title="编辑资料" :close-disabled="profileSaving">
       <form id="tavern-profile-form" class="profile-edit-form" @submit.prevent="saveProfile">
         <label class="profile-edit-field"><span>称呼</span><linshe-input v-model="userNicknameInput" :disabled="profileSaving" placeholder="给自己起个名字" /></label>
         <label class="profile-edit-field"><span>性别</span><linshe-input v-model="userGenderInput" :disabled="profileSaving" placeholder="男 / 女 / ..." /></label>
         <label class="profile-edit-field"><span>外观描述</span><linshe-input v-model="userAppearanceInput" :disabled="profileSaving" type="textarea" :rows="4" placeholder="外观描述越紧密越不容易和其他角色串，示例：小明（←改成你的名字）来自原创角色，小明（←改成你的名字）是长着金色头发的贫乳大小姐，穿着白色蕾丝洛丽塔" /></label>
+        <div class="profile-appearance-actions">
+          <linshe-button size="sm" :disabled="profileSaving || applyingLook" @click="showProfileRefine = true">修正外观</linshe-button>
+          <linshe-button size="sm" :disabled="profileSaving || !userAppearanceInput.trim() || applyingLook" @click="myWardrobe = true">衣服库试穿</linshe-button>
+          <linshe-button v-if="hasLook" size="sm" variant="ghost" :disabled="profileSaving || applyingLook" @click="applyLook('')">还原我的造型</linshe-button>
+        </div>
         <label class="profile-edit-field"><span>其他</span><linshe-input v-model="userPersonaInput" :disabled="profileSaving" type="textarea" :rows="4" placeholder="性格、身份、经历等补充信息" /></label>
+        <div class="profile-edit-field profile-participation">
+          <span id="profile-participation-label">允许我参与朋友圈多人匹配、媒体发帖和报道</span>
+          <linshe-switch v-model="joinMomentsAndMediaInput" :disabled="profileSaving" aria-labelledby="profile-participation-label" />
+        </div>
       </form>
       <template #footer>
         <linshe-button variant="secondary" :disabled="profileSaving" @click="showProfileEditor = false">取消</linshe-button>
         <linshe-button variant="primary" type="submit" form="tavern-profile-form" :loading="profileSaving">保存</linshe-button>
       </template>
     </linshe-modal>
+    <AppearanceRefineModal
+      v-model="showProfileRefine"
+      character-id="user"
+      :user-profile="{ nickname: userNicknameInput, gender: userGenderInput, appearance: userAppearanceInput, persona: userPersonaInput }"
+      apply-text="应用到资料"
+      apply-hint="保存资料后生效"
+      @applied="userAppearanceInput = $event.appearance"
+    />
     <section class="tavern-lobby" aria-label="我的酒馆">
       <div class="lobby-identity">
         <div class="user-avatar clickable" role="button" tabindex="0" aria-label="更换我的头像" :style="userAvatarStyle" @click="showUserAvatarPicker = true" @keydown.enter.prevent="showUserAvatarPicker = true" @keydown.space.prevent="showUserAvatarPicker = true">{{ userAvatar ? '' : tr('chat.me') }}</div>
-        <div class="lobby-profile" role="button" tabindex="0" aria-label="编辑个人资料" @click="openProfileEditor" @keydown.enter.prevent="openProfileEditor" @keydown.space.prevent="openProfileEditor">
-        <div class="lobby-person">
-        <h3 class="lobby-name">{{ userNickname || tr('tavern.namePrompt') }}</h3>
-        <span v-if="userGender" class="lobby-gender">{{ userGender }}</span>
-        </div>
-        <p class="lobby-appearance" :title="userAppearance">{{ userAppearance || tr('tavern.fill') }}</p>
+        <div class="lobby-profile" role="button" tabindex="0" aria-label="编辑个人资料" aria-describedby="lobby-participation" @click="openProfileEditor" @keydown.enter.prevent="openProfileEditor" @keydown.space.prevent="openProfileEditor">
+          <div class="lobby-person">
+            <div class="lobby-name-row">
+              <h3 class="lobby-name">{{ userNickname || tr('tavern.namePrompt') }}</h3>
+              <span id="lobby-participation" class="lobby-participation" :class="{ 'is-active': userJoinMomentsAndMedia }" role="img" :aria-label="participationStatus" :title="participationStatus">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none" />
+                  <path d="M7.4 7.4a6.5 6.5 0 0 0 0 9.2m9.2 0a6.5 6.5 0 0 0 0-9.2M4.6 4.6a10.5 10.5 0 0 0 0 14.8m14.8 0a10.5 10.5 0 0 0 0-14.8" />
+                  <path class="participation-slash" d="M3 3l18 18" />
+                </svg>
+              </span>
+            </div>
+            <span v-if="userGender" class="lobby-gender">{{ userGender }}</span>
+          </div>
+          <p class="lobby-appearance" :title="userAppearance">{{ userAppearance || tr('tavern.fill') }}</p>
         </div>
       </div>
     <div class="relation-entry-row">
-      <div class="tavern-feature-group tavern-life-group" role="group" aria-label="酒馆生活">
+      <div ref="lifeGroup" class="tavern-feature-group tavern-life-group" role="group" aria-label="酒馆生活">
         <div class="relation-entry" role="button" tabindex="0" @click="showUserRelationGraph = true" @keydown.enter.prevent="showUserRelationGraph = true" @keydown.space.prevent="showUserRelationGraph = true">
-          <div class="relation-entry-icon">
-            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="6" cy="6" r="3" /><circle cx="18" cy="6" r="3" /><circle cx="12" cy="17" r="3" />
-            <line x1="9" y1="6" x2="11" y2="14" /><line x1="15" y1="6" x2="13" y2="14" />
-          </svg>
-          </div>
+          <div class="relation-entry-icon"><TavernEntryIcon name="relations" /></div>
           <div class="relation-entry-text">
             <span class="relation-entry-title">我的关系图</span>
           </div>
         </div>
         <div class="relation-entry" role="button" tabindex="0" :title="cohabitationHint" @click="showCohabitation = true" @keydown.enter.prevent="showCohabitation = true" @keydown.space.prevent="showCohabitation = true">
-          <div class="relation-entry-icon">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v11h14V9M9 20v-7h6v7" /></svg>
-          </div>
+          <div class="relation-entry-icon"><TavernEntryIcon name="dorm" /></div>
           <div class="relation-entry-text">
             <span class="relation-entry-title">宿舍安排</span>
             <span v-if="cohabitationRoomCount !== null" class="relation-entry-hint">{{ cohabitationRoomCount }} 间房</span>
           </div>
         </div>
         <div class="relation-entry" role="button" tabindex="0" @click="router.push('/photo-studio')" @keydown.enter.prevent="router.push('/photo-studio')" @keydown.space.prevent="router.push('/photo-studio')">
-          <div class="relation-entry-icon">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l1.4-2h7.2L17 7h3a2 2 0 0 1 2 2v10H2V9a2 2 0 0 1 2-2Z" /><circle cx="12" cy="13" r="4" /><path d="M19 3v4m-2-2h4" /></svg>
-          </div>
+          <div class="relation-entry-icon"><TavernEntryIcon name="camera" /></div>
           <div class="relation-entry-text">
             <span class="relation-entry-title">照相馆</span>
           </div>
         </div>
-        <div class="relation-entry" role="button" tabindex="0" @click="showMemorySky = true" @keydown.enter.prevent="showMemorySky = true" @keydown.space.prevent="showMemorySky = true">
+        <div class="relation-entry" role="button" tabindex="0" :aria-label="lifeUnread ? '生活轨迹，' + lifeUnread + ' 条未读' : '生活轨迹'"
+          @click="router.push('/tavern/life')" @keydown.enter.prevent="router.push('/tavern/life')" @keydown.space.prevent="router.push('/tavern/life')">
           <div class="relation-entry-icon">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="m10 4 2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 2v6m-3-3h6m-3 12v4m-2-2h4" />
-            </svg>
+            <TavernEntryIcon name="trail" />
+            <Transition name="life-badge">
+              <span v-if="lifeUnread" class="mailbox-badge life-badge" aria-hidden="true">{{ lifeUnread > 99 ? '99+' : lifeUnread }}</span>
+            </Transition>
           </div>
+          <div class="relation-entry-text"><span class="relation-entry-title">生活轨迹</span></div>
+        </div>
+        <div class="relation-entry" role="button" tabindex="0" @click="showMemorySky = true" @keydown.enter.prevent="showMemorySky = true" @keydown.space.prevent="showMemorySky = true">
+          <div class="relation-entry-icon"><TavernEntryIcon name="sky" /></div>
           <div class="relation-entry-text"><span class="relation-entry-title">记忆星空</span></div>
         </div>
-      <div class="relation-entry mailbox-card" role="button" tabindex="0" @keydown.enter.prevent="showMailbox = true" @keydown.space.prevent="showMailbox = true" @click="showMailbox = true">
-        <div class="relation-entry-icon">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="2" y="4" width="20" height="16" rx="2" />
-          <path d="M2 4L12 13L22 4" />
-        </svg>
-        </div><div class="relation-entry-text"><span class="mailbox-label">信箱</span></div>
-        <span v-if="mailboxUnread > 0" class="mailbox-badge">{{ mailboxUnread > 99 ? '99+' : mailboxUnread }}</span>
+        <div class="relation-entry mailbox-card" role="button" tabindex="0" @keydown.enter.prevent="showMailbox = true" @keydown.space.prevent="showMailbox = true" @click="showMailbox = true">
+          <div class="relation-entry-icon"><TavernEntryIcon name="mail" /></div>
+          <div class="relation-entry-text"><span class="mailbox-label">信箱</span></div>
+          <span v-if="mailboxUnread > 0" class="mailbox-badge">{{ mailboxUnread > 99 ? '99+' : mailboxUnread }}</span>
+        </div>
+        <div class="relation-entry backpack-card" role="button" tabindex="0" @keydown.enter.prevent="showBackpack = true" @keydown.space.prevent="showBackpack = true" @click="showBackpack = true">
+          <div class="relation-entry-icon"><TavernEntryIcon name="pack" /></div>
+          <div class="relation-entry-text"><span class="mailbox-label">背包</span></div>
+          <span v-if="backpackChestReady" class="mailbox-badge backpack-dot" title="宝箱已就绪"></span>
+        </div>
       </div>
-      <div class="relation-entry backpack-card" role="button" tabindex="0" @keydown.enter.prevent="showBackpack = true" @keydown.space.prevent="showBackpack = true" @click="showBackpack = true">
-        <div class="relation-entry-icon">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M4 9a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v1H4V9z" />
-          <path d="M4 10h16v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8z" />
-          <path d="M10 13h4" />
-        </svg>
-        </div><div class="relation-entry-text"><span class="mailbox-label">背包</span></div>
-        <span v-if="backpackChestReady" class="mailbox-badge backpack-dot" title="宝箱已就绪"></span>
-      </div>
-</div>
     </div>
     </section>
-      <div class="tavern-feature-group tavern-config-group" role="group" aria-label="创作配置">
-        <div class="relation-entry" role="button" tabindex="0" @click="openWorldSetting" @keydown.enter.prevent="openWorldSetting" @keydown.space.prevent="openWorldSetting">
-          <div class="relation-entry-icon">
-            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10" />
-            <ellipse cx="12" cy="12" rx="4" ry="10" />
-            <line x1="2" y1="12" x2="22" y2="12" />
-            <line x1="12" y1="2" x2="12" y2="22" />
-          </svg>
+      <div ref="configGroup" class="tavern-feature-group tavern-config-group" role="group" aria-label="创作配置">
+        <div
+          class="relation-entry" role="button" :tabindex="activeWorld ? 0 : -1"
+          :class="{ 'is-disabled': !activeWorld }" :aria-disabled="!activeWorld"
+          :title="activeWorld ? `管理「${activeWorldName}」的 SillyTavern 世界书` : '请先设置世界观'"
+          @click="openLorebook" @keydown.enter.prevent="openLorebook" @keydown.space.prevent="openLorebook"
+        >
+          <div class="relation-entry-icon"><TavernEntryIcon name="lorebook" /></div>
+          <div class="relation-entry-text">
+            <span class="relation-entry-title"><span class="config-brand">SillyTavern</span> 世界书</span>
           </div>
+          <svg class="relation-entry-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+        </div>
+        <div class="relation-entry" role="button" tabindex="0" @click="openWorldSetting" @keydown.enter.prevent="openWorldSetting" @keydown.space.prevent="openWorldSetting">
+          <div class="relation-entry-icon"><TavernEntryIcon name="world" /></div>
           <div class="relation-entry-text">
             <span class="relation-entry-title">世界观设置</span>
             <span class="relation-entry-hint" :title="activeWorldName">{{ activeWorldName || tr('tavern.noWorld') }}</span>
@@ -104,13 +125,9 @@
           <svg class="relation-entry-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
         </div>
         <div class="relation-entry" role="button" tabindex="0" @click="showPromptPresets = true" @keydown.enter.prevent="showPromptPresets = true" @keydown.space.prevent="showPromptPresets = true">
-          <div class="relation-entry-icon">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M4 4h16M4 12h16M4 20h16" /><circle cx="8" cy="4" r="2" /><circle cx="16" cy="12" r="2" /><circle cx="10" cy="20" r="2" />
-          </svg>
-          </div>
+          <div class="relation-entry-icon"><TavernEntryIcon name="presets" /></div>
           <div class="relation-entry-text">
-            <span class="relation-entry-title">SillyTavern 预设</span>
+            <span class="relation-entry-title"><span class="config-brand">SillyTavern</span> 预设</span>
           </div>
 
           <svg class="relation-entry-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
@@ -304,39 +321,47 @@
         </div>
       </Transition>
       <Transition name="recruit-step" mode="out-in">
-            <!-- 步骤 0：输入描述 -->
-      <div v-if="recruit.step === 'input'" key="input" class="modal-content-section" style="position:relative">
-              <p class="modal-hint">描述你想招募的角色——可以是知名 IP 角色（尽可能输入全名+IP），也可以是原创设定。</p>
-              <linshe-input
-                type="textarea"
-                v-model="recruit.desc"
-                data-modal-autofocus
-                class="recruit-textarea"
-                rows="4"
-                placeholder="例：安比·德玛拉（绝区零）/ 流萤，星穹铁道/ 御坂美琴《某科学的超电磁炮》/ 傲娇的猫娘女仆 / 金发双马尾大小姐，品学兼优，爱好摇滚，穿着涩谷辣妹风"
-                :disabled="recruit.loading"
-                @keydown.enter.exact="doGenerate"
-              />
-              <div class="modal-actions">
-                <label class="import-card-btn" :class="{ disabled: recruit.loading }" title="导入酒馆ai角色卡">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>
-                  <span>导入酒馆ai角色卡</span>
-                  <input ref="cardInputRef" type="file" accept=".png,.json,image/png,application/json" :disabled="recruit.loading" @change="onCardSelected" hidden />
-                </label>
-                <linshe-button variant="secondary" @click="closeRecruit">取消</linshe-button>
-                <linshe-button
-                  variant="primary"
-                  :disabled="!recruit.desc.trim() || recruit.loading"
-                  @click="doGenerate"
-                >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.1 6.4L20.5 12l-6.4 2.6L12 21l-2.1-6.4L3.5 12l6.4-2.6z" /></svg>
-                  {{ tr(recruit.loading ? 'tavern.recruiting' : 'tavern.action') }}
-                </linshe-button>
+        <!-- 步骤 0：输入描述 -->
+        <div v-if="recruit.step === 'input'" key="input" class="modal-content-section" style="position:relative">
+          <p id="recruit-hint" class="modal-hint">只需写下名字，酒馆便会替你发出招募帖。也可以说说你想遇见怎样的伙伴。</p>
+          <linshe-input
+            type="textarea"
+            v-model="recruit.desc"
+            data-modal-autofocus
+            class="recruit-textarea"
+            rows="4"
+            aria-label="想招募的角色名字或描述"
+            aria-describedby="recruit-hint"
+            placeholder="例：安比·德玛拉（绝区零）/ 流萤，星穹铁道/ 御坂美琴《某科学的超电磁炮》/ 傲娇的猫娘女仆 / 金发双马尾大小姐，品学兼优，爱好摇滚，穿着涩谷辣妹风"
+            :disabled="recruit.loading"
+            @keydown.enter.exact="doGenerate"
+          />
+          <div class="modal-actions recruit-actions">
+            <div class="recruit-import">
+              已有 SillyTavern 角色卡？
+              <linshe-button
+                variant="link" size="sm" touch-target :disabled="recruit.loading"
+                title="导入 SillyTavern 角色卡（PNG / JSON）" aria-label="直接导入角色卡"
+                @click="cardPicker?.querySelector('input')?.click()"
+              >直接导入</linshe-button>
+              <div ref="cardPicker" hidden>
+                <linshe-input type="file" accept=".png,.json,image/png,application/json" :disabled="recruit.loading" @change="onCardSelected" />
               </div>
-<div v-if="recruit.error" class="gen-error">{{ recruit.error }}</div>
-              <!-- 招募加载遮罩 -->
-              <RecruitScanOverlay v-if="recruit.loading" :text="$ui(loadingTip)" />
             </div>
+            <div class="modal-actions-right">
+              <linshe-button
+                variant="primary"
+                :disabled="!recruit.desc.trim() || recruit.loading"
+                @click="doGenerate"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.1 6.4L20.5 12l-6.4 2.6L12 21l-2.1-6.4L3.5 12l6.4-2.6z" /></svg>
+                {{ recruit.loading ? '正在酒馆招募...' : '招募角色' }}
+              </linshe-button>
+            </div>
+          </div>
+          <div v-if="recruit.error" class="gen-error">{{ recruit.error }}</div>
+          <RecruitScanOverlay v-if="recruit.loading" :text="$ui(loadingTip)" />
+        </div>
 
             <!-- 步骤 1：预览确认 -->
       <div v-else-if="recruit.step === 'preview'" key="preview" class="modal-content-section" style="position:relative">
@@ -536,10 +561,7 @@
               </div>
             </div>
             <div class="modal-actions world-modal-actions">
-              <div class="world-lorebook-button world-rule-actions">
-                <linshe-button variant="secondary" :disabled="!selectedWorldId" @click="showLorebook = true">管理SillyTavern世界书</linshe-button>
-                <linshe-button variant="secondary" @click="showSystemRules = true">破限词修改</linshe-button>
-              </div>
+              <linshe-button class="world-rule-button" variant="secondary" @click="showSystemRules = true">破限词修改</linshe-button>
               <linshe-button variant="secondary" @click="closeWorldSetting">取消</linshe-button>
               <linshe-button
                 variant="primary"
@@ -616,7 +638,7 @@
       :character="detailChar"
       @close="closeCharDetail"
       @saved="onCharSaved"
-      @deleted="onCharDeleted"
+      @deleted="closeCharDetail"
       @open-avatar-editor="openCharAvatarEditor"
       @remove-avatar="removeCharAvatar"
       @open-relation-graph="openRelationGraph"
@@ -646,8 +668,8 @@
       <AvatarCropper
         v-if="showUserAvatarPicker"
         title="设置我的头像"
-        :show-recent-tab="false"
-        :show-generate-tab="false"
+        :show-recent-tab="true" :show-generate-tab="true" character-id="user"
+        :recent-images="myImages" :recent-loading="myImagesLoading" @switch-to-recent="loadMyImages"
         @close="showUserAvatarPicker = false"
         :save-handler="onUserAvatarSave"
       />
@@ -704,7 +726,7 @@
       <StandingManagerModal :open="showStandingManager" :characters="sortedCharacters" @close="showStandingManager = false" />
       <VoiceLibraryModal v-model="showVoiceLibrary" :characters="sortedCharacters" />
 
-    <WorldLorebookModal v-model="showLorebook" :world-id="selectedWorldId" :world-name="worldLabel(selectedWorld)" />
+    <WorldLorebookModal v-model="showLorebook" :world-id="activeWorld?.id" :world-name="activeWorldName" />
     <SystemRulesModal v-model="showSystemRules" />
     <WorldLanguageStyleModal
       v-model="showLanguageStyle"
@@ -730,6 +752,7 @@ import RecruitScanOverlay from '../components/RecruitScanOverlay.vue'
 import PersonaSourceStatus from '../components/PersonaSourceStatus.vue'
 import AkashaSourceCredit from '../components/AkashaSourceCredit.vue'
 import LinsheModal from '../components/ui/LinsheModal.vue'
+import TavernEntryIcon from '../components/TavernEntryIcon.vue'
 
 import WorldLorebookModal from '../components/WorldLorebookModal.vue'
 import SystemRulesModal from '../components/SystemRulesModal.vue'
@@ -739,7 +762,8 @@ import { defineAsyncComponent, ref, reactive, computed, onMounted, onUnmounted, 
 import { useRoute, useRouter } from 'vue-router'
 import { useChatStore } from '../stores/chat.js'
 import { useCharacterFoldersStore } from '../stores/characterFolders.js'
-import { userAvatar, loadUserAvatar, uploadUserAvatar, userNickname, userGender, userAppearance, userPersona, loadUserConfig, saveUserConfig } from '../userConfig.js'
+import ClothingLibraryModal from '../components/ClothingLibraryModal.vue'
+import { userAvatar, loadUserAvatar, uploadUserAvatar, userNickname, userGender, userAppearance, userPersona, userJoinMomentsAndMedia, loadUserConfig, saveUserConfig } from '../userConfig.js'
 import * as api from '../api/index.js'
 import AvatarCropper from '../components/AvatarCropper.vue'
 import RelationshipGraph from '../components/RelationshipGraph.vue'
@@ -758,8 +782,11 @@ import AppearanceRefineModal from '../components/AppearanceRefineModal.vue'
 import LinsheButton from '../components/ui/LinsheButton.vue'
 import { emitCharacterAvatarChanged } from '../utils/characterReactionProducers.js'
 import LinsheInput from '../components/ui/LinsheInput.vue'
+import LinsheSwitch from '../components/ui/LinsheSwitch.vue'
 import { useBurst } from '../composables/useBurst.js'
+import { useTavernIconMotion } from '../composables/useTavernIconMotion.js'
 import { useMailboxStore } from '../stores/mailbox.js'
+import { onEvent } from '../stores/unifiedStream.js'
 import { useBackpackStore } from '../stores/backpack.js'
 import { useNewspaperStore } from '../stores/newspaper.js'
 
@@ -769,6 +796,7 @@ const chat = useChatStore()
 const mailboxStore = useMailboxStore()
 const backpackStore = useBackpackStore()
 const newspaperStore = useNewspaperStore()
+const { lifeGroup, configGroup } = useTavernIconMotion()
 
 const showMailbox = ref(false)
 const showPromptPresets = ref(false)
@@ -778,6 +806,34 @@ const showStandingManager = ref(false)
 const showVoiceLibrary = ref(false)
 const mailboxUnread = computed(() => mailboxStore.unreadCount)
 const backpackChestReady = computed(() => backpackStore.chestReady)
+const lifeUnread = ref(0)
+let unreadRequest = 0
+let unreadTimer
+async function refreshLifeUnread() {
+  if (document.hidden) return
+  const request = ++unreadRequest
+  try {
+    const { count } = await api.getLifeTracksUnreadCount()
+    if (request === unreadRequest) lifeUnread.value = count
+  } catch { /* 暂时离线时保留上次的未读数。 */ }
+}
+// 多位角色同时结算时，只取一次最新总数。
+function queueLifeUnread() {
+  clearTimeout(unreadTimer)
+  unreadTimer = setTimeout(refreshLifeUnread, 150)
+}
+const stopLifeUpdates = onEvent('life_tracks_changed', queueLifeUnread)
+const stopLifeReconnect = onEvent('connected', queueLifeUnread)
+onMounted(() => {
+  refreshLifeUnread()
+  document.addEventListener('visibilitychange', refreshLifeUnread)
+})
+onUnmounted(() => {
+  stopLifeUpdates()
+  stopLifeReconnect()
+  clearTimeout(unreadTimer)
+  document.removeEventListener('visibilitychange', refreshLifeUnread)
+})
 
 // 《邻舍日报》入口已迁到「传媒」页（MediaView）。
 // 这里只剩「让当天报纸先拉一次」—— NavBar 的酒馆项红点与它同源，
@@ -932,6 +988,9 @@ function onScroll(e) {
 // 用户信息
 // ═══════════════════════════════════════
 const showUserAvatarPicker = ref(false)
+const participationStatus = computed(() => userJoinMomentsAndMedia.value
+  ? '已开启朋友圈多人匹配和媒体参与'
+  : '已关闭朋友圈多人匹配和媒体参与')
 
 const userAvatarStyle = computed(() => {
   if (userAvatar.value) return { backgroundImage: `url(${userAvatar.value})`, backgroundSize: 'cover', backgroundPosition: 'center' }
@@ -943,22 +1002,47 @@ async function onUserAvatarSave(base64) {
 }
 
 const showProfileEditor = ref(false)
+const showProfileRefine = ref(false)
 const profileSaving = ref(false)
+const myWardrobe = ref(false), hasLook = ref(false), applyingLook = ref(false)
+async function applyLook(appearance) {
+  applyingLook.value = true
+  try {
+    hasLook.value = (await api.applyUserLook(appearance)).looks.length > 0
+    showToast(appearance ? '已换上，保留一天' : '已还原外观', 'success')
+  } catch (error) { showToast(error.message, 'error') }
+  finally { applyingLook.value = false }
+}
+watch(showProfileEditor, async open => {
+  if (!open) showProfileRefine.value = false
+  else {
+    try { hasLook.value = (await api.getUserLooks()).looks.length > 0 }
+    catch (error) { showToast(error.message, 'error') }
+  }
+})
 const userNicknameInput = ref('')
 const userGenderInput = ref('')
 const userAppearanceInput = ref('')
 const userPersonaInput = ref('')
+const joinMomentsAndMediaInput = ref(false)
 function openProfileEditor() {
   userNicknameInput.value = userNickname.value || ''
   userGenderInput.value = userGender.value || ''
   userAppearanceInput.value = userAppearance.value || ''
   userPersonaInput.value = userPersona.value || ''
+  joinMomentsAndMediaInput.value = userJoinMomentsAndMedia.value
   showProfileEditor.value = true
 }
 async function saveProfile() {
   profileSaving.value = true
   try {
-    await saveUserConfig({ nickname: userNicknameInput.value.trim() === userNickname.value ? undefined : userNicknameInput.value.trim(), gender: userGenderInput.value.trim(), appearance: userAppearanceInput.value.trim(), persona: userPersonaInput.value.trim() })
+    await saveUserConfig({
+      nickname: userNicknameInput.value.trim() === userNickname.value ? undefined : userNicknameInput.value.trim(),
+      gender: userGenderInput.value.trim(),
+      appearance: userAppearanceInput.value.trim(),
+      persona: userPersonaInput.value.trim(),
+      joinMomentsAndMedia: joinMomentsAndMediaInput.value,
+    })
     showProfileEditor.value = false
   } catch (error) {
     toastFn?.(error.message || '保存资料失败，请重试', 'error')
@@ -1232,11 +1316,12 @@ async function confirmRecruit() {
   }
 }
 
-const cardInputRef = ref(null)
+const cardPicker = ref(null)
 
 async function onCardSelected(e) {
-  const file = e.target.files && e.target.files[0]
+  const file = e.target.files?.[0]
   if (!file) return
+  e.target.value = ''
   if (recruit.loading || recruit.imageLoading || recruit.saving || showRecruitRefine.value) return
   const version = ++recruitVersion
   if (file.size > 7 * 1024 * 1024) {
@@ -1280,7 +1365,6 @@ async function onCardSelected(e) {
     if (version === recruitVersion) {
       recruit.loading = false
       stopLoadingTips()
-      if (cardInputRef.value) cardInputRef.value.value = ''
     }
   }
 }
@@ -1334,7 +1418,8 @@ const showLorebook = ref(false)
 const worldItems = ref([])
 const showLanguageStyle = ref(false)
 const selectedWorld = computed(() => worldItems.value.find(item => item.id === selectedWorldId.value))
-const activeWorldName = computed(() => worldLabel(worldItems.value.find(w => w.is_active)))
+const activeWorld = computed(() => worldItems.value.find(item => item.is_active))
+const activeWorldName = computed(() => worldLabel(activeWorld.value))
 const selectedWorldId = ref(null)
 const worldContent = ref('')
 const worldDirty = ref(false)
@@ -1377,12 +1462,16 @@ async function loadWorldSettings() {
   try {
     const data = await api.getWorldSettings()
     worldItems.value = data.list || []
-    const active = worldItems.value.find(w => w.is_active)
+    const active = activeWorld.value
     if (active) {
       selectedWorldId.value = active.id
       worldContent.value = active.content || ''
     }
   } catch {}
+}
+
+function openLorebook() {
+  if (activeWorld.value) showLorebook.value = true
 }
 
 function openWorldSetting() {
@@ -1670,12 +1759,6 @@ async function onCharSaved(c) {
   if (updated) detailChar.value = updated
 }
 
-async function onCharDeleted(c) {
-  detailVisible.value = false
-  detailChar.value = null
-  await chat.loadCharacters()
-}
-
 function openRelationGraph(c) {
   showRelationGraph.value = true
 }
@@ -1704,6 +1787,16 @@ async function onDeductionSaved() {
 
 // ── 角色头像 ──
 const showCharAvatarPicker = ref(false)
+const myImages = ref([]), myImagesLoading = ref(false)
+async function loadMyImages() {
+  myImagesLoading.value = true
+  try {
+    const { images } = await api.listGalleryImages(120, 0, '', 'user')
+    myImages.value = images.map(image => image.url)
+  } catch { myImages.value = [] }
+  finally { myImagesLoading.value = false }
+}
+
 const recentImages = ref([])
 const recentLoading = ref(false)
 
@@ -1753,10 +1846,6 @@ onMounted(async () => {
   await loadUserAvatar()
   await loadUserConfig()
   loadWorldSettings()
-  userNicknameInput.value = userNickname.value
-  userGenderInput.value = userGender.value
-  userAppearanceInput.value = userAppearance.value
-  userPersonaInput.value = userPersona.value
   if (chat.characters.length === 0) await chat.loadCharacters()
   // 文件夹列表（含各组成员数）与角色一起在首屏拉取
   folderStore.load()
@@ -1793,7 +1882,7 @@ onMounted(async () => {
   padding: 20px 24px;
 }
 
-/* A 稿：横向资料条、五入口托盘与配置条。 */
+/* 横向资料条、酒馆生活与配置条。 */
 .tavern-view { container-type: inline-size; }
 .page-header h2 { display: flex; align-items: center; gap: 14px; font-family: inherit; font-size: 24px; }
 .page-header h2::before { content: ''; width: 6px; height: 1em; border-radius: 6px; background: var(--tavern-coral); }
@@ -1809,6 +1898,11 @@ onMounted(async () => {
 .lobby-profile { display: grid; grid-template-columns: minmax(64px, auto) minmax(0, 1fr); align-items: center; gap: 18px; min-width: 0; min-height: 72px; cursor: pointer; border-radius: 12px; text-align: left; transition: color .3s; }
 .lobby-profile:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; }
 .lobby-profile:hover .lobby-name { color: var(--accent); }
+.lobby-name-row { display: flex; align-items: center; gap: 6px; }
+.lobby-participation { display: inline-flex; flex: none; color: var(--tavern-muted); }
+.lobby-participation.is-active { color: var(--tavern-coral); }
+.participation-slash { transition: opacity var(--dur-interaction) var(--ease-standard); }
+.lobby-participation.is-active .participation-slash { opacity: 0; }
 .lobby-name { transition: color .3s; }
 .lobby-person { min-width: 0; display: flex; flex-direction: column; gap: 6px; max-width: 140px; }
 .user-avatar { width: 72px; height: 72px; border-radius: 50%; border: 3px solid var(--tavern-paper-center); box-shadow: 0 3px 6px var(--tavern-paper-shadow); display: grid; place-items: center; color: var(--tavern-ink); font-size: var(--fs-2xl); cursor: pointer; transition: transform .3s; }
@@ -1825,10 +1919,15 @@ onMounted(async () => {
 .tavern-life-group .relation-entry-text { min-height: 40px; }
 .profile-edit-form { display: grid; gap: 16px; }
 .profile-edit-field { display: grid; gap: 8px; font-size: var(--fs-base); color: var(--text-secondary); }
+.profile-appearance-actions { display: flex; flex-wrap: wrap; gap: 10px 8px; }
+.profile-participation { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 .mailbox-badge { position: absolute; top: 12px; right: 20%; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-full); background: var(--accent); color: var(--bg-secondary); font-size: var(--fs-xs); display: grid; place-items: center; }
 .backpack-dot { min-width: 9px; width: 9px; height: 9px; padding: 0; }
+.life-badge { top: -5px; right: -7px; font-weight: 700; }
+.life-badge-enter-active, .life-badge-leave-active { transition: opacity var(--dur-interaction) var(--ease-standard); }
+.life-badge-enter-from, .life-badge-leave-to { opacity: 0; }
 
-/* ── 酒馆功能分组：生活三列 + 配置双行 ── */
+/* ── 酒馆生活与创作配置 ── */
 .relation-entry-row {
   display: grid;
   grid-template-columns: 1fr;
@@ -1839,9 +1938,10 @@ onMounted(async () => {
   min-width: 0;
   padding: 4px;
 }
-.tavern-life-group { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); min-height: 140px; padding: 12px; }
+.tavern-life-group { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); min-height: 140px; padding: 12px; }
 .tavern-life-group .relation-entry-icon { background: color-mix(in srgb, var(--tavern-coral) 12%, var(--tavern-surface)); border-radius: 14px; width: 44px; height: 44px; }
-.tavern-config-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 16px; }
+.tavern-config-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 16px; }
+.tavern-config-group .relation-entry.is-disabled { opacity: .5; cursor: not-allowed; }
 .relation-entry {
   position: relative;
   display: flex;
@@ -1867,7 +1967,8 @@ onMounted(async () => {
   display: grid; place-items: center;
   color: var(--tavern-coral);
   flex-shrink: 0;
-  transition: color .3s;
+  pointer-events: none;
+  transition: color var(--dur-interaction), transform var(--dur-base) var(--ease-out);
 }
 .relation-entry-icon::before {
   content: '';
@@ -1889,11 +1990,22 @@ onMounted(async () => {
 .relation-entry-hint { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); line-height: 1.4; color: var(--text-secondary); }
 .relation-entry-arrow { flex-shrink: 0; color: var(--text-secondary); }
 .relation-entry:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; background: rgba(var(--accent-rgb), .08); }
-.relation-entry:active { background: rgba(var(--accent-rgb), .13); }
-@media (hover: hover) {
+.relation-entry:focus-visible .relation-entry-icon { --entry-open: 1; }
+@media (hover: hover) and (pointer: fine) {
   .relation-entry:hover { background: rgba(var(--accent-rgb), .06); }
   .relation-entry:hover .relation-entry-icon { color: var(--accent-hover); }
   .relation-entry:hover .relation-entry-icon::before { opacity: 1; }
+  .tavern-config-group .relation-entry:hover .relation-entry-icon { --entry-open: 1; }
+}
+.relation-entry:is(:active, [data-pressed]) { background: rgba(var(--accent-rgb), .13); }
+@media (prefers-reduced-motion: no-preference) {
+  .tavern-life-group .relation-entry-icon {
+    transform: translateY(calc(-2px * var(--entry-open, 0))) scale(calc(1 + .05 * var(--entry-open, 0)));
+  }
+  .relation-entry:is(:active, [data-pressed]) .relation-entry-icon {
+    transform: translateY(1px) scale(.94);
+    transition-duration: var(--dur-fast);
+  }
 }
 
 /* ── 今日报纸入口卡片 ── */
@@ -2231,8 +2343,7 @@ onMounted(async () => {
 }
 
 /* Footer 操作区 */
-.world-rule-actions { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
-.world-lorebook-button {
+.world-rule-button {
   margin-right: auto;
 }
 
@@ -2680,7 +2791,7 @@ onMounted(async () => {
   background: var(--text-primary);
 }
 
-.modal-hint { font-size: 13px; color: var(--text-secondary); margin-bottom: 14px; line-height: 1.5; }
+.modal-hint { font-size: var(--fs-base); color: var(--text-secondary); margin: 0 0 14px; line-height: 1.5; }
 
 .modal-actions {
   display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px;
@@ -2698,30 +2809,16 @@ onMounted(async () => {
 }
 
 .recruit-textarea { width: 100%; min-height: 80px; }
-.import-card-btn {
-  display: inline-flex;
+.recruit-actions {
   align-items: center;
-  gap: 6px;
+  flex-wrap: wrap;
+}
+.recruit-import {
+  display: flex;
+  align-items: center;
   margin-right: auto;
-  padding: 7px 14px;
-  border-radius: 10px;
-  border: 1px solid var(--glass-border);
-  background: var(--glass-bg);
-  color: var(--accent);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  user-select: none;
-  transition: background 0.2s, border-color 0.2s, opacity 0.2s;
-}
-.import-card-btn:hover {
-  background: rgba(var(--accent-rgb), 0.1);
-  border-color: var(--accent);
-}
-.import-card-btn.disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  pointer-events: none;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
 }
 
 .gen-error { margin-top: 10px; padding: 8px 12px; border-radius: 8px; background: rgba(255,77,79,0.06); color: var(--danger); font-size: 13px; white-space: pre-wrap; line-height: 1.5; }
@@ -2978,6 +3075,19 @@ onMounted(async () => {
 /* 弹窗动画已迁移至全局 animations.css */
 
 /* ── 移动端 ── */
+@container (max-width: 700px) {
+  .tavern-config-group .relation-entry { flex-direction: column; gap: 5px; padding: 8px 2px; }
+  .tavern-config-group .relation-entry-text { flex-direction: column; max-width: 100%; gap: 2px; }
+  .tavern-config-group .relation-entry-arrow { display: none; }
+  .tavern-config-group .relation-entry-title { display: flex; flex-direction: column-reverse; gap: 2px; }
+  .config-brand { color: var(--text-secondary); font-size: var(--fs-sm); font-weight: 400; }
+}
+@container (max-width: 560px) {
+  .tavern-life-group { grid-template-columns: repeat(8, minmax(0, 1fr)); padding: 8px; }
+  .tavern-life-group .relation-entry { grid-column: span 2; padding-inline: 2px; }
+  .tavern-life-group .relation-entry:nth-child(5) { grid-column: 2 / span 2; }
+  .tavern-life-group .relation-entry::after { display: none; }
+}
 @media (max-width: 767px) {
   .tavern-view { padding: 16px; }
   .page-header {
@@ -2999,14 +3109,6 @@ onMounted(async () => {
   .lobby-person { max-width: none; }
   .lobby-profile { grid-template-columns: 1fr; gap: 10px; }
   .lobby-appearance { border-left: 0; border-top: 1px solid var(--tavern-button-line); padding: 10px 0 0; }
-  .tavern-config-group .relation-entry-text { flex-direction: column; gap: 3px; }
-
-  .tavern-life-group { grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 8px; }
-  .tavern-life-group .relation-entry { grid-column: span 2; }
-  .tavern-life-group .relation-entry::after { display: none; }
-  .tavern-config-group { grid-template-columns: 1fr; }
-  .tavern-config-group .relation-entry:not(:last-child)::after { width: auto; height: 1px; top: auto; left: 12px; right: 12px; bottom: 0; }
-  .tavern-config-group .relation-entry { padding: 10px 12px; }
   .char-card { padding: 14px 8px 12px; }
   .char-card-avatar { width: 52px; height: 52px; font-size: 20px; }
   .char-card-name { font-size: 13px; }
@@ -3090,7 +3192,7 @@ onMounted(async () => {
   .world-editor .world-textarea { flex: 1; min-height: 160px; height: auto; resize: none; padding: 16px 12px; font-size: 16px; line-height: 1.8; }
   .world-editor-meta { padding: 4px 12px 10px; }
   .world-modal-panel .modal-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; padding: 10px 12px 12px; }
-  .world-lorebook-button { grid-column: 1 / -1; margin-right: 0; }
+  .world-rule-button { grid-column: 1 / -1; margin-right: 0; }
   .polish-preview { max-height: 55vh; }
 
   /* 招募预览卡片 */

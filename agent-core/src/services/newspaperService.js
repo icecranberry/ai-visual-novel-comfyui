@@ -24,6 +24,7 @@ import { getLightNoteWithWeather } from './timeLight.js';
 import { extractFirstJson, parseJsonWithRepair } from '../utils/llmJson.js';
 import { buildCharacterPersona } from './characterPersona.js';
 import { getActiveOutfits } from './outfitService.js';
+import { pickMediaParticipants } from './mediaParticipants.js';
 import { getActiveTownEffect } from './townWorldState.js';
 import { charArtistOverrideWithFallback } from './characterImageOpts.js';
 import { ITEM_EFFECTS, WORLD_OUTFIT_CHANCE } from './itemService.js';
@@ -72,6 +73,7 @@ function mapPaperRowForFrontend(row) {
     character_event: safeParseJson(row.character_event_json),
     world_state: safeParseJson(row.world_state_json),
     world_dismissed: Boolean(row.world_dismissed),
+    is_favorite: Boolean(row.is_favorite),
     character: character ? { id: character.id, display_name: character.display_name, avatar_path: character.avatar_path } : null,
   };
 }
@@ -83,10 +85,11 @@ export function getTodayNewspaperForFrontend() {
 }
 
 /** 前端用：历史期简目（最新在前；只给导航要用的轻量字段） */
-export function listNewspaperEditions() {
+export function listNewspaperEditions({ favoritesOnly = false } = {}) {
   const rows = getDb().prepare(`
-    SELECT id, publish_date, name, edition, items_json, character_event_json
+    SELECT id, publish_date, name, edition, is_favorite, items_json, character_event_json
     FROM town_newspapers
+    ${favoritesOnly ? 'WHERE is_favorite = 1' : ''}
     ORDER BY publish_date DESC, edition DESC
   `).all();
   return rows.map(row => ({
@@ -94,9 +97,16 @@ export function listNewspaperEditions() {
     publish_date: row.publish_date,
     name: row.name || NEWSPAPER_NAME,
     edition: row.edition,
+    is_favorite: Boolean(row.is_favorite),
     item_count: (safeParseJson(row.items_json) || []).length,
     featured_title: safeParseJson(row.character_event_json)?.title || null,
   }));
+}
+
+export function setNewspaperFavorite(id, favorite) {
+  const result = getDb().prepare('UPDATE town_newspapers SET is_favorite = ? WHERE id = ?')
+    .run(Number(favorite), id);
+  return result.changes ? { id, is_favorite: favorite } : null;
 }
 
 /** 前端用：按日期回看某一期（含今天；没有该日期则 null） */
@@ -287,15 +297,7 @@ function maybeRefillTodayImages(row) {
 
 /** 抽当天特稿主角（同步查询；导出供回归测试——此函数曾被误写成 async 导致调用处拿到 Promise） */
 export function pickFeaturedCharacter(db) {
-  // 需要同时具备聊天（事件注入）与朋友圈（吐槽帖）两条链路，两边都禁用的角色不抽；
-  // 注意必须是同步函数：曾误写成 async 而调用处没 await，featured 变成 Promise，
-  // id/display_name 全变 undefined，报纸主角链接与提示词一起失效。
-  return db.prepare(`
-    SELECT id, display_name, avatar_path, short_prompt, base_prompt, loras
-    FROM characters
-    WHERE events_disabled = 0 AND (moments_disabled IS NULL OR moments_disabled = 0)
-    ORDER BY RANDOM() LIMIT 1
-  `).get() || null;
+  return pickMediaParticipants(db, 1, { newspaper: true })[0] || null;
 }
 
 // 变身日概率（世界状态日内，变身 vs 服装 = 40% vs 60%）
@@ -346,8 +348,7 @@ export async function generateDailyNewspaper({ replace = false, backgroundImages
   }
 
   const featured = pickFeaturedCharacter(db);
-  if (!featured?.id) {
-    // pickFeaturedCharacter 正常时必带 id；没有说明数据异常，宁可这期不出也不能落一份没有主角链接的报纸
+  if (!featured?.isUser && !featured?.id) {
     console.error('[newspaper] Picked character has no valid id, abort this round:', featured);
     return null;
   }
@@ -358,7 +359,7 @@ export async function generateDailyNewspaper({ replace = false, backgroundImages
   const worldLoot = rolledWorldState ? pickWorldLoot(Boolean(worldSetting), { includeOutfits: false }) : null;
   const withWorldState = Boolean(worldLoot);
 
-  // ── LLM 编辑部：一次调用产出全部文字 ──
+  // 默认 low，主角和选题条件已确定，编辑部一次生成本期文字。
   const msgs = [
     { role: 'system', content: [getSystemRules(), worldSetting].filter(Boolean).join('\n\n') },
     { role: 'system', content: buildFormatPrompt(withWorldState, featured.display_name, worldLoot) },
@@ -373,6 +374,7 @@ export async function generateDailyNewspaper({ replace = false, backgroundImages
       temperature: 0.8,
       response_format: { type: 'json_object' },
       featureId: 'media.newspaper', label: '报纸编辑部',
+      ...(featured.isUser && { lorebook: { userName: featured.display_name } }),
     });
     const jsonStr = extractFirstJson(raw);
     if (!jsonStr) throw new Error('No JSON found in LLM response');
@@ -385,20 +387,23 @@ export async function generateDailyNewspaper({ replace = false, backgroundImages
 
   // ── 落库（文字先上线，配图后台逐张补）──
   const edition = previous?.edition || (db.prepare('SELECT COALESCE(MAX(edition), 0) AS maxEdition FROM town_newspapers').get()?.maxEdition || 0) + 1;
-  // 吐槽帖排在 1.5~7 小时后，避开清晨无人的时段
-  const complaintAfter = new Date(Date.now() + (1.5 * 3600_000 + Math.random() * 5.5 * 3600_000)).toISOString();
+  // 只有角色会自动发吐槽帖。「我」只保留特稿快照，不触发角色聊天或朋友圈代发。
+  const complaintAfter = featured.isUser ? null
+    : toSQLiteDate(new Date(Date.now() + (1.5 * 3600_000 + Math.random() * 5.5 * 3600_000)).toISOString());
   // 主角身份快照进特稿：报纸是已印出的历史，角色之后被删除也不能失去"这期写的是谁"
   const eventForStore = {
     ...draft.character_event,
+    ...(featured.isUser && { is_user: true }),
     character_name: featured.display_name,
     character_avatar: featured.avatar_path || null,
   };
   const insertResult = db.transaction(() => {
     // 新 id 防止旧的在途配图覆盖重印后的文章；删除与插入原子提交。
-    if (replace) db.prepare('DELETE FROM town_newspapers WHERE publish_date = ?').run(publishDate);
+    // 同期重印保留收藏，取事务内最新状态，避免覆盖生成期间的操作。
+    const replaced = replace && db.prepare('DELETE FROM town_newspapers WHERE publish_date = ? RETURNING is_favorite').get(publishDate);
     return db.prepare(`
-    INSERT INTO town_newspapers (publish_date, name, edition, items_json, character_id, character_event_json, world_state_json, moment_done, complaint_after)
-    VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)
+    INSERT INTO town_newspapers (publish_date, name, edition, items_json, character_id, character_event_json, world_state_json, moment_done, complaint_after, is_favorite)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     publishDate,
     NEWSPAPER_NAME,
@@ -407,7 +412,9 @@ export async function generateDailyNewspaper({ replace = false, backgroundImages
     featured.id,
     JSON.stringify(eventForStore),
     JSON.stringify(draft.world_state),
-    toSQLiteDate(complaintAfter),
+    featured.isUser ? 1 : 0,
+    complaintAfter,
+    replaced?.is_favorite ?? 0,
   );
   })();
   const paperId = Number(insertResult.lastInsertRowid);
@@ -767,7 +774,7 @@ export function buildFormatPrompt(withWorldState, featuredName = '今日主角',
     "name": "状态名（2~6字，要让读者一眼看出今天全镇与素材里给到的「${worldLoot?.name || '今日异变'}」有关，如「全镇换装日」这种叫法，不要照抄示例）",
     "description": "第三人称说明（120~200字：这种状态今天如何笼罩小镇、居民会经历什么、到明天自然消退。全镇居民都受到素材指定的同一种效果影响——换上的是同一套服装/变成的是同一种形态，要写出大家换上/变身后的具体样子与生活变化）",
     "outfit": "第三人称全镇统一外观描述（60~120字：只写外观不写剧情，按素材【今日镇内异变】的效果主题取材，写清居民们换上的服装款式/变身后的形态细节——配色、材质、标志性元素等；这段文字会被作为今天的临时外观注入每个角色的外观段与立绘生成，全镇统一同一种）",
-    "news": "报纸对它的报道（120~240字，可带一点「号外」式的打趣口吻，报道全镇居民受这个效果影响的众生相）",
+    "news": "报纸对它的报道（120~240字。本报号外/通报报道体：以正经新闻稿口吻客观报道全镇出现的统一变化、街面运转与居民日常应对及必要提醒，由严肃报道与奇特事实形成反差，不要写成俏皮话或小说旁白）",
     "effect_prompt": "第二人称状态指令（120~240字：直接告诉每个角色「今天你身上发生了什么变化、言行会有哪些具体表现」；必须紧扣素材指定的效果——今天全镇居民都换上了这套服装/变成了这种形态，把外观细节写具体；这段文字会被逐字注入每个角色的提示词，必须可直接执行，不要写成新闻报道腔）",
     "image_prompt": "英文插画描述（小镇街景整体氛围画面：居民们都呈现素材指定效果后的样子，不聚焦单个人物，画面中不出现文字）"
   }` : '';
@@ -782,22 +789,22 @@ export function buildFormatPrompt(withWorldState, featuredName = '今日主角',
 {
   "news": [
     {
-      "category": "栏目名（2~4字，从这些方向里选贴合的：市集/民生/邻里/天气/公告/奇闻/闲谈）",
-      "title": "新闻标题（≤12字，报纸标题口吻，预告今天的事，如「市集今起增设夜摊」）",
-      "content": "新闻正文（120~240字。报纸简讯口吻：第三人称，写清谁/在哪/今天会发生什么，把来龙去脉、现场细节和镇民反应展开写，像小镇周报里的完整报道而不是一句话豆腐块，不要抒情总结）",
+      "category": "栏目名（2~4字，从这些方向里选贴合的：市集/民生/邻里/天气/公告/城事/治安）",
+      "title": "新闻标题（≤12字，正经报纸消息标题口吻，直陈今日事件，如「市集今起增设夜摊」）",
+      "content": "新闻正文（120~240字。正经报纸报道体：第三人称客观陈述，交代时间、地点、当事方、具体事项及安排；若提及居民或商户反应，只引述具体一句原话或实际做法。语言平实紧凑，不要抒情总结，不要用「引发热议」「令人忍俊不禁」「暖心一幕」「值得一提的是」等套话）",
       "image_prompt": "英文新闻插画描述（一段完整英文：写清画面主体、动作、地点、光线，报纸编辑插画风格；画面中不出现任何文字、边框或水印）"
     }
   ],
   "character_event": {
-    "title": "特稿标题（≤12字，让人一眼看出和${featuredName}有关）",
-    "content": "特稿正文（160~280字，报纸口吻报道这件事，可以带点打趣，把事件的起因、现场经过、各方反应写足，预告的是${featuredName}今天将要遇到的事。正文中必须至少一次直接写出「${featuredName}」的名字——主角就是ta本人，禁止替换成「某位居民」「路人」「无名者」或任何其他人）",
+    "title": "特稿标题（≤12字，让人一眼看出和${featuredName}有关，保持新闻标题的克制感）",
+    "content": "特稿正文（160~280字。正经人物报道体：用新闻消息或专访简讯的客观口吻报道${featuredName}今日将要遇到的事，交代来由、经过与相关方的具体做法或原话。事件本身的反差与趣味通过事实呈现，不要由编辑插科打诨，不要做心理揣测或抒情收尾。正文中必须至少一次直接写出「${featuredName}」的名字——主角就是ta本人，禁止替换成「某位居民」「路人」「无名者」或任何其他人）",
     "note": "第二人称预告（160~300字。用「你」称呼${featuredName}本人，具体告诉ta今天将遇到这件事的哪些瞬间、麻烦或机缘，把场景推进和时间线展开写；要落到具体场景和动作，不要空泛）",
     "image_prompt": "英文插画描述（画面以${featuredName}本人为主：必须体现素材里外观段的关键特征——发型发色、瞳色、耳朵尾巴等显著特征与衣着；画面中不出现文字）"
   }${worldStateExample}
 }
 
 字段要求：
-- "news"：3~4 条普通新闻。它们彼此错开（不同地点、不同人群、不同味道），合计与 character_event 加起来约 4~5 条。
+- "news"：3~4 条普通新闻。它们彼此错开（不同地点、不同人群、不同题材），合计与 character_event 加起来约 4~5 条；各条的开头写法注意错开，不要每条都用同一个固定起手。
 - "character_event"：必须输出。主角只能是素材里指定的「今日主角」；事件要贴合主角的资料，且必须是一件足够上新闻的事——有具体的人、地点和来龙去脉，读起来值得印在报上，主角事后想起这件事也有得说、有得吐槽（这篇特稿会被主角看到并转发吐槽）。禁止写成日常流水账（吃饭、散步、打招呼这类不值一版的小事）。
 ${worldStateRule}
 - 所有内容必须符合<world_setting>的时代感与生活细节，不出现世界观之外的事物。
@@ -809,9 +816,9 @@ export function buildEditorialPrompt(featuredName) {
 
 【报纸定位——预告报纸】
 - 你们报道的不是昨天发生的事，而是按小镇的规矩"演算"出的今天将要发生的事。读者拿到手，看到的就是今天这一天会展开的样子。
-- 演算的依据只有两个：<world_setting>，以及素材里给到的居民资料。新闻要像这个世界里真实会长出来的生活切片：市集、天气、邻里往来、店铺新招牌、走失的猫、路上的小事故……小事为主，偶尔一件奇事，符合世界观即可。
+- 演算的依据只有两个：<world_setting>，以及素材里给到的居民资料。新闻要像这个世界里真实会长出来的本地消息：市集摊位变动、天气与出行提醒、邻里纠纷或修缮公告、店铺新规、走失寻物、路上的小事故……小事为主，偶尔一件奇事，符合世界观即可。
 - 不写宏大剧情，不写灾难猎奇，不出现世界观之外的事物。
-- 普通新闻里出现的人物按<world_setting>虚构：名字要有这个世界普通镇民的NPC感，不要罗列一堆名字，重点是生活气息。
+- 普通新闻里出现的人物按<world_setting>虚构：名字要有这个世界普通镇民的质感，不要罗列一堆空泛人名，重点放在具体事实和细节上。
 
 【特稿要求】
 - 每期报纸恰有一篇「人物特稿」，今天的主角是「${featuredName}」。这件事要自然长在ta的资料上，是今天会发生在ta身上的、足够上新闻的一件事（有具体人与事、有波澜、有谈资），不是对ta人设的复述，也不是不值一版的日常琐事——主角读到这篇特稿时要真的有话可说、可吐槽。
@@ -820,10 +827,12 @@ export function buildEditorialPrompt(featuredName) {
 
 【今日异闻（world_state）】
 - 若素材里有【今日镇内异变】：world_state 只能写这个异变——全镇每个居民今天都换上了该主题的服装/变成了该形态，从清晨起持续到明天自然消退；外观细节以异变给的「效果主题」为准，不得自创别的状态类型，也不得只影响部分人。
-- 描述与报道要有众生相：镇民们怎么接受、怎么继续过日子、闹出什么趣事。
+- 报道与说明要写实：交代全镇街景与各行各业的秩序变化、居民的应对举措与具体细节。
 
-【口吻】
-- 报纸简讯：克制、具体、带一点小镇人情味的打趣。不要写成小说场景，不要抒情总结。`;
+【口吻——正经报道体】
+- 严格按传统纸媒消息与新闻简讯的写法来写：措辞平实、客观、略带公报与印刷新闻的板正感（交代时间地点、当事方、具体举措或现场原话），句式自然错落。
+- 趣味和看点来自事件本身的反差与生活细节，不靠编辑部刻意卖萌、硬玩谐音梗或旁白点评。
+- 禁止小说式的心理揣测与环境抒情（「心里一暖」「空气中弥漫着」），禁止「引发镇民热议」「纷纷点赞」「令人啼笑皆非」「不仅……更……」等 AI 套话与总结升华。`;
 }
 
 export function buildMaterialsPrompt(featured, withWorldState, worldLoot = null) {
@@ -834,7 +843,7 @@ export function buildMaterialsPrompt(featured, withWorldState, worldLoot = null)
   const persona = buildCharacterPersona(featured, {
     variant: 'short',
     person: featured.display_name,
-    outfits: getActiveOutfits(featured.id),
+    outfits: featured.isUser ? null : getActiveOutfits(featured.id),
   });
   const lootBlock = withWorldState && worldLoot ? `\n【今日镇内异变】
 今天全镇居民都受到同一个效果影响，world_state 必须围绕它展开，不得自创其他状态：

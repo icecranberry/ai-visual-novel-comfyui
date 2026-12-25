@@ -1,3 +1,6 @@
+import { townPageHeader } from './townPage.js'
+export { leaveTownPage } from './townPage.js'
+
 const BASE = '/api'
 
 export const getWardrobeCandidates = id => request(`/characters/${encodeURIComponent(id)}/wardrobe/candidates`)
@@ -37,7 +40,8 @@ export const saveSystemRulesOverride = content => request('/config/system-rules'
 
 export const getCohabitation = () => request('/cohabitation')
 export const getResidenceActivity = signal => request('/cohabitation/activity', { signal, cache: 'no-store' })
-export const takeResidencePhoto = (id, onStage) => streamGeneration(`/cohabitation/rooms/${id}/photo`, {}, onStage)
+export const setUserPresence = (roomId, atHome) => request('/cohabitation/presence', { method: 'PUT', body: { roomId, atHome } })
+export const takeResidencePhoto = (id, onStage, includeUser) => streamGeneration(`/cohabitation/rooms/${id}/photo`, { includeUser }, onStage)
 export const createResidence = body => request('/cohabitation/rooms', { method: 'POST', body })
 export const renameResidence = (id, name) => request(`/cohabitation/rooms/${id}`, { method: 'PUT', body: { name } })
 export const deleteResidence = id => request(`/cohabitation/rooms/${id}`, { method: 'DELETE' })
@@ -84,13 +88,15 @@ export const previewPromptPreset = body => request('/presets/preview', { method:
  *   这里统一识别并补一句人话提示，省得每个调用点各写一遍
  *   （已踩三次：日报删除 / 传媒批量操作 / 外观扩写）。
  */
-export async function request(path, { method = 'GET', body, headers, signal, cache } = {}) {
+export async function request(path, { method = 'GET', body, headers, signal, cache, keepalive } = {}) {
+  if (method === 'POST' && /^\/(?:town\/|events\/(?:town(?::|%3A))?\d+\/(?:choose|regenerate-image)$)/i.test(path)) headers = { ...headers, ...townPageHeader() }
   const res = await fetch(`${BASE}${path}`, {
     method,
     headers: body !== undefined ? { 'Content-Type': 'application/json', ...headers } : headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
     signal,
     cache,
+    keepalive,
   })
   const raw = await res.text()
   let result = {}
@@ -147,8 +153,7 @@ async function consumeSSE(res, onEvent, terminalEvents, onComment) {
 }
 
 // ── 应用自身版本 ──
-// 后端读仓库根目录 VERSION 给出的版本号（不带 v）。「本地装的是哪版」只有本机能知道，
-// 所以这一步走后端；对比 GitHub 上有没有新 tag 那一步是浏览器直连，不走后端。
+// 后端读取仓库根目录 VERSION，远端 tag 由 /api/github 提供。
 export async function getAppVersion() {
   const data = await request('/version')
   return String(data?.version || '')
@@ -180,6 +185,32 @@ export async function togglePin(characterId, pinned) {
 // 已生成的日程模板保留，角色仍按既有日程活动，只是内容不再变化
 export async function setCharacterScheduleEnabled(characterId, enabled) {
   return request(`/characters/${characterId}/schedule-enabled`, { method: 'PUT', body: { enabled } })
+}
+
+export function setLifeTracksEnabled(characterId, enabled) {
+  return request(`/characters/${characterId}/life-tracks`, { method: 'PUT', body: { enabled } })
+}
+
+export function getLifeTracks(characterId, before, since, { month, through } = {}) {
+  const params = new URLSearchParams()
+  if (characterId) params.set('character_id', characterId)
+  if (before) params.set('before', before)
+  if (since) params.set('since', since)
+  if (month) params.set('month', month)
+  if (through) params.set('through', through)
+  return request('/characters/life-tracks?' + params, { cache: 'no-store' })
+}
+
+export function getLifeTracksUnreadCount() {
+  return request('/characters/life-tracks/unread-count', { cache: 'no-store' })
+}
+
+export function markLifeTracksRead(through) {
+  return request('/characters/life-tracks/mark-read', { method: 'POST', body: { through } })
+}
+
+export function setLifeTracksBudget(limit) {
+  return request('/characters/life-tracks/budget', { method: 'PUT', body: { limit } })
 }
 
 // 批量开关全体角色的日程生成（「全量省 token」入口）
@@ -459,7 +490,13 @@ export function uploadStanding(characterId, base64) {
 
 /** 修正外观：上传参考图（base64 data URL）+ 当前整卡文本（可为待确认的草稿卡），邻舍分析后重写「## 你的外观」（不入库，由前端回填）
  *  sceneLabel 用于按场景追加硬性约束（如睡衣必须赤脚）——原先没传，导致修睡衣与修工装走同一条提示词。 */
-export function refineAppearanceDraft({ image, basePrompt, displayName, sceneLabel, recruitment = false, signal }) {
+export function refineAppearanceDraft({ image, userProfile, basePrompt, displayName, sceneLabel, recruitment = false, signal }) {
+  if (userProfile) {
+    const { nickname, gender, appearance, persona } = userProfile
+    return request('/characters/user/refine-appearance-draft', {
+      method: 'POST', body: { image, nickname, gender, appearance, persona }, signal,
+    })
+  }
   return request(recruitment ? '/characters/recruit/refine-appearance-draft' : '/characters/refine-appearance-draft', {
     method: 'POST',
     body: { image, base_prompt: basePrompt, display_name: displayName, scene_label: sceneLabel },
@@ -476,8 +513,8 @@ export function expandAppearanceDraft({ brief, characterId, basePrompt, displayN
 }
 
 export const getClothingLibrary = () => request('/characters/clothing-library')
-export const generateClothingAppearanceDraft = ({ characterId, basePrompt, scene, tags, brief, signal }) => request('/characters/clothing-appearance-draft', {
-  method: 'POST', body: { character_id: characterId, base_prompt: basePrompt, scene, tags, brief }, signal,
+export const generateClothingAppearanceDraft = ({ characterId, nickname, basePrompt, scene, tags, brief, signal }) => request('/characters/clothing-appearance-draft', {
+  method: 'POST', body: { character_id: characterId, nickname, base_prompt: basePrompt, scene, tags, brief }, signal,
 })
 
 /** 生成角色立绘任务（已有立绘时走对比确认，requirement 为额外需求 / prompt 为直接复用提示词） */
@@ -549,12 +586,12 @@ export async function deleteUserRelationship(id) {
   return request(`/user-relationships/${id}`, { method: 'DELETE' })
 }
 
-export function chatStream(characterId, message, clientMsgId, { imageMode, townContext, galgameMode, resume } = {}) {
+export function chatStream(characterId, message, clientMsgId, { imageMode, townContext, galgameMode, resume, stickerId } = {}) {
   const controller = new AbortController()
   let hasResponse = Boolean(resume)
   let detaching = false
   const path = `${BASE}/characters/${characterId}/chat`
-  const body = JSON.stringify({ message, client_msg_id: clientMsgId, image_mode: imageMode,
+  const body = JSON.stringify({ message, client_msg_id: clientMsgId, image_mode: imageMode, stickerId,
     force_image_gen: imageMode === 'force', ...(galgameMode ? { galgame_mode: true } : {}), townContext })
   const stream = new ReadableStream({
     async start(outerController) {
@@ -569,7 +606,7 @@ export function chatStream(characterId, message, clientMsgId, { imageMode, townC
         try {
           const res = await (accepted
             ? fetch(`${path}/${encodeURIComponent(clientMsgId)}?after=${after}`, { signal: attempt.signal, cache: 'no-store' })
-            : fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, signal: attempt.signal }))
+            : fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(townContext ? townPageHeader() : {}) }, body, signal: attempt.signal }))
             .finally(() => clearTimeout(timeout))
           hasResponse = true
           if (detaching) {
@@ -671,8 +708,8 @@ export async function getGroupMessages(id) {
   return request(`/groups/${id}/messages`)
 }
 
-export async function markGroupSeen(id) {
-  return request(`/groups/${id}/seen`, { method: 'POST' })
+export async function markGroupSeen(id, body) {
+  return request(`/groups/${id}/seen`, { method: 'POST', body, keepalive: true })
 }
 
 /** 冷场续聊：用户停留但没人说话时触发角色继续聊（消息经统一 SSE 到达） */
@@ -732,16 +769,26 @@ export async function fetchLorasFiles() {
   return request(`/config/loras-files`)
 }
 
+export async function fetchLoraCatalog({ refresh = false, signal } = {}) {
+  const data = await request(`/config/loras-catalog${refresh ? '?refresh=1' : ''}`, { signal })
+  if (!Array.isArray(data?.loras)) throw new Error('后端未返回 LoRA 目录，请重启后端服务后重试')
+  return data
+}
+
+export function editLoraProfile(id, body) {
+  return request('/config/loras-catalog/' + encodeURIComponent(id), { method: 'PATCH', body })
+}
+
+export function cacheAllLoraCatalog() {
+  return request('/config/loras-catalog/cache-all', { method: 'POST' })
+}
+
 export function fetchGlobalLoraSettings({ signal } = {}) {
   return request('/config/global-lora', { signal })
 }
 
 export function updateGlobalLora(loras, activePresetId) {
   return request('/config/global-lora', { method: 'PUT', body: { loras, activePresetId } })
-}
-
-export function updateGlobalLoraLibrary(loras, revision) {
-  return request('/config/global-lora/library', { method: 'PUT', body: { loras, revision } })
 }
 
 export function addGlobalLoraPreset(name, loras) {
@@ -929,6 +976,9 @@ export async function activateNovelaiProfile(id) {
 
 // ── Chat Memory ──
 async function jsonRequest(url, options) {
+  if (options?.method === 'POST' && url.startsWith(BASE + '/town/') && !/\/(?:heartbeat|move|dir|hold|release|carry)$/.test(url)) {
+    options = { ...options, headers: { ...options.headers, ...townPageHeader() } }
+  }
   const res = await fetch(url, options)
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw Object.assign(new Error(data.error || `Request failed (${res.status})`), { status: res.status, code: data.code, requestId: data.requestId, characterId: data.characterId })
@@ -1014,6 +1064,10 @@ export function retryFailedMemories() {
   return request(`/memory/retry-failed`, { method: 'POST' })
 }
 
+export function skipFailedMemoryIndexes(fragmentIds) {
+  return request('/memory/skip-failed', { method: 'POST', body: { fragmentIds } })
+}
+
 // ── World Settings ──
 export async function getWorldSettings() {
   return request(`/config/world-settings`)
@@ -1090,10 +1144,11 @@ export async function updateUserConfig(data) {
 
 // ── 测试画风（固定提示词，不存 DB；mode: 'chat' | 'moments'；prompt 可选覆盖默认；
 // sceneDesc 可选自由画面描述 → LLM 完善；reuseSceneLoras 复用上次自由画面测试匹配到的角色 lora）──
-export async function testStyle({ artist, width, height, mode = 'chat', prompt = '', sceneDesc = '', reuseSceneLoras = false, alreadyPrepared = false } = {}, { onPrompt } = {}) {
+export async function testStyle({ artist, width, height, mode = 'chat', prompt = '', sceneDesc = '', includeUser, reuseSceneLoras = false, alreadyPrepared = false } = {}, { onPrompt } = {}) {
   const body = { artist, width, height, mode };
   if (prompt) body.prompt = prompt;
   if (sceneDesc) body.sceneDesc = sceneDesc;
+  if (sceneDesc && typeof includeUser === 'boolean') body.includeUser = includeUser
   if (reuseSceneLoras) body.reuseSceneLoras = true;
   if (alreadyPrepared) body.alreadyPrepared = true;
   if (!onPrompt) return request('/images/test-style', { method: 'POST', body })
@@ -1248,8 +1303,8 @@ export async function markMomentsRead() {
   return request(`/moments/mark-read`, { method: 'POST' })
 }
 
-export async function generateMoment(characterId, topicId) {
-  return request(`/moments/generate`, { method: 'POST', body: { character_id: characterId, topic_id: topicId } })
+export async function generateMoment(characterId, topicId, withUser = false) {
+  return request(`/moments/generate`, { method: 'POST', body: { character_id: characterId, topic_id: topicId, withUser } })
 }
 
 export async function updateMoment(postId, content) {
@@ -1268,8 +1323,8 @@ export async function commentMoment(postId, content, replyToCommentId = null) {
 }
 
 /** 用户自己发朋友圈（文字 + 可选 base64 图片数组），角色随后陆续来评论 */
-export async function createUserMoment({ content, images = [] }) {
-  return request(`/moments/user-post`, { method: 'POST', body: { content, images } })
+export async function createUserMoment({ content, images = [], includeUser = false }) {
+  return request(`/moments/user-post`, { method: 'POST', body: { content, images, includeUser } })
 }
 
 export async function deleteMomentComment(postId, commentId) {
@@ -1303,10 +1358,17 @@ export function deletePortrait(id) {
 }
 
 // ── ComfyUI health ──
+export function imageRequestError(err) {
+  if (err instanceof TypeError && /fetch|network|load failed|terminated/i.test(err.message)) {
+    return '页面与邻舍后端的连接中断了。请确认邻舍仍在运行，刷新页面后重试。'
+  }
+  return err?.message || '生图请求失败，请稍后重试。'
+}
+
 export async function comfyuiHealth() {
   try {
     return await request(`/images/comfyui-health`)
-  } catch { return { connected: false } }
+  } catch (err) { return { connected: null, error: imageRequestError(err) } }
 }
 
 export function imageServiceStatus() {
@@ -1320,7 +1382,9 @@ export function regenerateEventImage(eventId, step, stepId) {
 export async function imageProviderHealth(data = {}) {
   try {
     return await request(`/images/provider-health`, { method: 'POST', body: data })
-  } catch { return { connected: false, provider: data.provider || 'comfyui' } }
+  } catch (err) {
+    return { connected: null, provider: data.provider || 'comfyui', error: imageRequestError(err) }
+  }
 }
 
 // ── Gift 送礼 ──
@@ -1486,8 +1550,8 @@ export async function markEventsRead() {
   return request(`/events/mark-read`, { method: 'POST' })
 }
 
-export async function generateEvent(characterId, eventTypeKey, customPrompt) {
-  return request(`/events/generate`, { method: 'POST', body: { characterId, eventTypeKey, customPrompt } })
+export async function generateEvent(characterId, eventTypeKey, customPrompt, withUser = false) {
+  return request(`/events/generate`, { method: 'POST', body: { characterId, eventTypeKey, customPrompt, withUser } })
 }
 
 /**
@@ -1723,8 +1787,12 @@ export async function getTodayNewspaper() {
 }
 
 // 历史期简目（最新在前，供期号导航）
-export async function listNewspaperEditions() {
-  return request(`/newspaper/editions`)
+export async function listNewspaperEditions({ favoritesOnly = false } = {}) {
+  return request(`/newspaper/editions${favoritesOnly ? '?favorites=1' : ''}`)
+}
+
+export function setNewspaperFavorite(id, favorite) {
+  return request(`/newspaper/editions/${id}/favorite`, { method: 'PUT', body: { favorite } })
 }
 
 // 按日期回看某一期
@@ -1910,6 +1978,12 @@ export function removeActiveEffect(effectId) {
 }
 
 // ── AI 小镇（世界页）──
+
+// 生活规则与地图、素材分开保存。只有主动细化会请求模型。
+export const getTownBehavior = mapId => jsonRequest(`${BASE}/town/maps/${mapId}/behavior`, { cache: 'no-store' })
+export const saveTownBehavior = (mapId, payload) => jsonRequest(`${BASE}/town/maps/${mapId}/behavior`, townJson('PUT', payload))
+export const suggestTownBehavior = (mapId, payload, signal) =>
+  jsonRequest(`${BASE}/town/maps/${mapId}/behavior/suggest`, { ...townJson('POST', payload), signal })
 
 // 全量快照：地图/POI/agents/玩家/天气/活跃相遇
 // mapId 省略 = 玩家当前那张图；显式指定用于出行前预载目标图（不含玩家坐标）
@@ -2164,8 +2238,8 @@ export function fetchTownNpcMessages(id) {
   return jsonRequest(`${BASE}/town/npcs/${id}/messages`)
 }
 
-export function chatWithTownNpc(id, message, { clientMessageId, worldId, worldEpoch } = {}) {
-  return jsonRequest(`${BASE}/town/npcs/${id}/chat`, townJson('POST', { message, clientMessageId, worldId, worldEpoch }))
+export function chatWithTownNpc(id, message, { clientMessageId, worldId, worldEpoch, openingLine } = {}) {
+  return jsonRequest(`${BASE}/town/npcs/${id}/chat`, townJson('POST', { message, clientMessageId, worldId, worldEpoch, openingLine }))
 }
 
 // 入住角色开关
@@ -2405,3 +2479,6 @@ export const getGodWork = session => request(`/god-says/work?session=${session}`
 export const decideGodChange = (id, version, decision) => request(`/god-says/changes/${id}/decision`, { method: 'POST', body: { version, decision } })
 
 export const stopGodBatch = id => request(`/god-says/batches/${id}/stop`, { method: 'POST' })
+
+export const getUserLooks = () => request('/characters/user/looks')
+export const applyUserLook = appearance => request('/characters/user/looks', { method: 'PUT', body: { appearance } })

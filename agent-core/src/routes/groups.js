@@ -7,7 +7,7 @@
  * POST   /api/groups/:id/avatar      上传/清除群头像（base64，空值 = 恢复成员拼图）
  * DELETE /api/groups/:id             解散（级联清理消息/记忆/摘要/向量）
  * GET    /api/groups/:id/messages    全部消息（含发言角色信息）
- * POST   /api/groups/:id/seen        清未读
+ * POST   /api/groups/:id/seen        更新阅读进度 { message_id } 或手动标为已读 { all: true }
  * POST   /api/groups/:id/chat        用户发言 → SSE 流式返回本轮剧本
  */
 import { Router } from 'express';
@@ -15,6 +15,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { getDb } from '../db/index.js';
+import { resolveUserSticker } from '../db/userParticipation.js';
 import { config } from '../config.js';
 import {
   groupConvId, getGroupWithMembers, writeGroupUserMessage, runGroupRound, isGroupRoundRunning,
@@ -72,12 +73,20 @@ function getLastMessagePreview(groupId) {
   };
 }
 
+function groupReadState(group) {
+  const { unread, latest_unread_id } = getDb().prepare(`
+    SELECT COUNT(*) AS unread, MAX(id) AS latest_unread_id FROM messages
+    WHERE conversation_id = ? AND role = 'assistant' AND id > ?
+  `).get(groupConvId(group.id), group.last_seen_message_id);
+  return {
+    last_seen_at: toISODate(group.last_seen_at),
+    last_seen_message_id: group.last_seen_message_id,
+    latest_unread_id,
+    unread,
+  };
+}
+
 function serializeGroup(group) {
-  const db = getDb();
-  const unread = db.prepare(`
-    SELECT COUNT(*) AS c FROM messages
-    WHERE conversation_id = ? AND role = 'assistant' AND created_at > COALESCE(?, '1970-01-01')
-  `).get(groupConvId(group.id), group.last_seen_at).c;
   return {
     id: group.id,
     name: group.name,
@@ -87,9 +96,8 @@ function serializeGroup(group) {
     avatar_path: group.avatar_path || null,
     idle_enabled: !!group.idle_enabled,
     last_message_at: toISODate(group.last_message_at),
-    last_seen_at: toISODate(group.last_seen_at),
     created_at: toISODate(group.created_at),
-    unread,
+    ...groupReadState(group),
     generating: isGroupRoundRunning(group.id),
     ...getLastMessagePreview(group.id),
     members: group.members.map(m => ({
@@ -312,11 +320,25 @@ router.get('/:id/messages', (req, res) => {
   res.json({ group: serializeGroup(group), messages });
 });
 
-// POST /api/groups/:id/seen — 清未读
+// 自动已读必须指定本群的消息。旧请求晚到、回看历史都不能把进度往回改。
 router.post('/:id/seen', (req, res) => {
   const db = getDb();
-  db.prepare(`UPDATE group_chats SET last_seen_at = datetime('now') WHERE id = ?`).run(req.params.id);
-  res.json({ ok: true });
+  const groupId = Number(req.params.id);
+  const conversationId = groupConvId(groupId);
+  let messageId = req.body?.message_id;
+  if (req.body?.all === true) {
+    messageId = db.prepare('SELECT MAX(id) FROM messages WHERE conversation_id = ?').pluck().get(conversationId) || 0;
+  } else if (!Number.isSafeInteger(messageId) || messageId <= 0 ||
+    !db.prepare('SELECT 1 FROM messages WHERE id = ? AND conversation_id = ?').get(messageId, conversationId)) {
+    return res.status(400).json({ error: '无效的群聊消息' });
+  }
+  db.prepare(`
+    UPDATE group_chats SET last_seen_message_id = ?, last_seen_at = datetime('now')
+    WHERE id = ? AND last_seen_message_id < ?
+  `).run(messageId, groupId, messageId);
+  const group = db.prepare('SELECT id, last_seen_at, last_seen_message_id FROM group_chats WHERE id = ?').get(groupId);
+  if (!group) return res.status(404).json({ error: '群不存在' });
+  res.json({ ok: true, ...groupReadState(group) });
 });
 
 // POST /api/groups/:id/nudge — 冷场续聊：用户在群里停留但没人说话，触发角色接着聊
@@ -357,13 +379,21 @@ router.post('/:id/chat', async (req, res) => {
   const { message, client_msg_id, messages: batch, truncate_after_msg_id } = req.body || {};
   const items = Array.isArray(batch) && batch.length > 0
     ? batch.filter(m => m && typeof m.text === 'string' && m.text.trim())
-    : (typeof message === 'string' && message.trim() ? [{ text: message, client_msg_id }] : []);
+    : (typeof message === 'string' && message.trim() ? [{ text: message, client_msg_id, stickerId: req.body.stickerId }] : []);
   if (items.length === 0) {
     return res.status(400).json({ error: 'message is required' });
   }
   const groupId = parseInt(req.params.id, 10);
   const group = getGroupWithMembers(groupId);
   if (!group) return res.status(404).json({ error: '群不存在' });
+
+  // Reject removed stickers before interrupting a round or partially saving a batch.
+  for (const item of items) {
+    if (item.stickerId == null || resolveUserSticker(getDb(), item.stickerId, item.text)) continue;
+    if (item.client_msg_id && getDb().prepare("SELECT 1 FROM raw_messages WHERE conversation_id=? AND client_msg_id=? AND role='user'")
+      .get(groupConvId(groupId), item.client_msg_id)) continue;
+    return res.status(400).json({ error: '表情包已移除' });
+  }
 
   // 开启本轮 LLM 调用统计（剧本生成 + 生图 prompt + 按配置轮次推进的历史摘要）
   beginTurn(groupConvId(groupId));
@@ -388,7 +418,7 @@ router.post('/:id/chat', async (req, res) => {
     }
 
     for (const item of items) {
-      const { msgId, rawId, duplicate } = writeGroupUserMessage(groupId, item.text, item.client_msg_id);
+      const { msgId, rawId, duplicate } = writeGroupUserMessage(groupId, item.text, item.client_msg_id, item.stickerId);
       send('msg_saved', {
         id: msgId, raw_id: rawId, role: 'user', client_msg_id: item.client_msg_id || null,
         created_at: new Date().toISOString(), duplicate: !!duplicate,

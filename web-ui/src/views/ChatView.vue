@@ -231,6 +231,7 @@
           </div>
           <span v-if="forceTipVisible" class="force-img-tip" :class="{ 'is-mobile': isMobile }">{{ imageGenModeLabel }}</span>
         </div>
+        <UserStickers :disabled="chat.streaming || !chat.activeCharId" @send="(text, sticker) => chat.sendMessage(text, 'off', { sticker })" />
         <textarea ref="inputEl" v-model="inputText" class="chat-input"
           placeholder="输入消息..." :aria-label="$msg('chat.input')" rows="1"
           @keydown.enter.exact="sendOnEnter"
@@ -358,8 +359,8 @@
         <div class="sp-divider"></div>
 
         <!-- 删除角色 -->
-        <div role="button" tabindex="0" class="sp-btn sp-btn-danger" :class="{ 'is-disabled': deleting || chat.activeChar?.name === 'default' }" :aria-disabled="deleting || chat.activeChar?.name === 'default'"
-          :title="chat.activeChar?.name === 'default' ? '不能删除默认Agent' : ''" @click="deleteChar" @keydown.enter.prevent="deleteChar" @keydown.space.prevent="deleteChar">
+        <div role="button" tabindex="0" class="sp-btn sp-btn-danger" :class="{ 'is-disabled': deleteDisabled }" :aria-disabled="deleteDisabled"
+          :title="chat.characterDeleteBlockReason" @click="deleteChar" @keydown.enter.prevent="deleteChar" @keydown.space.prevent="deleteChar">
           <svg class="sp-btn-icon" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg"><path d="M512 179.2l390.4 627.2H128l384-627.2m0-64c-19.2 0-44.8 12.8-51.2 32l-390.4 627.2c-25.6 44.8 6.4 96 51.2 96H896c51.2 0 83.2-57.6 51.2-96l-384-627.2c-6.4-19.2-32-32-51.2-32z" fill="currentColor"/><path d="M512 640c-19.2 0-32-12.8-32-32v-192c0-19.2 12.8-32 32-32s32 12.8 32 32v192c0 19.2-12.8 32-32 32z" fill="currentColor"/><path d="M512 723.2m-32 0a32 32 0 1 0 64 0 32 32 0 1 0-64 0Z" fill="currentColor"/></svg>
           {{ deleting ? '删除中...' : $ui('删除{0}', [characterLabel(chat.activeChar)]) }}
         </div>
@@ -631,6 +632,7 @@
 <script setup>
 import { uiText } from '../i18n/display.js'
 import { characterLabel, msg as tr, locale, chatDividerTime } from '../i18n/index.js'
+import UserStickers from '../components/UserStickers.vue'
 import ModSlot from '../components/mods/ModSlot.vue'
 import LinsheModal from '../components/ui/LinsheModal.vue'
 
@@ -1121,6 +1123,7 @@ const showRelationGraph = ref(false)
 const detailModalRef = ref(null)
 const clearing = ref(false)
 const deleting = ref(false)
+const deleteDisabled = computed(() => deleting.value || !chat.activeChar || !!chat.characterDeleteBlockReason)
 
 // 关闭关系图后刷新详情中的关系数据
 watch(showRelationGraph, (val) => {
@@ -1490,9 +1493,8 @@ async function onCharSaved(c) {
   await chat.loadCharacters()
 }
 
-async function onCharDeleted(c) {
+function onCharDeleted() {
   showEditor.value = false
-  await chat.loadCharacters()
   router.push('/tavern')
 }
 
@@ -1524,18 +1526,26 @@ async function clearChatHistory() {
   try { await chat.clearActiveMessages() } catch (err) { toastFn(err.message, 'error') } finally { clearing.value = false }
 }
 
-// 设置面板中的删除角色（保留兼容）
+// 确认后只删除弹窗中显示的角色。
 async function deleteChar() {
-  if (deleting.value || chat.activeChar?.name === 'default') return
+  if (deleteDisabled.value) return
+  const character = chat.activeChar
   showSettings.value = false
   const ok = await confirmFn({
     get title() { return tr('common.delete') },
-    get message() { return tr('chat.deleteAsk', '', { name: characterLabel(chat.activeChar) }) },
+    get message() { return tr('chat.deleteAsk', '', { name: characterLabel(character) }) },
     get okText() { return tr('common.delete') }, danger: true,
-})
-if (!ok) return
-deleting.value = true
-try { await chat.deleteActiveCharacter() } catch (err) { toastFn(err.message, 'error') } finally { deleting.value = false }
+  })
+  if (!ok) return
+  deleting.value = true
+  try {
+    await chat.deleteCharacter(character.id)
+    onCharDeleted()
+  } catch (err) {
+    toastFn(err.message, 'error')
+  } finally {
+    deleting.value = false
+  }
 }
 
 async function removeAvatar() {
@@ -2380,8 +2390,8 @@ function renderContent(text) {
 .wake-btn {
   background: linear-gradient(135deg, #6ee7a0 0%, #22b573 100%);
   box-shadow: 0 2px 8px rgba(34, 181, 115, 0.25);
-  /* 待机时每隔几秒抖一下，提示可以摇醒 */
-  animation: wake-nudge 3s ease-in-out infinite;
+  /* 入口出现时提示一次，点击叫醒后才持续摇动。 */
+  animation: wake-nudge 0.55s ease-in-out;
 }
 .wake-btn:hover {
   box-shadow: 0 4px 16px rgba(34, 181, 115, 0.35);
@@ -2395,14 +2405,13 @@ function renderContent(text) {
   50% { transform: rotate(12deg); }
   75% { transform: rotate(-8deg); }
 }
-/* 周期待机抖动：3s 一个周期，前 0.55s 抖动、其余时间静止 */
 @keyframes wake-nudge {
-  0%, 19%, 100% { transform: rotate(0deg); }
-  3% { transform: rotate(-14deg) scale(1.08); }
-  6% { transform: rotate(12deg) scale(1.08); }
-  9% { transform: rotate(-9deg) scale(1.08); }
-  13% { transform: rotate(7deg) scale(1.05); }
-  16% { transform: rotate(-3deg) scale(1.02); }
+  0%, 100% { transform: rotate(0deg); }
+  16% { transform: rotate(-14deg) scale(1.08); }
+  33% { transform: rotate(12deg) scale(1.08); }
+  49% { transform: rotate(-9deg) scale(1.08); }
+  71% { transform: rotate(7deg) scale(1.05); }
+  87% { transform: rotate(-3deg) scale(1.02); }
 }
 
 /* ── 发送按钮：圆形 + 渐变 + 发光 + 启停缓动 ── */

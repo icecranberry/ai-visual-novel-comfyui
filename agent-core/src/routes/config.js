@@ -3,7 +3,6 @@ import { Router } from 'express';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { load as yamlLoad } from 'js-yaml';
 import { config, GROUP_SUMMARY_MAX_ROUNDS, updateComfyConfig, getNovelaiApiKey, updateFeatureFlag, getLlmConfig, getLlmApiKey, updateLlmConfig, updateUserConfig, getUserConfig, updateProactiveFreq, updateEventFreq, updateMomentFreq, updateBackgroundConcurrency, updateDisturbMode, updateDisturbSettings, updateWorkflowMode, updateWorkflowScene, updateWorkflowCustomTemplate, getWorkflowConfig, getLlmProfiles, getActiveProfileId, getProfileConnection, getLlmRouting, updateLlmRouting, addLlmProfile, deleteLlmProfile, activateLlmProfile, syncActiveLlmProfile, getNovelaiProfiles, getActiveNovelaiProfileId, addNovelaiProfile, deleteNovelaiProfile, activateNovelaiProfile, updateWeatherConfig, updateHiresSettings, updateHiresLora, updateGroupSummaryInterval, updateGroupTemperature, updateGroupActivity, updateScheduleRefreshDays,
   getGlobalLoraSettings, updateGlobalLora, addGlobalLoraPreset, activateGlobalLoraPreset, deleteGlobalLoraPreset, updateGlobalLoraLibrary, getDraftLlmApiKey,
 } from '../config.js';
@@ -15,6 +14,7 @@ import { broadcast } from '../services/unifiedStreamBus.js';
 import { listWorldSettings, getActiveWorldSetting, getWorldSettingById, createWorldSetting, updateWorldSetting, deleteWorldSetting, activateWorldSetting } from '../db/index.js';
 import { DEFAULT_GLOBAL_RULES } from '../db/seedData.js';
 import { restartProactiveFreq } from '../services/proactiveChatScheduler.js';
+import { pauseAllLife } from '../services/lifeTrajectories/scheduler.js';
 import { restartEventScheduler } from '../services/eventScheduler.js';
 import { refreshMomentFrequency } from '../services/momentScheduler.js';
 import { restartComfyClient } from '../services/comfyClient.js';
@@ -27,11 +27,13 @@ import { getMemorySettings, saveMemorySettings, normalizeMemorySettings } from '
 import { getPreferredMemoryEmbeddingProfile, testEmbeddingProvider, testRerankerProvider } from '../services/memory/memoryProviders.js';
 import { reindexAllMemories } from '../services/memory/memoryRepository.js';
 import { buildLanguageStylePolishRequest } from '../services/worldLanguageStylePolish.js';
+import { classifyWorldTier } from '../services/worldTierClassifier.js';
 import { chatSync as chatSyncWithLorebook } from '../services/lorebook/runtime.js';
 
 import { getSetting, setSetting } from '../db/settings.js';
 import { selectedChatLocale } from '../services/chatLanguage.js';
 import { isSupportedLocale } from '../shared/locales.js';
+import { editLoraProfile, getLoraFiles, getLoraCatalog, readLoraPreview, cacheAllLoras } from '../services/loraCatalog.js';
 
 const router = Router();
 
@@ -357,6 +359,7 @@ router.put('/features', (req, res) => {
     return res.status(400).json({ error: `Invalid feature key: ${key}` });
   }
   if (key === 'privateChatNarration') broadcast('private_chat_narration', { enabled: config.features.privateChatNarration });
+  if (key === 'schedule' && config.features.schedule === false) pauseAllLife(getDb());
   if (key === 'serializeBackgroundLLM') {
     applyFromConfig(config);
   }
@@ -684,11 +687,10 @@ router.get('/user', (req, res) => {
   res.json({ ...user, nicknameIsDefault });
 });
 
-// PUT /api/config/user — 更新用户昵称 + 性别 + 外观 + 其他说明
+// PUT /api/config/user — 更新酒馆个人资料与参与设置
 router.put('/user', (req, res) => {
-  const { nickname, gender, appearance, persona } = req.body;
-  updateUserConfig({ nickname, gender, appearance, persona });
-  if (nickname !== undefined) setSetting('user_nickname_chosen', '1');
+  updateUserConfig(req.body);
+  if (req.body.nickname !== undefined) setSetting('user_nickname_chosen', '1');
   res.json({ ok: true, ...getUserConfig() });
 });
 
@@ -729,132 +731,55 @@ router.post('/user-avatar', (req, res) => {
   res.json({ ok: true, avatar_path: `/avatars/user_avatar.png?v=${mtime}` });
 });
 
-// GET /api/config/loras-files — 从 launcher_config.json 读取 comfyui_exe，推导 loras 文件夹，并解析 extra_model_paths.yaml 获取外部路径
-router.get('/loras-files', (req, res) => {
+// GET /api/config/loras-catalog — LoRA 目录、侧车元数据、CivitAI 元数据与本地预览
+router.get('/loras-catalog', async (req, res) => {
   try {
-    const __filename = fileURLToPath(import.meta.url);
-    const projectRoot = path.dirname(path.dirname(path.dirname(__filename)));
-    const launcherConfigPath = path.join(projectRoot, '..', 'launcher_config.json');
+    res.set('Cache-Control', 'no-store')
+    res.json(await getLoraCatalog({ comfyUrl: config.comfyui.url, force: req.query.refresh === '1' }))
+  } catch (error) {
+    res.status(500).json({ loras: [], cacheableCount: 0, lorasDir: null, error: error.message })
+  }
+})
 
-    if (!fs.existsSync(launcherConfigPath)) {
-      return res.json({ files: [], lorasDir: null, error: 'launcher_config.json 不存在，请先在启动器中配置 ComfyUI 路径' });
-    }
+// 手动资料只关联已扫描的模型，不接受客户端文件路径。
+router.patch('/loras-catalog/:id', async (req, res) => {
+  if (!/^[a-f0-9]{20}$/.test(req.params.id)) return res.status(400).json({ error: '无效的 LoRA 标识' })
+  try {
+    res.json(await editLoraProfile(req.params.id, req.body, config.comfyui.url))
+  } catch (error) {
+    res.status(error.status || 500).json({ error: error.message })
+  }
+})
 
-    const launcherConfig = JSON.parse(fs.readFileSync(launcherConfigPath, 'utf-8'));
-    const comfyuiExe = launcherConfig.comfyui_exe;
-    if (!comfyuiExe) {
-      return res.json({ files: [], lorasDir: null, error: 'comfyui_exe 未配置，请先在启动器中设置 ComfyUI 启动器路径' });
-    }
+// 按需补全缺失的 LoRA 资料
+router.post('/loras-catalog/cache-all', async (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store')
+    res.json(await cacheAllLoras(config.comfyui.url))
+  } catch (error) {
+    res.status(500).json({ running: false, total: 0, done: 0, failed: 0, error: error.message })
+  }
+})
 
-    const rootDir = path.dirname(comfyuiExe);
-    const defaultLoraDir = path.join(rootDir, 'ComfyUI', 'models', 'loras');
+// GET /api/config/lora-preview/:id — 只允许已扫描 LoRA 的本地或缓存预览图
+router.get('/lora-preview/:id', async (req, res) => {
+  try {
+    const id = String(req.params.id || '')
+    if (!/^[a-f0-9]{20}$/.test(id)) return res.status(400).json({ error: '无效的 LoRA 标识' })
+    const preview = await readLoraPreview(id, config.comfyui.url, req.query.auto === '1')
+    if (!preview) return res.status(404).json({ error: '暂无预览图' })
+    res.set('Content-Type', preview.contentType)
+    res.set('Cache-Control', 'private, max-age=3600')
+    res.send(preview.buffer)
+  } catch (error) {
+    res.status(500).json({ error: error.message })
+  }
+})
 
-    // 收集所有待扫描目录
-    const scanDirs = new Set();
-    const dirSourceMap = new Map(); // absPath → source groupName
-
-    if (fs.existsSync(defaultLoraDir)) {
-      scanDirs.add(defaultLoraDir);
-    }
-
-    // 读取额外 LoRA 文件夹（launcher_config.json 中的 extra_lora_folders，多个用;分隔）
-    const extraFoldersStr = launcherConfig.extra_lora_folders;
-    if (extraFoldersStr && typeof extraFoldersStr === 'string') {
-      extraFoldersStr.split(';').map(s => s.trim()).filter(Boolean).forEach(folder => {
-        const absPath = path.resolve(folder);
-        if (fs.existsSync(absPath)) {
-          scanDirs.add(absPath);
-          dirSourceMap.set(absPath, 'custom');
-        }
-      });
-    }
-
-    // 解析 extra_model_paths.yaml（可能在 rootDir 或 rootDir/ComfyUI 下）
-    let yamlPath = path.join(rootDir, 'extra_model_paths.yaml');
-    if (!fs.existsSync(yamlPath)) {
-      yamlPath = path.join(rootDir, 'ComfyUI', 'extra_model_paths.yaml');
-    }
-    if (fs.existsSync(yamlPath)) {
-      const yamlDir = path.dirname(yamlPath);
-      try {
-        const yamlContent = yamlLoad(fs.readFileSync(yamlPath, 'utf-8'));
-        if (yamlContent && typeof yamlContent === 'object') {
-          for (const [groupName, groupConfig] of Object.entries(yamlContent)) {
-            if (!groupConfig || typeof groupConfig !== 'object') continue;
-            const basePath = groupConfig.base_path;
-            const lorasField = groupConfig.loras;
-            if (!basePath || lorasField === undefined) continue;
-
-            const lorasValues = Array.isArray(lorasField)
-              ? lorasField
-              : typeof lorasField === 'string' ? [lorasField] : [];
-
-            for (const lv of lorasValues) {
-              if (typeof lv !== 'string') continue;
-              const lines = lv.split('\n').map(s => s.trim()).filter(Boolean);
-              for (const line of lines) {
-                const absPath = path.resolve(yamlDir, basePath, line === '.' ? '.' : line);
-                if (fs.existsSync(absPath)) {
-                  scanDirs.add(absPath);
-                  dirSourceMap.set(absPath, groupName);
-                }
-              }
-            }
-          }
-        }
-      } catch (yamlErr) {
-        console.warn('[loras-files] extra_model_paths.yaml 解析失败，仅扫描默认目录:', yamlErr.message);
-      }
-    }
-
-    // 遍历所有目录收集 .safetensors 文件
-    const files = [];
-    const seen = new Set();
-
-    function walkDir(dir) {
-      const entries = fs.readdirSync(dir, { withFileTypes: true });
-      for (const entry of entries) {
-        const fullPath = path.join(dir, entry.name);
-        if (entry.isDirectory()) {
-          walkDir(fullPath);
-        } else if (entry.isFile() && entry.name.toLowerCase().endsWith('.safetensors')) {
-          const relToDefault = path.relative(defaultLoraDir, fullPath);
-          const isDefault = !relToDefault.startsWith('..') && !path.isAbsolute(relToDefault);
-
-          if (isDefault) {
-            const name = relToDefault;
-            if (!seen.has(name)) {
-              seen.add(name);
-              files.push({ name, path: fullPath, source: null });
-            }
-          } else {
-            const name = entry.name;
-            let source = 'unknown';
-            for (const [absPath, groupName] of dirSourceMap) {
-              const rel = path.relative(absPath, fullPath);
-              if (!rel.startsWith('..') && !path.isAbsolute(rel)) {
-                source = groupName;
-                break;
-              }
-            }
-            const key = name + '|' + source;
-            if (!seen.has(key)) {
-              seen.add(key);
-              files.push({ name, path: fullPath, source });
-            }
-          }
-        }
-      }
-    }
-
-    for (const dir of scanDirs) {
-      walkDir(dir);
-    }
-
-    files.sort((a, b) => a.name.localeCompare(b.name));
-    console.log(`[loras-files] ${files.length} files from ${scanDirs.size} dir(s)`);
-
-    res.json({ files, lorasDir: defaultLoraDir });
+// 小镇等只需要文件名的入口与 LoRA 管理使用相同的模型来源。
+router.get('/loras-files', async (req, res) => {
+  try {
+    res.json(await getLoraFiles(config.comfyui.url));
   } catch (err) {
     res.status(500).json({ files: [], lorasDir: null, error: err.message });
   }
@@ -1038,22 +963,56 @@ router.get('/world-settings', (req, res) => {
   res.json({ list: listWorldSettings() });
 });
 
+async function resolveWorldTierForContent(content, fallbackTier = null) {
+  const trimmed = String(content || '').trim();
+  if (!trimmed) return 1;
+  try {
+    const result = await classifyWorldTier(trimmed);
+    console.log(`[world-settings] LLM graded tier=${result.tier}${result.reason ? ` (${result.reason})` : ''}`);
+    return result.tier;
+  } catch (err) {
+    console.warn('[world-settings] tier classify failed, keeping fallback:', err.message);
+    return fallbackTier;
+  }
+}
+
 // POST /api/world-settings — 创建新世界观
-router.post('/world-settings', (req, res) => {
+router.post('/world-settings', async (req, res) => {
   const { name, content, language_style } = req.body;
   if (language_style !== undefined && typeof language_style !== 'string') return res.status(400).json({ error: '语言风格必须是文本' });
   if (!name?.trim()) return res.status(400).json({ error: 'name is required' });
-  const item = createWorldSetting({ name: name.trim(), content: content?.trim() || '', language_style: language_style?.trim() });
+  const trimmedContent = content?.trim() || '';
+  const content_tier = await resolveWorldTierForContent(trimmedContent, null);
+  const item = createWorldSetting({
+    name: name.trim(),
+    content: trimmedContent,
+    language_style: language_style?.trim(),
+    content_tier,
+  });
   res.json({ ok: true, item });
 });
 
 // PUT /api/world-settings/:id — 编辑某个世界观
-router.put('/world-settings/:id', (req, res) => {
+router.put('/world-settings/:id', async (req, res) => {
   const id = parseInt(req.params.id, 10);
-  if (!id || !getWorldSettingById(id)) return res.status(404).json({ error: 'not found' });
+  const existing = id ? getWorldSettingById(id) : null;
+  if (!existing) return res.status(404).json({ error: 'not found' });
   const { name, content, language_style } = req.body;
   if (language_style !== undefined && typeof language_style !== 'string') return res.status(400).json({ error: '语言风格必须是文本' });
-  const item = updateWorldSetting(id, { name: name?.trim(), content: content?.trim(), language_style: language_style?.trim() });
+  const trimmedContent = content !== undefined ? content.trim() : undefined;
+  let content_tier;
+  if (trimmedContent !== undefined) {
+    const contentChanged = trimmedContent !== String(existing.content || '').trim();
+    if (contentChanged || existing.content_tier == null) {
+      content_tier = await resolveWorldTierForContent(trimmedContent, contentChanged ? null : existing.content_tier);
+    }
+  }
+  const item = updateWorldSetting(id, {
+    name: name?.trim(),
+    content: trimmedContent,
+    language_style: language_style?.trim(),
+    content_tier,
+  });
   res.json({ ok: true, item });
 });
 
@@ -1066,10 +1025,19 @@ router.delete('/world-settings/:id', (req, res) => {
 });
 
 // POST /api/world-settings/:id/activate — 切换激活某个世界观
-router.post('/world-settings/:id/activate', (req, res) => {
+router.post('/world-settings/:id/activate', async (req, res) => {
   const id = parseInt(req.params.id, 10);
-  const item = activateWorldSetting(id);
+  let item = activateWorldSetting(id);
   if (!item) return res.status(404).json({ error: 'not found' });
+  if (String(item.content || '').trim() && item.content_tier == null) {
+    const tier = await resolveWorldTierForContent(item.content, null);
+    if (tier != null) {
+      item = updateWorldSetting(id, { content_tier: tier }) || item;
+    }
+  } else if (!String(item.content || '').trim() && item.content_tier !== 1) {
+    item = updateWorldSetting(id, { content_tier: 1 }) || item;
+  }
+  console.log(`[world-settings] activated #${item.id} "${item.name}" (content_tier=${item.content_tier ?? 'unset'})`);
   res.json({ ok: true, item });
 });
 

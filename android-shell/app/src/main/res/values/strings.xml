@@ -4,7 +4,7 @@
     <string name="welcome_title" translatable="false">@string/app_title</string>
     <string name="url_hint" translatable="false">http://192.168.x.x:3099</string>
 
-    <string name="setup_hint">Enter the local address shown on your computer.</string>
+    <string name="setup_hint">Enter a LAN or tunnel address. For HTTPS tunnels, include https://</string>
     <string name="section_server">Server address</string>
     <string name="swipe_hint">Swipe up to open</string>
     <string name="url_empty_hint">Enter a server address first.</string>
@@ -63,4 +63,12 @@
     <string name="album_write">Could not write to the album</string>
     <string name="album_publish">Could not add the image to the album</string>
     <string name="album_create">Could not create the album</string>
+    <string name="https_required">This port may require HTTPS. Check the address below and swipe up again.</string>
+    <string name="tls_error">Cannot verify the certificate. Check the domain, expiry date and device clock.</string>
+    <string name="tls_new">This server uses a self-signed certificate</string>
+    <string name="tls_changed">The server certificate has changed. Verify it again.</string>
+    <string name="tls_details">%1$s\n\nSHA-256\n%2$s\n\nCompare this fingerprint with the one on your computer. Once trusted, this certificate will be used for web access and background notifications.</string>
+    <string name="tls_confirm">Verified. Trust and connect</string>
+    <string name="tls_forget">Forget the self-signed certificate for this address</string>
+    <string name="tls_removed">Trust removed. Verify the certificate the next time you connect.</string>
 </resources>

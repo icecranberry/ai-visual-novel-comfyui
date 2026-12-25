@@ -1,3 +1,8 @@
+import { getUserImageName, namedUserAppearance } from '../services/userSearch.js';
+import { generateStudioScenePrompt } from '../services/imageStudioScene.js';
+import { makeUserPicture } from '../services/userPictures.js';
+import { userSubject } from '../services/userSubject.js';
+import { saveSubjects, setUserLook, userLooks } from '../db/userParticipation.js';
 import { Router } from 'express';
 import { notifyCode } from '../mods/codeBus.js';
 import fs from 'fs';
@@ -26,6 +31,11 @@ import { forceProactiveNow } from '../services/proactiveChatScheduler.js';
 import { saveBase64Image, deleteImageFileByUrl, imageUrlExists, buildImageUrl, getImageDir, getPendingDir } from '../services/imagePaths.js';
 import { generateSchedule, assignNextRefreshTime, snapshotTodaySchedule } from '../services/scheduleGenerator.js';
 import { invalidateCache as invalidateScheduleCache, syncSleepingState } from '../services/scheduleManager.js';
+import { setLifeEnabled, setLifeLimit, pauseLife, pauseAllLife, lifeAvailability } from '../services/lifeTrajectories/scheduler.js';
+import { journalMonth, timeline } from '../services/lifeTrajectories/timeline.js';
+import { broadcast } from '../services/unifiedStreamBus.js';
+import { LIMITS } from '../services/lifeTrajectories/budget.js';
+import { running as lifeRunning } from '../services/lifeTrajectories/repository.js';
 import { assignFontForNewCharacter } from '../services/handwritingFontService.js';
 import { refresh as refreshCharSearch } from '../services/characterSearch.js';
 import { listCharacterOutfits, createCharacterOutfit, updateCharacterOutfit, deleteCharacterOutfit } from '../services/outfitService.js';
@@ -59,26 +69,60 @@ router.post('/reference-image', async (req, res) => {
 
 router.get('/clothing-library', (_req, res) => res.json(getClothingLibrary()));
 
+router.get('/user/stickers', (_req, res) => {
+  res.json(getDb().prepare('SELECT id,label,url FROM user_stickers ORDER BY id DESC').all());
+});
+router.post('/user/stickers', async (req, res) => {
+  const label = typeof req.body?.label === 'string' ? req.body.label.trim() : '';
+  if (!label || label.length > 40 || /[\r\n\[\]]/.test(label)) return res.status(400).json({ error: '请输入 1 至 40 字的表情或动作' });
+  try {
+    const db = getDb();
+    const url = await makeUserPicture(db, { expression: label });
+    const id = db.prepare('INSERT INTO user_stickers(label,url) VALUES(?,?)').run(label, url).lastInsertRowid;
+    res.json({ id, label, url });
+  } catch (error) { res.status(error.status || 502).json({ error: error.message }); }
+});
+router.delete('/user/stickers/:id', (req, res) => {
+  // Sent messages retain the original file.
+  getDb().prepare('DELETE FROM user_stickers WHERE id=?').run(req.params.id);
+  res.json({ ok: true });
+});
+router.get('/user/looks', (_req, res) => res.json({ looks: userLooks(getDb()) }));
+router.put('/user/looks', (req, res) => {
+  const { appearance } = req.body || {};
+  if (appearance == null || typeof appearance !== 'string' || appearance.length > 2400) {
+    return res.status(400).json({ error: '无效的造型描述' });
+  }
+  const db = getDb();
+  if (appearance.trim()) {
+    const expiry = db.prepare("SELECT datetime('now','+1 day') AS value").get().value;
+    setUserLook(db, 'outfit', appearance.trim(), expiry);
+  } else db.prepare('DELETE FROM user_looks').run();
+  res.json({ looks: userLooks(db) });
+});
+
 // 衣服库只生成草稿，确认应用后由详情卡走既有场景服装保存链路。
 router.post('/clothing-appearance-draft', async (req, res) => {
   const { character_id: characterId, base_prompt: basePrompt, scene = 'work', tags, brief = '' } = req.body || {};
   let entries;
   try { entries = resolveClothingTags(tags, scene); } catch (error) { return res.status(400).json({ error: error.message }); }
-  if (!Number.isSafeInteger(Number(characterId)) || Number(characterId) <= 0) return res.status(400).json({ error: '角色 ID 无效' });
+  const self = characterId === 'user';
+  if (!self && (!Number.isSafeInteger(Number(characterId)) || Number(characterId) <= 0)) return res.status(400).json({ error: '角色 ID 无效' });
   if (typeof basePrompt !== 'string' || !basePrompt.trim() || basePrompt.length > 100000) return res.status(400).json({ error: '缺少有效的人格卡内容' });
   if (typeof brief !== 'string' || brief.length > 2000) return res.status(400).json({ error: '补充要求不能超过 2000 字' });
-  const character = getDb().prepare('SELECT id, short_prompt, base_prompt FROM characters WHERE id = ?').get(Number(characterId));
+  const character = self ? userSubject(getDb(), req.body.nickname) : getDb().prepare('SELECT id, short_prompt, base_prompt FROM characters WHERE id = ?').get(Number(characterId));
   if (!character) return res.status(404).json({ error: '角色不存在' });
   try {
     const world = getWorldSetting();
     const messages = buildClothingAppearanceMessages({
       systemRules: getSystemRulesWithWorld({ roleplay: false }),
       worldRule: world ? getWorldIntegrationRule('interaction') : '',
-      persona: buildCharacterPersona({ ...character, base_prompt: basePrompt }, { variant: 'full', outfits: null }),
+      persona: self ? ['称呼：' + character.display_name, basePrompt, character.supplement].filter(Boolean).join('\n') : buildCharacterPersona({ ...character, base_prompt: basePrompt }, { variant: 'full', outfits: null }),
       scene, entries, brief: brief.trim(),
     });
-    const raw = await chatSync(messages, { temperature: 0.6, featureId: 'character.wardrobe', label: '衣服库外观生成' });
-    res.json({ appearance: parseClothingAppearance(raw, entries, scene), tags: entries.map(entry => entry.tag) });
+    const raw = await chatSync(messages, { temperature: 0.6, featureId: 'character.wardrobe', label: '衣服库外观生成', ...(self && { lorebook: { userName: character.display_name } }) });
+    const appearance = parseClothingAppearance(raw, entries, scene, self ? character.display_name : '');
+    res.json({ appearance: self ? namedUserAppearance(appearance, character.display_name) : appearance, tags: entries.map(entry => entry.tag) });
   } catch (error) {
     res.status(502).json({ error: `生成服装提示词失败：${error.message}` });
   }
@@ -96,7 +140,9 @@ function previewText(row) {
 // GET /api/characters — 列出角色，含最近消息摘要
 router.get('/', (req, res) => {
   const db = getDb();
-  const characters = db.prepare('SELECT * FROM characters').all();
+  const available = lifeRunning(db);
+  const characters = db.prepare(`SELECT c.*,COALESCE(l.enabled,1) AS life_tracks_enabled
+    FROM characters c LEFT JOIN life_actors l ON l.character_id=c.id`).all();
 
   // 聚合查询代替每角色 4 条子查询（N+1 → 固定 4 条，规模不随角色数增长）
   const lastByConv = db.prepare(`
@@ -139,6 +185,7 @@ router.get('/', (req, res) => {
     const userRel = userRelMap.get(c.id);
     return {
       ...c,
+      life_tracks_available: available,
       last_message: last ? previewText(last) : null,
       last_dialogue: last?.speaker === 'narrator'
         ? parts.findLast(row => row.speaker !== 'narrator' && row.content)?.content.slice(0, 80) || ''
@@ -190,9 +237,9 @@ router.post('/', (req, res) => {
         try {
           const character = db.prepare('SELECT id, display_name, base_prompt FROM characters WHERE id = ?').get(newCharId);
           if (character) {
-            await generateSchedule(character);
+            const generated = await generateSchedule(character);
             assignNextRefreshTime(newCharId);
-            snapshotTodaySchedule(newCharId);
+            snapshotTodaySchedule(newCharId, false, generated.lifeDraft);
             syncSleepingState(newCharId);
             invalidateScheduleCache(newCharId);
             console.log(`[char] Schedule generated for new character "${newCharDisplayName}"`);
@@ -397,6 +444,73 @@ router.put('/:id/pin', (req, res) => {
   res.json({ ok: true, pinned: val });
 });
 
+// 按正文结算时间计数，预告和后补的照片不重复提醒。酒馆无需拉取整页手账。
+const LIFE_SEEN = 'last_life_tracks_seen_ms';
+function lifeUnread(db, now) {
+  return db.prepare(`SELECT COUNT(*) AS count, MAX(settled_ms) AS latest
+    FROM life_steps WHERE status='settled' AND end_ms<=? AND settled_ms>? AND settled_ms<=?`)
+    .get(now, Number(getSetting(LIFE_SEEN)) || 0, now);
+}
+
+router.get('/life-tracks/unread-count', (_req, res) => {
+  const { count } = lifeUnread(getDb(), Date.now());
+  res.json({ count });
+});
+
+router.post('/life-tracks/mark-read', (req, res) => {
+  const through = req.body?.through;
+  if (!Number.isSafeInteger(through) || through <= 0 || through > Date.now()) {
+    return res.status(400).json({ error: '无效的手账阅读时间' });
+  }
+  // 使用「大家」返回的结算时间。迟到的确认不能覆盖新记录或让已读时间倒退。
+  if (through > (Number(getSetting(LIFE_SEEN)) || 0)) {
+    setSetting(LIFE_SEEN, through);
+    broadcast('life_tracks_changed', { readThrough: through });
+  }
+  res.json({ ok: true });
+});
+
+router.get('/life-tracks', (req, res) => {
+  const id = req.query.character_id === undefined ? null : Number(req.query.character_id);
+  const { before, since, month, through } = req.query;
+  const validMonth = month === 'latest' ? id !== null : typeof month === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(month);
+  if ((id !== null && (!Number.isSafeInteger(id) || id <= 0)) ||
+      (month !== undefined && (!validMonth || before || through)) ||
+      (through !== undefined && (typeof through !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(through))) ||
+      (since !== undefined && (!id || typeof since !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(since))) ||
+      (before !== undefined && (typeof before !== 'string' || !/^\d{1,15}\.\d{1,15}$/.test(before)))) {
+    return res.status(400).json({ error: '角色或时间范围无效' });
+  }
+  const db = getDb(), now = new Date();
+  const page = month ? journalMonth(db, id, month, now, since) : timeline(db, id, before, now, since, through);
+  if (id === null && !before && !through) page.unreadThrough = lifeUnread(db, now.getTime()).latest;
+  res.json(page);
+});
+
+router.put('/life-tracks/budget', (req, res) => {
+  const limit = req.body?.limit;
+  if (limit !== 0 && !LIMITS.includes(limit)) return res.status(400).json({ error: '每日记录上限无效' });
+  const db = getDb();
+  setLifeLimit(db, limit);
+  res.json({ limit, available: lifeRunning(db) });
+});
+
+// 系统角色使用独立的 god_angel 表，不能以字符串角色 ID 访问此入口。
+router.put('/:id/life-tracks', (req, res) => {
+  const id = Number(req.params.id);
+  const enabled = req.body?.enabled;
+  if (!Number.isSafeInteger(id) || id <= 0 || typeof enabled !== 'boolean') {
+    return res.status(400).json({ error: '角色或生活轨迹开关无效' });
+  }
+  const db = getDb();
+  const character = db.prepare('SELECT schedule_enabled FROM characters WHERE id=?').get(id);
+  if (!character) return res.status(404).json({ error: '角色不存在' });
+  setLifeEnabled(db, id, enabled);
+  const available = lifeRunning(db);
+  const paused = enabled && (!available || character.schedule_enabled === 0);
+  res.json({ enabled, available, paused, today: enabled && !paused ? lifeAvailability(db, id) : null });
+});
+
 // PUT /api/characters/:id/schedule-enabled — 开关该角色的日程生成
 //
 // 关闭后，replyQueueScheduler 的日程刷新不再挑中它（那条查询本就按 schedule_enabled 过滤），
@@ -418,6 +532,7 @@ router.put('/:id/schedule-enabled', (req, res) => {
   } else {
     db.prepare('UPDATE characters SET schedule_enabled = 0, next_schedule_refresh_at = NULL WHERE id = ?')
       .run(characterId);
+    pauseLife(db, characterId);
     // 顺手对齐一次睡眠状态（此刻可能刚好处在入睡/起床边界）
     syncSleepingState(characterId);
   }
@@ -437,6 +552,7 @@ router.post('/schedule-enabled-all', (req, res) => {
                   WHERE schedule_enabled = 0`).run()
     : db.prepare(`UPDATE characters SET schedule_enabled = 0, next_schedule_refresh_at = NULL
                   WHERE schedule_enabled = 1 OR schedule_enabled IS NULL`).run();
+  if (!enabled) pauseAllLife(db);
   console.log(`[char] Schedule generation ${enabled ? 'enabled' : 'disabled'} for ${r.changes} character(s)`);
   res.json({ ok: true, schedule_enabled: enabled, changed: r.changes });
 });
@@ -447,7 +563,11 @@ router.put('/:id', (req, res) => {
   const { name, display_name, base_prompt, emotion_baseline, avatar_path, chat_bg_path, moments_disabled, proactive_disabled, events_disabled, custom_workflow, loras, artist_override } = req.body;
   const updates = [], params = [];
   if (name !== undefined) { updates.push('name = ?'); params.push(name); }
-  if (display_name !== undefined) { updates.push('display_name = ?'); params.push(display_name); }
+  if (display_name !== undefined) {
+    // Only invalidate generated translations when the source name actually changes.
+    updates.push("translated_names = CASE WHEN display_name = ? THEN translated_names ELSE '{}' END", 'display_name = ?');
+    params.push(display_name, display_name);
+  }
   // 纯外观修改判定：short_prompt（裁剪/LLM 浓缩）与日程模板人格都只取「## 你的外观」
   // 之前的文本，标题前正文与角色名都未变时，跳过重裁/重优化与日程重生成标记
   let appearanceOnlyEdit = false;
@@ -499,6 +619,7 @@ router.put('/:id', (req, res) => {
     const charId = parseInt(req.params.id, 10);
     // 将 version 设为 0，下次查看日程时触发重新生成
     db.prepare('UPDATE schedule_templates SET version = 0 WHERE character_id = ?').run(charId);
+    pauseLife(db, charId);
     invalidateScheduleCache(charId);
     console.log(`[char] Schedule marked for regeneration (char ${charId}: base_prompt changed)`);
   }
@@ -612,9 +733,11 @@ router.get('/:id/reaction-assets', (req, res) => {
 router.delete('/:id', async (req, res, next) => {
   const { removeCharacterNpcProfile } = await import('../services/town/townService.js');
   const db = getDb();
-  const char = db.prepare('SELECT id, name, avatar_path FROM characters WHERE id = ?').get(req.params.id);
+  const char = db.prepare('SELECT id, avatar_path FROM characters WHERE id = ?').get(req.params.id);
   if (!char) return res.status(404).json({ error: 'Character not found' });
-  if (char.name === 'default') return res.status(400).json({ error: '不能删除默认Agent' });
+  if (!db.prepare('SELECT 1 FROM characters WHERE id <> ? LIMIT 1').get(char.id)) {
+    return res.status(400).json({ error: '酒馆至少需要保留一位角色' });
+  }
   if (getActivePrivateChat(char.id)) return res.status(409).json({ error: '角色正在回复，请稍后再删除' });
 
   const conversationId = `char_${char.id}`;
@@ -655,8 +778,8 @@ router.delete('/:id', async (req, res, next) => {
     db.prepare(`DELETE FROM moment_comments WHERE author_type = 'character' AND author_id = ?`).run(char.id);
     db.prepare(`DELETE FROM moment_posts WHERE character_id = ?`).run(char.id);
 
-    // 3. 删除头像文件
-    if (char.avatar_path) {
+    // 3. 只清理上传的头像，默认助手的静态头像不属于用户文件。
+    if (char.avatar_path?.startsWith('/avatars/')) {
       const __filename = fileURLToPath(import.meta.url);
       const projectRoot = path.dirname(path.dirname(path.dirname(__filename)));
       const avatarFile = path.join(projectRoot, 'data', 'avatars', path.basename(char.avatar_path));
@@ -770,9 +893,9 @@ router.post('/generate', async (req, res) => {
           try {
             const char = db.prepare('SELECT id, display_name, base_prompt FROM characters WHERE id = ?').get(generatedCharId);
             if (char) {
-              await generateSchedule(char);
+              const generated = await generateSchedule(char);
               assignNextRefreshTime(generatedCharId);
-              snapshotTodaySchedule(generatedCharId);
+              snapshotTodaySchedule(generatedCharId, false, generated.lifeDraft);
               syncSleepingState(generatedCharId);
               invalidateScheduleCache(generatedCharId);
               console.log(`[characters] Schedule generated for AI character "${displayName}"`);
@@ -1012,7 +1135,7 @@ router.post('/:id/gift', async (req, res) => {
 
 async function sendGiftOnce(db, char, giftType, normalizedGiftLine) {
   try {
-    const userName = config.user.nickname || '你';
+    const userName = getUserImageName();
     const result = await giveGift(char.id, giftType, char, userName, normalizedGiftLine);
 
     if (!result.success) {
@@ -1144,9 +1267,11 @@ router.get('/:id/oath', (req, res) => {
 // POST /api/characters/:id/generate-avatar — AI 生成角色头像（脸部特写，表情跟随人格）
 router.post('/:id/generate-avatar', async (req, res) => {
   const db = getDb();
-  const char = db.prepare('SELECT * FROM characters WHERE id = ?').get(req.params.id);
+  const self = req.params.id === 'user';
+  const char = self ? userSubject(db) : db.prepare('SELECT * FROM characters WHERE id = ?').get(req.params.id);
   if (!char) return res.status(404).json({ error: 'Character not found' });
 
+  if (self && !char.appearance) return res.status(400).json({ error: '请先在酒馆填写我的外观描述' });
   const imagePromptRule = getGlobalRule('image_prompt');
   const imageRuleContent = imagePromptRule?.rule_content || '';
 
@@ -1162,10 +1287,11 @@ ${imageRuleContent ? `【画面描述要求】\n${imageRuleContent}\n` : ''}
 - 白色背景（simple background）
 - 直接输出英文画面描述，不要任何格式包装或额外文字`;
 
-const userMsg = `请根据以下角色设定，生成一张脸部特写头像的画面描述：
+  // 头像保留人格以确定表情，外观只用角色卡原文，跳过全镇事件、换装和日程服装。
+  const userMsg = self ? '请按用户提供的外观绘制本人的单人头像，正面脸部特写，表情自然，白色背景，均匀平面照明，无阴影。不要虚构性格或经历。' : `请根据以下角色设定，生成一张脸部特写头像的画面描述：
 
 ---角色设定---
-${buildCharacterPersona(char, { variant: 'full' })}
+${buildCharacterPersona(char, { variant: 'full', outfits: null })}
 ---
 
 要求：脸部特写，表情跟随人格但是表情幅度很小。`;
@@ -1173,7 +1299,10 @@ ${buildCharacterPersona(char, { variant: 'full' })}
   try {
     console.log(`[generate-avatar] Step 1/2: generating prompt for character "${char.display_name}"...`);
 
-    const llmResult = await chatSync([
+    // 沿用默认 low，单张头像只需组织外观与表情描述。
+    const llmResult = self ? (await generateStudioScenePrompt(userMsg, {
+      explicitCharacters: [], includeUser: true, roleplay: false, featureId: 'character.avatar',
+    })).prompt : await chatSync([
       { role: 'system', content: systemPrompt },
       { role: 'user', content: userMsg },
     ], { temperature: 0.6, featureId: 'character.avatar', label: '生成头像提示词' });
@@ -1219,7 +1348,7 @@ ${buildCharacterPersona(char, { variant: 'full' })}
     const avatarArtist = charArtistOverride(char);
     const result = await generateImageRaw(promptText, {
       promptScene: 'avatar',
-      modSubjects: { ids: [char.id], solo: true },
+      modSubjects: { ids: self ? [] : [char.id], solo: true, outfitLocked: true },
       priority: 'high',
       disableRAG: true,
       ragTimeoutMs: RAG_TIMEOUT_FAST_MS,
@@ -1247,8 +1376,9 @@ ${buildCharacterPersona(char, { variant: 'full' })}
 
       db.prepare(`INSERT INTO image_tasks (conversation_id, prompt_original, prompt_refined, status, output_paths, workflow_template, finished_at)
         VALUES (?, ?, ?, 'done', ?, ?, datetime('now'))`)
-        .run(`char_${char.id}_avatar`, promptText, result.promptRefined || promptText, JSON.stringify(savedPaths), getLastWorkflowMode());
+        .run(self ? 'user_avatar' : `char_${char.id}_avatar`, promptText, result.promptRefined || promptText, JSON.stringify(savedPaths), getLastWorkflowMode());
 
+      if (self) saveSubjects(db, savedPaths, ['user']);
       // 使相册缓存失效
       invalidateGalleryCache();
 
@@ -1800,11 +1930,56 @@ Cyrene (Honkai: Star Rail) has pastel pink hair in a shoulder-length bob, small 
 - 多人立绘只提取指定角色本人的特征；半身图只描述可见部位，忽略同伴、召唤物、漂浮特效与海报文字
 - 一段连贯英文，不要换行、不要中文、不要 markdown、列表、引号或任何解释，严格按示例格式输出`;
 
-// POST /api/characters/refine-appearance-draft — 分析参考图并重写外观段
-// 整卡文本由请求体传入（可以是待确认的草稿卡，不要求角色已入库）；
-// 已入库角色由前端把当前编辑中的 base_prompt 传上来，保证与文本框所见一致。
-// Body: { image: <dataURL png/jpeg/webp>, base_prompt, display_name } → { appearance, base_prompt, prompt_before, prompt_after }
-router.post(['/refine-appearance-draft', '/recruit/refine-appearance-draft'], async (req, res) => {
+const REFINE_USER_APPEARANCE_RULES = `你负责对照参考图和用户填写的个人资料，修正用户本人的外观描述，供后续生图使用。
+- 资料是辨认本人的线索。尊重用户填写的性别，缺失时不猜测。多人图只描述与资料相符的本人。
+- 以参考图修正清晰可见的特征，保留原描述中图上看不到且不冲突的外观细节。其他补充只用于辨认本人、理解外观，不要把性格、经历或关系写进结果。
+- 必须以用户当前的称呼原文开头，保留中文、大小写和符号，不翻译、不音译，不使用旧描述中的其他名字。仅在资料明确作品归属时，在称呼后用半角括号标明作品。随后用 has ... 和 wearing ... 描述外观。示例：小月 has short black hair and blue eyes, wearing a white dress.
+- 不编造身份。依次精简描述发色发型、瞳色、标志性特征、主要衣着及配色。忽略动作、表情、手持物、背景和画风。
+- 只输出一个段落，称呼之后使用连贯英文，约 35–75 个词，不要标题、列表、引号或解释。`;
+
+function userAppearanceRequest({ gender, appearance, persona }, nickname) {
+  const world = getWorldSetting();
+  const staticTexts = [
+    getSystemRulesWithWorld({ roleplay: false }),
+    ...(world ? [getWorldIntegrationRule('photo')] : []),
+    REFINE_USER_APPEARANCE_RULES,
+  ];
+  const fields = [['称呼', nickname], ['性别', gender], ['外观描述', appearance], ['其他补充', persona]];
+  const text = [
+    ...fields.filter(([, value]) => typeof value === 'string' && value.trim())
+      .map(([label, value]) => `${label}：${value.trim()}`),
+    (world ? '请遵循 <world_setting> 中的世界观设定。' : '') + '请结合我提供的资料和参考图，修正我的外观描述。以我的称呼原文开头，后接英文外观正文。',
+  ].join('\n');
+  return {
+    staticTexts, text,
+    lorebook: {
+      staticTexts, personaTexts: [], userName: nickname,
+      cacheBoundary: { index: staticTexts.length - 1, offset: REFINE_USER_APPEARANCE_RULES.length },
+      history: [{ role: 'user', content: text }],
+    },
+  };
+}
+
+function characterAppearanceRequest(basePrompt, displayName, scene) {
+  // ★ 场景信息原先没被用上：前端传了 scene_label 也没读，于是「修睡衣」与「修工装」走完全相同的提示词，
+  //   场景约束（尤其睡衣的赤脚）根本落不到模型那里。这里补上并按场景追加硬性约束。
+  const sceneLabel = String(scene || '').trim();
+  const sceneConstraint = sceneLabel === '睡衣'
+    ? '\n\n【本套场景约束（最高优先级，覆盖图中不符之处）】这一套是**睡衣**，是睡觉时穿的：'
+      + '（1）**必须赤脚** —— 画面中不得出现任何鞋、靴、拖鞋或袜子；若参考图里脚上有鞋袜，一律按赤脚描述。'
+      + '（2）服装只能是最贴身的睡衣/内衣（睡裙、睡衣睡裤、吊带内衣等），不得是能穿出门的外出服。'
+      + '（3）不要为了保暖或好看给它加上外套、鞋袜、帽子等外出配件（角色长期佩戴的颈饰、发饰可以保留）。'
+    : '';
+
+  const corpus = extractAppearanceIdentityCorpus(basePrompt, displayName);
+  return {
+    staticTexts: [getSystemRules({ roleplay: false }), REFINE_APPEARANCE_SYSTEM_PROMPT],
+    text: `角色「${displayName}」的参考图如下。角色的身份信息（用于生成开头的「角色名 (作品名)」）：${corpus}${sceneConstraint}`,
+  };
+}
+
+// 个人资料只返回外观正文，角色及招募草稿额外返回重组后的整卡。
+router.post(['/refine-appearance-draft', '/recruit/refine-appearance-draft', '/user/refine-appearance-draft'], async (req, res) => {
   const image = typeof req.body?.image === 'string' ? req.body.image : '';
   const mimeMatch = image.match(/^data:image\/(png|jpeg|webp);base64,/i);
   if (!mimeMatch) {
@@ -1814,39 +1989,30 @@ router.post(['/refine-appearance-draft', '/recruit/refine-appearance-draft'], as
   if (image.length > 8 * 1024 * 1024) {
     return res.status(400).json({ error: '图片过大，请压缩后再上传（不超过 6MB）' });
   }
+  const self = req.path.startsWith('/user/');
+  const nickname = getUserImageName(req.body.nickname ?? '');
   const basePrompt = typeof req.body?.base_prompt === 'string' ? req.body.base_prompt : '';
-  if (!basePrompt.trim()) {
+  if (!self && !basePrompt.trim()) {
     return res.status(400).json({ error: '缺少人格卡内容，无法定位「## 你的外观」段落' });
   }
   const displayName = String(req.body?.display_name || '').trim() || '角色';
-  // ★ 场景信息原先没被用上：前端传了 scene_label 也没读，于是「修睡衣」与「修工装」走完全相同的提示词，
-  //   场景约束（尤其睡衣的赤脚）根本落不到模型那里。这里补上并按场景追加硬性约束。
-  const sceneLabel = String(req.body?.scene_label || '').trim();
-  const sceneConstraint = sceneLabel === '睡衣'
-    ? '\n\n【本套场景约束（最高优先级，覆盖图中不符之处）】这一套是**睡衣**，是睡觉时穿的：'
-      + '（1）**必须赤脚** —— 画面中不得出现任何鞋、靴、拖鞋或袜子；若参考图里脚上有鞋袜，一律按赤脚描述。'
-      + '（2）服装只能是最贴身的睡衣/内衣（睡裙、睡衣睡裤、吊带内衣等），不得是能穿出门的外出服。'
-      + '（3）不要为了保暖或好看给它加上外套、鞋袜、帽子等外出配件（角色长期佩戴的颈饰、发饰可以保留）。'
-    : '';
 
   try {
-    // 语料只作为身份上下文传给模型（角色名/作品名的出处），由模型自行组织成「角色名 (作品名) has ...」的开头
-    const corpus = extractAppearanceIdentityCorpus(basePrompt, displayName);
+    const { staticTexts, text, lorebook } = self
+      ? userAppearanceRequest(req.body, nickname)
+      : characterAppearanceRequest(basePrompt, displayName, req.body.scene_label);
     const featureId = req.path.startsWith('/recruit/') ? 'character.recruitVision' : 'character.vision';
-    console.log(`[refine-appearance] analyzing reference image for "${displayName}" (corpus: ${corpus.slice(0, 40)}...)`);
-
+    // low（默认）：只需对照单张参考图与已有资料，提取静态外观。
     const llmResult = await chatSync([
-      // system0 — 破限词（创作自由，无 roleplay），与其他创作流程口径一致
-      { role: 'system', content: getSystemRules({ roleplay: false }) },
-      { role: 'system', content: REFINE_APPEARANCE_SYSTEM_PROMPT },
+      ...staticTexts.map(content => ({ role: 'system', content })),
       {
         role: 'user',
         content: [
-          { type: 'text', text: `角色「${displayName}」的参考图如下。角色的身份信息（用于生成开头的「角色名 (作品名)」）：${corpus}${sceneConstraint}` },
+          { type: 'text', text },
           { type: 'image_url', image_url: { url: image } },
         ],
       },
-    ], { featureId, temperature: 0.3, label: '修正外观' }); // low（默认）：只提取参考图中可见的角色特征。
+    ], { featureId, temperature: 0.3, label: '修正外观', lorebook });
 
     // 剥掉代码围栏与引号包装，压成单段
     let appearance = llmResult.trim()
@@ -1857,6 +2023,15 @@ router.post(['/refine-appearance-draft', '/recruit/refine-appearance-draft'], as
       .replace(/\s+/g, ' ');
     if (appearance.length < 20) {
       return res.status(502).json({ error: '邻舍没能从图片中读出足够的外观信息，请换一张更清晰的图片重试' });
+    }
+
+    if (self) {
+      // 模型可能漏写称呼，或把中文名译成英文。以本次表单为准，保留作品名和外观正文。
+      if (!appearance.startsWith(nickname)) {
+        const body = appearance.replace(/^(?!(?:has|wears|is|wearing)\b)[^(),，。.!?]{1,60}?\s+(?=(?:\([^()]+\)\s+)?(?:has|wears|is)\b)/i, '');
+        appearance = `${nickname} ${body}`;
+      }
+      return res.json({ ok: true, appearance });
     }
 
     const newBasePrompt = replaceAppearanceSection(basePrompt, appearance);

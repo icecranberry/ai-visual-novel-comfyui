@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
+import { userSubject } from './userSubject.js';
 import { config } from '../config.js';
 import { getDb } from '../db/index.js';
 import { buildCharacterImageAppearance, extractCharacterEnglishName, extractCharacterIdentityTag, replaceAppearanceSection } from './characterPersona.js';
@@ -14,6 +15,7 @@ import { characterLoraActor } from './characterLoraPrompt.js';
 import { polishStudioPrompt, getStudioPolishContext, generateStudioClothing, splitStudioTags, studioPoseTags } from './photoStudioPolish.js';
 import { generateImage, getLastWorkflowMode } from './imageSkill.js';
 import { uploadImage } from './comfyClient.js';
+import { comfyConnectionMessage, comfyHttpMessage } from './imageServiceHealth.js';
 import { saveBase64Image } from './imagePaths.js';
 import { broadcast } from './unifiedStreamBus.js';
 import { createPhotoStudioFinishService } from './photoStudioFinish.js';
@@ -69,10 +71,10 @@ export async function photoStudioCapability() {
     const workflow = await fs.readFile(workflowPath, 'utf8');
     if (!/anima_(?:base|turbo)/i.test(workflow)) throw new Error('当前默认工作流未检测到 Anima 模型');
     const response = await fetch(`${config.comfyui.url}/queue`, { signal: AbortSignal.timeout(5000) });
-    if (!response.ok) throw new Error(`ComfyUI HTTP ${response.status}`);
+    if (!response.ok) throw new Error(comfyHttpMessage(response.status));
     return { available: true, engine: `Anima · ${config.workflow?.mode || 'turbo'}`, error: null };
   } catch (error) {
-    return { available: false, engine: 'Anima', error: `默认 Anima 暗房未就绪：${error.message}` };
+    return { available: false, engine: 'Anima', error: comfyConnectionMessage(error) || `默认 Anima 暗房未就绪：${error.message}` };
   }
 }
 
@@ -121,6 +123,7 @@ export function createPhotoStudioService({
   }
 
   function loadCharacter(id) {
+    if (id === 'user') return userSubject(db());
     if (id !== 'angel') return db().prepare('SELECT * FROM characters WHERE id = ?').get(Number(id));
     const exists = db().prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='god_angel'").get();
     const angel = exists && db().prepare('SELECT * FROM god_angel WHERE id = 1').get();
@@ -203,6 +206,11 @@ export function createPhotoStudioService({
     const characters = [first, ...(second ? [second] : [])].map((character, index) => {
       const scene = scenes[index];
       if (!outfitScenes.includes(scene)) throw Object.assign(new Error('请选择有效的服装：默认、私服、居家或睡衣'), { status: 400 });
+      if (character.isUser) {
+        const appearance = overrides[index].trim() || character.appearance;
+        if (!appearance) throw Object.assign(new Error('请先在酒馆填写我的外观描述'), { status: 400 });
+        return { name: character.display_name, appearance, identityTag: '', aliases: [] };
+      }
       let selected = character;
       if (overrides[index].trim()) {
         selected = { ...character, base_prompt: replaceAppearanceSection(character.base_prompt, overrides[index].trim()) };
@@ -230,15 +238,15 @@ export function createPhotoStudioService({
     const prompt = appendPhotoStudioOutfits(basePrompt, outfitBlocks);
     // This task explicitly needs short_prompt alone, not characterPersona's
     // short variant (which also appends the default appearance and outfits).
-    const personas = polishPrompt ? [first, ...(second ? [second] : [])].map(character => character.short_prompt || '').filter(text => text.trim()) : [];
+    const personas = polishPrompt ? [first, ...(second ? [second] : [])].map(character => character.supplement || character.short_prompt || '').filter(text => text.trim()) : [];
     const poseText = photoStudioPoseText(basePrompt);
     const requiredTags = [...new Set([
       ...outfits.flatMap(outfit => [...outfit.tags.flatMap(splitStudioTags), ...splitStudioTags(outfit.custom)]),
       ...studioPoseTags(poseText),
     ])];
     const cast = second ? [first, second] : [first];
-    const loras = collectCharacterLoras(cast.filter(character => !character.angel));
-    const characterLoraActors = cast.filter(character => !character.angel)
+    const loras = collectCharacterLoras(cast.filter(character => !character.angel && !character.isUser));
+    const characterLoraActors = cast.filter(character => !character.angel && !character.isUser)
       .map(character => characterLoraActor(character, { required: true }));
     const outfitLocked = outfits.some(({ tags, custom }, i) => tags.length || custom || scenes[i] !== 'work' || overrides[i].trim());
     return { first, second, pose, backgroundId, prompt, dimensions, personas, loras, characterLoraActors, requiredTags, polishInstruction, outfitLocked };
@@ -247,6 +255,7 @@ export function createPhotoStudioService({
   async function requirePose3D(base) {
     const supported = await pose3DCapability(base);
     if (!supported.available) throw Object.assign(new Error(supported.error), { status: 503 });
+    return supported.model ?? POSE_3D_MODEL;
   }
 
   async function preview(input, { batch = false } = {}) {
@@ -279,9 +288,9 @@ export function createPhotoStudioService({
     if (pose3d) {
       const base = config.comfyui.url.replace(/\/+$/, '');
       const png = await normalizePose3DControl(pose3d);
-      await requirePose3D(base);
+      const model = await requirePose3D(base);
       const filename = await storePose3DControl(pose3DDirectory, png);
-      poseControl = { base, filename, strength: pose3d.strength };
+      poseControl = { base, filename, model, strength: pose3d.strength };
     } else {
       const supported = await capability();
       if (!supported.available) throw Object.assign(new Error(supported.error), { status: 503 });
@@ -298,12 +307,13 @@ export function createPhotoStudioService({
       db().prepare(`INSERT INTO photo_studio_jobs
         (id, character_id, character2_id, character_kind, character2_kind, background_id, character_name, character2_name, pose_id, pose_name, image_task_id, prompt, width, height, finish_recipe, batch_id, batch_index)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-        .run(id, first.angel ? null : first.id, second?.angel ? null : second?.id ?? null, first.angel ? 'angel' : 'resident', second?.angel ? 'angel' : 'resident', backgroundId,
+        .run(id, first.angel || first.isUser ? null : first.id, second?.angel || second?.isUser ? null : second?.id ?? null,
+          first.isUser ? 'user' : first.angel ? 'angel' : 'resident', second?.isUser ? 'user' : second?.angel ? 'angel' : 'resident', backgroundId,
           firstName, secondName, pose.id, `${pose.name} · ${pose.angle}`, Number(task.lastInsertRowid), prompt, dimensions.width, dimensions.height,
           batch ? batch.finishRecipe : finishDefaults.enabled ? JSON.stringify(finishDefaults.recipe) : null, batch?.id ?? null, batch?.index ?? null);
       if (poseControl) {
         db().prepare('INSERT INTO photo_studio_pose3d (job_id, state_json, control_file, strength, model) VALUES (?, ?, ?, ?, ?)')
-          .run(id, JSON.stringify(pose3d.state), poseControl.filename, poseControl.strength, POSE_3D_MODEL);
+          .run(id, JSON.stringify(pose3d.state), poseControl.filename, poseControl.strength, poseControl.model);
       }
       return true;
     })();
@@ -319,6 +329,9 @@ export function createPhotoStudioService({
     try {
       if (polishPrompt) {
         const context = polishContext();
+        // 使用提交时的称呼，排队期间修改资料不会改变这张照片的人物。
+        const userName = snapshot.character_kind === 'user' ? snapshot.character_name
+          : snapshot.character2_kind === 'user' ? snapshot.character2_name : '';
         const key = createHash('sha256').update(JSON.stringify({
           prompt: snapshot.prompt, personas, requiredTags, polishInstruction, context,
           actors: [snapshot.character_kind, snapshot.character_id, snapshot.character2_kind, snapshot.character2_id], poseId: snapshot.pose_id,
@@ -330,7 +343,7 @@ export function createPhotoStudioService({
         } else {
           database.prepare("UPDATE photo_studio_jobs SET stage = 'polishing' WHERE id = ?").run(snapshot.id);
           notify(snapshot.id);
-          snapshot.prompt = await polish({ prompt: snapshot.prompt, personas, requiredTags, polishInstruction, context });
+          snapshot.prompt = await polish({ prompt: snapshot.prompt, personas, requiredTags, polishInstruction, context, userName });
           polishedPrompts.set(key, snapshot.prompt);
           if (polishedPrompts.size > 32) polishedPrompts.delete(polishedPrompts.keys().next().value);
         }
@@ -341,12 +354,14 @@ export function createPhotoStudioService({
       notify(snapshot.id);
       let poseOptions;
       if (poseControl) {
-        const { filename, strength, base } = poseControl;
+        const { filename, strength, base, model } = poseControl;
         const png = await readPose3DControl(pose3DDirectory, filename);
         const image = await upload(png, filename, { base, overwrite: false, contentType: 'image/png', signal: AbortSignal.timeout(15000) });
         poseOptions = {
           imageProvider: 'comfyui', comfyBase: base, workflowOverrideMode: 'base',
-          transformWorkflow: workflow => applyPose3DWorkflow(workflow, { image, strength }),
+          transformWorkflow: workflow => applyPose3DWorkflow(workflow, {
+            image, strength, model, width: snapshot.width, height: snapshot.height,
+          }),
         };
       }
       const result = await render(snapshot.prompt, {

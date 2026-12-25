@@ -1,6 +1,9 @@
+import { getUserImageName } from '../services/userSearch.js';
+import { saveSubjects } from '../db/userParticipation.js';
+import { userSubject } from '../services/userSubject.js';
 import { appendWorldLanguageStyle, hasActiveWorldLanguageStyle } from '../services/worldLanguageStyle.js';
 import { checkMeetupPost, finishMeetupPost, reserveMeetupPost, sharingEnabled } from '../services/meetupSharing.js';
-import { scheduleMomentCompanions } from '../services/scheduleParticipants.js';
+import { scheduleHasUserCompanion, scheduleMomentCompanions } from '../services/scheduleParticipants.js';
 import { Router } from 'express';
 import momentExport from './momentExport.js';
 import { saveBase64Image } from '../services/imagePaths.js';
@@ -225,6 +228,7 @@ function readComments(db, nickname, ids) {
     SELECT mc.*,
       CASE WHEN mc.author_type = 'character' THEN c.display_name ELSE NULL END AS char_display_name,
       CASE WHEN mc.author_type = 'character' THEN c.avatar_path ELSE NULL END AS char_avatar_path,
+      rc.id AS reply_to_character_id,
       CASE WHEN rt.id IS NOT NULL
         THEN CASE WHEN rt.author_type = 'character' THEN rc.display_name ELSE ? END
         ELSE NULL END AS reply_to_name,
@@ -351,7 +355,7 @@ router.post('/generate', async (req, res) => {
 
   try {
     const result = await generateMomentPost(character, {
-      manual: true, topicId: topic_id, mode, includeLlmUsage: include_usage === true,
+      manual: true, withUser: typeof req.body.withUser === 'boolean' ? req.body.withUser : undefined, topicId: topic_id, mode, includeLlmUsage: include_usage === true,
     });
     res.json(result);
   } catch (err) {
@@ -392,7 +396,7 @@ router.delete('/:id', (req, res) => {
 router.post('/user-post', async (req, res) => {
   try {
     const post = await publishUserMoment(
-      { content: req.body?.content, images: req.body?.images },
+      { content: req.body?.content, images: req.body?.images, includeUser: req.body?.includeUser === true },
       { broadcastPost: broadcastNewPost }
     );
     res.json(post);
@@ -465,7 +469,7 @@ router.post('/:id/like', (req, res) => {
 router.post('/:id/regenerate-image', async (req, res) => {
   const db = getDb();
   const post = db.prepare(
-    'SELECT id, character_id, npc_id, content, prompt, resolution, style FROM moment_posts WHERE id = ?'
+    'SELECT id, character_id, npc_id, content, prompt, resolution, style, user_in_picture FROM moment_posts WHERE id = ?'
   ).get(req.params.id);
   if (!post) return res.status(404).json({ error: 'Post not found' });
   if (isImageProviderUnavailable()) {
@@ -501,6 +505,7 @@ router.post('/:id/regenerate-image', async (req, res) => {
       : generateMomentImages(author, imagePrompts, {
           ragQuery: post.style === MOMENT_DREAM_STYLE ? '' : post.content || '',
           manual: true,
+          withUser: !!post.user_in_picture,
           loraCandidates: candidates,
           width,
           height,
@@ -517,6 +522,7 @@ router.post('/:id/regenerate-image', async (req, res) => {
       SET images = ?, prompt = ?, status = 'done', error_message = NULL
       WHERE id = ?
     `).run(JSON.stringify(imageUrls), prompt, post.id);
+    if (post.user_in_picture) saveSubjects(db, imageUrls, ['user', author.id]);
     res.json({ ok: true, images: imageUrls });
   } catch (err) {
     console.error(`[moments] Regenerate image failed for post ${post.id}:`, err.message);
@@ -564,7 +570,7 @@ async function generateMomentImages(character, imagePrompts, opts = {}) {
 
     if (uniqueLoras.length > 0) {
       loraOpts = {
-        customWorkflow: otherChars.length > 0 ? null : (character.custom_workflow || null),
+        customWorkflow: opts.withUser || otherChars.length > 0 ? null : (character.custom_workflow || null),
         loras: uniqueLoras,
         characterLoraActors: [character, ...otherChars].map(actor => characterLoraActor(actor, { required: true })),
       };
@@ -592,7 +598,7 @@ async function generateMomentImages(character, imagePrompts, opts = {}) {
           scene: 'moments',
           priority: manual ? 'high' : 'low',
           ...loraOpts,
-          ...(matched.length ? { characterLoraActors: [character, ...matched].map(actor => characterLoraActor(actor, { required: true })) } : {}),
+          ...(matched.length ? { customWorkflow: null, characterLoraActors: [character, ...matched].map(actor => characterLoraActor(actor, { required: true })) } : {}),
         });
 
         if (!genResult.success || genResult.images.length === 0) continue;
@@ -777,7 +783,7 @@ async function generateMomentPostImpl(character, opts = {}) {
     isDreamMode = true;
   } else {
     const modeRoll = Math.random();
-    if (dreamEnabled && modeRoll < 0.05) {
+    if (!opts.withUser && dreamEnabled && modeRoll < 0.05) {
       isDreamMode = true;
     } else if (modeRoll >= 0.05 && modeRoll < 0.15) {
       isFreeMode = true;
@@ -838,24 +844,43 @@ async function generateMomentPostImpl(character, opts = {}) {
     }
   } catch { /* schedule not available, skip */ }
 
+  const momentFocus = isDreamMode ? 'free' : pickMomentFocus({
+    hasSchedule: Boolean(currentActivity),
+    hasMotive: Boolean(pickedTopic),
+    topicSource: pickedTopic?.source || 'default',
+    explicitTopic: Boolean(selectedTopic || opts.forcedTopic?.desc),
+  });
+  const focusDirective = buildMomentFocusDirective(momentFocus);
+  const scheduleContext = currentActivity
+    ? buildMomentScheduleContext('你', currentActivity, { includeDescription: momentFocus !== 'motive' })
+    : '';
+  // Only infer a companion from the visible activity if no explicit choice was made.
+  const scheduleWithUser = opts.withUser == null && !!scheduleContext
+    && scheduleHasUserCompanion(currentActivity, getUserImageName(), momentFocus !== 'motive');
+
   // 2.5 Sigmoid 模型：根据角色关系网数量决定多人概率
   // P(多人) = P_min + (P_max - P_min) / (1 + e^(-k × (R - R_mid)))
   const MULTI_P_MIN = 0.50;  // 最低多人概率
   const MULTI_P_MAX = 0.80;  // 最高多人概率（社交达人，永远留 20% 单人空间）
   const MULTI_K = 1.0;       // 陡峭度：越大曲线越陡，1.0 时 R≈4~6 为快速拉升区
-  const MULTI_R_MID = 5;     // 拐点：R=5 时概率正好 = (P_min+P_max)/2 = 55%
+  const MULTI_R_MID = 5;     // 拐点：R=5 时概率为 65%
 
-  const relCount = isDreamMode ? 0 : db.prepare(`
+  const canMatch = !opts.withUser && !isDreamMode && multiPersons.length === 0;
+  // 仅未明确指定是否同行时，沿用用户允许的随机参与设置。
+  const includeUser = opts.withUser == null && !scheduleWithUser && canMatch && config.user.joinMomentsAndMedia && Math.random() < 0.20;
+  let withUser = opts.withUser === true || scheduleWithUser;
+  const relCount = !canMatch ? 0 : db.prepare(`
     SELECT COUNT(*) AS cnt
     FROM character_relationships cr
     JOIN characters c ON c.id = cr.to_character_id
     WHERE cr.from_character_id = ? AND cr.relationship_text != ''
   `).get(character.id)?.cnt || 0;
 
-  // R=0 时没有关系网对象，强制单人
-  if (multiPersons.length === 0 && relCount > 0) {
-    const multiProb = MULTI_P_MIN + (MULTI_P_MAX - MULTI_P_MIN) / (1 + Math.exp(-MULTI_K * (relCount - MULTI_R_MID)));
-    console.log(`[moments] ${character.display_name} relCount=${relCount}, multiProb=${(multiProb * 100).toFixed(0)}%`);
+  // 「我」占一个普通同行名额，无角色关系时也能匹配。
+  const candidateCount = relCount + (includeUser ? 1 : 0);
+  if (candidateCount > 0) {
+    const multiProb = MULTI_P_MIN + (MULTI_P_MAX - MULTI_P_MIN) / (1 + Math.exp(-MULTI_K * (candidateCount - MULTI_R_MID)));
+    console.log(`[moments] ${character.display_name} candidates=${candidateCount}, multiProb=${(multiProb * 100).toFixed(0)}%`);
 
     if (Math.random() < multiProb) {
       const allRels = db.prepare(`
@@ -866,10 +891,16 @@ async function generateMomentPostImpl(character, opts = {}) {
         WHERE cr.from_character_id = ? AND cr.relationship_text != ''
       `).all(character.id);
 
-      // 洗牌后依次抽取，最多 3 个额外角色（总上限 4 人含主角色）
-      const shuffled = [...allRels].sort(() => Math.random() - 0.5);
-      for (const rel of shuffled) {
-        if (multiPersons.length >= 3) break;
+      if (includeUser) allRels.push({ isUser: true });
+      // 等概率、不放回，抽完第一个后每次有 30% 的机会继续，总计最多三名同行者。
+      const availableSlots = scheduleWithUser ? 2 : 3;
+      for (let i = 0; i < availableSlots && allRels.length; i++) {
+        if (i > 0 && Math.random() > 0.3) break;
+        const [rel] = allRels.splice(Math.floor(Math.random() * allRels.length), 1);
+        if (rel.isUser) {
+          withUser = true;
+          continue;
+        }
         const otherPersona = buildCharacterPersona(
           { id: rel.other_id, short_prompt: rel.other_short, base_prompt: rel.other_prompt },
           { variant: 'short', person: rel.other_name }
@@ -881,12 +912,6 @@ async function generateMomentPostImpl(character, opts = {}) {
           otherPersona,
           relDesc: `${rel.other_name}是你的${rel.relationship_text}`,
         });
-
-        // 第一个人已加，后续每人 30% 概率继续
-        if (Math.random() > 0.3) break;
-      }
-      if (multiPersons.length > 0) {
-        console.log(`[moments] Multi-person mode: ${character.display_name} + ${multiPersons.map(p => p.otherName).join(', ')} (${multiPersons.length} others)`);
       }
     }
   }
@@ -897,8 +922,10 @@ async function generateMomentPostImpl(character, opts = {}) {
     ? getSystemRulesWithWorld({ roleplay: false })
     : getSystemRules({ roleplay: false });
 
-  const multiPersonImageNote = multiPersons.length > 0 ? `
-- **多人画面**：包含你和${multiPersons.map(p => p.otherName).join('、')}，另指定同框的用户也计入人数；每人独立描述，参与同一活动。` : '';
+  const companionNames = multiPersons.map(p => p.otherName);
+  if (withUser) companionNames.push(getUserImageName());
+  const multiPersonImageNote = companionNames.length > 0 ? `
+- **多人画面**：包含你和${companionNames.join('、')}，共 ${companionNames.length + 1} 人；每人独立描述，参与同一活动。` : '';
 
   const postingTaskIntro = '你正在发朋友圈。用自己的账号，把此刻想分享的生活片段发给熟人。';
 
@@ -916,23 +943,6 @@ async function generateMomentPostImpl(character, opts = {}) {
   const now = opts.postedAt || new Date();
   const weatherNote = isDreamMode ? '' : getLightNoteWithWeather(now);
   const weatherHint = weatherNote ? `Environment reference：${weatherNote}。` : '';
-
-  const momentFocus = isDreamMode ? 'free' : pickMomentFocus({
-    hasSchedule: Boolean(currentActivity),
-    hasMotive: Boolean(pickedTopic),
-    topicSource: pickedTopic?.source || 'default',
-    explicitTopic: Boolean(selectedTopic || opts.forcedTopic?.desc),
-  });
-  const focusDirective = buildMomentFocusDirective(momentFocus);
-  const scheduleContext = currentActivity
-    ? buildMomentScheduleContext('你', currentActivity, { includeDescription: momentFocus !== 'motive' })
-    : '';
-  const nickname = (config.user.nickname || '').trim();
-  const schedulePeopleText = currentActivity
-    ? `${currentActivity.activity || ''}${currentActivity.location || ''}${momentFocus === 'motive' ? '' : currentActivity.description || ''}`
-    : '';
-  const scheduleWithUser = Boolean(scheduleContext)
-    && ((nickname.length >= 2 && schedulePeopleText.includes(nickname)) || schedulePeopleText.includes('用户'));
 
   // 续集感：取最近一条已完成朋友圈，供"回应/后续"动机写续集，或自然呼应
   let prevMomentText = '';
@@ -1007,25 +1017,23 @@ ${oathImageNote}`;
   const lorePersona = buildCharacterPersona(character, { variant: 'full' });
   msgs.push({ role: 'system', content: lorePersona });
   if (godWorldContext) msgs.push({ role: 'system', content: godWorldContext });
-  // 日程里提到了用户（如聊天约定改写的日程）→ 用户同框：注入用户信息与关系
-  if (scheduleWithUser) {
+  // 指定参与与随机同行共用用户资料。
+  if (withUser) {
     const relRow = db.prepare(
       'SELECT relationship_text FROM user_relationships WHERE character_id = ?'
     ).get(character.id);
-    const userName = userNickname();
-    const userDesc = [config.user.gender, config.user.appearance, config.user.persona]
-      .filter(Boolean).join('；');
+    const userName = getUserImageName();
+    const userDesc = userSubject(db).reference;
     msgs.push({
       role: 'system',
       content: `**【此刻与你同在的人：${userName}】**
-你们的关系：${relRow?.relationship_text || '朋友'}。
+${relRow?.relationship_text ? `你们的关系：${relRow.relationship_text}` : ''}
 ${userName}的信息：${userDesc || '信息未知，按普通人处理'}
 
-你现在正和${userName}一起做【此刻正在做】里的事，这条朋友圈必须带上${userName}：
+你此刻正和${userName}在一起，这条朋友圈必须带上${userName}：
 - text 可用昵称、你或我们带出互动；极短形态只在照片体现同行即可。
-- imagePrompt 包含你、${userName}及其他指定同行者，人数准确，外观按资料。`,
+- 每张配图都包含你、${userName}及其他指定同行者，人数准确，外观按资料。`,
     });
-    console.log(`[moments] Schedule mentions user → user co-presence mode for ${character.display_name}`);
   }
   if (multiPersons.length > 0) {
     for (const mp of multiPersons) {
@@ -1066,6 +1074,7 @@ ${userName}的信息：${userDesc || '信息未知，按普通人处理'}
     presetPlacement: 'cache', temperature: 0.8, response_format: { type: 'json_object' }, featureId: 'moments.post', label: '发朋友圈助手',
     returnMeta: includeLlmUsage,
     lorebook: {
+      ...(withUser && { userName: getUserImageName() }),
       personaTexts: [lorePersona], staticTexts: [postingStablePrefix],
       cacheBoundary: { index: postingTaskIndex, offset: postingStablePrefix.length },
       characterName: character.display_name, scenario: scheduleContext,
@@ -1085,6 +1094,7 @@ ${userName}的信息：${userDesc || '信息未知，按普通人处理'}
   if (!text) {
     text = '今天天气真好～';
   }
+  if (withUser && !imagePrompt) throw new Error('缺少同框画面描述，请重新生成');
   if (!imagePrompt) {
     imagePrompt = DEFAULT_MOMENT_IMAGE_PROMPT;
     imagePrompts = [imagePrompt];
@@ -1099,7 +1109,7 @@ ${userName}的信息：${userDesc || '信息未知，按普通人处理'}
   const { imageUrls: genImageUrls, usedPrompts } = await generateMomentImages(character, imagePrompts, {
     // 梦帖按梦内画面召回词条，避免“醒来”等正文细节进入梦内配图。
     ragQuery: isDreamMode ? '' : text,
-      solo: !isDreamMode && !multiPersons.length,
+    withUser, solo: !isDreamMode && !multiPersons.length && !withUser,
     manual: opts.manual,
     otherChars,
     postId,
@@ -1112,9 +1122,10 @@ ${userName}的信息：${userDesc || '信息未知，按普通人处理'}
   // 4. 更新帖子
   db.prepare(`
     UPDATE moment_posts
-    SET content = ?, prompt = ?, images = ?, status = 'done', created_at = COALESCE(?, created_at)
+    SET content = ?, prompt = ?, images = ?, user_in_picture = ?, status = 'done', created_at = COALESCE(?, created_at)
     WHERE id = ?
-  `).run(text, imagePrompt, JSON.stringify(imageUrls), opts.postedAt ? toSQLite(opts.postedAt.toISOString()) : null, postId);
+  `).run(text, imagePrompt, JSON.stringify(imageUrls), Number(withUser), opts.postedAt ? toSQLite(opts.postedAt.toISOString()) : null, postId);
+  if (withUser && imageUrls.length) saveSubjects(db, imageUrls, ['user', character.id, ...multiPersons.map(p => p.otherId)]);
 
   // 5. 维护默认档的逐角色排期；自定义档由全局计时触发，不消费此时间。
   const nextDelay = getMomentDelay(config.features);
@@ -1211,7 +1222,7 @@ async function generateSpecialScheduleMoment({ characterId, activity, meetup }) 
   ).get(character.id);
   if (existingGenerating) throw new Error('ALREADY_GENERATING');
 
-  const userName = userNickname();
+  const userName = getUserImageName();
   const worldSetting = getWorldSetting();
   const permissionPrompt = worldSetting
     ? getSystemRulesWithWorld({ roleplay: false })
@@ -1231,7 +1242,8 @@ async function generateSpecialScheduleMoment({ characterId, activity, meetup }) 
     ? '誓约画面特征：imagePrompt 中角色左手无名指戴一枚清晰可见的银白细戒指。'
     : '';
 
-  const userDesc = [config.user.gender, config.user.appearance || config.user.persona]
+  const relationship = db.prepare('SELECT relationship_text FROM user_relationships WHERE character_id=?').pluck().get(character.id);
+  const userDesc = [userSubject(db).reference, relationship && '与角色的关系：' + relationship]
     .filter(Boolean).join('；');
 
   // 静态规则（含生图格式）在前，随本次变化的字段（同框人物、誓约、天气）压到后面。
@@ -1300,7 +1312,7 @@ imagePrompt 中${userName}的外观以上述描述为准。`,
       response_format: { type: 'json_object' },
       // 默认 low，单个已确认的场景只需一句正文和一张同框图。
       featureId: 'moments.appointmentPost', label: '日程赴约朋友圈', presetPlacement: 'cache',
-      lorebook:{personaTexts:[lorePersona],staticTexts:[postingTask],cacheBoundary:{index:msgs.findIndex(m=>m.content===postingTask),offset:postingTask.length},history:[userMsg],characterName:character.display_name,scenario:doing},
+      lorebook:{userName,personaTexts:[lorePersona],staticTexts:[postingTask],cacheBoundary:{index:msgs.findIndex(m=>m.content===postingTask),offset:postingTask.length},history:[userMsg],characterName:character.display_name,scenario:doing},
     });
     const parsed = parseMomentResponse(result);
     if (meetup) {
@@ -1309,24 +1321,24 @@ imagePrompt 中${userName}的外观以上述描述为准。`,
     }
     let text = parsed.text || '出门赴约啦～';
     let imagePrompts = [parsed.imagePrompt].filter(Boolean);
-    if (imagePrompts.length === 0) {
-      imagePrompts = [DEFAULT_MOMENT_IMAGE_PROMPT];
-    }
+    if (!imagePrompts.length) throw new Error('缺少赴约合照描述，请重新生成');
 
     const { imageUrls, usedPrompts } = await generateMomentImages(character, imagePrompts, {
       ragQuery: text,
-      manual: true,
+      withUser: true, manual: true,
       postId,
     });
     const imagePrompt = usedPrompts.length > 0 ? usedPrompts.join('\n---\n') : imagePrompts[0];
 
-    if (meetup) finishMeetupPost(db, meetup.id, postId, text, imagePrompt, imageUrls);
-    else db.prepare(`
-      UPDATE moment_posts
-      SET content = ?, prompt = ?, images = ?, status = 'done'
-      WHERE id = ?
-    `).run(text, imagePrompt, JSON.stringify(imageUrls), postId);
-
+    db.transaction(() => {
+      if (meetup) finishMeetupPost(db, meetup.id, postId, text, imagePrompt, imageUrls);
+      else db.prepare(`
+        UPDATE moment_posts SET content = ?, prompt = ?, images = ?, status = 'done'
+        WHERE id = ?
+      `).run(text, imagePrompt, JSON.stringify(imageUrls), postId);
+      db.prepare('UPDATE moment_posts SET user_in_picture=1 WHERE id=?').run(postId);
+      saveSubjects(db, imageUrls, ['user', character.id]);
+    })();
     console.log(`[moments] Special schedule post ${postId} done for ${character.display_name}: "${text.slice(0, 40)}"`);
 
     broadcastNewPost({
@@ -1358,9 +1370,7 @@ export default router;
 export { generateMomentPost };
 
 // 装配：把生成函数注入调度器（解除 momentScheduler → routes 的反向依赖）
-import { setMomentPostGenerator, setTownNpcPostGenerator } from '../services/momentScheduler.js';
+import { setMomentPostGenerator } from '../services/momentScheduler.js';
 import { setSpecialScheduleMomentGenerator } from '../services/scheduleSpecialMoment.js';
-import { generateTownNpcMoment } from '../services/town/townNpcMomentGenerator.js';
 setMomentPostGenerator(generateMomentPost);
-setTownNpcPostGenerator(npc => generateTownNpcMoment(npc, { broadcastPost: broadcastNewPost }));
 setSpecialScheduleMomentGenerator(generateSpecialScheduleMoment);

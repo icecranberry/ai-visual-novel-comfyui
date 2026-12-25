@@ -35,7 +35,7 @@
             </span>
             <div>
               <strong>{{ post.author_name || '匿名用户' }}</strong>
-              <span v-if="post.author_type !== 'character'" class="reader-author-note">
+              <span v-if="post.author_type !== 'character' && post.author_type !== 'user'" class="reader-author-note">
                 社区来稿
               </span>
             </div>
@@ -135,20 +135,13 @@
         >
           删除帖子
         </media-game-button>
-        <div class="reader-actions-right">
-          <media-favorite-button v-if="kind === 'feed'" :post="post" :loading="favoriteBusy" :disabled="busy" @toggle="emit('favorite', $event)" />
-          <media-game-button
-            size="sm"
-            :loading="regenerating"
-            :disabled="busy"
-            @click="emit('regenerate', post)"
-          >
-            重新生图
-          </media-game-button>
-          <media-game-button size="sm" variant="primary" @click="emit('close')">
-            关闭阅读
-          </media-game-button>
-        </div>
+        <media-favorite-button
+          v-if="kind === 'feed'"
+          :post="post"
+          :loading="favoriteBusy"
+          :disabled="busy"
+          @toggle="emit('favorite', $event)"
+        />
       </div>
     </template>
   </linshe-modal>
@@ -168,10 +161,9 @@ const props = defineProps({
   post: { type: Object, default: null },
   kind: { type: String, default: 'feed' },
   busy: Boolean,
-  favoriteBusy: Boolean,
-  regenerating: Boolean
+  favoriteBusy: Boolean
 })
-const emit = defineEmits(['close', 'delete', 'regenerate', 'zoom', 'favorite'])
+const emit = defineEmits(['close', 'delete', 'zoom', 'favorite'])
 const { outletName, boardName } = useMediaText(() => props.visible)
 const zoomActive = inject('mediaZoomActive', false)
 const paragraphs = computed(() =>
@@ -232,7 +224,6 @@ function zoom() {
 }
 .reader-head h1 {
   position: relative;
-  max-width: 650px;
   margin: 20px 0 24px;
   color: var(--media-ink);
   font-size: clamp(28px, 4vw, 44px);
@@ -311,7 +302,7 @@ function zoom() {
 .reader-image img {
   display: block;
   width: 100%;
-  max-height: 440px;
+  max-height: 720px;
   object-fit: contain;
 }
 .reader-figure figcaption {
@@ -497,11 +488,6 @@ function zoom() {
   gap: 12px;
   width: 100%;
 }
-.reader-actions-right {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
 @media (max-width: 600px) {
   .reader-head {
     padding: 20px 18px;
@@ -567,8 +553,7 @@ function zoom() {
     flex-wrap: wrap;
     gap: 4px;
   }
-  .reader-actions,
-  .reader-actions-right {
+  .reader-actions {
     gap: 8px;
   }
 }

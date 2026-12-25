@@ -1,3 +1,4 @@
+import { getUserImageName, namedUserAppearance } from '../services/userSearch.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -9,11 +10,15 @@ import { createGameBridge, findCharacterByDisplayName } from './gameBridge.js';
 import { createGameServices } from './gameServices.js';
 import { createParallelLifeHost } from './parallelLifeHost.js';
 import { getTrpgCast, getTrpgPlayer } from './trpgProfiles.js';
-import { velvetDossier, velvetRoster } from './velvetCast.js';
+import { velvetDossier, velvetRoster, velvetStandingProfile } from './velvetCast.js';
+import { CHARACTER_IMAGE_IDENTITY_RULE } from '../builtinRules.js';
 import { buildUserImageCrossRefInfo, replaceAppearanceSection } from '../services/characterPersona.js';
 import { standingSlots } from '../services/expressionStandingAssets.js';
 import { GAME_HOST_VERSION } from '../shared/globalEdition.js';
-import { OFFICIAL_DIR, COMMUNITY_DIR, MEDIA_DIR, inside, validId, validateManifest, regularFile, removeManaged, bad } from './gamePaths.js';
+import { listPackages, packageText, readTabletopPack } from './tabletopPackages.js';
+import { installCuratedTabletopPackage, tabletopCatalog } from './tabletopCatalog.js';
+import { createTabletopSeats } from './tabletopSeats.js';
+import { ROOT_DIR, OFFICIAL_DIR, COMMUNITY_DIR, MEDIA_DIR, inside, validId, validateManifest, regularFile, removeManaged, bad } from './gamePaths.js';
 
 export function createGameManager(db, { officialDir = OFFICIAL_DIR, communityDir = COMMUNITY_DIR, mediaDir = MEDIA_DIR, bridge = createGameBridge(db), services = createGameServices } = {}) {
   const repo = createGameRepository(db), plugins = new Map(), loading = new Map(), changing = new Set(), events = new EventEmitter();
@@ -114,11 +119,22 @@ export function createGameManager(db, { officialDir = OFFICIAL_DIR, communityDir
       ...(game.source === 'official' && id === 'parallel-life' ? { parallelLife: createParallelLifeHost(repo, assertPermission) } : {}),
       // A scoped repository instead of the application's unrestricted SQLite handle.
       db: { list: () => { assertPermission('save:rw'); return repo.sessions(id); }, load: sessionId => { assertPermission('save:rw'); return repo.session(id, sessionId); }, write: (...args) => { assertPermission('save:rw'); return repo.write(id, ...args); } },
+      ...(trpg ? {
+        listTabletopWorlds: () => repo.sessions(id, { tabletop: true }),
+        tabletopSeats: createTabletopSeats((type, data) => events.emit(`game:${id}`, { type, data })),
+        tabletopPackages: () => listPackages(game),
+        tabletopCatalog,
+        installTabletopCatalogPackage: (packageId, signal) => installCuratedTabletopPackage(game, packageId, signal),
+        tabletopResource: relative => packageText(game, relative),
+        tabletopPack: (packagePath, name) => readTabletopPack(game, packagePath, name),
+      } : {}),
       scenarios: () => {
         const dir = path.join(game.install_path, 'scenarios');
         return fs.existsSync(dir) ? fs.readdirSync(dir).filter(n => /^[\w-]+\.json$/.test(n)).map(n => JSON.parse(fs.readFileSync(regularFile(game.install_path, `scenarios/${n}`), 'utf8'))) : [];
       },
       ...(velvet ? {
+        standingProfile: velvetStandingProfile,
+        standingIdentityRule: CHARACTER_IMAGE_IDENTITY_RULE,
         readRoster: () => { assertPermission('bridge:read'); return velvetRoster(db); },
         readDossier: (name, names) => { assertPermission('bridge:read'); return velvetDossier(db, name, names); },
         readPlayerDossier: () => {
@@ -134,9 +150,9 @@ export function createGameManager(db, { officialDir = OFFICIAL_DIR, communityDir
               '玩家设置了本人头像。只使用资料中明确的外貌特征，省略未知的发色、瞳色、肤色与配饰。'].filter(Boolean).join('\n');
           }
           return {
-            name,
+            name, imageName: getUserImageName(),
             persona: persona || '亲自前来参加套房牌局的玩家。',
-            appearance: visualProfile || '',
+            appearance: namedUserAppearance(visualProfile),
             avatar: avatar || '',
             normalStanding,
             context: '',
@@ -159,8 +175,8 @@ export function createGameManager(db, { officialDir = OFFICIAL_DIR, communityDir
         expressionSlots: () => standingSlots(db),
         castAssets: () => { assertPermission('bridge:read'); return getTrpgCast(db); },
       } : {}),
-      // Only official games with an explicit finale action may write shared memories.
-      ...(trpg || velvet ? {
+      // A role played at the tabletop belongs exclusively to that save.
+      ...(velvet ? {
         async remember(sessionId, investigators, title, summary) {
           if (!repo.session(id, sessionId)) throw bad('存档不存在', 404);
           const { applyMemoryActions } = await import('../services/memory/memoryRepository.js');
@@ -170,7 +186,7 @@ export function createGameManager(db, { officialDir = OFFICIAL_DIR, communityDir
             if (!character) continue;
             applyMemoryActions({ conversationId: `char_${character.id}`, sourceRawStartId: null, sourceRawEndId: null,
               dedupeKey: `game:${id}:${sessionId}`, actions: [{ action: 'create', memory: { memoryType: 'event', subject: 'character',
-                judgment: `和伙伴们游玩了桌游／剧本杀《${title}》。这是虚构游戏经历，不能当作现实遭遇。${summary}`.slice(0, 2000), tags: ['桌游', trpg ? '跑团' : '地产经营', title], importance: 2 } }] });
+                judgment: `和伙伴们游玩了桌游／剧本杀《${title}》。这是虚构游戏经历，不能当作现实遭遇。${summary}`.slice(0, 2000), tags: ['桌游', '地产经营', title], importance: 2 } }] });
           }
         },
       } : {}),

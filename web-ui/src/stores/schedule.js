@@ -115,10 +115,13 @@ export const useScheduleStore = defineStore('schedule', () => {
 
   // ── 方法 ──
 
+  let overviewSequence = 0
   async function fetchOverview(silent = false) {
+    const sequence = ++overviewSequence
     if (!silent) loading.value = true
     try {
       const data = await api.getScheduleOverview()
+      if (sequence !== overviewSequence) return
       characters.value = data.characters || []
       overviewState.value = data.disabled ? 'disabled' : 'ready'
     } catch (err) {

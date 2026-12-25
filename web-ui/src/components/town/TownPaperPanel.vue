@@ -9,7 +9,8 @@
           <linshe-button variant="icon" size="sm" :aria-label="`关闭${heading}`" @click="$emit('close')">✕</linshe-button>
         </header>
         <div ref="content" class="tl-content" :aria-busy="busy"><slot /></div>
-        <footer v-if="!hideFooter" class="tl-footer"><span>{{ footerText ?? $ui('钱物与到达状态以小镇确认为准') }}</span>
+        <footer v-if="$slots.footer" class="tl-footer"><slot name="footer" /></footer>
+        <footer v-else-if="!hideFooter" class="tl-footer"><span>{{ footerText ?? $ui('钱物与到达状态以小镇确认为准') }}</span>
           <linshe-button variant="ghost" size="sm" :disabled="refreshDisabled" @click="$emit('refresh')">{{ refreshing ? '读取中…' : '重新读取' }}</linshe-button></footer>
       </section>
     </div>
@@ -43,7 +44,7 @@ function observeContent() {
 function onKeydown(event) {
   if (event.key === 'Escape' && !event.isComposing) { event.preventDefault(); emit('close'); return }
   if (event.key !== 'Tab') return
-  const elements = [...panel.value.querySelectorAll('button:not(:disabled), [role="combobox"]:not([aria-disabled="true"]), [tabindex="0"]')].filter(el => el.getClientRects().length)
+  const elements = [...panel.value.querySelectorAll('button:not(:disabled), [role="combobox"]:not([aria-disabled="true"]), input:not(:disabled), [tabindex="0"]')].filter(el => el.getClientRects().length)
   const first = elements[0], last = elements.at(-1)
   if (!elements.length) { event.preventDefault(); panel.value.focus() }
   else if (event.shiftKey && (document.activeElement === first || document.activeElement === panel.value)) { event.preventDefault(); last.focus() }

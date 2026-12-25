@@ -12,7 +12,7 @@ async function decode(file) {
   } finally { URL.revokeObjectURL(src) }
 }
 
-// Keep the list lightweight. Only the active PNG needs a full-size decoded image.
+// Keep thumbnails in the library and decoded images only on the masks using them.
 function thumbnail(image) {
   const scale = Math.min(1, 80 / Math.max(image.naturalWidth, image.naturalHeight))
   const canvas = document.createElement('canvas')
@@ -40,32 +40,32 @@ async function importPng(file, entries) {
   return { id, name: file.name || 'PNG 贴纸', file: blob, thumb }
 }
 
-export function useMomentStickers() {
+export function useMomentStickers(defaultMask, editableMask) {
   const toast = inject('toast')
-  const stickers = shallowRef([]), sticker = shallowRef(null), activeSticker = ref('')
+  const stickers = shallowRef([])
   const importing = ref(true), switching = ref(false)
-  let version = 0, disposed = false
+  let disposed = false
   onBeforeUnmount(() => { disposed = true })
 
-  async function selectSticker(entry, added = []) {
-    const ticket = ++version
+  async function selectSticker(entry, added = [], target = editableMask()) {
+    // Capture the target before decoding so a quick photo change cannot redirect the selection.
     switching.value = true
     try {
       const image = await decode(entry.file)
-      if (disposed || version !== ticket) return
-      sticker.value = image
-      activeSticker.value = entry.id
+      if (disposed) return
+      target.sticker = { id: entry.id, image }
     } catch {
-      if (!disposed && version === ticket) toast(msg('exporter.stickerFailed', '贴纸读取失败，请重新添加'), 'warning')
+      if (!disposed) toast(msg('exporter.stickerFailed', '贴纸读取失败，请重新添加'), 'warning')
       return
     } finally {
-      if (version === ticket) switching.value = false
+      switching.value = false
     }
-    try { await saveStickers(added, entry.id) }
+    if (!added.length && target !== defaultMask) return
+    try { await saveStickers(added, target === defaultMask ? entry.id : null) }
     catch { toast(msg('exporter.stickerTemp', '贴纸本次可用，浏览器未能保存更改'), 'warning') }
   }
 
-  async function addFiles(files) {
+  async function addFiles(files, target) {
     importing.value = true
     const added = []
     let chosen, failed = 0, message
@@ -81,7 +81,7 @@ export function useMomentStickers() {
           chosen = entry
         } catch (err) { failed++; message = err.message }
       }
-      if (chosen) await selectSticker(chosen, added)
+      if (chosen) await selectSticker(chosen, added, target)
       if (failed) toast(files.length === 1 ? message : msg('exporter.stickerSkipped', '', { failed }), 'warning')
     } finally { importing.value = false }
   }
@@ -89,7 +89,7 @@ export function useMomentStickers() {
   function upload(event) {
     const files = Array.from(event.target.files)
     event.target.value = ''
-    if (files.length) return addFiles(files)
+    if (files.length) return addFiles(files, editableMask())
   }
 
   onMounted(async () => {
@@ -97,15 +97,14 @@ export function useMomentStickers() {
       const [entries, last] = await Promise.all([savedStickers(), preference('sticker')])
       if (disposed) return
       stickers.value = entries.reverse()
-      if (last instanceof Blob) await addFiles([last])
-      else if (entries.length) {
-        const entry = entries.find(item => item.id === last) || entries[0]
-        sticker.value = await decode(entry.file)
-        activeSticker.value = entry.id
+      if (last instanceof Blob) await addFiles([last], defaultMask)
+      else if (last && entries.length) {
+        const entry = entries.find(item => item.id === last)
+        if (entry) defaultMask.sticker = { id: entry.id, image: await decode(entry.file) }
       }
     } catch { toast(msg('exporter.stickerFailed'), 'warning') }
     finally { importing.value = false }
   })
 
-  return { stickers, sticker, activeSticker, importing, switching, upload, selectSticker }
+  return { stickers, importing, switching, upload, selectSticker }
 }

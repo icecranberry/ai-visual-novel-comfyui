@@ -15,7 +15,8 @@ from PySide6.QtCore import Qt, Signal, QRectF
 
 from .languages import ui_text
 from .network import get_local_ip
-from . import __version__
+from . import PROJECT_VERSION
+from .footer import LauncherFooter
 
 
 class ShortcutCard(QWidget):
@@ -124,7 +125,6 @@ class HomePage(QWidget):
         super().__init__(parent)
         self._assets_dir = assets_dir
         self._project_dir = project_dir
-        self._version = self._read_version_file()
         self._setup_ui()
 
     def _setup_ui(self):
@@ -186,11 +186,7 @@ class HomePage(QWidget):
         self._card_workflow = ShortcutCard(ui_text("workflow"), "workflow", self)
         self._card_workflow.clicked.connect(lambda: self.open_directory.emit(workflow_path))
 
-        # --- 版本号 (左下) ---
-        self.version_label = QLabel(f"Linshe Global v{self._version}", self)
-        self.version_label.setStyleSheet(
-            "color: #FFFFFF; font-size: 16px; font-weight: bold; font-style: italic; background: transparent;"
-        )
+        self._footer = LauncherFooter(self, on_image=True)
 
         # --- 按钮容器 (右下，并排) ---
         btn_container = QWidget(self)
@@ -251,16 +247,11 @@ class HomePage(QWidget):
     # ------------------------------------------------------------------
 
     def set_launch_state(self, state):
-        """更新启动按钮的外观和文字。
-
-        state:
-            False / "stopped" — 待启动
-            "building"        — 构建中
-            "starting"        — 服务启动中
-            True  / "running" — 运行中
-        """
-        if state in (True, "running"):
-            self.launch_btn.setText("●  " + ui_text("running"))
+        """沿用启停按钮皮肤，按服务可用性展示当前阶段。"""
+        if state in (True, "running", "partial", "timeout", "error"):
+            self.launch_btn.setText({
+                "partial": ui_text("partial"), "timeout": ui_text("timeout"), "error": ui_text("failed"),
+            }.get(state, "●  " + ui_text("running")))
             self.launch_btn.setEnabled(True)
             self.launch_btn.setStyleSheet("""
                 QPushButton {
@@ -275,32 +266,16 @@ class HomePage(QWidget):
                 QPushButton:hover { background: #D96D5D; }
                 QPushButton:pressed { background: #C95F4F; }
             """)
-        elif state == "building":
-            self.launch_btn.setText("⏳ " + ui_text("building"))
+        elif state in ("building", "starting", "stopping", "checking"):
+            self.launch_btn.setText({
+                "building": ui_text("repairing"), "starting": ui_text("starting"),
+                "stopping": ui_text("stop_state"), "checking": ui_text("checking"),
+            }[state])
             self.launch_btn.setEnabled(False)
             self.launch_btn.setStyleSheet("""
                 QPushButton {
-                    background: #E5D9D2;
-                    color: #756B65;
-                    font-size: 16px;
-                    font-weight: bold;
-                    padding: 0 28px;
-                    border-radius: 10px;
-                    border: none;
-                }
-            """)
-        elif state == "starting":
-            self.launch_btn.setText("⏳ " + ui_text("starting"))
-            self.launch_btn.setEnabled(False)
-            self.launch_btn.setStyleSheet("""
-                QPushButton {
-                    background: #E5D9D2;
-                    color: #756B65;
-                    font-size: 16px;
-                    font-weight: bold;
-                    padding: 0 28px;
-                    border-radius: 10px;
-                    border: none;
+                    background: #E5D9D2; color: #756B65; font-size: 16px;
+                    font-weight: bold; padding: 0 28px; border-radius: 10px; border: none;
                 }
             """)
         else:  # False / "stopped"
@@ -320,7 +295,7 @@ class HomePage(QWidget):
                 QPushButton:pressed { background: #C95F4F; }
             """)
 
-        self._position_controls()
+        self._layout_actions()
 
     def show_mobile_banner(self, agent_port: int) -> None:
         """显示手机端访问条幅（服务启动后常驻提醒）。IP 只获取一次并缓存。"""
@@ -339,21 +314,19 @@ class HomePage(QWidget):
         """隐藏手机端访问条幅。不清除缓存 IP，避免下次显示时重复探测。"""
         self._mobile_banner.hide()
 
-    def update_version_info(self):
-        self._version = self._read_version_file()
-        self.version_label.setText(f"Linshe Global v{self._version}")
-        self.version_label.adjustSize()
+    def update_version_info(self, tag=None):
+        """只显示当前提交的精确标签，未打标签时回退到项目版本。"""
+        version = tag or self._read_version_file() or PROJECT_VERSION
+        if version and version[0].isdigit():
+            version = "v" + version
+        self._footer.set_version(f"Linshe Global {version}".rstrip())
 
     def _read_version_file(self) -> str:
-        version_file = os.path.join(self._project_dir, "VERSION")
         try:
-            with open(version_file, "r", encoding="utf-8") as f:
-                ver = f.read().strip()
-                if ver:
-                    return ver
-        except (FileNotFoundError, PermissionError):
-            pass
-        return __version__
+            with open(os.path.join(self._project_dir, "VERSION"), encoding="utf-8-sig") as f:
+                return f.readline().strip()
+        except (OSError, UnicodeError):
+            return ""
 
     # ------------------------------------------------------------------
     # Layout
@@ -385,24 +358,24 @@ class HomePage(QWidget):
             (w - banner_w) // 2, 140, banner_w, 48
         )
 
-        self._position_controls()
+        self._layout_actions()
 
-    def _position_controls(self):
-        # Buttons can expand when switching to a longer progress label.
+    def _layout_actions(self):
         w, h = self.width(), self.height()
-        self._btn_container.adjustSize()
-        bw = self._btn_container.width()
-        self.version_label.adjustSize()
+        # 快捷入口卡片 (左下)
         card_x = 24
         card_gap = 12
-        cards_end = card_x + self._card_images.width() + card_gap + self._card_workflow.width()
-        card_y = h - (144 if cards_end + card_gap > w - bw - 24 else 110)
+        self._btn_container.adjustSize()
+        bw = self._btn_container.width()
+        cards_width = self._card_images.width() + card_gap + self._card_workflow.width()
+        compact = w < card_x + cards_width + card_gap + bw + 24
+        card_y = h - (140 if compact else 110)
 
         self._card_images.move(card_x, card_y)
         self._card_workflow.move(card_x + self._card_images.width() + card_gap, card_y)
 
-        # 版本号 (左下)
-        self.version_label.move(24, h - 28)
+        # 版本与链接直接叠放在原图上，与左右操作区对齐。
+        self._footer.setGeometry(24, h - 28, w - 48, self._footer.height())
 
         # 按钮并排 (右下)
         self._btn_container.move(w - bw - 24, h - 72)

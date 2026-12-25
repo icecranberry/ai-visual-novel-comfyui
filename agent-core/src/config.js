@@ -1,12 +1,14 @@
 import dotenv from 'dotenv';
 import { randomUUID } from 'node:crypto';
 import { normalizeNovelaiFormat, normalizeNovelaiKey } from './services/novelaiClient.js';
+import { selectAnimaModel } from './services/animaModels.js';
+import { DEFAULT_IMAGE_WILLINGNESS, isImageWillingness } from './services/chatImageWillingness.js';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
 // 设置读写走独立的 db/settings 模块（不经过 db/index.js，避免形成 config ↔ db 循环依赖）
 import { setSetting, setSettings, getSetting, GLOBAL_LORA_PRESETS_KEY, GLOBAL_LORA_LIBRARY_KEY } from './db/settings.js';
-import { enabledGlobalLoras, loraLibraryFields, loraModelFields, loraPathKey } from './utils/globalLora.js';
+import { configuredGlobalLoras, loraLibraryFields, loraModelFields, loraPathKey } from './utils/globalLora.js';
 import { notifyWeatherSourceChange } from './services/weatherSource.js';
 import { defaultMaxTokens, isValidMaxTokens, MAGPIE_PRESET } from './llm/modelCapabilities.js';
 import { parseServiceAccount, normalizeVertexRegion } from './llm/vertex-client.js';
@@ -122,6 +124,7 @@ defaultTimeoutMs: parseInt(process.env.VECTOR_DEFAULT_TIMEOUT_MS, 10) || 120000,
   },
   features: {
     privateChatNarration: false,
+    chatImageWillingness: DEFAULT_IMAGE_WILLINGNESS,
     emotion: true,
     memory: process.env.FEATURE_MEMORY !== 'false',
     replyGuesses: true,
@@ -160,8 +163,7 @@ defaultTimeoutMs: parseInt(process.env.VECTOR_DEFAULT_TIMEOUT_MS, 10) || 120000,
     groupChat: process.env.FEATURE_GROUP_CHAT !== 'false', // 默认开：群聊系统
     groupIdleBudget: Math.max(0, parseInt(process.env.GROUP_IDLE_BUDGET ?? '0', 10) || 0), // 默认关闭；显式设为正数后启用每群每日后台闲聊预算
     town: process.env.FEATURE_TOWN !== 'false', // 默认开：AI 小镇（世界页）
-    townLLM: process.env.FEATURE_TOWN_LLM !== 'false', // 默认开：小镇 LLM 事件（相遇对话/状态气泡）；关闭则退化为纯移动模拟
-    townAutoLLM: process.env.FEATURE_TOWN_AUTO_LLM !== 'false', // 默认开：小镇「自动/定时」LLM 事件（tick 驱动的相遇对话+摘要、批量状态气泡）；关闭只影响后台自动生成，玩家主动发起的 NPC/工坊对话仍走模型
+    townLLM: process.env.FEATURE_TOWN_LLM !== 'false', // 部署级禁用优先于玩家设置
     townBuildingFeatures: process.env.FEATURE_TOWN_BUILDING_FEATURES !== 'false', // 默认开：小镇特殊建筑「描述驱动的可执行玩法」（关闭后隐藏新入口、拒绝新生成/新操作）
     bgmMuted: false, // 默认关：小镇 BGM 静音（世界页顶栏音符钮切换）
     soul: true, // 默认开启：灵魂系统（不再提供设置页开关，见 services/soulEngine.js）
@@ -187,17 +189,10 @@ defaultTimeoutMs: parseInt(process.env.VECTOR_DEFAULT_TIMEOUT_MS, 10) || 120000,
     encounterRelatedProb: 0.28,  // 有关系角色同地点相遇概率（每 tick）
     encounterStrangerProb: 0.05, // 陌生人相遇概率（用于发展新关系）
     statusBubbleIntervalMin: 45, // 批量状态气泡间隔（分钟）
-    // 环境奇遇：镇民相遇后有概率升级为一条可参与的镇民奇遇（进玩家奇遇列表）
-    ambientStoryProb: 0.12,          // 每场 NPC×NPC 相遇的升级概率
-    ambientStoryDailyCap: 2,         // 全镇每天环境奇遇上限（历史表按 event_type_key=town.ambient 计数）
-    ambientStoryDurationMin: 120,    // 环境奇遇限时（分钟；比玩家发起的 60 分钟长，留出发现时间）
-    // 镇民朋友圈：镇民会把今天遇到的事发进朋友圈（moment_posts，npc_id 作者）
-    npcMomentsDisabled: false, // 管理面板开关：禁止镇民发朋友圈（默认允许）
-    npcMoments: {
-      minGapHours: 3,      // 同一镇民两次发帖的最小间隔
-      maxGapHours: 10,     // 两次发帖的最大间隔
-      dailyCap: 4,         // 全镇每天镇民帖子上限
-    },
+    // 镇内自动生活、相遇和补货均走本地规则。生成服务只供前台主动操作，图文合计。
+    aiEnabled: false,
+    aiImages: false,
+    aiDailyLimit: 300, // 含原建镇向导的整批图文，默认不启用 AI
     // M1 需求系统：六类满足度（0-100）按逻辑时间衰减；速率/恢复量/影响项集中配置，
     // 数值是起始方案，应通过模拟观察与游玩验证调整。
     needs: {
@@ -321,6 +316,7 @@ defaultTimeoutMs: parseInt(process.env.VECTOR_DEFAULT_TIMEOUT_MS, 10) || 120000,
     gender: process.env.USER_GENDER || '',
     appearance: process.env.USER_APPEARANCE || '',
     persona: process.env.USER_PERSONA || '',
+    joinMomentsAndMedia: false,
   },
   groupChat: {
     activity: 2, // 1~5：仅控制冷场等待时长和自动闲聊轮数
@@ -491,9 +487,9 @@ export function updateComfyConfig({ artist, width, height, url, momentsArtist, m
 }
 
 function normalizeGlobalLoras(loras) {
-  return enabledGlobalLoras(loras).map(item => ({
+  return configuredGlobalLoras(loras).map(item => ({
     ...loraModelFields(item),
-    enabled: true,
+    enabled: item.enabled !== false,
     scenes: Array.isArray(item.scenes) ? [...item.scenes] : null,
   }));
 }
@@ -564,7 +560,7 @@ export function activateGlobalLoraPreset(id) {
   const preset = settings.presets.find(item => item.id === id);
   if (!preset) return false;
   settings.activePresetId = id;
-  preset.loras = enabledGlobalLoras(preset.loras);
+  preset.loras = normalizeGlobalLoras(preset.loras);
   applyGlobalLora(preset.loras, settings);
   return true;
 }
@@ -613,7 +609,7 @@ export function updateHiresSettings({ loras, steps, cfg, denoise, maxSize, artis
     if (!Array.isArray(loras)) loras = [];
     const cleaned = loras.filter(l => l.path && typeof l.path === 'string').map(l => ({
       path: l.path,
-      weight: typeof l.weight === 'number' ? l.weight : 0.6,
+      weight: typeof l.weight === 'number' && Number.isFinite(l.weight) ? l.weight : 0.6,
       triggerWord: l.triggerWord || '',
       enabled: l.enabled !== false,
     }));
@@ -670,6 +666,12 @@ export function updateFeatureFlag(key, value) {
   if (!Object.hasOwn(config.features, key) || ['proactiveChatFreq', 'proactiveChatMode'].includes(key)) return false;
   // 兼容旧客户端：三个常开功能忽略旧开关写入。
   if (['emotion', 'replyGuesses', 'realtimeAffinityDisplay'].includes(key)) return true;
+  if (key === 'chatImageWillingness') {
+    if (!isImageWillingness(value)) return false;
+    setSetting('feature_chatImageWillingness', value);
+    config.features.chatImageWillingness = value;
+    return true;
+  }
   // 三态字符串开关：'off' | 'smart' | 'force'，不走布尔强转
   if (key === 'imageGenMode') {
     const mode = ['off', 'smart', 'force'].includes(value) ? value : 'smart';
@@ -926,7 +928,7 @@ export function updateLlmConfig({ apiKey, baseURL, model, thinkingMode, maxToken
   return { ok: true };
 }
 
-export function updateUserConfig({ nickname, gender, appearance, persona }) {
+export function updateUserConfig({ nickname, gender, appearance, persona, joinMomentsAndMedia }) {
   if (nickname !== undefined) {
     config.user.nickname = nickname;
     persistSettingSync('user_nickname', nickname);
@@ -942,6 +944,10 @@ export function updateUserConfig({ nickname, gender, appearance, persona }) {
   if (persona !== undefined) {
     config.user.persona = persona;
     persistSettingSync('user_persona', persona);
+  }
+  if (typeof joinMomentsAndMedia === 'boolean') {
+    config.user.joinMomentsAndMedia = joinMomentsAndMedia;
+    persistSettingSync('user_join_moments_and_media', String(joinMomentsAndMedia));
   }
   console.log('[config] User settings saved');
 }
@@ -1481,87 +1487,42 @@ export function deleteNovelaiProfile(id) {
   return { ok: true };
 }
 
-/**
- * 项目初始化时自动检测工作流模式（仅执行一次）
- *
- * 读取 launcher_config.json → comfyui_exe → 推导 ComfyUI/models/diffusion_models 目录：
- *   - 含 anima_turboV10 → 保持 turbo（默认即 turbo，无需操作）
- *   - 含 anima_baseV10（且无 turbo）→ 切换到 base
- *   - 目录不存在 / 无匹配模型 → 不操作
- *
- * 用 DB 标记位 workflow_mode_auto_detected 保证"仅首次检测一次"：
- *   - 路径找不到时不标记（给用户装好 ComfyUI 后重启再检测的机会）
- *   - 一旦成功读到 diffusion_models 目录就标记，后续重启永久跳过
- *   - 用户在设置页手动切换的模式不会被覆盖
- *
- * 必须在 getDb()（loadSystemSettings 已把 DB 配置加载进内存）之后调用。
- */
-export function autoDetectWorkflowMode() {
-  const MARKER_KEY = 'workflow_mode_auto_detected';
-  if (getSetting(MARKER_KEY) === 'true') {
-    // 已检测过，不再自动干预
-    return { skipped: true, reason: 'already_detected' };
-  }
+// 旧整合包离线启动时，沿用启动器旁的模型目录。Desktop 的共享目录由服务端报告。
+function launcherModelFiles() {
+  if (config.isDev) return [];
+  const filename = resolve(__dirname, '..', '..', 'launcher_config.json');
+  if (!fs.existsSync(filename)) return [];
+  const { comfyui_exe } = JSON.parse(fs.readFileSync(filename, 'utf8'));
+  if (!comfyui_exe) return [];
+  const dir = resolve(dirname(comfyui_exe), 'ComfyUI', 'models', 'diffusion_models');
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir, { withFileTypes: true, recursive: true })
+    .filter(entry => entry.isFile()).map(entry => entry.name);
+}
 
-  // 用户显式选择自定义工作流时，自动检测不干预（也不标记，便于日后改回 turbo/base 时仍能自动检测）
-  if (config.workflow?.mode === 'custom') {
-    return { skipped: true, reason: 'explicit_custom_mode' };
-  }
-
+// 仅为从未设置过工作流的新安装选一次模式，具体模型版本由 ComfyUI 客户端在连接时缓存。
+// 在 getDb() 完成后调用。ComfyUI 可能晚于后端就绪，因此写入前始终重查用户选择。
+export function autoDetectWorkflowMode(serverFiles) {
+  const marker = 'workflow_mode_auto_detected';
   try {
-    // 推导项目根目录：config.js 位于 agent-core/src/，往上两级到项目根（launcher_config.json 所在）
-    const projectRoot = resolve(__dirname, '..', '..');
-    const launcherConfigPath = resolve(projectRoot, 'launcher_config.json');
+    if (getSetting(marker) === 'true' || getSetting('workflow_mode') || config.workflow.mode === 'custom') return;
 
-    if (!fs.existsSync(launcherConfigPath)) {
-      return { skipped: true, reason: 'launcher_config_not_found' };
+    const online = Array.isArray(serverFiles);
+    const files = online ? serverFiles : launcherModelFiles();
+    const turbo = selectAnimaModel('turbo', files);
+    const base = selectAnimaModel('base', files);
+    if (!turbo && !base) return;
+
+    const mode = turbo ? 'turbo' : 'base';
+    // 离线目录可能属于另一套安装，只作临时选择，等实际服务就绪再确认。
+    if (online) {
+      const settings = { [marker]: 'true' };
+      if (mode === 'base') settings.workflow_mode = mode;
+      setSettings(settings);
     }
-
-    const launcherConfig = JSON.parse(fs.readFileSync(launcherConfigPath, 'utf-8'));
-    const comfyuiExe = launcherConfig.comfyui_exe;
-    if (!comfyuiExe) {
-      return { skipped: true, reason: 'comfyui_exe_not_configured' };
-    }
-
-    // comfyui_exe 是启动器 exe 路径，其所在目录即为 ComfyUI 安装根目录
-    const comfyuiRoot = dirname(comfyuiExe);
-    const diffusionModelsDir = resolve(comfyuiRoot, 'ComfyUI', 'models', 'diffusion_models');
-
-    if (!fs.existsSync(diffusionModelsDir)) {
-      // 路径不存在 → 不操作也不标记，下次启动再试
-      return { skipped: true, reason: 'diffusion_models_dir_not_found' };
-    }
-
-    // 扫描目录下的模型文件（不递归，仅顶层）
-    const entries = fs.readdirSync(diffusionModelsDir, { withFileTypes: true });
-    const modelFiles = entries
-      .filter(e => e.isFile())
-      .map(e => e.name.toLowerCase());
-
-    const hasTurbo = modelFiles.some(n => n.includes('anima_turbo'));
-    const hasBase = modelFiles.some(n => n.includes('anima_base'));
-
-    // 成功读到目录 → 标记已检测，后续不再自动干预
-    setSetting(MARKER_KEY, 'true');
-
-    if (hasTurbo) {
-      // 有 turbo 保持 turbo（默认即 turbo，无需改）
-      console.log('[config] autoDetectWorkflowMode: found anima_turboV10, keep turbo');
-      return { detected: true, mode: 'turbo', changed: false };
-    }
-    if (hasBase) {
-      // 有 base 无 turbo → 切换到 base
-      config.workflow.mode = 'base';
-      persistSettingSync('workflow_mode', 'base');
-      console.log('[config] autoDetectWorkflowMode: found anima_baseV10 (no turbo), switch to base');
-      return { detected: true, mode: 'base', changed: true };
-    }
-
-    // 目录存在但无匹配模型 → 不操作，但已标记（避免每次启动都扫描）
-    console.log('[config] autoDetectWorkflowMode: no anima_turbo/base model found, keep current mode');
-    return { detected: true, changed: false, reason: 'no_matching_model' };
+    config.workflow.mode = mode;
+    console.log(`[config] ${online ? 'ComfyUI' : 'launcher'}: ${turbo || base} → ${mode}`);
   } catch (err) {
     console.warn('[config] autoDetectWorkflowMode failed:', err.message);
-    return { skipped: true, reason: 'error', error: err.message };
   }
 }

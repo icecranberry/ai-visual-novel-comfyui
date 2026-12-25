@@ -4,6 +4,7 @@ import { userAvatar, userNickname } from '../../userConfig.js'
 import { stripMomentImageRequest } from '../momentImageRequest.js'
 import { groupMomentComments } from '../momentComments.js'
 import { loadImage } from '../momentShareRenderer.js'
+import { exportName } from './files.js'
 
 // Follow MomentCard's 660px desktop layout, plus the background around the card.
 // All coordinates are logical. The illustration, not screen DPR, sets the scale.
@@ -21,17 +22,18 @@ export function exportPost(post) {
       const reply = mine ? c.reply_to_name || c.reply_to_comment_id : !c.auto_trigger || c.reply_to_name
       return {
         id: c.id, name: mine ? me : c.char_display_name || name,
+        characterId: mine ? null : c.author_id, toCharacterId: c.reply_to_character_id,
         avatar: mine ? userAvatar.value : c.char_avatar_path,
         to: reply ? c.reply_to_name || me : '', text: c.content, nested: c !== group.comment,
       }
     }))
-  return { id: post.id, name, avatar, comments, liked: !!post.liked, npc: post.author_type === 'npc',
+  return { id: post.id, characterId: post.character_id, name, avatar, comments, liked: !!post.liked, npc: post.author_type === 'npc',
     date: new Date(post.created_at), text: stripMomentImageRequest(post.content), images: post.images || [] }
 }
 
 export function canvasOf(width, height) {
   if (!(width > 0 && height > 0) || Math.max(width, height) > 32767 || width * height > 64000000) {
-    throw new Error(msg('exporter.tooLarge', '成品尺寸超出画布限制，请减少评论或选择整卡限高'))
+    throw new Error('成品尺寸超出画布限制，请减少评论或使用尺寸更小的配图')
   }
   const canvas = document.createElement('canvas')
   canvas.width = width
@@ -133,13 +135,14 @@ function actions(ctx, y, colors, liked) {
 }
 
 const pad = n => String(n).padStart(2, '0')
-export async function renderCard(post, photo, limitHeight = false, lang = 'original') {
-  const { name, date, text, comments } = post
+export async function renderCard(post, photo, lang = 'original') {
+  const name = exportName(post.name)
+  const { date, text, comments } = post
   const colors = palette()
   const target = lang === 'original' ? locale.value : lang
   const reply = target === 'zh-CN' ? ' 回复 ' : ' → '
   const separator = ['zh-CN', 'ja'].includes(target) ? '：' : target === 'fr' ? ' : ' : ': '
-  const commentText = c => c.name + (c.to ? reply + c.to : '') + separator + c.text
+  const commentText = c => exportName(c.name) + (c.to ? reply + exportName(c.to) : '') + separator + c.text
   const day = new Intl.DateTimeFormat(target, { month: 'numeric', day: 'numeric' }).format(date)
   // Load the actual text, including split font subsets for rare characters.
   const glyphs = text + comments.map(commentText).join('') + day
@@ -162,7 +165,7 @@ export async function renderCard(post, photo, limitHeight = false, lang = 'origi
     return { c, rows, indent, y }
   })
   const H = bottom + 31
-  const scale = photo ? Math.min(photo.width / mediaWidth, limitHeight ? photo.height / H : Infinity) : 2
+  const scale = photo ? photo.width / mediaWidth : 2
   const canvas = canvasOf(Math.round(W * scale), Math.round(H * scale))
   const ctx = canvas.getContext('2d')
   ctx.scale(scale, scale)

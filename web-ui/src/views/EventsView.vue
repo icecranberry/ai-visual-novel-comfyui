@@ -17,6 +17,7 @@
     <Transition name="picker-fade">
       <div v-if="showPicker" ref="pickerRef" class="picker-dropdown" @click.stop>
         <div class="picker-title">选择触发奇遇的角色：</div>
+        <linshe-switch v-model="participate" aria-label="我也参与" on-text="我也参与" off-text="我也参与" />
         <div v-if="!characters.length" class="picker-title">{{ $ui('暂无可选角色') }}</div>
         <div v-for="c in characters" :key="c.id" class="picker-item" role="button" tabindex="0"
           @keydown.enter.prevent="triggerGenerate(c)" @keydown.space.prevent="triggerGenerate(c)" @click="triggerGenerate(c)">
@@ -52,7 +53,7 @@
     <!-- 事件库管理弹窗 -->
     <LibraryModal v-model="libraryOpen" type="event-types" @published="store.loadEvents()" />
     <EventCard v-if="linkedEvent" :key="`town-story:${linkedEvent.id}`" :event="linkedEvent" initial-open
-      @updated="onEventUpdated" @closed="closeLinkedEvent" />
+      @updated="onEventUpdated" @closed="closeLinkedEvent" @meet="returnToTown" />
 
     <!-- 可滚动内容区 -->
     <div class="events-scroll" @scroll.passive="onScroll" @wheel.passive="onPageWheel" @touchmove.passive="onPageTouchMove" ref="scrollEl">
@@ -68,7 +69,7 @@
         <div class="waterfall-row" :style="{ '--cols': colCount }">
           <div v-for="(col, ci) in activeColumns" :key="ci" class="waterfall-col stagger">
             <div v-for="evt in col" :key="evt.id">
-              <EventCard :event="evt" @updated="onEventUpdated" @avatar="(character, event) => avatarMenu?.open(character, event)" />
+              <EventCard :event="evt" @letter="openLinkedEvent" @meet="returnToTown" @updated="onEventUpdated" @avatar="(character, event) => avatarMenu?.open(character, event)" />
               <linshe-button v-if="evt.town_origin" variant="link" size="sm" @click="returnToTown()">{{ $ui('来自{0}的线索 · 回到小镇', [evt.town_origin.sourceName]) }}</linshe-button>
             </div>
           </div>
@@ -123,7 +124,7 @@
           <div class="waterfall-row" :style="{ '--cols': colCount }">
             <div v-for="(col, ci) in historyColumns" :key="'hc_' + ci" class="waterfall-col">
               <div v-for="eh in col" :key="'h_' + eh.id">
-                <EventCard :event="eh" :conclusion="eh.conclusion" compact @avatar="(character, event) => avatarMenu?.open(character, event)" />
+                <EventCard :event="eh" @meet="returnToTown" :conclusion="eh.conclusion" compact @avatar="(character, event) => avatarMenu?.open(character, event)" />
                 <linshe-button v-if="eh.town_origin" variant="link" size="sm" @click="returnToTown()">{{ $ui('来自{0}的线索 · 回到小镇', [eh.town_origin.sourceName]) }}</linshe-button>
               </div>
             </div>
@@ -138,6 +139,8 @@
 </template>
 
 <script setup>
+import LinsheSwitch from '../components/ui/LinsheSwitch.vue'
+const participate = ref(false)
 import { ref, computed, onMounted, onUnmounted, watch, inject } from 'vue'
 import { locale } from '../i18n/index.js'
 import { scrollHorizontalOnWheel } from '../utils/horizontalScroll.js'
@@ -155,10 +158,20 @@ import GearIcon from '../components/GearIcon.vue'
 
 const store = useEventsStore()
 const router = useRouter(), route = useRoute()
-const linkedEvent = computed(() => [...store.activeEvents, ...store.history].find(event => String(event.id) === route.query.event))
+// 回信后活跃记录会先被移除，历史记录稍后才返回。保留原卡直到淡出完成，避免重新弹开。
+const linkedEvent = computed(previous => {
+  const id = route.query.event
+  if (!id) return
+  const event = store.activeEvents.find(e => String(e.id) === id) || store.history.find(e => String(e.id) === id)
+  if (!event && previous?.id === id && previous.narrative?.invitation && (previous.processing || store.loading)) return previous
+  return event
+})
+function openLinkedEvent(id) {
+  router.replace({ query: { ...route.query, event: id } })
+}
 function closeLinkedEvent() { const query = { ...route.query }; delete query.event; router.replace({ query }) }
-function returnToTown() {
-  router.push({ path: '/town' })
+function returnToTown(eventId) {
+  router.push({ path: '/town', query: eventId ? { outing: String(eventId) } : {} })
 }
 const chat = useChatStore()
 const showHistory = ref(false)
@@ -202,6 +215,7 @@ onMounted(() => {
   observer.observe(topbarEl.value)
 })
 onUnmounted(() => observer?.disconnect())
+onUnmounted(api.leaveTownPage)
 
 const colCount = computed(() => {
   if (contentWidth.value >= 1400) return 4
@@ -276,7 +290,8 @@ async function confirmGenerate(useCustom) {
   showCustomModal.value = false
   try {
     const customPrompt = useCustom ? customEventText.value.trim() : null
-    const result = await api.generateEvent(c.id, null, customPrompt)
+    const result = await api.generateEvent(c.id, null, customPrompt, participate.value)
+    participate.value = false
     if (result.error) { toastFn(result.message || result.error, 'error'); return }
     store.loadEvents()
   } catch (err) {

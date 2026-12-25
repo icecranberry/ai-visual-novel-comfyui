@@ -1,3 +1,4 @@
+import { resolveUserSticker } from '../db/userParticipation.js';
 import { notifyCode } from '../mods/codeBus.js';
 import { Router } from 'express';
 import { getDb, repairFtsIndex } from '../db/index.js';
@@ -13,6 +14,7 @@ import { activeMemorySearch, parseRecallInstruction, formatMemoryRecallBlock } f
 import { curateChatMemories } from '../services/memoryExtractor.js';
 import { deleteByConversation } from '../services/vectorClient.js';
 import { clearConversationMemories, rollbackMemoriesFromRawId } from '../services/memory/memoryRepository.js';
+import { pauseLife, rollbackLifeSources } from '../services/lifeTrajectories/scheduler.js';
 import { maybeSummarize } from '../services/summarizer.js';
 import { maybeExtractPortrait } from '../services/portraitExtractor.js';
 import {
@@ -28,6 +30,7 @@ import { getEventVadModifier } from '../services/eventGenerator.js';
 import { computeProactiveScore, updateNextProactiveAt, resetUnansweredStreak, getUnansweredStreak } from '../services/proactiveChatScheduler.js';
 import { getProactiveMode } from '../services/proactive/proactiveTiming.js';
 import { stripTags, createPrivateReplySplitter, normalizePrivateReplyRows, privateReplyText } from '../services/privateChatNarration.js';
+import { planChatImage } from '../services/chatImageWillingness.js';
 import { invalidateGalleryCache } from '../services/galleryCache.js';
 import { saveBase64Image } from '../services/imagePaths.js';
 import { parseEmojiText, parseCharacterLoras } from '../services/emojiService.js';
@@ -54,7 +57,9 @@ import { getTownState } from '../services/town/townService.js';
 import { lastRoundStart } from '../services/chatRounds.js';
 import { clearPrivateImageTurns, streamPrivateChatTools, queuePrivateImage, savePrivateChatReply, getSavedPrivateChatReply, getPrivateChatToolResume, recordPrivateChatTool, retryPrivateImage, privateImageNotifier } from '../services/privateChatImageTools.js';
 
+import { townAIRequest } from '../services/town/townAIService.js';
 const router = Router();
+const townChatAI = townAIRequest(getDb, true);
 
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
@@ -116,6 +121,7 @@ router.delete('/characters/:id/messages', (req, res, next) => {
   const doDelete = db.transaction(() => {
     // 先统一清理聊天长期记忆及其版本、checkpoint、审计和独立向量索引
     clearConversationMemories(conversationId);
+    pauseLife(db, charId, true);
     db.prepare('DELETE FROM emotion_snapshots WHERE conversation_id = ?').run(conversationId);
     db.prepare('DELETE FROM rolling_summaries WHERE conversation_id = ?').run(conversationId);
 
@@ -164,7 +170,7 @@ router.delete('/characters/:id/messages', (req, res, next) => {
 });
 
 function truncatePrivateConversation(db, conversationId, fromRawId) {
-  rollbackMemoriesFromRawId(conversationId, fromRawId);
+  if (rollbackMemoriesFromRawId(conversationId, fromRawId)) rollbackLifeSources(db, conversationId);
   clearPrivateImageTurns(db, conversationId, fromRawId);
   // 旧记录可能把来源指向被删的气泡。保留快照/画像名称与内容，并解除即将消失的引用。
   const deletedMessageIds = 'SELECT id FROM messages WHERE conversation_id=? AND raw_id>=?';
@@ -345,10 +351,11 @@ function attachActivePrivateChat(req, res, next) {
   next();
 }
 
-router.post('/characters/:id/chat', attachActivePrivateChat, createCharacterTownChatGuard({ getDb, getTownState }), async (req, res) => {
+router.post('/characters/:id/chat', (req, res, next) => req.body?.townContext ? townChatAI(req, res, next) : next(), attachActivePrivateChat, createCharacterTownChatGuard({ getDb, getTownState }), async (req, res) => {
   const { message, client_msg_id: requestedId, force_image_gen, image_mode, galgame_mode } = req.body;
   const client_msg_id = typeof requestedId === 'string' && requestedId ? requestedId : standingTurnId();
-  const imageMode = ['off', 'smart', 'force'].includes(image_mode) ? image_mode : (force_image_gen ? 'force' : 'smart');
+  const requestedImageMode = ['off', 'smart', 'force'].includes(image_mode) ? image_mode : (force_image_gen ? 'force' : 'smart');
+  const imageMode = req.townAdmission && !config.town.aiImages ? 'off' : requestedImageMode;
 
   if (typeof message !== 'string' || !message.trim()) {
     return res.status(400).json({ error: 'message is required' });
@@ -361,17 +368,33 @@ router.post('/characters/:id/chat', attachActivePrivateChat, createCharacterTown
   if (getActivePrivateChat(characterId)) {
     return res.status(409).json({ code: 'PRIVATE_CHAT_BUSY', error: '角色正在回复上一条消息，请稍后再发送' });
   }
+  // 当面交谈只在前台完成，不把小镇消息转交后台的定时私聊队列。
+  if (req.townAdmission && config.features.schedule !== false) {
+    const { delay } = getReplyDelay(characterId);
+    const sleeping = db.prepare('SELECT is_sleeping FROM characters WHERE id=?').get(characterId)?.is_sleeping;
+    if (delay > 0 || delay === -1 || (sleeping && !isTempWoken(characterId))) {
+      return res.status(409).json({ code: 'TOWN_CHAT_BUSY', error: '角色现在不方便交谈，消息未发送' });
+    }
+  }
+  const conversationId = convId(characterId);
+  const priorUser = client_msg_id ? db.prepare("SELECT id, content FROM raw_messages WHERE client_msg_id=? AND conversation_id=? AND role='user'").get(client_msg_id, conversationId) : null;
+  let ownSticker = resolveUserSticker(db, req.body.stickerId, message);
+  // A retry of an already saved turn must keep its original image, even after
+  // the sticker is removed from the picker.
+  if (req.body.stickerId != null && priorUser?.content === message) {
+    const prior = db.prepare("SELECT images FROM messages WHERE raw_id=? AND role='user' AND content=''").get(priorUser.id);
+    if (prior?.images) ownSticker = JSON.parse(prior.images)[0] || ownSticker;
+  }
+  if (req.body.stickerId != null && !ownSticker) return res.status(400).json({ error: '表情包已移除' });
   const request = { clientMsgId: client_msg_id, content: message, imageMode,
     options: { townContext: req.body.townContext, galgameMode: galgame_mode === true } };
   getStandingDisplay().select(Number(characterId));
   const standingTurn = getStandingDisplay().begin(characterId, client_msg_id || standingTurnId());
-  const conversationId = convId(characterId);
   const { emojiMap, preSummarySystem } = privateEmojiContext(db, characterId);
-  const parsedUserMessage = parseEmojiText(message, emojiMap);
-  const priorUser = client_msg_id ? db.prepare('SELECT id FROM raw_messages WHERE client_msg_id=? AND conversation_id=?').get(client_msg_id, conversationId) : null;
+  const parsedUserMessage = ownSticker ? { content: '', images: [ownSticker], leadingSticker: true } : parseEmojiText(message, emojiMap);
   const completedReply = priorUser ? getSavedPrivateChatReply(db, priorUser.id) : null;
   // ── 日程系统：回复队列拦截 ──
-  if (!completedReply && config.features.schedule !== false) {
+  if (!req.townAdmission && !completedReply && config.features.schedule !== false) {
     const delayInfo = getReplyDelay(characterId);
     if (delayInfo.delay > 0 || delayInfo.delay === -1) {
       // 非即时回复 → 保存用户消息，写入 reply_queue，不启动 SSE 流
@@ -682,6 +705,10 @@ router.post('/characters/:id/chat', attachActivePrivateChat, createCharacterTown
     });
     const { userName: chatUserName, userRel, characterName, hasLanguageStyle, narration, activeSearchConfig } = prompt;
     const appointmentTurn = getPrivateAppointmentTurn(db, { conversationId, userRawId: userRawMsgId, userInput: realInput });
+    const imagePlan = planChatImage(db, {
+      conversationId, userRawId: userRawMsgId, imageMode, userInput: realInput,
+      willingness: config.features.chatImageWillingness, appointmentAllowed: appointmentTurn.allowed,
+    });
     const recallGateEnabled = activeSearchConfig.enabled;
 
     // 当前输入所触发的材料只放在共用历史和角色状态之后。
@@ -741,6 +768,7 @@ router.post('/characters/:id/chat', attachActivePrivateChat, createCharacterTown
 
     const requiredBlocks = [
       appointmentTurn.context,
+      imagePlan.hint && `【本轮图片分享】${imagePlan.hint}`,
       getGalgameEmojiPreference({ galgameMode: galgame_mode === true, hasEmojis: emojiMap.size > 0 }),
     ].filter(Boolean);
     const base = prompt.build({
@@ -831,7 +859,7 @@ router.post('/characters/:id/chat', attachActivePrivateChat, createCharacterTown
       }
       const stream = streamPrivateChatTools(streamMessages, {
         ...streamOpts, signal, nativeStream: chatAgentStream, textStream: chatStream,
-        imageMode, userInput: realInput,
+        imageMode, imagePlan, userInput: realInput,
         resume: toolResume,
         accept: acceptImage,
         appointment: appointment && { ...appointment, accept: (call, assistant) => {
@@ -1013,6 +1041,7 @@ router.post('/characters/:id/chat', attachActivePrivateChat, createCharacterTown
       throw new Error('本轮没有可显示的台词，请重试');
     }
     const reply = savePrivateChatReply(db, { characterId, conversationId, userRawId: userRawMsgId, content: rawContent, segments: parsedSegments,
+      imageStage: imagePlan.stage,
       emptyImageCarrier: strippedNarration && !rawContent && imageMode === 'force' });
     const rawMsgId = reply.rawId;
     send('dialogue_saved', { raw_id: rawMsgId });
@@ -1032,7 +1061,7 @@ router.post('/characters/:id/chat', attachActivePrivateChat, createCharacterTown
     //      每次用户消息到达时重置冷却 → 每轮对话最多触发一次 → 写入 20s 冷却
     let guessPromise = null;
     let guessCooldownStart = 0;
-    if (config.features.replyGuesses && displayContent && parsedSegments.length > 0) {
+    if (!req.townAdmission && config.features.replyGuesses && displayContent && parsedSegments.length > 0) {
       const now = Date.now();
       const cooldownUntil = guessCooldowns.get(conversationId);
       if (!cooldownUntil || now >= cooldownUntil) {
@@ -1046,7 +1075,7 @@ router.post('/characters/:id/chat', attachActivePrivateChat, createCharacterTown
     // 9. 启动情绪评估 promise（不 await — 与回复猜想 + 生图三路并行）
     let emotionPromise = null;
     let emotionCleanup = null;  // { emotionState, emotionBaseline, currentAffinity }
-    if (config.features.emotion) {
+    if (!req.townAdmission && config.features.emotion) {
       const emotionBaseline = character
         ? JSON.parse(character.emotion_baseline || '{"valence":0.5,"arousal":0.5,"dominance":0.5}')
         : { valence: 0.5, arousal: 0.5, dominance: 0.5 };
@@ -1152,6 +1181,8 @@ router.post('/characters/:id/chat', attachActivePrivateChat, createCharacterTown
 
         }
 
+        // 聊天记录已保存，镇内对话不自动追加摘要、记忆整理和画像提取请求。
+        if (req.townAdmission) return;
         await maybeSummarize(conversationId, {
           characterName: character?.display_name,
           userName: chatUserName,

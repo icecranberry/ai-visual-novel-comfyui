@@ -51,7 +51,10 @@
     <div v-if="currentImage" class="preview-image-wrap">
       <img :src="currentImage" class="preview-image" loading="lazy" alt="" />
     </div>
-    <div v-else class="preview-image-placeholder">
+    <div v-else-if="isOuting && event.avatar_path" class="preview-image-wrap">
+      <img :src="event.avatar_path" class="preview-image outing-portrait" loading="lazy" alt="" />
+    </div>
+    <div v-else-if="!isOuting" class="preview-image-placeholder">
       <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5">
         <rect x="3" y="3" width="18" height="18" rx="2" ry="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21,15 16,10 5,21" />
       </svg>
@@ -74,14 +77,15 @@
     <div class="preview-footer">
       <span class="preview-text">{{ previewText }}</span>
       <div class="preview-meta-row">
-        <span v-if="choiceHistory.length > 1" class="preview-meta">{{ $ui('已推演 {0} 步', [choiceHistory.length - 1]) }}</span>
+        <span v-if="invitation && !isExpired" class="preview-meta">{{ invitation.agreed ? '已约好' : invitation.label }} · {{ invitation.place }}</span>
+        <span v-else-if="!invitation && choiceHistory.length > 1" class="preview-meta">{{ $ui('已推演 {0} 步', [choiceHistory.length - 1]) }}</span>
       </div>
     </div>
   </div>
 
   <!-- ═══ 详情遮罩 ═══ -->
   <linshe-modal :visible="detailOpen" variant="story" :title="event.title || $msg('nav.events')"
-    :suspended="!!previewImg" :transition-ms="300" @close="closeDetail" @after-leave="emit('closed')">
+    :suspended="!!previewImg" :transition-ms="300" @close="closeDetail" @after-leave="afterDetailLeave">
     <div class="detail-overlay">
       <linshe-close-button class="detail-close" @click="closeDetail" />
       <!-- 标题浮层 -->
@@ -107,14 +111,17 @@
         <div class="branch-track" @click.self="closeDetail">
           <!-- 所有步骤（choice_history[0]=初始场景, [1..N]=分支步骤） -->
           <div
-            v-for="(step, i) in choiceHistory" :key="i"
+            v-for="(step, i) in visibleBranches" :key="i"
             class="branch-card"
             :class="{
               'is-initial': i === 0,
-              'is-latest': i === choiceHistory.length - 1 && !isExpired
+              'is-latest': i === visibleBranches.length - 1 && !isExpired
             }"
           >
-            <div class="branch-img-wrap">
+            <div v-if="isOuting && i === 0 && event.avatar_path" class="branch-img-wrap">
+              <img :src="event.avatar_path" class="branch-img outing-portrait" loading="lazy" alt="" />
+            </div>
+            <div v-else-if="!isOuting" class="branch-img-wrap">
               <img v-if="step.image" :src="step.image" class="branch-img" alt="查看配图" role="button" tabindex="0"
                 @keydown.enter.prevent="previewImg = step.image" @keydown.space.prevent="previewImg = step.image" loading="lazy" decoding="async" @click.stop="previewImg = step.image" />
               <div v-else class="branch-img-empty">
@@ -154,62 +161,88 @@
             <div class="branch-text ending-text">
               <div class="branch-label">📖 事件结束</div>
               <div class="branch-desc">{{ conclusionText }}</div>
+              <linshe-button v-if="isOuting && event.narrative?.outing?.until > now" variant="primary"
+                @click="goToMeeting">回镇赴约</linshe-button>
               <div v-if="event.ended_at" class="ending-time">{{ $ui('结束于 {0}', [formatTime(event.ended_at)]) }}</div>
             </div>
           </div>
 
-          <!-- 当前选项（活跃事件末尾）· VN 风格 -->
-          <div v-if="!isExpired" class="branch-card is-current">
-            <div class="branch-text">
-              <div class="branch-label">⚡ 做出选择 或 ✍️ 自由行动</div>
-              <!-- 真实处理中（HTTP 请求已发出，不可取消） -->
-              <div v-if="(choosing || event.processing) && !event._queued" class="choice-loading">
-                <div class="loading-spinner"></div>
-                <span>{{ undoing ? '正在撤回…' : '故事推进中…' }}</span>
-              </div>
-              <!-- 排队中（尚未发送 HTTP，可取消重新选择） -->
-              <div v-else-if="event._queued" class="choice-loading is-queued">
-                <div class="loading-spinner"></div>
-                <span>故事推进中…</span>
-                <div class="queued-back-btn" role="button" tabindex="0" @click.stop="onCancelQueue" @keydown.enter.prevent="onCancelQueue" @keydown.space.prevent="onCancelQueue">← 返回重选</div>
-              </div>
-              <div v-else class="vn-choices">
-                <div class="vn-choice" role="button" tabindex="0" @click="onChoose('A')" @keydown.enter.prevent="onChoose('A')" @keydown.space.prevent="onChoose('A')">
-                  <span class="vn-choice-bar"></span>
-                  <span>{{ event.choice_a }}</span>
-                </div>
-                <div class="vn-choice" role="button" tabindex="0" @click="onChoose('B')" @keydown.enter.prevent="onChoose('B')" @keydown.space.prevent="onChoose('B')">
-                  <span class="vn-choice-bar"></span>
-                  <span>{{ event.choice_b }}</span>
-                </div>
-                <label class="vn-choice-c">
-                  <span class="vn-input-bar">
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
-                  </span>
-                  <input v-model="customText" class="vn-input" aria-label="自定义行动" :title="event.choice_c_label || $ui('自定义行动…')" :placeholder="event.choice_c_label || '自定义行动…'" @keydown.enter="onCustomEnter" />
-                  <div class="vn-submit" role="button" tabindex="0" :class="{ 'is-disabled': !customText.trim() }" :aria-disabled="!customText.trim()" @click="onChoose('C')" @keydown.enter.prevent="onChoose('C')" @keydown.space.prevent="onChoose('C')" title="确定">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19,12 12,19 5,12"/></svg>
+            <!-- 当前选项（活跃事件末尾）· VN 风格 -->
+            <div v-if="!isExpired" class="branch-card is-current" :class="{ 'has-invitation': invitation }">
+              <div class="branch-text">
+                <div v-if="isOuting && narrativeLines.length && !invitation?.agreed" class="outing-intro">
+                  <img v-if="event.avatar_path" :src="event.avatar_path" alt="">
+                  <div v-if="invitation" class="branch-desc">{{ event.description }}</div>
+                  <div class="branch-narrative">
+                    <span class="narrative-speaker">{{ event.display_name }}</span>
+                    <span class="narrative-text">{{ narrativeLines[0].text }}</span>
                   </div>
-                </label>
+                </div>
+                <div v-if="invitation" class="invitation-place">
+                  <img v-if="invitation.image" :src="invitation.image" class="outing-place" alt="">
+                  <div>
+                    <div class="branch-label">{{ invitation.label }} · {{ invitation.mapName }}</div>
+                    <strong>{{ invitation.place }}</strong>
+                  </div>
+                </div>
+                <div v-else class="branch-label">{{ isOuting ? '想去哪儿？' : '⚡ 做出选择 或 ✍️ 自由行动' }}</div>
+                <!-- 真实处理中（HTTP 请求已发出，不可取消） -->
+                <div v-if="(choosing || event.processing) && !event._queued" class="choice-loading">
+                  <div class="loading-spinner"></div>
+                  <span>{{ invitation ? '正在回信…' : undoing ? '正在撤回…' : '故事推进中…' }}</span>
+                </div>
+                <!-- 排队中（尚未发送 HTTP，可取消重新选择） -->
+                <div v-else-if="event._queued" class="choice-loading is-queued">
+                  <div class="loading-spinner"></div>
+                  <span>故事推进中…</span>
+                  <div class="queued-back-btn" role="button" tabindex="0" @click.stop="onCancelQueue" @keydown.enter.prevent="onCancelQueue" @keydown.space.prevent="onCancelQueue">← 返回重选</div>
+                </div>
+                <div v-else-if="invitation?.agreed" class="vn-choices invitation-reply">
+                  <div class="choice-made-box">{{ invitation.answer }}</div>
+                  <div class="branch-desc">{{ event.summary }}</div>
+                  <linshe-button variant="primary" @click="goToMeeting">回镇赴约</linshe-button>
+                  <linshe-button variant="ghost" @click="onChoose('C')">捎信取消约定</linshe-button>
+                </div>
+                <div v-else class="vn-choices">
+                  <div class="vn-choice" role="button" tabindex="0" @click="onChoose('A')" @keydown.enter.prevent="onChoose('A')" @keydown.space.prevent="onChoose('A')">
+                    <span class="vn-choice-bar"></span>
+                    <img v-if="isOuting && event.narrative?.options?.[0]?.image" :src="event.narrative.options[0].image" class="outing-place" alt="">
+                    <span>{{ event.choice_a }}</span>
+                  </div>
+                  <div class="vn-choice" role="button" tabindex="0" @click="onChoose('B')" @keydown.enter.prevent="onChoose('B')" @keydown.space.prevent="onChoose('B')">
+                    <span class="vn-choice-bar"></span>
+                    <img v-if="isOuting && event.narrative?.options?.[1]?.image" :src="event.narrative.options[1].image" class="outing-place" alt="">
+                    <span>{{ event.choice_b }}</span>
+                  </div>
+                  <linshe-button v-if="invitation" variant="ghost" @click="onChoose('C')">{{ event.choice_c_label }}</linshe-button>
+                  <label v-else-if="!isOuting" class="vn-choice-c">
+                    <span class="vn-input-bar">
+                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+                    </span>
+                    <input v-model="customText" class="vn-input" :placeholder="event.choice_c_label || '自定义行动…'" @keyup.enter="onChoose('C')" />
+                    <div class="vn-submit" role="button" tabindex="0" :class="{ 'is-disabled': !customText.trim() }" :aria-disabled="!customText.trim()" @click="onChoose('C')" @keydown.enter.prevent="onChoose('C')" @keydown.space.prevent="onChoose('C')" title="确定">
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19,12 12,19 5,12"/></svg>
+                    </div>
+                  </label>
+                </div>
               </div>
-            </div>
-            <!-- 撤回按钮：只有选择过至少一次才显示 -->
-            <div
-              v-if="choiceHistory.length > 1"
-              class="undo-btn"
-              :class="{ 'is-disabled': event.processing }"
-              :aria-disabled="event.processing"
-              role="button"
-              tabindex="0"
-              @click.stop="onUndo"
-              @keydown.enter.prevent="onUndo"
-              @keydown.space.prevent="onUndo"
-              title="回到上一次选择"
-            >
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="15,18 9,12 15,6"/>
-              </svg>
-              <span>回到上一次选择</span>
+              <!-- 撤回按钮：只有选择过至少一次才显示 -->
+              <div
+                v-if="!invitation && choiceHistory.length > 1"
+                class="undo-btn"
+                :class="{ 'is-disabled': event.processing }"
+                :aria-disabled="event.processing"
+                role="button"
+                tabindex="0"
+                @click.stop="onUndo"
+                @keydown.enter.prevent="onUndo"
+                @keydown.space.prevent="onUndo"
+                title="回到上一次选择"
+              >
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="15,18 9,12 15,6"/>
+                </svg>
+                <span>回到上一次选择</span>
             </div>
           </div>
         </div>
@@ -247,7 +280,7 @@ const props = defineProps({
   compact: { type: Boolean, default: false },
   initialOpen: { type: Boolean, default: false },
 })
-const emit = defineEmits(['updated', 'closed', 'avatar'])
+const emit = defineEmits(['updated', 'closed', 'avatar', 'meet', 'letter'])
 const store = useEventsStore()
 
 const isBuildingFeature = computed(() => props.event?.sourceType === 'building_feature')
@@ -277,8 +310,10 @@ onMounted(() => {
 onUnmounted(() => { if (timer) clearInterval(timer) })
 
 const expiresAt = computed(() => props.event.expires_at ? new Date(props.event.expires_at) : null)
+const invitation = computed(() => props.event.narrative?.invitation)
+const isOuting = computed(() => props.event.event_type_key === 'town.outing')
 const isExpired = computed(() => {
-  if (props.compact) return true // 历史事件一律视为已结束
+  if (props.compact || props.event.ended_at) return true // 历史事件一律视为已结束
   return expiresAt.value ? now.value >= expiresAt.value.getTime() : false
 })
 const countdownMinutes = computed(() => {
@@ -321,6 +356,8 @@ const choiceHistory = computed(() => {
 })
 
 // M7 叙事增强：ambient 奇遇开场场景的角色对白（后端已过契约校验的模型输出，缺失则不渲染）
+// 回信和赴约在同一页。归档后再把选择作为独立的一幕留在回顾里。
+const visibleBranches = computed(() => invitation.value?.agreed ? choiceHistory.value.slice(0, 1) : choiceHistory.value)
 const narrativeLines = computed(() => {
   const lines = props.event?.narrative?.lines
   return Array.isArray(lines) ? lines.filter(l => l?.displayName && l?.text) : []
@@ -413,10 +450,24 @@ function openAvatarMenu(event) {
 
 // ── 详情 ──
 function openDetail() {
+  if (invitation.value && !props.initialOpen && !props.compact) {
+    emit('letter', props.event.id)
+    return
+  }
   detailOpen.value = true
   nextTick(() => {
     if (scrollEl.value) scrollEl.value.scrollTo({ left: scrollEl.value.scrollWidth, behavior: 'smooth' })
   })
+}
+let meeting = null
+function goToMeeting() {
+  meeting = props.event.narrative.outing.eventId
+  closeDetail()
+}
+function afterDetailLeave() {
+  if (meeting) emit('meet', meeting)
+  else emit('closed')
+  meeting = null
 }
 function closeDetail() {
   detailOpen.value = false
@@ -459,7 +510,7 @@ function onCustomEnter(event) {
 async function onChoose(choice) {
   if (choosing.value || undoing.value || props.event.processing) return
   // vn-submit 改为 div 后的禁用守卫（原 :disabled="!customText.trim()"，模板中 ref 自动解包，脚本内需 .value）
-  if (choice === 'C' && !customText.value.trim()) return
+  if (choice === 'C' && !invitation.value && !customText.value.trim()) return
   const eventId = props.event.id
   choosing.value = true
   const customTextValue = customText.value
@@ -486,6 +537,10 @@ async function onChoose(choice) {
       })
     }
   } catch (err) {
+    if (invitation.value) {
+      toastFn?.(err.message || '没能送出回信，请稍后再试', 'error')
+      await store.loadEvents()
+    }
     console.error(`[EventCard] onChoose ERROR event=${eventId}:`, err?.message || err)
   }
 
@@ -528,7 +583,7 @@ async function onUndo() {
 let _expiredTriggered = false
 watch(isExpired, (val) => {
   console.log(`[EventCard] isExpired changed to ${val} for "${props.event?.title}" (compact=${props.compact}, alreadyTriggered=${_expiredTriggered})`)
-  if (val && !props.compact && !_expiredTriggered) {
+  if (val && !props.compact && !props.event.ended_at && !_expiredTriggered) {
     _expiredTriggered = true
     const eventId = props.event.id
     console.log(`[EventCard] Scheduling auto-conclude for event ${eventId} in 2s...`)
@@ -810,7 +865,7 @@ watch(isExpired, (val) => {
 }
 .branch-card.is-latest {
   box-shadow: 0 8px 40px rgba(0,0,0,0.15), 0 0 0 3px rgba(var(--accent-rgb),0.35);
-  animation: highlight-pulse 2.5s ease-in-out infinite;
+  animation: highlight-pulse 2.5s ease-in-out;
 }
 @keyframes highlight-pulse {
   0%, 100% { box-shadow: 0 8px 40px rgba(0,0,0,0.15), 0 0 0 3px rgba(var(--accent-rgb),0.4); }
@@ -825,6 +880,7 @@ watch(isExpired, (val) => {
   box-shadow: 0 8px 40px rgba(0,0,0,0.15), 0 0 0 3px rgba(var(--accent-rgb), 0.14);
 }
 .branch-card.is-current .branch-text { justify-content: center; }
+.preview-image.outing-portrait, .branch-img.outing-portrait { object-fit: contain; object-position: center top; }
 .branch-img-wrap {
   width: 100%;
   flex-shrink: 0;
@@ -862,6 +918,19 @@ watch(isExpired, (val) => {
 }
 
 /* ── M7 叙事增强：开场角色对白（与 branch-desc 同一 token 语言） ── */
+.outing-intro { display: none; }
+.branch-card.has-invitation .branch-text { justify-content: safe center; }
+.invitation-place { display: flex; gap: 12px; align-items: center; flex-shrink: 0; overflow-wrap: anywhere; }
+.invitation-place strong { color: var(--text-bright); font-size: var(--fs-md); line-height: 1.65; }
+.has-invitation .vn-choices { flex-shrink: 0; }
+.invitation-reply { animation: invitation-arrive .3s ease; }
+@keyframes invitation-arrive { from { opacity: 0; transform: translateY(4px); } }
+.outing-place { width: 54px; height: 54px; align-self: center; object-fit: contain; flex: none; image-rendering: pixelated; }
+@media (max-width: 1000px) {
+  .outing-intro { display: flex; flex-direction: column; flex-shrink: 0; }
+  .outing-intro > img { width: 100%; height: min(23vh, 175px); object-fit: contain; }
+  .outing-place { width: 40px; height: 40px; }
+}
 .branch-narrative {
   margin-top: 10px;
   padding: 8px 12px;

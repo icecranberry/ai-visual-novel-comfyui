@@ -33,43 +33,13 @@
         </linshe-button>
       </div>
     </template>
-    <p v-if="ready" class="lora-tab-hint">全局画风 LoRA，按适用范围生效（注意去掉画师串或者和画师串并存）</p>
+    <p v-if="ready" class="lora-tab-hint">全局 LoRA 按所选范围生效，可与画师串同时使用。</p>
     <div v-if="ready" class="lora-add-actions">
-      <linshe-button block :aria-expanded="pickerOpen" :aria-controls="pickerId" :disabled="Boolean(pendingAction)" @click="pickerOpen = !pickerOpen">
+      <linshe-button block :aria-expanded="pickerOpen" :disabled="Boolean(pendingAction)" @click="pickerOpen = true">
         <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
         添加 LoRA
       </linshe-button>
     </div>
-    <Transition name="lora-picker">
-      <div v-if="ready && pickerOpen" :id="pickerId" class="lora-picker" :inert="Boolean(pendingAction)">
-        <ul v-if="availableLoras.length" class="lora-picker-list" aria-label="尚未添加的 LoRA">
-          <li v-for="item in availableLoras" :key="item.path" class="lora-picker-card">
-            <div class="lora-picker-file">
-              <span class="lora-field-label">文件路径</span>
-              <span class="lora-model-path">{{ item.path }}</span>
-            </div>
-            <div class="lora-picker-row">
-              <dl class="lora-picker-details">
-                <div>
-                  <dt class="lora-field-label">默认权重</dt>
-                  <dd>{{ item.weight }}</dd>
-                </div>
-                <div>
-                  <dt class="lora-field-label">触发词</dt>
-                  <dd>{{ item.triggerWord || '—' }}</dd>
-                </div>
-                <div>
-                  <dt class="lora-field-label">备注</dt>
-                  <dd>{{ item.note || '—' }}</dd>
-                </div>
-              </dl>
-              <linshe-button variant="ghost" size="sm" :aria-label="`添加 ${item.path}`" @click="addLibraryLora(item)">添加</linshe-button>
-            </div>
-          </li>
-        </ul>
-        <p v-else class="lora-message">{{ library.loras.length ? '库中的 LoRA 已全部添加。' : 'LoRA 库为空，请先到库中新增。' }}</p>
-      </div>
-    </Transition>
     <TransitionGroup
       v-if="ready"
       :key="'global-lora-list-' + loraRevision"
@@ -82,10 +52,8 @@
       <div v-for="(item, idx) in activeItems" :key="'global-' + idx" class="lora-card-entry">
         <div class="lora-item-card">
           <div class="lora-path-header">
-            <span class="lora-model-path">{{ item.path }}</span>
-            <linshe-button variant="icon" size="sm" @click="removeLoraGroup(idx)" :aria-label="`从预设移除 ${item.path}`">
-              <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18" /></svg>
-            </linshe-button>
+            <LoraMetaHeader :path="item.path" :meta="loraMeta(item.path)" />
+            <LoraCardActions v-model="item.enabled" :path="item.path" @remove="removeLoraGroup(idx)" />
           </div>
           <div class="lora-card-details">
             <div class="lora-parameters">
@@ -97,11 +65,11 @@
                   size="sm"
                   class="lora-trigger-input"
                   autocomplete="off"
-                  placeholder="可选"
+                  placeholder="可选，无触发词留空"
                 />
               </div>
               <div class="lora-parameter-row">
-                <label :for="`${cardId}-weight-${idx}`" class="lora-field-label">权重</label>
+                <label :for="`${cardId}-weight-${idx}`" class="lora-field-label">模型权重</label>
                 <linshe-input
                   :id="`${cardId}-weight-${idx}`"
                   v-model.number="item.weight"
@@ -147,15 +115,17 @@
     </div>
     <p v-else-if="!ready" class="lora-message" role="status">正在载入全局 LoRA…</p>
     <template #footer>
-      <linshe-button v-if="ready" class="lora-footer-action lora-library-entry" variant="secondary" size="md" :disabled="Boolean(pendingAction)" @click="libraryVisible = true">
-        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5" /></svg>
-        全局 LoRA 库
-      </linshe-button>
       <linshe-button class="lora-footer-action" variant="primary" size="md" :loading="pendingAction === 'save'" :disabled="!ready || Boolean(pendingAction)" @click="save">保存</linshe-button>
     </template>
   </linshe-modal>
 
-  <GlobalLoraLibraryModal v-model="libraryVisible" :library="library" @saved="library = $event" />
+  <LoraPickerModal
+    v-model="pickerOpen"
+    :catalog="loraCatalog"
+    :added-paths="activeItems.map(item => item.path)"
+    @select="addFromPicker"
+    @update:catalog="loraCatalog = $event"
+  />
 
   <linshe-modal v-model="addPresetVisible" title="新增 LoRA 预设" :transition-ms="300" :close-disabled="pendingAction === 'addPreset'">
     <form id="global-lora-preset-form" class="lora-preset-form" @submit.prevent="addPreset">
@@ -200,9 +170,12 @@ import { ref, computed, watch, inject, onBeforeUnmount, useId } from 'vue'
 import * as api from '../api/index.js'
 import LinsheButton from './ui/LinsheButton.vue'
 import LinsheInput from './ui/LinsheInput.vue'
+import LoraCardActions from './LoraCardActions.vue'
 import LinsheTabs from './ui/LinsheTabs.vue'
 import LinsheModal from './ui/LinsheModal.vue'
-import GlobalLoraLibraryModal from './GlobalLoraLibraryModal.vue'
+import LoraPickerModal from './LoraPickerModal.vue'
+import { normalizeLoraKey, useLoraCatalog } from '../composables/useLoraCatalog.js'
+import LoraMetaHeader from './LoraMetaHeader.vue'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -212,7 +185,6 @@ const emit = defineEmits(['update:modelValue', 'applied'])
 
 const toastFn = inject('toast')
 const cardId = useId()
-const pickerId = useId()
 
 const activeItems = ref([])
 const appliedSnapshot = ref('[]')
@@ -224,14 +196,9 @@ const ready = ref(false)
 const loadError = useDisplayMessage()
 let loadController
 
-const library = ref({ loras: [], revision: 0 })
-const libraryVisible = ref(false)
 const pickerOpen = ref(false)
-const loraPathKey = path => path.trim().replaceAll('\\', '/')
-const availableLoras = computed(() => {
-  const used = new Set(activeItems.value.map(item => loraPathKey(item.path)))
-  return library.value.loras.filter(item => !used.has(loraPathKey(item.path)))
-})
+
+const { loraCatalog, loraMeta } = useLoraCatalog(() => props.modelValue && !pickerOpen.value)
 
 const presets = ref([])
 const activePresetId = ref('')
@@ -291,13 +258,13 @@ async function loadSettings() {
   }
 }
 
-function setAppliedSettings({ globalLora, presets: savedPresets, activePresetId: appliedId, library: storedLibrary }) {
+function setAppliedSettings({ globalLora, presets: savedPresets, activePresetId: appliedId }) {
   presets.value = savedPresets
   activePresetId.value = appliedId ?? ''
-  if (storedLibrary) library.value = storedLibrary
-  const loras = Array.isArray(globalLora) ? globalLora.filter(item => item?.path && item.enabled !== false) : []
+  const loras = Array.isArray(globalLora) ? globalLora.filter(item => item?.path) : []
   activeItems.value = loras.map(item => ({
     ...item,
+    enabled: item.enabled !== false,
     scenes: Array.isArray(item.scenes) ? [...item.scenes] : null,
   }))
   appliedSnapshot.value = draftSnapshot.value
@@ -309,10 +276,18 @@ function close() {
   emit('update:modelValue', false)
 }
 
-function addLibraryLora(item) {
-  if (!availableLoras.value.includes(item)) return
-  const { path, weight, triggerWord } = item
-  activeItems.value.push({ path, weight, triggerWord, scenes: defaultScenes() })
+function addFromPicker(item) {
+  if (!item?.path) return
+  const key = normalizeLoraKey(item.path)
+  if (activeItems.value.some(existing => normalizeLoraKey(existing.path) === key)) return
+  activeItems.value.push({
+    path: item.path,
+    weight: 1,
+    triggerWord: Array.isArray(item.triggerWords) ? item.triggerWords.join(', ') : '',
+    enabled: true,
+    scenes: defaultScenes(),
+  })
+  toastFn?.(`已添加 LoRA「${item.displayName || item.path}」`, 'success')
 }
 
 function removeLoraGroup(idx) {
@@ -456,7 +431,6 @@ async function applyChanges(action, request, message) {
 }
 .lora-preset-action { flex-shrink: 0; margin-inline-start: auto; }
 .lora-footer-action { align-self: stretch; }
-.lora-library-entry { margin-inline-end: auto; }
 .lora-preset-form {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -489,8 +463,7 @@ async function applyChanges(action, request, message) {
   border-radius: 12px;
   padding: 10px 12px 12px;
 }
-.lora-path-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.lora-model-path { font-size: var(--fs-base); font-weight: 600; color: var(--text-bright); overflow-wrap: anywhere; }
+.lora-path-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .lora-field-label { font-size: var(--fs-sm); line-height: 1.4; color: var(--text-primary); }
 .lora-card-details {
   display: grid;
@@ -498,7 +471,7 @@ async function applyChanges(action, request, message) {
   column-gap: 12px;
   margin-top: 12px;
 }
-.lora-parameters { --lora-label-width: 3.25em; display: grid; align-content: start; gap: 8px; }
+.lora-parameters { --lora-label-width: 4em; display: grid; align-content: start; gap: 8px; }
 .lora-parameter-row { display: grid; grid-template-columns: var(--lora-label-width) minmax(0, 1fr); gap: 8px; align-items: center; }
 .lora-trigger-input { width: 8rem; max-width: 100%; min-width: 0; }
 .lora-weight-input { width: 4rem; max-width: 100%; min-width: 0; text-align: center; }
@@ -518,6 +491,8 @@ async function applyChanges(action, request, message) {
 .lora-card-enter-from, .lora-card-leave-to { grid-template-rows: 0fr; opacity: 0; }
 
 @container (max-width: 480px) {
+  .lora-path-header { flex-direction: column; }
+  .lora-card-actions { align-self: flex-end; }
   .lora-card-details { grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
   .lora-parameters { --lora-label-width: max-content; display: flex; flex-wrap: wrap; gap: 8px 14px; }
   .lora-trigger-input { width: 6.5rem; }
@@ -528,30 +503,5 @@ async function applyChanges(action, request, message) {
   .lora-card-enter-active, .lora-card-leave-active { transition: none; }
 }
 .lora-empty-hint { text-align: center; font-size: 13px; color: var(--text-secondary); padding: 20px 0; margin-bottom: 8px; }
-.lora-add-actions, .lora-picker { margin-bottom: 12px; }
-.lora-picker > .lora-message { padding: 8px 10px; }
-.lora-picker-list { display: grid; gap: 8px; max-height: min(360px, 44vh); overflow-y: auto; list-style: none; }
-.lora-picker-card {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-  padding: 10px;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-md);
-  background: var(--bg-primary);
-}
-.lora-picker-file { display: grid; gap: 2px; }
-.lora-picker-row { display: flex; align-items: flex-end; gap: 8px; }
-.lora-picker-details {
-  display: grid;
-  grid-template-columns: clamp(3.5rem, 18%, 5rem) minmax(0, 1fr) minmax(0, 1.35fr);
-  flex: 1;
-  min-width: 0;
-  gap: 8px;
-}
-.lora-picker-details dd { margin-top: 2px; font-size: var(--fs-base); color: var(--text-bright); overflow-wrap: anywhere; white-space: pre-wrap; }
-.lora-picker-enter-active, .lora-picker-leave-active { transition: opacity var(--dur-interaction) var(--ease-standard); }
-.lora-picker-enter-from, .lora-picker-leave-to { opacity: 0; }
-
+.lora-add-actions { margin-bottom: 12px; }
 </style>
-

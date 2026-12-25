@@ -24,6 +24,7 @@
     <Transition name="picker-fade">
       <div v-if="showPicker" ref="pickerRef" class="picker-dropdown" @click.stop>
         <div class="picker-title">选择发朋友圈的角色：</div>
+        <linshe-switch v-model="participate" aria-label="我也参与" on-text="我也参与" off-text="我也参与" />
         <div v-if="!characters.length" class="picker-empty">
           还没有角色，先去酒馆招募吧。
         </div>
@@ -149,6 +150,8 @@
 
 <script setup>
 import { characterLabel, locale } from '../i18n/index.js'
+import LinsheSwitch from '../components/ui/LinsheSwitch.vue'
+const participate = ref(false)
 import { ref, computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, inject, watch } from 'vue'
 import { msg } from '../i18n/index.js'
 import { useMomentsStore } from '../stores/moments.js'
@@ -379,7 +382,8 @@ async function triggerGenerate(c) {
   showPicker.value = false
   genPending.value = true
   try {
-    await moments.generatePost(c.id)
+    await moments.generatePost(c.id, participate.value)
+    participate.value = false
   } catch (err) {
     console.error('[MomentsView] generate error:', err)
   } finally {
