@@ -2,7 +2,7 @@
   <div>
     <linshe-button size="sm" :disabled="disabled" @click="open">模型与写回</linshe-button>
   </div>
-  <linshe-modal v-model="visible" wide :title="row.name + ' · 模型与写回'" :close-disabled="busy" @after-leave="reset">
+  <linshe-modal v-model="visible" wide :title="row.name + ' · ' + $ui('模型与写回')" :close-disabled="busy" @after-leave="reset">
     <div class="services">
       <div class="toolbar">
         <linshe-tabs v-if="data" v-model="tab" size="sm" :options="tabs" />
@@ -16,7 +16,7 @@
             <linshe-select v-model="form.profileId" aria-label="模型配置" :options="profiles" :disabled="busy" />
           </div>
           <label class="field">
-            <span>每日调用上限 <small>今日已用 {{ data.used }} 次 · 0 关闭</small></span>
+            <span>每日调用上限 <small>{{ $ui('今日已用 {0} 次 · 0 关闭', [data.used]) }}</small></span>
             <linshe-input v-model.number="form.dailyLimit" type="number" min="0" max="1000" :disabled="busy" />
           </label>
           <label class="field">
@@ -32,7 +32,7 @@
         <section v-else-if="data" :key="tab" class="changes">
           <p v-if="!data[tab].length" class="hint">{{ tab === 'pending' ? '暂无待确认的变更' : '暂无可回退的记录' }}</p>
           <details v-for="item in data[tab]" :key="item.ticket" class="item">
-            <summary>{{ item.name }} · {{ item.kind === 'persona' ? '角色人设' : '长期记忆' }} <small>{{ new Date(item.time).toLocaleString() }}</small></summary>
+            <summary>{{ characterLabel({ name: item.before?.name, display_name: item.name }) }} · {{ item.kind === 'persona' ? '角色人设' : '长期记忆' }} <small>{{ new Date(item.time).toLocaleString(locale) }}</small></summary>
             <div class="preview">
               <p>{{ item.reason }}</p>
               <template v-for="key in ['before', 'after']" :key="key">
@@ -60,6 +60,9 @@
 
 <script setup>
 import { computed, inject, ref } from 'vue'
+import { characterLabel, locale } from '../../i18n/index.js'
+import { uiText, useDisplayMessage } from '../../i18n/display.js'
+import { modServiceError } from '../../i18n/mods.js'
 import { modServices } from '../../api/mods.js'
 import LinsheButton from '../ui/LinsheButton.vue'
 import LinsheInput from '../ui/LinsheInput.vue'
@@ -75,22 +78,22 @@ const form = ref({})
 const tab = ref('settings')
 const visible = ref(false)
 const busy = ref(false)
-const error = ref('')
+const error = useDisplayMessage()
 const tabs = computed(() => [
-  { value: 'settings', label: '设置' },
-  { value: 'pending', label: '待确认 ' + data.value.pending.length },
-  { value: 'history', label: '回退' },
+  { value: 'settings', label: uiText('设置') },
+  { value: 'pending', label: uiText('待确认') + ' (' + data.value.pending.length + ')' },
+  { value: 'history', label: uiText('回退') },
 ])
 const profiles = computed(() => [
-  { label: '跟随宿主', value: '' },
+  { label: uiText('跟随宿主'), value: '' },
   ...data.value.profiles.map(p => ({ label: p.name, value: p.id })),
   ...(form.value.profileId && !data.value.profiles.some(p => p.id === form.value.profileId)
-    ? [{ label: '配置已删除', value: form.value.profileId, disabled: true }] : []),
+    ? [{ label: uiText('配置已删除'), value: form.value.profileId, disabled: true }] : []),
 ])
 function describe(value) {
-  if (!value) return '无'
-  if ('basePrompt' in value) return value.basePrompt + '\n\n简短人设\n' + (value.shortPrompt || '无')
-  return value.text + '\n\n' + [value.type, value.subject, '重要度 ' + value.importance, ...value.tags].join(' · ')
+  if (!value) return uiText('无')
+  if ('basePrompt' in value) return value.basePrompt + '\n\n' + uiText('简短人设') + '\n' + (value.shortPrompt || uiText('无'))
+  return value.text + '\n\n' + [value.type, value.subject, uiText('重要度 {0}', [value.importance]), ...value.tags].join(' · ')
 }
 function reset() {
   data.value = null
@@ -115,8 +118,8 @@ async function load(action, item) {
     if (!data.value && result.pending.length) tab.value = 'pending'
     data.value = result
     if (!action || action === 'settings') form.value = { ...result.settings }
-    if (action) toast?.(({ approve: '已写入', reject: '已拒绝', rollback: '已回退', settings: '设置已保存' })[action], 'success')
-  } catch (err) { error.value = err.message }
+    if (action) toast?.(uiText(({ approve: '已写入', reject: '已拒绝', rollback: '已回退', settings: '设置已保存' })[action]), 'success')
+  } catch (err) { error.value = () => modServiceError(err.message) }
   finally { busy.value = false }
 }
 </script>
@@ -128,6 +131,7 @@ async function load(action, item) {
 .services .error { color: var(--danger); }
 .toolbar, .actions, .field { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
 .actions { justify-content: flex-end; }
+.toolbar > :first-child { max-width: 100%; min-width: 0; }
 .field > span { flex: 1 0 155px; }
 .field > :last-child:not(.ls-switch) { flex: 1 1 165px; min-width: 0; }
 .item { min-width: 0; border-top: 1px solid var(--border-strong); padding-top: 10px; }

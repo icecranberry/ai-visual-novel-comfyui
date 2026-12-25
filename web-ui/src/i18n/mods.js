@@ -23,3 +23,14 @@ export function modReason(reason) {
     '包含已停止支持的旧版玩法。原包已保留，可导出、替换或卸载。'].includes(reason)) return uiText(reason)
   return reason
 }
+
+// Only localize fixed host errors. Keep mod content and provider details intact.
+const serviceErrors = new Set([
+  '扩展已变更，请重新打开详情', '额度不在允许范围内', '设置已变更，请刷新',
+  '请选择已有模型配置', '请确认主动聊天开关', '内容或版本已变更，请重新核对',
+  '记忆已关闭', '相同记忆已经存在', '未知审核操作',
+  '缺少变更票号', '当前环境未提供正式宿主服务', '扩展已变更，请刷新',
+])
+export function modServiceError(message) {
+  return serviceErrors.has(message) ? uiText(message) : message
+}
