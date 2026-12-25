@@ -6,6 +6,8 @@ import { packageName } from './tabletop/package-zh.js';
 import { choosePerformer, performerChoice } from './casting.js';
 
 const attributes = { STR:'力量', CON:'体质', DEX:'敏捷', INT:'智力', POW:'意志', APP:'外貌', SIZ:'体型', EDU:'教育', WIS:'感知', CHA:'魅力' };
+const skillName = name => window.TrpgPresentation?.skillName?.(name) ?? name;
+const presetClasses = { 游侠: '游侠', 游荡者: '游荡者', 法师: '法师' };
 const sources = { ai:'AI 车卡', create:'自己车卡', import:'导入已有卡', preset:'剧本预设卡' };
 // The portrait belongs to the part, even if the player changes the stat card.
 const rolePortraits = {
@@ -22,7 +24,7 @@ const examples = {
   表演:'取悦观众', 游说:'争取信任', 宗教:'识别信仰', 巧手:'精细操作', 隐匿:'躲藏潜行', 求生:'野外追踪',
 };
 const proficiencyNames = [[0, '未熟练'], [.5, '半熟练'], [1, '熟练'], [2, '专精']];
-const saveTime = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'short', timeStyle: 'medium' });
+const saveTime = new Intl.DateTimeFormat(document.documentElement.lang || 'zh-CN', { dateStyle: 'short', timeStyle: 'medium' });
 const signed = value => value >= 0 ? `+${value}` : String(value);
 const abilityBonus = score => Math.floor((score - 10) / 2);
 const proficiency = level => 2 + Math.floor((level - 1) / 4);
@@ -281,7 +283,7 @@ export function characterSetup(root, { scenario, seats, rules, sdk, esc, submit,
       if (adventure) {
         const skills = Object.entries(card.skills).filter(([, score]) => score > 0)
           .sort((a, b) => b[1] - a[1]).slice(0, 2).map(([key]) => ruleset === 'coc7' ? key : rules.skills[key][0]);
-        return button('preset', index, `<strong>${esc(card.occupation)}</strong><small>${esc(skills.join(' · '))}</small>`, member.presetIndex === index);
+        return button('preset', index, `<strong>${esc(Object.hasOwn(presetClasses, card.occupation) ? presetClasses[card.occupation] : card.occupation)}</strong><small>${esc(skills.map(skillName).join(' · '))}</small>`, member.presetIndex === index);
       }
       const identity = [...new Set([card.occupation, roles.get(card.roleId)])].filter(Boolean).join(' · ');
       return button('preset', index, `<strong>${esc(identity)}</strong><small>${esc(presetOwners(index))}</small>`, member.presetIndex === index);
@@ -368,7 +370,7 @@ export function characterSetup(root, { scenario, seats, rules, sdk, esc, submit,
     const coc = ruleset === 'coc7';
     return `<div class="setup-skills">${Object.entries(card.skills).map(([key, value]) => {
         const [name, ability] = coc ? [key] : rules.skills[key];
-        const label = `<span>${name}<small>${coc ? '' : attributes[ability] + ' · '}${examples[name]}</small></span>`;
+        const label = `<span>${esc(skillName(name))}<small>${coc ? '' : attributes[ability] + ' · '}${examples[name]}</small></span>`;
         if (coc) return `<label>${label}${editable ? `<input data-skill="${key}" type="number" min="1" max="99" value="${esc(value)}">` : `<b>${value}</b>`}</label>`;
         return `<label>${label}${editable ? `<select data-skill="${key}">${options(proficiencyNames, value)}</select>` : `<small>${proficiencyNames.find(([v]) => v === value)[1]}</small>`}<b data-modifier="${key}"></b></label>`;
       }).join('')}</div>`;

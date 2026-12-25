@@ -616,7 +616,7 @@
     frame.addEventListener('load', () => {
       frame.contentWindow.postMessage({ initial, packages }, '*', [port2]);
     }, { once: true });
-    frame.src = './tabletop/index.html';
+    frame.src = './tabletop/index.html?lang=' + encodeURIComponent(document.documentElement.lang);
     if (dialog.open) closeModal();
     root.inert = true;
     document.body.append(panel);

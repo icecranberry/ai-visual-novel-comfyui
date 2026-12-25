@@ -662,8 +662,6 @@
   "正在筛选卡型并发行…": ["Selecting types and publishing…","選別・発行中…","유형 선별과 발행 중…","Auswahl und Ausgabe…","Sélection et publication…","Отбор и выпуск…"],
   "封面已更新": ["Cover updated","表紙更新済み","표지 갱신","Cover aktualisiert","Couverture modifiée","Обложка обновлена"],
   "系列已发行，可设为收集目标": ["Series ready. Set as goal.","発行完了。目標に設定できます。","발행 완료. 목표 설정 가능.","Serie bereit. Als Ziel wählbar.","Série publiée. Cible disponible.","Серия готова. Можно выбрать целью."],
-  "声音素材未能完整加载，请检查连接后重试。": ["Audio unavailable. Retry.","音声読込失敗。再試行を。","소리 로드 실패. 재시도하세요.","Ton fehlt. Erneut versuchen.","Son indisponible. Réessayez.","Нет звука. Повторите."],
-  "战斗声音未能准备完成，请重试。": ["Audio unavailable. Retry.","音声読込失敗。再試行を。","소리 로드 실패. 재시도하세요.","Ton fehlt. Erneut versuchen.","Son indisponible. Réessayez.","Нет звука. Повторите."],
   "卡包预览": ["Pack preview","パック確認","팩 미리보기","Packvorschau","Aperçu du paquet","Просмотр набора"],
   "封面预览加载失败": ["Cover preview failed","表紙表示失敗","표지 로드 실패","Cover fehlt","Couverture indisponible","Нет обложки"],
   "卡面素材未能完整加载，请检查连接后重试。": ["Card art missing. Retry.","絵柄読込失敗。再試行を。","카드 그림 로드 실패. 재시도하세요.","Bild fehlt. Erneut versuchen.","Image absente. Réessayez.","Нет изображения. Повторите."],

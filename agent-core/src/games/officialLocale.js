@@ -49,10 +49,21 @@ export async function localizedAsset(game, name, file, language) {
   if (name === 'scene.js' && index['scene-chunk.js']) {
     return translated.replace('"./scene-chunk.js"', '"./scene-chunk.js?lang=' + language + '"')
   }
-  if (name !== 'index.html') return translated
-  const css = await optionalText(asset('.css')) ?? ''
-  return translated.replace('lang="zh-CN"', 'lang="' + language + '"')
+  if (!name.endsWith('.html')) return translated
+  const nested = name === 'tabletop/index.html'
+  const css = nested ? '' : await optionalText(asset('.css')) ?? ''
+  // A sandboxed tabletop is a second document. Resolve both static and lazy
+  // module imports here, leaving packages and user modules outside the map.
+  const base = nested ? '../' : './'
+  const imports = {}
+  if (game.id === 'trpg-simulator') {
+    for (const path of Object.keys(index)) {
+      if (/^[a-z0-9/-]+\.js$/i.test(path)) imports[base + path] = base + path + '?lang=' + language
+    }
+  }
+  const map = Object.keys(imports).length ? '<script type="importmap">' + JSON.stringify({ imports }) + '</script>' : ''
+  return translated.replace('<head>', '<head>' + map).replace('lang="zh-CN"', 'lang="' + language + '"')
     .replace(/(<script\b[^>]*\bsrc="\.\/)([^"?]+\.js)"/g, (tag, prefix, path) =>
-      Object.hasOwn(index, path) ? prefix + path + '?lang=' + language + '"' : tag)
+      Object.hasOwn(index, nested ? 'tabletop/' + path : path) ? prefix + path + '?lang=' + language + '"' : tag)
     .replace('</head>', () => '<style>' + css + '</style></head>')
 }
