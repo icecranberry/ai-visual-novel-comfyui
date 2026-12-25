@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="setup_hint">Введите адрес локальной сети с экрана компьютера.</string>
+    <string name="setup_hint">Введите адрес локальной сети или туннеля. Для HTTPS укажите https://</string>
     <string name="section_server">Адрес сервера</string>
     <string name="swipe_hint">Смахните вверх, чтобы открыть</string>
     <string name="url_empty_hint">Сначала введите адрес сервера.</string>
@@ -59,4 +59,12 @@
     <string name="album_write">Не удалось записать файл в альбом</string>
     <string name="album_publish">Не удалось добавить изображение в альбом</string>
     <string name="album_create">Не удалось создать альбом</string>
+    <string name="https_required">Для этого порта может требоваться HTTPS. Проверьте адрес и снова проведите вверх.</string>
+    <string name="tls_error">Не удалось проверить сертификат. Проверьте домен, срок действия и время на телефоне.</string>
+    <string name="tls_new">Сервер использует самоподписанный сертификат</string>
+    <string name="tls_changed">Сертификат сервера изменился. Проверьте его ещё раз.</string>
+    <string name="tls_details">%1$s\n\nSHA-256\n%2$s\n\nСверьте отпечаток сертификата с тем, что на компьютере. После подтверждения этот сертификат будет использоваться для сайта и фоновых уведомлений.</string>
+    <string name="tls_confirm">Проверено. Доверять и подключиться</string>
+    <string name="tls_forget">Забыть самоподписанный сертификат для этого адреса</string>
+    <string name="tls_removed">Доверие отозвано. При следующем подключении нужно снова проверить сертификат.</string>
 </resources>

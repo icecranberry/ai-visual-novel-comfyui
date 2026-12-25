@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="setup_hint">Saisissez l’adresse locale affichée sur votre ordinateur.</string>
+    <string name="setup_hint">Saisissez une adresse locale ou de tunnel. Pour un tunnel HTTPS, indiquez https://</string>
     <string name="section_server">Adresse du serveur</string>
     <string name="swipe_hint">Balayez vers le haut pour ouvrir</string>
     <string name="url_empty_hint">Saisissez d’abord l’adresse du serveur.</string>
@@ -59,4 +59,12 @@
     <string name="album_write">Impossible d’écrire dans l’album</string>
     <string name="album_publish">Impossible d’ajouter l’image à l’album</string>
     <string name="album_create">Impossible de créer l’album</string>
+    <string name="https_required">Ce port peut exiger HTTPS. Vérifiez l’adresse ci-dessous et balayez à nouveau vers le haut.</string>
+    <string name="tls_error">Impossible de vérifier le certificat. Vérifiez le domaine, la date de validité et l’heure du téléphone.</string>
+    <string name="tls_new">Ce serveur utilise un certificat autosigné</string>
+    <string name="tls_changed">Le certificat du serveur a changé. Vérifiez-le à nouveau.</string>
+    <string name="tls_details">%1$s\n\nSHA-256\n%2$s\n\nComparez cette empreinte à celle de votre ordinateur. Une fois approuvé, ce certificat servira à l’accès web et aux notifications en arrière-plan.</string>
+    <string name="tls_confirm">Empreinte vérifiée, approuver et se connecter</string>
+    <string name="tls_forget">Oublier le certificat autosigné de cette adresse</string>
+    <string name="tls_removed">Confiance révoquée. Vérifiez le certificat à la prochaine connexion.</string>
 </resources>

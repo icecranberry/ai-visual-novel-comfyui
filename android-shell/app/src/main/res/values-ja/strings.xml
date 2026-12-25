@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="setup_hint">PC に表示された LAN アドレスを入力してください。</string>
+    <string name="setup_hint">LAN またはトンネルのアドレスを入力してください。HTTPS の場合は https:// から入力します。</string>
     <string name="section_server">サーバーアドレス</string>
     <string name="swipe_hint">上にスワイプして開く</string>
     <string name="url_empty_hint">サーバーアドレスを入力してください。</string>
@@ -59,4 +59,12 @@
     <string name="album_write">アルバムに書き込めませんでした</string>
     <string name="album_publish">画像をアルバムに追加できませんでした</string>
     <string name="album_create">アルバムを作成できませんでした</string>
+    <string name="https_required">このポートでは HTTPS が必要な場合があります。下のアドレスを確認し、もう一度上にスワイプしてください。</string>
+    <string name="tls_error">証明書を検証できません。ドメイン、有効期限、端末の時刻を確認してください。</string>
+    <string name="tls_new">このサーバーは自己署名証明書を使用しています</string>
+    <string name="tls_changed">サーバー証明書が変わりました。再度確認してください。</string>
+    <string name="tls_details">%1$s\n\nSHA-256\n%2$s\n\nパソコンの証明書の指紋と照合してください。信頼すると、ウェブ接続とバックグラウンド通知にこの証明書が使われます。</string>
+    <string name="tls_confirm">確認済み。信頼して接続</string>
+    <string name="tls_forget">このアドレスの自己署名証明書を削除</string>
+    <string name="tls_removed">信頼を解除しました。次の接続時に再確認が必要です。</string>
 </resources>

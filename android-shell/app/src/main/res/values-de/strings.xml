@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="setup_hint">Gib die lokale Netzwerkadresse ein, die auf deinem PC angezeigt wird.</string>
+    <string name="setup_hint">LAN- oder Tunneladresse eingeben. Bei HTTPS-Tunneln mit https:// beginnen.</string>
     <string name="section_server">Serveradresse</string>
     <string name="swipe_hint">Zum Öffnen hochwischen</string>
     <string name="url_empty_hint">Gib zuerst eine Serveradresse ein.</string>
@@ -59,4 +59,12 @@
     <string name="album_write">Schreiben ins Album fehlgeschlagen</string>
     <string name="album_publish">Bild konnte nicht zum Album hinzugefügt werden</string>
     <string name="album_create">Album konnte nicht erstellt werden</string>
+    <string name="https_required">Dieser Port benötigt eventuell HTTPS. Adresse prüfen und erneut nach oben wischen.</string>
+    <string name="tls_error">Zertifikat nicht überprüfbar. Domain, Gültigkeit und Gerätezeit prüfen.</string>
+    <string name="tls_new">Dieser Server verwendet ein selbstsigniertes Zertifikat</string>
+    <string name="tls_changed">Das Serverzertifikat hat sich geändert. Bitte erneut prüfen.</string>
+    <string name="tls_details">%1$s\n\nSHA-256\n%2$s\n\nVergleiche den Fingerabdruck mit dem auf deinem Computer. Wenn du dem Zertifikat vertraust, wird es für die Webseite und Hintergrundbenachrichtigungen verwendet.</string>
+    <string name="tls_confirm">Geprüft, vertrauen und verbinden</string>
+    <string name="tls_forget">Selbstsigniertes Zertifikat für diese Adresse vergessen</string>
+    <string name="tls_removed">Vertrauen entfernt. Beim nächsten Verbinden erneut prüfen.</string>
 </resources>
