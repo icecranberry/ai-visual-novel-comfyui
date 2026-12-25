@@ -271,6 +271,7 @@ const localProfile = process.argv.slice(2).find(arg => arg.startsWith('--mod-pro
 if (!modError && !mods.view().safeMode) {
   try {
     const { createCodeHost } = await import('./src/mods/codeHost.js');
+    const { createModServices } = await import('./src/mods/hostServices.js');
     const { readProfile } = await import('./src/mods/codeSpec.js');
     const { getCurrentActivity, getSceneActivity } = await import('./src/services/scheduleManager.js');
     const { getWorldSetting, isWorldSettingHidden } = await import('./src/db/worldRepository.js');
@@ -287,7 +288,7 @@ if (!modError && !mods.view().safeMode) {
         if (typeof name !== 'string' || !/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*$/.test(name)) throw Error('无效的服务名');
         return import('./src/services/' + name + '.js');
       },
-    });
+    }, createModServices(getDb()));
   } catch (err) { console.warn('[mods] 代码扩展未加载', err.message); }
 }
 initGames();

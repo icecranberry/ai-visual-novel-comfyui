@@ -63,7 +63,7 @@
         <Transition name="god-content">
           <GodWorkCard v-if="carriedTownEffect" :key="carriedTownEffect.id" :event="carriedTownEffect" :time-zone="god.state?.session.time_zone" @updated="god.updateWorld" />
         </Transition>
-        <div v-if="god.loading && !god.state" class="god-loading" aria-label="正在翻开今日对话"><div v-for="n in 3" :key="n" class="skeleton" /></div>
+        <div v-if="god.loading && !god.state" v-scan-foreground class="god-loading" aria-label="正在翻开今日对话"><div v-for="n in 3" :key="n" class="skeleton" /></div>
         <Transition name="god-content" mode="out-in">
           <section v-if="!god.loading && !god.turns.length" key="welcome" class="god-welcome" :class="{ 'is-summoning': !angelSummoned }">
             <div v-if="angelSummoned" class="sacred-sky" aria-hidden="true">
@@ -251,6 +251,7 @@
 </template>
 
 <script setup>
+import { vScanForeground } from '../composables/scanSnapshot.js'
 import { ref, reactive, computed, inject, onMounted, onActivated, onBeforeUnmount, watch, nextTick } from 'vue'
 import { useGodSaysStore } from '../stores/godSays.js'
 import { useGodThinking } from '../composables/useGodThinking.js'
