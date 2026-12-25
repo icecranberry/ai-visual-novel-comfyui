@@ -7,7 +7,7 @@
       <div v-if="!rows.length" class="blank">{{ older || newer ? '这个月没有记录' : '等第一件小事写进来' }}</div>
       <div v-for="(entry,index) in rows" :key="entry.day" class="row">
         <div v-if="(index || entry.month !== page.month) && entry.month !== rows[index - 1]?.month" class="divider">
-          {{ entry.month.slice(0,4) }} 年 {{ Number(entry.month.slice(5)) }} 月
+          {{ calendarMonth(entry.month) }}
         </div>
         <i v-for="line in entry.lines" :key="line.day" class="thread" aria-hidden="true"
           :style="{ '--lane': line.lane }" :class="{ start: index === line.start, end: index === line.end, related: line.day === active }" />
@@ -46,6 +46,8 @@
 
 <script setup>
 import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, ref, shallowRef, watch } from 'vue'
+import { locale } from '../i18n/index.js'
+import { calendarMonth } from '../i18n/exportLabels.js'
 import { getLifeTracks } from '../api/index.js'
 import LinsheButton from './ui/LinsheButton.vue'
 
@@ -65,7 +67,7 @@ const timeline = computed(() => {
       const track = tracks.get(day)
       track.end = rows.length
       rows.push({ ...item, month: page.month, track, lines: [],
-        weekday: '周' + '日一二三四五六'[new Date(item.day + 'T12:00:00').getDay()] })
+        weekday: new Intl.DateTimeFormat(locale.value, { weekday: 'short' }).format(new Date(item.day + 'T12:00:00')) })
     }
   }
   // 从首个节点到末个节点独占一列，穿过其他经历时让对方的圆点落在旁边。

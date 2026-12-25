@@ -12,7 +12,12 @@ function initial(name) {
   return first.normalize('NFKD').toUpperCase().match(/^[A-Z]/)?.[0] || '#'
 }
 
-export function sortCharactersByName(characters) {
+export function sortCharactersByName(characters, locale = 'zh-CN') {
+  if (locale !== 'zh-CN') {
+    const collator = new Intl.Collator(locale, { sensitivity: 'base', numeric: true })
+    const label = actor => actor.display_name?.trim() || actor.name?.trim() || ''
+    return [...characters].sort((a, b) => collator.compare(label(a), label(b)) || collator.compare(a.id, b.id))
+  }
   const rows = characters.map(character => {
     const name = character.display_name?.trim() || character.name?.trim() || ''
     return { character, name, rank: order.indexOf(initial(name)) }

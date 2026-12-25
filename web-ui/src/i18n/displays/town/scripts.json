@@ -106,8 +106,6 @@
     "label|TOOLS|label||阻挡涂刷（右键恢复可走）",
     "other|TRAVEL_SCENE_SLOW|||新小镇的场景还在准备，画面可能慢半拍",
     "other|buildingBadges|name||特殊建筑",
-    "other|detail|||座位 {0}/{1}",
-    "other|dialogueStatusLine|||在镇上生活",
     "other|draw||fallbackRenderer|画面渲染中断，HD2D 已停止",
     "other|draw||fillText|HD2D 渲染不可用，请点击重试",
     "other|draw||fillText|正在唤醒这个世界…",

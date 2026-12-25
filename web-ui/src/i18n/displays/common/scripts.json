@@ -163,7 +163,6 @@
     "other|state|||已完成"
   ],
   "components/ImageGenBubble.vue": [
-    "display|errorText|||图片服务未连接",
     "display|errorText|||生成失败，请重试"
   ],
   "components/ImageLightbox.vue": [

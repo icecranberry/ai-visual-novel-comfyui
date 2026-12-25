@@ -1,7 +1,7 @@
 <template>
   <div
     class="print" :class="{ small, photo }" :role="photo ? 'button' : undefined" :tabindex="photo ? 0 : undefined"
-    :aria-label="photo ? '放大' + item.name + ' ' + item.day + ' 的照片，' + item.title + (photos.length > 1 ? '，共' + photos.length + '张' : '') : undefined"
+    :aria-label="photo ? $ui('放大生活照') + ' · ' + item.name + ' · ' + item.day + ' · ' + item.title + (photos.length > 1 ? ' × ' + photos.length : '') : undefined"
     @click="show" @keydown.enter.prevent="show" @keydown.space.prevent="show"
   >
     <img v-if="photo" class="scene" :src="photo" :alt="item.title" width="1536" height="1152" :loading="eager ? 'eager' : 'lazy'" @error="broken.add($event.target.getAttribute('src'))">

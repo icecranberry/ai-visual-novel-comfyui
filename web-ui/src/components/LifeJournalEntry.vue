@@ -3,7 +3,7 @@
     <div class="body">
       <div
         class="signature" role="button" tabindex="0"
-        :aria-label="'打开个人手账，' + item.name + '，' + dateLabel(item.day) + ' ' + item.start"
+        :aria-label="$ui('{0}的生活轨迹', [item.name]) + ' · ' + dateLabel(item.day) + ' ' + item.start"
         @click="open(item)"
         @keydown.enter.prevent="open(item)"
         @keydown.space.prevent="open(item)"
@@ -48,14 +48,14 @@
       <LifeJournalSnapshot :item="item" :eager="order < 2" @preview="preview"/>
     </div>
 
-    <aside v-if="prior" class="earlier" :aria-label="item.name + '的前篇'">
+    <aside v-if="prior" class="earlier" :aria-label="$ui('前篇') + ' · ' + item.name">
       <div v-if="prior.images?.length" class="thumbnail">
         <LifeJournalSnapshot :item="prior" small @preview="preview"/>
       </div>
       <div class="earlier-text">
         <div
           class="backpage" role="button" tabindex="0"
-          :aria-label="'打开' + prior.name + '的前篇 ' + dateLabel(prior.day) + ' ' + prior.title"
+          :aria-label="$ui('前篇') + ' · ' + prior.name + ' ' + dateLabel(prior.day) + ' ' + prior.title"
           @click="open(prior)" @keydown.enter.prevent="open(prior)" @keydown.space.prevent="open(prior)"
         >
           <span class="reference">
@@ -73,6 +73,7 @@
 </template>
 
 <script setup>
+import { locale } from '../i18n/index.js'
 import { computed, ref } from 'vue'
 import LifeJournalSnapshot from './LifeJournalSnapshot.vue'
 import LifeJournalPassage from './LifeJournalPassage.vue'
@@ -87,7 +88,9 @@ const emit = defineEmits(['select', 'preview'])
 const brokenAvatar = ref('')
 const open = entry => emit('select', entry.characterId, entry.day)
 const preview = (images, index) => emit('preview', images, index)
-const dateLabel = day => (day.slice(0, 4) === props.today.slice(0, 4) ? day.slice(5) : day).replaceAll('-', '.')
+const dateLabel = day => new Intl.DateTimeFormat(locale.value, {
+  month: 'short', day: 'numeric', year: day.slice(0, 4) === props.today.slice(0, 4) ? undefined : 'numeric',
+}).format(new Date(day + 'T12:00:00'))
 const phaseLabel = computed(() => {
   const { phase, effect } = props.item
   if (phase === 'past') return ({ progress: '有了进展', setback: '遇到困难', finished: '已完成', stopped: '已放下', attempt: '尝试过' })[effect]

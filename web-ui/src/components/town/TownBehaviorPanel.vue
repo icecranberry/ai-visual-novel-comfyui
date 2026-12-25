@@ -187,7 +187,7 @@
                   <img v-for="p in houseFaces(a)" :key="p.agentKey" :src="portrait(p)" class="book-face" alt="">
                 </div>
                 <div class="book-copy">
-                  <strong>{{ a.displayName }}和{{ a.life.household.peer }}</strong>
+                  <strong>{{ $ui('{0}和{1}', [a.displayName, a.life.household.peer]) }}</strong>
                   <span>{{ a.life.home }} · {{ a.life.household.tension ? '最近闹了点别扭' : a.life.household.action }}</span>
                   <template v-if="a.life.household.family">
                     <span>{{ a.displayName }}{{ a.life.household.family.duty }} · {{ a.life.household.peer }}{{ agentFor(a.life.household)?.life?.household?.family?.duty }}</span>
@@ -403,7 +403,7 @@
                   <span>{{ [p.profile.group, view.choices.motives[p.profile.motive], currentLife(p)?.home || p.home || '未分配住宅'].filter(Boolean).join(' · ') }}</span>
                   <span v-if="p.workplace || currentLife(p)?.career">在{{ currentLife(p)?.career?.workplace || p.workplace }}工作</span>
                   <span v-if="wishFor(p)?.name">心愿 · {{ wishFor(p).name }}<template v-if="wishFor(p).target"> · {{ wishFor(p).progress }}/{{ wishFor(p).target }} {{ wishFor(p).unit }}</template></span>
-                  <span v-if="currentLife(p)?.household">和{{ currentLife(p).household.peer }}同住</span>
+                  <span v-if="currentLife(p)?.household">{{ $ui('和{0}同住', [currentLife(p).household.peer]) }}</span>
                   <span v-for="n in (live ? agentFor(p)?.life?.conditions : [])" :key="n.group">
                     {{ n.name }} {{ n.value }}{{ n.wait ? ' · ' + n.wait + '补充' : '' }}{{ n.stress ? ' · 消耗加快' : '' }}{{ n.taboo ? ' · ' + n.taboo : '' }}
                   </span>

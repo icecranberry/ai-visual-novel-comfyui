@@ -1,6 +1,6 @@
 <template>
   <section class="month" aria-label="手账月历">
-    <div class="week"><span v-for="w in '一二三四五六日'" :key="w">{{ w }}</span></div>
+    <div class="week"><span v-for="w in weekdays" :key="w">{{ w }}</span></div>
     <Transition name="sheet">
       <div :key="page.month" class="dates" :style="{ '--rows': Math.ceil((first + length) / 7) }">
         <template v-for="(cell, i) in cells" :key="i">
@@ -46,6 +46,7 @@
 
 <script setup>
 import { computed, ref } from 'vue'
+import { weekdays } from '../i18n/exportLabels.js'
 import LifeJournalIllustration from './LifeJournalIllustration.vue'
 
 const props = defineProps({ page: Object, reading: String })

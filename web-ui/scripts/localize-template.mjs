@@ -97,7 +97,7 @@ export function translateTemplate(code,file,maps,preview=false) {
     const path=relative(dirname(resolve(src,file)),resolve(langDir,'display.js')).replaceAll('\\','/')
     const specifier=path.startsWith('.')?path:'./'+path
     const blocks=parsed ? [parsed.descriptor.script, parsed.descriptor.scriptSetup] : [{content:code,loc:{start:{line:1,offset:0}},lang:file.endsWith('.ts')?'ts':'js'}]
-    for (const block of blocks) rewriteScript(rendered,block,script,specifier)
+    for (const block of blocks) rewriteScript(rendered,block,script,specifier,file)
   }
   for (const site of parsed?inspectTemplate(code,file,maps,parsed):[]) {
     const {kind,key,start,end,count}=site

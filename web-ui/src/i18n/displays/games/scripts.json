@@ -16,8 +16,7 @@
     "detail|updateFeedback|message||更新《{0}》失败。{1}",
     "display|importError|||请选择不超过 50MB 的 ZIP 文件",
     "label|tabs|label||我的游戏",
-    "label|tabs|label||社区工坊",
-    "other|subtitleFor|||TRPG / 和角色一起冒险"
+    "label|tabs|label||社区工坊"
   ],
   "views/GamePlayer.vue": [
     "detail|receive|error||游戏请求过多或数据过大",

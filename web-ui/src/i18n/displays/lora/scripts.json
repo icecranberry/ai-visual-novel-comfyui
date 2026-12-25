@@ -1,7 +1,4 @@
 {
-  "components/GlobalLoraLibraryModal.vue": [
-    "notice|save||toast|LoRA 库已保存"
-  ],
   "components/GlobalLoraModal.vue": [
     "label|presetOptions|closeLabel||删除预设「{0}」",
     "label|sceneOptions|label||小镇立绘",

@@ -1,6 +1,6 @@
 <template>
   <div class="journal-avatar" role="button" tabindex="0" :aria-pressed="active" :title="name"
-    :aria-label="actor ? '查看' + name + '的生活轨迹' : '查看全部角色'"
+    :aria-label="actor ? $ui('{0}的生活轨迹', [name]) : '查看全部角色'"
     @click="choose" @keydown.enter.prevent="choose" @keydown.space.prevent="choose">
     <span class="face" :class="{ everyone: !actor }">
       <svg v-if="!actor" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">

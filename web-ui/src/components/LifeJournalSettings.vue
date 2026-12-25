@@ -21,7 +21,7 @@
         <section v-if="running" key="active" class="limit">
           <div class="limit-heading">
             <h4>每日记录上限</h4>
-            <span>今天已安排 <strong>{{ budget.used }}</strong> 条</span>
+            <span>今天已安排 <strong>{{ budget.used }}</strong></span>
           </div>
           <linshe-tabs v-model="limit" size="sm" :options="limits" :disabled="saving" aria-label="全员每日记录上限" />
           <Transition name="detail">
@@ -51,7 +51,7 @@ const open = defineModel({ type: Boolean })
 const running = ref(true)
 const limit = ref(4)
 const original = ref(0)
-const limits = computed(() => props.budget.limits.map(value => ({ label: value + ' 条', value })))
+const limits = computed(() => props.budget.limits.map(value => ({ label: String(value), value })))
 const nextLimit = computed(() => running.value ? limit.value : 0)
 const unchanged = computed(() => nextLimit.value === original.value)
 

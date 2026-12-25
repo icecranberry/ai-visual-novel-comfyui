@@ -1,4 +1,6 @@
 // 街头、相谈和入口用同一份服务端快照。只把确实发生的事说出来，打开地图不推进事件。
+import { uiText } from '../i18n/display.js'
+
 const HOUR = 3600000
 const needs = {
   satiety: ['肚子饿了', '刚才肚子叫得好响……想先找点吃的。'],
@@ -22,27 +24,27 @@ function changeFor(person, life, record) {
   const actor = record.actorId === person.actorId
   switch (record.kind) {
     case 'household':
-      if (household) return { kind: 'home', text: '和' + household.peer + '同住了', line:
-        '我和' + household.peer + '搬到' + household.home + '了。我们约好了，' + household.time + '一起' + household.action + '。' }
+      if (household) return { kind: 'home', text: uiText('和{0}同住了', [household.peer]), line:
+        uiText('我和{0}搬到{1}了。我们约好了，{2}一起{3}。', [household.peer, household.home, household.time, household.action]) }
       break
     case 'home_upgrade':
-      if (household?.family?.level) return { kind: 'home', text: household.family.project + '完工了', line:
-        '我和' + household.peer + '总算把' + household.family.project + '收拾好了。下次来坐坐吧！' }
+      if (household?.family?.level) return { kind: 'home', text: uiText('{0}完工了', [household.family.project]), line:
+        uiText('我和{0}总算把{1}收拾好了。下次来坐坐吧！', [household.peer, household.family.project]) }
       break
     case 'career':
     case 'succession':
-      if (actor && career) return { kind: 'work', text: '现在是' + career.title, line:
-        '你听说了吗？我现在在' + career.workplace + '做' + career.title + '了。' +
-        (career.next ? '接下来还想跟人多学学' + career.skill + '。' : '以后也想带带新人。') }
+      if (actor && career) return { kind: 'work', text: uiText('现在是{0}', [career.title]), line:
+        uiText('你听说了吗？我现在在{0}做{1}了。', [career.workplace, career.title]) +
+        (career.next ? uiText('接下来还想跟人多学学{0}。', [career.skill]) : '以后也想带带新人。') }
       break
     case 'shop':
       if (actor && career && business && career.venueKey === record.venueKey) return { kind: business.status === 'closed' || business.status === 'strained' ? 'low' : 'work',
-        text: business.label, line: career.workplace + '最近' + business.label + '。' + (business.reason ? business.reason + '。' : '') }
+        text: business.label, line: uiText('{0}最近{1}。', [career.workplace, business.label]) + (business.reason ? uiText('{0}。', [business.reason]) : '') }
       break
     case 'wish':
       if (actor && wish?.memory) return { kind: 'wish', text: wish.memory.success ? '心愿实现了！' : '换个心愿试试', line:
-        (wish.memory.success ? '我一直想「' + wish.memory.name + '」，终于做到了！' : '「' + wish.memory.name + '」的事，我打算先缓一缓。') +
-        '接下来想「' + wish.name + '」。' }
+        (wish.memory.success ? uiText('我一直想「{0}」，终于做到了！', [wish.memory.name]) : uiText('「{0}」的事，我打算先缓一缓。', [wish.memory.name])) +
+        uiText('接下来想「{0}」。', [wish.name]) }
       break
     case 'invitation':
       if (actor && memory && !memory.heard && memory.at === record.at) return { kind: 'bond', text: '还记得那次约定', line: memory.greeting }
@@ -52,11 +54,11 @@ function changeFor(person, life, record) {
 
 // 同一次相聚只呈现给仍停留在原地的两个人。按等距投影的前后选已有朝向，走动后交还移动系统。
 const exchanges = {
-  share: ['day', '聊得正起劲', '还有呢？', '刚刚和{peer}聊了一会儿，一转眼就过去这么久了。'],
-  quiet: ['bond', '一起静坐', '这样也很好', '和{peer}坐一会儿，谁都不用说话，也挺自在。'],
-  teach: ['work', '琢磨刚才那招', '有点心得了', '刚和{peer}交流了几招，我得趁没忘再练练。'],
-  contest: ['work', '再比一场？', '下回再来！', '刚和{peer}切磋过一场，还真有点意犹未尽。'],
-  repair: ['bond', '总算说开了', '心里轻松了些', '刚和{peer}聊了聊，心里没那么别扭了。'],
+  share: ['day', '聊得正起劲', '还有呢？', '刚刚和{0}聊了一会儿，一转眼就过去这么久了。'],
+  quiet: ['bond', '一起静坐', '这样也很好', '和{0}坐一会儿，谁都不用说话，也挺自在。'],
+  teach: ['work', '琢磨刚才那招', '有点心得了', '刚和{0}交流了几招，我得趁没忘再练练。'],
+  contest: ['work', '再比一场？', '下回再来！', '刚和{0}切磋过一场，还真有点意犹未尽。'],
+  repair: ['bond', '总算说开了', '心里轻松了些', '刚和{0}聊了聊，心里没那么别扭了。'],
 }
 function showExchanges(snapshot, residents, moments) {
   const now = snapshot.serverTime
@@ -77,8 +79,8 @@ function showExchanges(snapshot, residents, moments) {
     pair.forEach((person, index) => {
       const peer = pair[1 - index]
       const dy = peer.x + peer.y - person.x - person.y
-      moments.set(person.agentKey, { kind: scene[0], text: scene[index + 1], priority: 3, peer: peer.agentKey,
-        line: scene[3].replace('{peer}', () => peer.displayName), facing: dy === 0 ? null : dy > 0 ? 'down' : 'up' })
+      moments.set(person.agentKey, { kind: scene[0], text: uiText(scene[index + 1]), priority: 3, peer: peer.agentKey,
+        line: uiText(scene[3], [peer.displayName]), facing: dy === 0 ? null : dy > 0 ? 'down' : 'up' })
     })
   }
 }
@@ -88,35 +90,37 @@ function thought(person, { now, hidden, letter, change }) {
   const { appointment, conditions, lowNeed, feeling, ties, household, career, wish, memory } = life
   if (appointment?.until > now) {
     const { ready, delayed, name } = appointment
-    const line = delayed ? '咱们的约定我记着呢。' + delayed + '，得晚一点了。'
-      : ready ? '我到' + name + '啦，就在这里等你。' : '说好了在' + name + '碰面，我一有空就过去。'
+    const line = delayed ? uiText('咱们的约定我记着呢。{0}，得晚一点了。', [delayed])
+      : ready ? uiText('我到{0}啦，就在这里等你。', [name]) : uiText('说好了在{0}碰面，我一有空就过去。', [name])
     return urgent('meet', delayed ? '得晚一点了' : ready ? '在等你呢' : '和你有约', line, appointment.eventId)
   }
   if (letter) return urgent('letter', letter.title, letter.line, letter.eventId)
   const low = conditions?.filter(c => c.low && c.place).sort((a, b) => a.value - b.value)[0]
-  if (low) return { kind: 'low', priority: 4, text: low.name + '不足', line:
-    '我的' + low.name + '快跟不上了。' + (low.wait ? '得等到' + low.wait + '才能去' : '想去') + low.place + low.label + '。' }
+  if (low) return { kind: 'low', priority: 4, text: uiText('{0}不足', [low.name]), line:
+    low.wait
+      ? uiText('我的{0}快跟不上了。得等到{1}才能去{2}{3}。', [low.name, low.wait, low.place, low.label])
+      : uiText('我的{0}快跟不上了。想去{1}{2}。', [low.name, low.place, low.label]) }
   const recent = change && changeFor(person, life, change)
   if (recent) return { ...recent, priority: 4, source: change.source }
   if (!hidden && household?.tension) return { kind: 'low', priority: 3, text: '家里有点别扭',
-    line: '最近和' + household.peer + '闹了点别扭，想找个机会坐下来好好谈谈。' }
+    line: uiText('最近和{0}闹了点别扭，想找个机会坐下来好好谈谈。', [household.peer]) }
   const need = needs[lowNeed]
-  if (need) return { kind: 'low', priority: 3, text: need[0], line: need[1] }
+  if (need) return { kind: 'low', priority: 3, text: uiText(need[0]), line: uiText(need[1]) }
   const tie = ties?.find(t => t.topic && (t.jealousy > 0 || fresh(now, t.lastMet, 6)))
   if (tie) return { kind: tie.jealousy ? 'low' : 'bond', priority: 3, text: tie.jealousy ? '有点失落' :
-    tie.note === 'repair' ? '和' + tie.name + '和好了' : tie.rivalry >= 10 ? '想再比一场' : '想起了' + tie.name, line: tie.topic }
+    tie.note === 'repair' ? uiText('和{0}和好了', [tie.name]) : tie.rivalry >= 10 ? '想再比一场' : uiText('想起了{0}', [tie.name]), line: tie.topic }
   if (memory?.greeting && fresh(now, memory.at, 12)) return { kind: 'bond', priority: 2, text: '想和你说两句', line: memory.greeting }
-  if (life.aim) return { kind: 'work', priority: 2, text: '想学做' + life.aim.title,
-    line: '我想去' + life.aim.workplace + '学做' + life.aim.title + '，不知道谁愿意教我呢？' }
+  if (life.aim) return { kind: 'work', priority: 2, text: uiText('想学做{0}', [life.aim.title]),
+    line: uiText('我想去{0}学做{1}，不知道谁愿意教我呢？', [life.aim.workplace, life.aim.title]) }
   if (career && life.business?.status === 'closed') return { kind: 'low', priority: 2, text: '惦记着店里的事',
-    line: career.workplace + '歇业了。我还在想，往后该怎么办。' }
+    line: uiText('{0}歇业了。我还在想，往后该怎么办。', [career.workplace]) }
   if (wish && !(hidden && wish.kind === 'home') && (life.reason?.startsWith('心愿') || !life.label || wish.progress)) {
-    const step = wish.progress && wish.progress < wish.target && wish.unit === '天' ? '已经坚持了' + wish.progress + '天。' : ''
-    return { kind: 'wish', priority: 2, text: wish.name, line: '最近我有个心愿，想「' + wish.name + '」。' + step +
-      (wish.kind === 'mastery' && career?.next ? '要是能再练练' + career.skill + '就好了。' : '') }
+    const step = wish.progress && wish.progress < wish.target && wish.unit === '天' ? uiText('已经坚持了{0}天。', [wish.progress]) : ''
+    return { kind: 'wish', priority: 2, text: wish.name, line: uiText('最近我有个心愿，想「{0}」。', [wish.name]) + step +
+      (wish.kind === 'mastery' && career?.next ? uiText('要是能再练练{0}就好了。', [career.skill]) : '') }
   }
   if (life.reason && life.destination && life.label && !(hidden && life.destination === household?.home)) {
-    return { kind: 'day', priority: 1, text: life.label, line: '有空的话，去' + life.destination + '一起' + life.label + '吧。' }
+    return { kind: 'day', priority: 1, text: life.label, line: uiText('有空的话，去{0}一起{1}吧。', [life.destination, life.label]) }
   }
   if (feeling) return { kind: feeling.value < -0.1 ? 'low' : 'day', priority: 1, text: feeling.label,
     line: feeling.value < -0.1 ? '今天有点提不起劲。陪我说说话吧。' : '见到你真好。你今天过得怎么样？' }
@@ -165,7 +169,7 @@ export function streetLife(snapshot, moving) {
     const memory = person.life.memory
     const text = memory?.at === result.at && !memory.heard && memory.text ? memory.text : result.text
     notices.push({ person, eventId: result.eventId, key: result.source,
-      title: changes.invitation, text, task: 'result', rank: 2.5, until: result.at + HOUR })
+      title: uiText(changes.invitation), text, task: 'result', rank: 2.5, until: result.at + HOUR })
   }
   notices.sort((a, b) => b.rank - a.rank || a.until - b.until)
   if (result) return { moments, notices }
@@ -173,7 +177,7 @@ export function streetLife(snapshot, moving) {
   for (const change of milestones) {
     const person = residents.get(change.actorId)
     if (change.eventId || !person || notices.some(n => n.person === person || n.person.actorId === change.peerId)) continue
-    notices.push({ person, key: change.source, title: changes[change.kind], text: change.text, task: 'look' })
+    notices.push({ person, key: change.source, title: uiText(changes[change.kind]), text: change.text, task: 'look' })
     break
   }
   return { moments, notices }

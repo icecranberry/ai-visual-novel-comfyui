@@ -37,7 +37,6 @@
     "other|sendComment||toastFn|评论发送失败"
   ],
   "components/MomentExportModal.vue": [
-    "label|limits|label||不限",
     "label|modes|label||仅插画",
     "label|modes|label||双份",
     "label|qualities|label||均衡 JPG",

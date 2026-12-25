@@ -1,5 +1,5 @@
 <template>
-  <article class="book" :class="{ 'show-month': calendar }" :aria-label="name + '的生活轨迹'">
+  <article class="book" :class="{ 'show-month': calendar }" :aria-label="$ui('{0}的生活轨迹', [name])">
     <section class="leaf left">
       <LifeJournalHeading v-model:calendar="calendar" :name="name" :month="page.month" />
       <Transition name="turn">
@@ -47,7 +47,7 @@
               <p class="prose">{{ fragment.body }}<span class="result">{{ fragment.result }}</span></p>
               <div class="prose probe" aria-hidden="true"></div>
             </div>
-            <span v-if="pages.length > 1" class="folio" :aria-label="'第' + (index + 1) + '页，共' + pages.length + '页'">
+            <span v-if="pages.length > 1" class="folio" :aria-label="$ui('第 {0} 页，共 {1} 页', [index + 1, pages.length])">
               {{ index + 1 }} / {{ pages.length }}
             </span>
           </div>

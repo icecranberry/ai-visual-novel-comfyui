@@ -76,7 +76,6 @@
     "display|feedbackText|||回收成功，金币已到账",
     "display|feedbackText|||已购买，物品放进了背包",
     "display|feedbackText|||抽到了「{0}」",
-    "display|footHint|||刷新会重抽店里的外观与商品，并把货架补满",
     "display|footHint|||这家店没有可以刷新的货架",
     "display|showError|||这次没办成，稍后再试。",
     "display|title|||店铺",

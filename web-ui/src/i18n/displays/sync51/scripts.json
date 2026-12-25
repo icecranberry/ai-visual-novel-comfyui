@@ -1,0 +1,366 @@
+{
+  "api/index.js": [
+    "error|fetchLoraCatalog||Error|后端未返回 LoRA 目录，请重启后端服务后重试",
+    "display|imageRequestError|||页面与邻舍后端的连接中断了。请确认邻舍仍在运行，刷新页面后重试。",
+    "display|imageRequestError|||生图请求失败，请稍后重试。"
+  ],
+  "components/CohabitationModal.vue": [
+    "other|characters|display_name||我"
+  ],
+  "components/EventCard.vue": [
+    "other|onChoose||toastFn|没能送出回信，请稍后再试"
+  ],
+  "components/GlobalLoraModal.vue": [
+    "other|addFromPicker||toastFn|已添加 LoRA「{0}」"
+  ],
+  "components/ImageGenBubble.vue": [
+    "display|errorText|||生图连接失败，请在设置的「图片生成服务」中测试连接。"
+  ],
+  "components/LifeJournalAvatar.vue": [
+    "other|name|||角色",
+    "other|name|||大家"
+  ],
+  "components/LifeJournalCover.vue": [
+    "other|phase|progress||有了进展",
+    "other|phase|setback||遇到困难",
+    "other|phase|finished||已完成",
+    "other|phase|stopped||已放下",
+    "other|phase|||尝试过",
+    "other|phase|planned||已安排",
+    "other|phase|ongoing||进行中",
+    "other|phase|checking||待确认"
+  ],
+  "components/LifeJournalEntry.vue": [
+    "other|phaseLabel|progress||有了进展",
+    "other|phaseLabel|setback||遇到困难",
+    "other|phaseLabel|finished||已完成",
+    "other|phaseLabel|stopped||已放下",
+    "other|phaseLabel|attempt||尝试过",
+    "other|phaseLabel|planned||已安排",
+    "other|phaseLabel|ongoing||进行中",
+    "other|phaseLabel|checking||待确认"
+  ],
+  "components/LocalDeploymentGuide.vue": [
+    "other|comparison|local||Anima 按需加载",
+    "other|comparison|hybrid||Anima 按需加载",
+    "other|comparison|local||纯文本，忙时排队",
+    "other|comparison|hybrid||识图、超长输入与忙时请求可走线上",
+    "other|comparison|local||暂卸 Gemma，暂停文字生成",
+    "other|comparison|hybrid||暂卸 Gemma，文字可走线上"
+  ],
+  "components/LoraPickerModal.vue": [
+    "label|groups|label||全部",
+    "label|groups|label||根目录",
+    "label|baseOptions|label||全部",
+    "other|parts|||已匹配 {0}",
+    "other|parts|||（其中封面失败 {0}）",
+    "other|cacheSummary||push|未匹配 {0}",
+    "other|cacheSummary||push|查询失败 {0}",
+    "notice|profileSaved||toast|LoRA 资料已保存",
+    "display|cacheNotice|||补全任务已中断",
+    "display|loadError|||读取 LoRA 列表失败：{0}",
+    "display|cacheNotice|||没有需要补全的资料",
+    "display|loadError|||补全失败：{0}"
+  ],
+  "components/MomentExportModal.vue": [
+    "display|detectionLabel|||无需检测",
+    "label|maskScopes|label||默认配置",
+    "label|maskScopes|label||仅此图"
+  ],
+  "components/ResidentCharacterDetailModal.vue": [
+    "display|lifeNotice|||随日程一起规划，利用空闲时段尝试感兴趣的事",
+    "other|lifePaused|||日程已停用",
+    "other|lifePaused|||系统已暂停",
+    "other|toggleLife||toastFn|已关闭生活轨迹",
+    "other|toggleLife||toastFn|已保存，暂停期间不会安排活动",
+    "other|toggleLife||toastFn|生活轨迹已开启，将在下次生成日程时一起规划",
+    "other|toggleLife||toastFn|生活轨迹设置失败"
+  ],
+  "components/chat/MeetupStrip.vue": [
+    "notice|photo||toast|正在生成赴约合照",
+    "notice|photo||toast|合照已存入相册，仅自己可见"
+  ],
+  "components/media/NewspaperFavoriteButton.vue": [
+    "notice|toggle||toast|收藏操作失败，请重试"
+  ],
+  "components/memorySky/useMemorySky.js": [
+    "label|options|label||我参与的"
+  ],
+  "components/mods/ModReadme.vue": [
+    "display|error|||README.md 读取失败。",
+    "other|imageError||replaceWith|图片加载失败"
+  ],
+  "components/mods/ModWorkshopDetail.vue": [
+    "label|tabs|label||介绍",
+    "label|tabs|label||包信息",
+    "other|stateOf|||本地开发",
+    "other|stateOf|||来源冲突",
+    "other|stateOf|||未安装",
+    "other|stateOf|||本机 v",
+    "other|stateOf||| · 有变化",
+    "other|stateOf|||已安装"
+  ],
+  "components/mods/renderReadme.js": [
+    "other|renderReadme||setAttribute|放大图片"
+  ],
+  "components/residence/roomLife.js": [
+    "other|item|activity||在家",
+    "other|item|activity||外出"
+  ],
+  "components/town/TownAdminPanel.vue": [
+    "other|toggleChar|||暂时不能入住，请稍后再试。",
+    "notice|rerollNpc||toast|重掷人设失败"
+  ],
+  "components/town/TownBehaviorPanel.vue": [
+    "label|tabs|label||风俗",
+    "label|tabs|label||人生",
+    "label|tabs|label||人情",
+    "label|tabs|label||生意",
+    "label|tabs|label||去处",
+    "label|tabs|label||居民",
+    "label|memoryFields|label||最看重的行为",
+    "label|memoryFields|label||表达谢意的方式",
+    "label|memoryFields|label||可以向谁提起",
+    "label|meetingPlaces|label||由居民挑选地点",
+    "label|meetingPlaces|label||（暂不可达）",
+    "other|invitationPeriods|any||有空就约",
+    "other|invitationPeriods|morning||清晨",
+    "other|invitationPeriods|day||白天",
+    "other|invitationPeriods|evening||傍晚",
+    "other|invitationPeriods|night||夜里",
+    "display|familyProgress|||已改好 · 相聚时多恢复",
+    "display|familyProgress|||准备买",
+    "other|work|||改进",
+    "other|work|||筹建",
+    "display|familyProgress||| · 共攒 ",
+    "display|familyProgress||| 金币",
+    "display|familyProgress||| · 一起动手",
+    "display|familyProgress||| · 分担家务 ",
+    "display|familyProgress||| 天",
+    "display|familyProgress||| · 工具已备好",
+    "other|titles|entry||入行职称",
+    "other|titles|skilled||熟练职称",
+    "other|titles|master||精通职称",
+    "label|homeOptions|label||有空位的住宅",
+    "label|habits|title||吃紧",
+    "label|habits|hint||优先在家吃饭，少买些日用品。",
+    "label|habits|title||宽裕",
+    "label|habits|hint||留足饭钱后，可以更常去逛店。",
+    "label|groupOptions|label||无群体",
+    "label|favoriteOptions|label||随兴趣",
+    "other|customExample|||暂时没有合适的去处",
+    "other|customExample||| 等 ",
+    "other|customExample||| 处",
+    "display|error|||请填写行规名称。",
+    "display|error|||请写好住宅改善项目和两项不同的家务。",
+    "display|error|||请写好共同活动和生活习惯，每个行当的三个职称也要各不相同。",
+    "display|error|||请先填写需求名和已启用的禁忌名。"
+  ],
+  "components/town/TownInitWizard.vue": [
+    "other|when|morning||清晨",
+    "other|when|day||白天",
+    "other|when|evening||傍晚",
+    "other|when|night||夜里",
+    "other|needs|||全镇",
+    "other|needs|||去",
+    "other|goods|||特产 · ",
+    "other|lifeCustoms||push|各自起居",
+    "other|lifeCustoms||push|吃紧时 · ",
+    "other|lifeCustoms||push|宽裕时 · ",
+    "other|lifeCustoms||push| · 一起改善",
+    "other|succession|skill||能者接班",
+    "other|succession|mentor||师徒相传",
+    "other|succession|family||同住家人接班",
+    "other|succession|group||同族接班",
+    "other|succession|none||不传店",
+    "other|values|promise||信守约定",
+    "other|values|home||照顾家人",
+    "other|values|craft||传艺相助",
+    "other|values|trade||扶持生计",
+    "other|sharing|private||只记在心里",
+    "other|sharing|household||只告诉同住家人",
+    "other|sharing|friends||只告诉家人和挚友",
+    "other|sharing|guild||只告诉同门",
+    "other|lifeCustoms||push|居民邀约 · ",
+    "display|creationError|||未能读取生成设置",
+    "other|start||stopAuto|请先开启小镇 AI 与配图。",
+    "other|pauseHiddenWizard||stopAuto|已暂停。回到前台后可继续自动推进。"
+  ],
+  "components/town/TownResidentActions.vue": [
+    "other|nextTopic||emit|这会儿有点忙，晚点再来找我吧。",
+    "other|askAboutDay||emit|最近过得怎么样？"
+  ],
+  "components/town/TownResidentActivityModal.vue": [
+    "label|tabs|label||最近动态",
+    "label|tabs|label||人生大事",
+    "label|tabs|label||和你有关",
+    "other|kinds|career||职业",
+    "other|kinds|household||同住",
+    "other|kinds|lifestyle||日常花销",
+    "other|kinds|wish||心愿",
+    "other|kinds|family||家事",
+    "other|kinds|home_upgrade||安家",
+    "other|kinds|shop||生意",
+    "other|kinds|succession||接班",
+    "other|kinds|invitation||赴约",
+    "other|kinds|mentoring||传艺"
+  ],
+  "components/town/TownServiceManager.vue": [
+    "other|refreshStock|||货架已换新，共 {0} 件货品。"
+  ],
+  "components/town/TownStreetCues.vue": [
+    "display|action|||读口信",
+    "display|action|||查看约定",
+    "display|action|||搭话"
+  ],
+  "components/town/TownStreetNotice.vue": [
+    "other|action|letter||读口信",
+    "other|action|meet||赴约",
+    "other|action|story||看约定",
+    "other|action|result||看结果",
+    "other|action|look||去看看"
+  ],
+  "components/town/TownWorldNeeds.vue": [
+    "other|times|steady||始终",
+    "other|strains|steady||不加速",
+    "label|targets|label|| · 不限地点",
+    "other|where|||没有可达的去处，暂不消耗",
+    "other|where|||等 ",
+    "other|where||| 处",
+    "label|avoidOptions|label||无禁忌"
+  ],
+  "components/town/shop/TownShopStage.vue": [
+    "display|footHint|||主动使用 AI 重新设计店铺外观与商品，并把货架补满"
+  ],
+  "composables/useBackpackActions.js": [
+    "other|recipients|display_name||我"
+  ],
+  "composables/useLoraCatalog.js": [
+    "display|loraSourceLabel|||手动"
+  ],
+  "stores/chat.js": [
+    "display|characterDeleteBlockReason|||酒馆至少需要保留一位角色",
+    "error|deleteCharacter||Error|角色正在回复，请稍后再删除"
+  ],
+  "town/streetLife.js": [
+    "other|changeFor|line||以后也想带带新人。",
+    "detail|changeFor|text||心愿实现了！",
+    "detail|changeFor|text||换个心愿试试",
+    "detail|changeFor|text||还记得那次约定",
+    "other|thought||urgent|得晚一点了",
+    "other|thought||urgent|在等你呢",
+    "other|thought||urgent|和你有约",
+    "detail|thought|text||家里有点别扭",
+    "detail|thought|text||有点失落",
+    "detail|thought|text||想再比一场",
+    "detail|thought|text||想和你说两句",
+    "detail|thought|text||惦记着店里的事",
+    "other|thought|line||今天有点提不起劲。陪我说说话吧。",
+    "other|thought|line||见到你真好。你今天过得怎么样？",
+    "other|waiting|||还在休息",
+    "other|waiting|||正在赶来",
+    "other|waiting|||还在当班",
+    "other|waiting|||有空会赶来",
+    "display|title|||稍后再约",
+    "display|title|||你在赴约路上",
+    "display|title|||你们都到了",
+    "display|title|||你已到达",
+    "display|title|||正在等你",
+    "display|title|||和你有约"
+  ],
+  "utils/momentExport/batch.js": [
+    "other|applyNames||progress|核对译名"
+  ],
+  "utils/momentExport/render.js": [
+    "error|canvasOf||Error|成品尺寸超出画布限制，请减少评论或使用尺寸更小的配图"
+  ],
+  "views/GameCenter.vue": [
+    "other|subtitleFor|||TRPG / 地图探索 × 剧情冒险"
+  ],
+  "views/GamePlayer.vue": [
+    "error|requestTrpgGeneration||Error|AI 请求失败",
+    "error|dispatch||Error|没有取得本次插画",
+    "error|dispatch||Error|无法读取生成的插画",
+    "error|dispatch||Error|请选择桌面扩展 ZIP",
+    "error|dispatch||Error|桌面导出不可用",
+    "error|dispatch||Error|世界导出失败",
+    "error|dispatch||Error|桌面素材不可用",
+    "error|dispatch||Error|请选择 32 MiB 以内的素材",
+    "error|dispatch||Error|AI 请求与接口不匹配",
+    "error|dispatch||Error|无效的 AI 请求编号",
+    "error|dispatch||Error|当前无法发起 AI 行动",
+    "error|dispatch||Error|当前无法发起 AI 车卡"
+  ],
+  "views/LifeTrajectoriesView.vue": [
+    "other|name|||角色",
+    "display|emptyTitle|||还没有角色",
+    "display|emptyTitle|||生活轨迹已暂停",
+    "display|emptyTitle|||这位角色已关闭生活轨迹",
+    "display|emptyTitle|||这位角色已暂停生成日程",
+    "display|emptyTitle|||所有角色都已关闭生活轨迹",
+    "display|emptyTitle|||还没有留下足迹",
+    "display|emptyHint|||在酒馆招募角色后，就可以在这里翻阅他们的经历。",
+    "display|emptyHint|||在轨迹设置里打开「记录大家的生活」，就能继续记录。",
+    "display|emptyHint|||请检查全局日程与生活轨迹开关。",
+    "display|emptyHint|||在角色详情里开启「生活轨迹」，下次安排日程时就会继续记录。",
+    "display|emptyHint|||在角色详情里开启「生活轨迹」后，就能继续记录。",
+    "display|emptyHint|||恢复自动日程后才能安排新活动。",
+    "display|emptyHint|||生成日程时，角色会考虑接下来几天想做的事。",
+    "other|failed|||读取轨迹失败",
+    "notice|load||toast|读取轨迹失败",
+    "notice|save||toast|保存失败",
+    "notice|saveSettings||toast|已暂停记录，已有经历和照片会保留",
+    "notice|saveSettings||toast|已保存轨迹设置",
+    "notice|takePhoto||toast|正在准备生活照，拍好后会贴进手账",
+    "notice|takePhoto||toast|暂时没能拍照",
+    "notice|unsubscribe||toast|这次没能拍到生活照"
+  ],
+  "views/MediaView.vue": [
+    "label|outletOptions|label||全部报纸",
+    "label|outletOptions|title||收藏的报纸"
+  ],
+  "views/MemorySettingsView.vue": [
+    "other|embeddingStateLabel|skipped||已跳过索引",
+    "notice|skipFailed||notify|已跳过 {0} 条失败索引，记忆已保留",
+    "notice|skipFailed||notify|当前没有可跳过的失败索引"
+  ],
+  "views/SettingsView.vue": [
+    "label|IMAGE_WILLINGNESS_STEPS|label||克制",
+    "label|IMAGE_WILLINGNESS_STEPS|hint||角色偏爱文字，通常等你想看时才发图。",
+    "label|IMAGE_WILLINGNESS_STEPS|label||偶尔",
+    "label|IMAGE_WILLINGNESS_STEPS|hint||角色偶尔分享特别想让你看到的瞬间。",
+    "label|IMAGE_WILLINGNESS_STEPS|label||自然",
+    "label|IMAGE_WILLINGNESS_STEPS|hint||连续 10 轮没发图，下一轮会尝试配图。",
+    "label|IMAGE_WILLINGNESS_STEPS|label||积极",
+    "label|IMAGE_WILLINGNESS_STEPS|hint||连续 5 轮没发图，下一轮会尝试配图。",
+    "label|IMAGE_WILLINGNESS_STEPS|label||热衷",
+    "label|IMAGE_WILLINGNESS_STEPS|hint||连续 3 轮没发图，下一轮会尝试配图。",
+    "other|saveImageWillingness||toastFn|聊天发图意愿已设为「{0}」",
+    "other|saveImageWillingness||toastFn|聊天发图意愿保存失败：{0}"
+  ],
+  "views/TavernView.vue": [
+    "display|participationStatus|||已开启朋友圈多人匹配和媒体参与",
+    "display|participationStatus|||已关闭朋友圈多人匹配和媒体参与",
+    "notice|applyLook||showToast|已换上，保留一天",
+    "notice|applyLook||showToast|已还原外观"
+  ],
+  "views/TownView.vue": [
+    "display|text|||在镇上生活",
+    "other|shopStock||| 金币",
+    "other|meetResident||showTravelNotice|已经碰面了，结果记在「生活 → 人生」里",
+    "other|meetResident||showTravelNotice|当前小镇没有这份待赴的约定",
+    "other|meetResident||showTravelNotice|，过一阵再赴约吧",
+    "error|meetResident||Error|暂时走不到约定的地方",
+    "other|meetResident||showTravelNotice|正在等你",
+    "other|meetResident||showTravelNotice|会在空闲时赶来",
+    "other|onBehaviorSaved||showTravelNotice|生活规则已更新",
+    "other|onBehaviorSaved||showTravelNotice|生活规则已启用，居民有了新动静会捎来口信",
+    "other|VENUE_STATUS_TEXT|full||餐位已满",
+    "other|VENUE_STATUS_TEXT|stockout||餐食售罄",
+    "other|VENUE_STATUS_TEXT|closed||歇业",
+    "other|VENUE_STATUS_TEXT|expanded||扩张中",
+    "other|VENUE_STATUS_TEXT|strained||周转吃紧",
+    "other|VENUE_STATUS_TEXT|vacant||待接班",
+    "other|detail|||餐位 {0}/{1}"
+  ]
+}

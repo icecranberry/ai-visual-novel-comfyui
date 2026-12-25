@@ -2,7 +2,7 @@
   <header class="journal-heading">
     <em>{{ month.slice(5) }}</em>
     <div class="heading">
-      <small>{{ month.slice(0, 4) }}　{{ english[index] }}</small>
+      <small>{{ month.slice(0, 4) }}&emsp;{{ monthLabel }}</small>
       <h2 :title="title">{{ title }}</h2>
     </div>
     <nav class="bookmarks" aria-label="手账翻阅方式">
@@ -20,7 +20,7 @@
             <circle cx="6" cy="6" r="2.2"/><circle cx="6" cy="18" r="2.2"/>
           </template>
         </svg>
-        {{ label }}
+        {{ $ui(label) }}
       </div>
     </nav>
   </header>
@@ -28,13 +28,15 @@
 
 <script setup>
 import { computed } from 'vue'
+import { locale } from '../i18n/index.js'
 
 const props = defineProps({ month: String, name: String })
 const calendar = defineModel('calendar', { type: Boolean, required: true })
-const english = 'JANUARY FEBRUARY MARCH APRIL MAY JUNE JULY AUGUST SEPTEMBER OCTOBER NOVEMBER DECEMBER'.split(' ')
+const monthLabel = computed(() => new Intl.DateTimeFormat(locale.value, { month: 'long', timeZone: 'UTC' })
+  .format(new Date(props.month + '-01T12:00:00Z')))
 const chinese = '一 二 三 四 五 六 七 八 九 十 十一 十二'.split(' ')
 const index = computed(() => Number(props.month.slice(5)) - 1)
-const title = computed(() => props.name + '的' + chinese[index.value] + '月')
+const title = computed(() => locale.value === 'zh-CN' ? props.name + '的' + chinese[index.value] + '月' : props.name)
 </script>
 
 <style scoped>

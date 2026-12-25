@@ -69,6 +69,7 @@
 <script setup>
 import { computed, inject, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { characterLabel, locale } from '../i18n/index.js'
 import { getLifeTracks, markLifeTracksRead, peekSnapshot, setLifeTracksBudget } from '../api/index.js'
 import { useChatStore } from '../stores/chat.js'
 import { onEvent } from '../stores/unifiedStream.js'
@@ -100,7 +101,10 @@ const saving = ref(false)
 const preview = reactive({ visible: false, images: [], index: 0 })
 const reading = ref('')
 const budget = ref(null)
-const roster = computed(() => sortCharactersByName(chat.characters))
+const roster = computed(() => sortCharactersByName(chat.characters.map(actor => {
+  const label = characterLabel(actor)
+  return label === actor.display_name ? actor : { ...actor, display_name: label }
+}), locale.value))
 const characters = computed(() => new Map(roster.value.map(c => [c.id, c])))
 const person = computed(() => characters.value.get(selected.value))
 const enabled = c => Boolean(c.life_tracks_enabled ?? true)

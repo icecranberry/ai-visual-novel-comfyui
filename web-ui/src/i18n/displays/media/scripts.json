@@ -20,9 +20,6 @@
     "other|kindLabel|weekly||周刊",
     "other|onRefresh||toastFn|正在抓取新帖，稍候…",
     "other|onSectionError||toastFn|「{0}」正文生成失败：{1}",
-    "other|regenerateImage||toastFn|已重新排队生图，稍候…",
-    "other|toggleFavorite||toastFn|已加入我的收藏",
-    "other|toggleFavorite||toastFn|已取消收藏",
     "other|unsubNew||toastFn|新帖已到"
   ]
 }

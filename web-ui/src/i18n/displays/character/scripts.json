@@ -58,7 +58,6 @@
     "label|sceneTabOptions|title||尚未填写外观描述",
     "label|sceneTabOptions|title||已填写外观描述",
     "other|applyClothingLibrary||toastFn|已回填「{0}」，点击保存后生效",
-    "other|deleteChar||toastFn|默认角色不能删除",
     "other|generateOtherSceneOutfits||toastFn|先填写默认（常态外观），才能以它为基准生成",
     "other|generateOtherSceneOutfits||toastFn|生成失败：",
     "other|generateSceneStanding||toastFn|「{0}」形象已生成",

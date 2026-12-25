@@ -28,7 +28,7 @@
           <div><dt>单次文字处理</dt><dd><strong>{{ benchmark.response }}</strong> 秒</dd></div>
           <div><dt>Anima 配图</dt><dd><strong>{{ benchmark.image }}</strong> 秒 / 张</dd></div>
         </dl>
-        <p class="sample">{{ benchmark.sample }}{{ benchmark.latest }}</p>
+        <p class="sample">{{ $ui(benchmark.sample) }} {{ $ui(benchmark.latest) }}</p>
       </section>
 
       <section>

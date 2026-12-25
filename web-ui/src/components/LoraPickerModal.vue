@@ -142,6 +142,8 @@
 
 <script setup>
 import { ref, computed, inject, watch, onBeforeUnmount } from 'vue'
+import { locale } from '../i18n/index.js'
+import { uiText } from '../i18n/display.js'
 import * as api from '../api/index.js'
 import { normalizeLoraKey, loraFileTitle, loraSourceLabel } from '../composables/useLoraCatalog.js'
 import LinsheTabs from './ui/LinsheTabs.vue'
@@ -199,7 +201,7 @@ const groups = computed(() => {
   return [
     { value: ALL_GROUP, label: '全部' },
     ...(hasRoot ? [{ value: ROOT_GROUP, label: '根目录' }] : []),
-    ...[...labels].sort((a, b) => a.localeCompare(b, 'zh')).map(label => ({ value: label, label })),
+    ...[...labels].sort((a, b) => a.localeCompare(b, locale.value)).map(label => ({ value: label, label: label === '外部目录' ? uiText(label) : label })),
   ]
 })
 
@@ -243,8 +245,8 @@ const baseOptions = computed(() => {
   options.delete('未识别')
   return [
     { value: '', label: '全部' },
-    ...[...options.values()].sort((a, b) => a.label.localeCompare(b.label, 'zh', { numeric: true })),
-    ...(unknown ? [unknown] : []),
+    ...[...options.values()].sort((a, b) => a.label.localeCompare(b.label, locale.value, { numeric: true })),
+    ...(unknown ? [{ ...unknown, label: uiText(unknown.label) }] : []),
   ]
 })
 

@@ -48,6 +48,7 @@
 </template>
 
 <script setup>
+import { uiText } from '../i18n/display.js'
 import { inject, ref } from 'vue'
 import { normalizeLoraKey, useLoraCatalog } from '../composables/useLoraCatalog.js'
 import LoraPickerModal from './LoraPickerModal.vue'
@@ -87,7 +88,7 @@ function selectLora(model) {
     return
   }
   items.value.push({ path: model.path, weight: props.defaultWeight, triggerWord, enabled: true })
-  toast?.('已添加 LoRA「' + model.displayName + '」', 'success')
+  toast?.(uiText('已添加 LoRA「{0}」', [model.displayName]), 'success')
 }
 </script>
 

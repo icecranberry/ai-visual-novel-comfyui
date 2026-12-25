@@ -45,9 +45,9 @@
           <li v-if="life.business"><span>{{ life.business.label }}</span>
             <span>{{ life.business.reason || (life.business.owner ? life.business.owner + '打理' : '暂时无人打理') }}</span>
           </li>
-          <li v-if="life.aim"><span>想学做{{ life.aim.title }}</span><span>去{{ life.aim.workplace }}学{{ life.aim.skill }}</span></li>
+          <li v-if="life.aim"><span>{{ $ui('想学做{0}', [life.aim.title]) }}</span><span>{{ $ui('去{0}学{1}', [life.aim.workplace, life.aim.skill]) }}</span></li>
           <li v-if="life.introduction"><span>带着你的引荐信</span><span>想找{{ life.introduction }}请教</span></li>
-          <li v-if="life.household"><span>和{{ life.household.peer }}同住</span>
+          <li v-if="life.household"><span>{{ $ui('和{0}同住', [life.household.peer]) }}</span>
             <span>{{ life.household.tension ? '最近闹了点别扭' : life.household.time + life.household.action }}</span>
           </li>
           <template v-if="family">

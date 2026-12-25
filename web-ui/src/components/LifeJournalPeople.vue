@@ -31,7 +31,7 @@
   </nav>
   <linshe-modal v-model="open" title="选择角色" wide :transition-ms="300" @after-leave="query = ''">
     <template #header-extra>
-      <span class="modal-header-stat">共 <b class="modal-header-stat-value">{{ matches.length }}</b> 位</span>
+      <span class="modal-header-stat">共 <b class="modal-header-stat-value">{{ matches.length }}</b></span>
     </template>
     <template #body-header>
       <div class="search">

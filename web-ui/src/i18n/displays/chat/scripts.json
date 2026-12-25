@@ -1,8 +1,7 @@
 {
   "stores/chat.js": [
     "display|last_message|||(延迟回复)",
-    "error|clearActiveMessages||Error|角色正在回复，请稍后再清空聊天记录",
-    "error|deleteActiveCharacter||Error|角色正在回复，请稍后再删除"
+    "error|clearActiveMessages||Error|角色正在回复，请稍后再清空聊天记录"
   ],
   "views/ChatView.vue": [
     "display|affinityLabel|||中性友善",

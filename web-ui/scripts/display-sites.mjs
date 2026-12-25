@@ -185,14 +185,16 @@ export function scriptSites(source,offset=0,line=1,lang='js') {
 
 // Imports are relative to the compiled source file. Node utilities reading the
 // original sources, including export tooling and tests, do not require Vite.
-export function rewriteScript(rendered, block, approved, path) {
+const townLabelMaps = new Set(['invitationPeriods','titles','when','succession','values','sharing','kinds','times','strains','VENUE_STATUS_TEXT'])
+export function rewriteScript(rendered, block, approved, path, file) {
   if (!block || !approved?.size) return
   const offset=block.loc.start.offset
+  const town = file?.startsWith('components/town/') || file === 'views/TownView.vue'
   let imported=false
   for (const site of scriptSites(block.content,offset,block.loc.start.line,block.lang)) {
     if (!approved.has(site.id)) continue
     const call=displayCall(site,'__lsText')
-    if (site.getter && (site.kind==='label' || site.kind==='detail' || ['comparison','labels','statusLabels','TOUCH_LABELS','STANDING_ACTION_LABELS','ITEM_KIND_LABELS','EFFECT_KIND_LABELS','OPTION_LABELS','SHOP_ERROR_TEXTS','TIER_PRICES','ASSET_STEP_LABELS','STATUS_LABELS','SOURCE_LABELS'].includes(site.owner) || ['okText','cancelText'].includes(site.getter))) {
+    if (site.getter && (site.kind==='label' || site.kind==='detail' || (town && townLabelMaps.has(site.owner)) || ['comparison','labels','statusLabels','TOUCH_LABELS','STANDING_ACTION_LABELS','ITEM_KIND_LABELS','EFFECT_KIND_LABELS','OPTION_LABELS','SHOP_ERROR_TEXTS','TIER_PRICES','ASSET_STEP_LABELS','STATUS_LABELS','SOURCE_LABELS'].includes(site.owner) || ['okText','cancelText'].includes(site.getter))) {
       // Read display-only fields on demand so static option lists also switch language.
       rendered.overwrite(site.propStart,site.end,'get '+site.getter+'() { return '+call+' }')
     } else rendered.overwrite(site.start,site.end,call)
