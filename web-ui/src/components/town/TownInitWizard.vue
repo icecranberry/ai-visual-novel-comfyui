@@ -202,7 +202,7 @@
                 </div>
 
                 <div class="wiz-progress" v-if="stepBusyCount > 0">
-                  <div class="wiz-progress-bar"><div class="wiz-progress-fill is-shimmer" :style="{ width: stepReadyPct + '%' }"></div></div>
+                  <div v-scan-foreground="stepReadyPct > 0" class="wiz-progress-bar"><div class="wiz-progress-fill is-shimmer" :style="{ width: stepReadyPct + '%' }"></div></div>
                   <span class="wiz-progress-text">{{ stepReadyCount }} / {{ stepTotal }}</span>
                 </div>
                 <div class="wiz-error" v-if="stepError">{{ stepError }}</div>
@@ -468,6 +468,7 @@
 </template>
 
 <script setup>
+import { vScanForeground } from '../../composables/scanSnapshot.js'
 import { uiText } from '../../i18n/display.js'
 import { nextTick, ref, reactive, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import * as api from '../../api/index.js'

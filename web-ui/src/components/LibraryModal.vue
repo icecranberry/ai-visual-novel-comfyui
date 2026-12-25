@@ -26,8 +26,10 @@
                   :placeholder="isEvents ? '输入想要生成的方向，如「校园生活」「赛博都市日常」「雨季独处」…（留空生成通用类型）' : '输入想要生成的方向，如「校园」「美食探店」「深夜emo」…（留空生成通用话题）'"
                 />
                 <div v-if="generating" class="scan-overlay">
-                  <div class="scan-line"></div>
-                  <div class="scan-text">幻想中…</div>
+                  <GenerationScanLayer>
+                    <div class="scan-line"></div>
+                    <div class="scan-text">幻想中…</div>
+                  </GenerationScanLayer>
                 </div>
               </div>
               <linshe-button variant="primary" @click="doGenerate" :disabled="generating || saving || describingImage">
@@ -244,6 +246,7 @@
 </template>
 
 <script setup>
+import GenerationScanLayer from './GenerationScanLayer.vue'
 import { ref, computed, watch, inject, nextTick, onBeforeUnmount } from 'vue'
 import { characterLabel, locale } from '../i18n/index.js'
 import { uiText, useDisplayMessage } from '../i18n/display.js'
@@ -877,17 +880,17 @@ function addItem() {
   z-index: 10; overflow: hidden;
 }
 .scan-line {
-  position: absolute; left: 8%; right: 8%; height: 2px;
+  position: absolute; top: 10%; left: 8%; right: 8%; height: 2px;
   background: linear-gradient(90deg, transparent, var(--accent, var(--accent)), transparent);
   animation: lib-scan-sweep 2s ease-in-out infinite;
   box-shadow: 0 0 24px rgba(var(--accent-rgb), 0.6), 0 0 8px rgba(var(--accent-rgb), 0.3);
 }
 @keyframes lib-scan-sweep {
-  0%   { top: 10%; opacity: 0.2; }
-  25%  { top: 90%; opacity: 1; }
-  50%  { top: 90%; opacity: 0.2; }
-  75%  { top: 10%; opacity: 1; }
-  100% { top: 10%; opacity: 0.2; }
+  0%   { transform: translateY(0); opacity: 0.2; }
+  25%  { transform: translateY(80cqh); opacity: 1; }
+  50%  { transform: translateY(80cqh); opacity: 0.2; }
+  75%  { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(0); opacity: 0.2; }
 }
 .scan-text {
   font-size: 13px; color: var(--accent, var(--accent)); font-weight: 600;

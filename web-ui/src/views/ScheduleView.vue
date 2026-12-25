@@ -79,37 +79,39 @@
       <!-- ═══ 扫描特效遮罩（仅生成时显示）═══ -->
       <aside v-if="sidebarScanActive" class="sched-sidebar is-scanning">
         <div class="sidebar-scan-overlay">
-          <div class="sidebar-scan-line"></div>
-          <div class="sidebar-scan-glow"></div>
-          <div class="sidebar-scan-content">
-            <div class="sidebar-scan-icon">
-              <svg viewBox="0 0 80 80" class="sidebar-scan-ring">
-                <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(var(--accent-rgb),0.12)" stroke-width="2.5"/>
-                <circle cx="40" cy="40" r="34" fill="none" stroke="var(--accent)"
-                  stroke-width="2.5" stroke-linecap="round"
-                  stroke-dasharray="214"
-                  :stroke-dashoffset="214 * (1 - sidebarScanProgress / 100)"
-                  class="sidebar-scan-ring-fill"
-                />
-              </svg>
-              <div class="sidebar-scan-pct">{{ sidebarScanProgress }}%</div>
+          <GenerationScanLayer>
+            <div class="sidebar-scan-line"></div>
+            <div class="sidebar-scan-glow"></div>
+            <div class="sidebar-scan-content">
+              <div class="sidebar-scan-icon">
+                <svg viewBox="0 0 80 80" class="sidebar-scan-ring">
+                  <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(var(--accent-rgb),0.12)" stroke-width="2.5"/>
+                  <circle cx="40" cy="40" r="34" fill="none" stroke="var(--accent)"
+                    stroke-width="2.5" stroke-linecap="round"
+                    stroke-dasharray="214"
+                    :stroke-dashoffset="214 * (1 - sidebarScanProgress / 100)"
+                    class="sidebar-scan-ring-fill"
+                  />
+                </svg>
+                <div class="sidebar-scan-pct">{{ sidebarScanProgress }}%</div>
+              </div>
+              <div class="sidebar-scan-label">日程生成中</div>
+              <div class="sidebar-scan-phrase">
+                <Transition name="phrase" mode="out-in">
+                  <p :key="currentSidebarTipIndex">{{ $ui(sidebarTips[currentSidebarTipIndex]) }}</p>
+                </Transition>
+              </div>
+              <div class="sidebar-scan-sub">
+                <template v-if="sidebarScanContext === 'reset' && store.resetTask">
+                  {{ $ui(store.resetTask.stageLabel || '编排日程') }} <b>{{ store.resetTask.currentName || '...' }}</b>
+                  <span class="sidebar-scan-count">({{ store.resetTask.current }}/{{ store.resetTask.total }})</span>
+                </template>
+                <template v-else>
+                  {{ $ui('正在为 {0} 重新编排日程', [detailChar?.display_name || '…']) }}
+                </template>
+              </div>
             </div>
-            <div class="sidebar-scan-label">日程生成中</div>
-            <div class="sidebar-scan-phrase">
-              <Transition name="phrase" mode="out-in">
-                <p :key="currentSidebarTipIndex">{{ $ui(sidebarTips[currentSidebarTipIndex]) }}</p>
-              </Transition>
-            </div>
-            <div class="sidebar-scan-sub">
-              <template v-if="sidebarScanContext === 'reset' && store.resetTask">
-                {{ $ui(store.resetTask.stageLabel || '编排日程') }} <b>{{ store.resetTask.currentName || '...' }}</b>
-                <span class="sidebar-scan-count">({{ store.resetTask.current }}/{{ store.resetTask.total }})</span>
-              </template>
-              <template v-else>
-                {{ $ui('正在为 {0} 重新编排日程', [detailChar?.display_name || '…']) }}
-              </template>
-            </div>
-          </div>
+          </GenerationScanLayer>
         </div>
       </aside>
     </div>
@@ -320,6 +322,7 @@
 <script setup lang="ts">
 import { uiText } from '../i18n/display.js'
 import { msg as tr, locale } from '../i18n/index.js'
+import GenerationScanLayer from '../components/GenerationScanLayer.vue'
 import { ref, computed, onMounted, onUnmounted, inject, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useScheduleStore, hasScheduleActivity } from '../stores/schedule.js'
@@ -1295,7 +1298,7 @@ function finishReset() {
 
 /* ── 扫描线（酒馆同款）── */
 .sidebar-scan-line {
-  position: absolute;
+  position: absolute; top: 8%;
   left: 12%; right: 12%;
   height: 2px;
   background: linear-gradient(90deg,
@@ -1312,18 +1315,18 @@ function finishReset() {
 }
 
 @keyframes sidebar-scan-sweep {
-  0%   { top: 8%;  opacity: 0.15; }
-  18%  { top: 92%; opacity: 1; }
-  36%  { top: 92%; opacity: 0.15; }
-  54%  { top: 8%;  opacity: 1; }
-  72%  { top: 8%;  opacity: 0.15; }
-  90%  { top: 92%; opacity: 0.7; }
-  100% { top: 8%;  opacity: 0.15; }
+  0%   { transform: translateY(0);  opacity: 0.15; }
+  18%  { transform: translateY(84cqh); opacity: 1; }
+  36%  { transform: translateY(84cqh); opacity: 0.15; }
+  54%  { transform: translateY(0);  opacity: 1; }
+  72%  { transform: translateY(0);  opacity: 0.15; }
+  90%  { transform: translateY(84cqh); opacity: 0.7; }
+  100% { transform: translateY(0);  opacity: 0.15; }
 }
 
 /* ── 扫描光晕 ── */
 .sidebar-scan-glow {
-  position: absolute;
+  position: absolute; top: 6%;
   left: 20%; right: 20%;
   height: 60px;
   background: radial-gradient(ellipse at center,
@@ -1338,13 +1341,13 @@ function finishReset() {
 }
 
 @keyframes sidebar-glow-follow {
-  0%   { top: 6%;  opacity: 0.2; }
-  18%  { top: 70%; opacity: 0.9; }
-  36%  { top: 70%; opacity: 0.2; }
-  54%  { top: 6%;  opacity: 0.9; }
-  72%  { top: 6%;  opacity: 0.2; }
-  90%  { top: 70%; opacity: 0.6; }
-  100% { top: 6%;  opacity: 0.2; }
+  0%   { transform: translateY(0);  opacity: 0.2; }
+  18%  { transform: translateY(64cqh); opacity: 0.9; }
+  36%  { transform: translateY(64cqh); opacity: 0.2; }
+  54%  { transform: translateY(0);  opacity: 0.9; }
+  72%  { transform: translateY(0);  opacity: 0.2; }
+  90%  { transform: translateY(64cqh); opacity: 0.6; }
+  100% { transform: translateY(0);  opacity: 0.2; }
 }
 
 /* ── 扫描文字内容区 ── */

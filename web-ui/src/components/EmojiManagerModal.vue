@@ -5,16 +5,18 @@
             <!-- 生成 prompt 时的全局扫描遮罩 -->
             <Transition name="emoji-scan">
               <div v-if="starting" class="emoji-gen-overlay" role="status">
-                <div class="emoji-gen-line"></div>
-                <div class="emoji-gen-glow"></div>
-                <div class="emoji-gen-content">
-                  <div class="emoji-gen-label">表情脚本生成中</div>
-                  <div class="emoji-gen-phrase">
-                    <Transition name="emoji-gen-phrase" mode="out-in">
-                      <p :key="scanTipIndex">{{ $ui(scanTipSources[scanTipIndex]) }}</p>
-                    </Transition>
+                <GenerationScanLayer>
+                  <div class="emoji-gen-line"></div>
+                  <div class="emoji-gen-glow"></div>
+                  <div class="emoji-gen-content">
+                    <div class="emoji-gen-label">表情脚本生成中</div>
+                    <div class="emoji-gen-phrase">
+                      <Transition name="emoji-gen-phrase" mode="out-in">
+                        <p :key="scanTipIndex">{{ $ui(scanTipSources[scanTipIndex]) }}</p>
+                      </Transition>
+                    </div>
                   </div>
-                </div>
+                </GenerationScanLayer>
               </div>
             </Transition>
           <div class="emoji-contents" :inert="starting">
@@ -415,6 +417,7 @@
 
 <script setup>
 import UserStickers from '../components/UserStickers.vue'
+import GenerationScanLayer from './GenerationScanLayer.vue'
 import { ref, computed, watch, onMounted, onBeforeUnmount, inject } from 'vue'
 import * as api from '../api/index.js'
 import LinsheModal from './ui/LinsheModal.vue'
@@ -1222,31 +1225,33 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 .emoji-gen-line {
-  position: absolute; left: 12%; right: 12%; height: 2px;
+  position: absolute; top: 8%; left: 12%; right: 12%; height: 2px;
   background: linear-gradient(90deg, transparent, rgba(var(--accent-rgb), 0.3), var(--accent), rgba(var(--accent-rgb), 0.3), transparent);
   animation: emoji-gen-sweep 2.2s ease-in-out infinite;
   box-shadow: 0 0 26px rgba(var(--accent-rgb), 0.55), 0 0 8px rgba(var(--accent-rgb), 0.25);
   z-index: 2; pointer-events: none;
 }
 @keyframes emoji-gen-sweep {
-  0%   { top: 8%; opacity: 0.15; }
-  25%  { top: 92%; opacity: 1; }
-  50%  { top: 92%; opacity: 0.15; }
-  75%  { top: 8%; opacity: 1; }
-  100% { top: 8%; opacity: 0.15; }
+  0%, 100% { transform: translateY(0); opacity: 0.15; }
+  25%  { transform: translateY(84cqh); opacity: 1; }
+  50%  { transform: translateY(84cqh); opacity: 0.15; }
+  75%  { transform: translateY(0); opacity: 1; }
 }
 .emoji-gen-glow {
-  position: absolute; left: 20%; right: 20%; height: 70px;
+  position: absolute; top: 6%; left: 20%; right: 20%; height: 70px;
   background: radial-gradient(ellipse at center, rgba(var(--accent-rgb), 0.13) 0%, rgba(var(--accent-rgb), 0.04) 40%, transparent 70%);
   animation: emoji-gen-glow-follow 2.2s ease-in-out infinite;
   z-index: 1; pointer-events: none; filter: blur(8px);
 }
 @keyframes emoji-gen-glow-follow {
-  0%   { top: 6%; opacity: 0.2; }
-  25%  { top: 72%; opacity: 0.9; }
-  50%  { top: 72%; opacity: 0.2; }
-  75%  { top: 6%; opacity: 0.9; }
-  100% { top: 6%; opacity: 0.2; }
+  0%, 100% { transform: translateY(0); opacity: 0.2; }
+  25%  { transform: translateY(66cqh); opacity: 0.9; }
+  50%  { transform: translateY(66cqh); opacity: 0.2; }
+  75%  { transform: translateY(0); opacity: 0.9; }
+}
+/* 扫光期间，卡片和角标已包含在背景快照中。 */
+:root:active-view-transition-type(scan-frozen) .emoji-body :is(.emoji-spinner, .emoji-gen-badge, .emoji-char-progress.generating i) {
+  animation-play-state: paused;
 }
 .emoji-gen-content {
   position: relative; z-index: 3;

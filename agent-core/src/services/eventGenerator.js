@@ -525,7 +525,7 @@ ${customKeyUnderstanding}
   }
   try {
     rawResult = await (options.llm?.chatSync || chatWithPreset)(msgs, {
-      presetPlacement: 'cache', temperature: 0.7, response_format: { type: 'json_object' }, featureId: 'events.create', label: '奇遇生成',
+      presetPlacement: 'cache', temperature: 0.7, response_format: { type: 'json_object' }, featureId: 'events.create', modContext: { characterId: character.id }, label: '奇遇生成',
       lorebook: { userName: ringUserName1, staticTexts, cacheBoundary, personaTexts: [personaMsg], characterName: displayName },
     });
     const jsonStr = extractFirstJson(rawResult);
@@ -669,7 +669,7 @@ ${customKeyUnderstanding}
  * 生成下一步分支
  */
 export async function generateNextBranch(character, event, choice, deps = {}) {
-  const route = captureLlmRoute('events.branch');
+  const route = { ...captureLlmRoute('events.branch'), modContext: { characterId: character.id } };
   const db = getDb();
   const now = new Date();
   const branchTimeExtensionMinutes = 5;
@@ -1121,7 +1121,7 @@ ${perspectiveRule}
   let conclusionData;
   try {
     const result = await chatWithPreset(msgs, {
-      ...route, presetPlacement: 'cache', temperature: 0.7, response_format: { type: 'json_object' }, label: '事件结局',
+      ...route, modContext: { characterId: character.id }, presetPlacement: 'cache', temperature: 0.7, response_format: { type: 'json_object' }, label: '事件结局',
       lorebook: { userName: ringUserName3, staticTexts, cacheBoundary, personaTexts: [personaMsg3], characterName: displayName3 },
     });
     const jsonStr = extractFirstJson(result);

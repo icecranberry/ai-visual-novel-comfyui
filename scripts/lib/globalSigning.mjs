@@ -7,7 +7,7 @@ export function globalSigning() {
   const keys = ['KEYSTORE', 'STORE_PASSWORD', 'KEY_ALIAS', 'KEY_PASSWORD'].map(s => 'LINSHE_ANDROID_' + s)
   if (keys.some(key => process.env[key])) {
     if (!keys.every(key => process.env[key]) || !existsSync(process.env[keys[0]])) return null
-    return Object.fromEntries(keys.map(key => [key, process.env[key]]))
+    return Object.fromEntries(keys.map(key => [key, key === keys[0] ? resolve(process.env[key]) : process.env[key]]))
   }
   const source = process.env.LINSHE_CN_SOURCE || fileURLToPath(new URL('../../../Generate-image-agent', import.meta.url))
   const gradle = resolve(source, 'android-shell/app/build.gradle.kts')

@@ -234,6 +234,7 @@
           />
           <div
             v-else-if="loading"
+            v-scan-foreground
             class="post-grid"
             role="status"
             aria-label="正在加载内容"
@@ -600,6 +601,7 @@
 </template>
 
 <script setup>
+import { vScanForeground } from '../composables/scanSnapshot.js'
 import { ref, computed, inject, provide, watch, onMounted, onUnmounted } from 'vue'
 import { uiText, useDisplayMessage } from '../i18n/display.js'
 import { useMediaText, mediaCount as formatNum, mediaError, mediaInterval } from '../i18n/media.js'
