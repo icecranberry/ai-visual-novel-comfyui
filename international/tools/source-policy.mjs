@@ -1,5 +1,5 @@
 // Import committed files only. Keep this policy in the global branch.
-export const policyVersion = 1
+export const policyVersion = 2
 const rootFiles = new Set(['.gitignore', 'AGENTS.md', 'README.md', 'README_EN.md',
   'ecosystem.config.cjs', 'package.json', 'package-lock.json'])
 const sourceRoots = /^(?:agent-core|android-shell|docs|games\/official|launcher|mods\/sdk|scripts|tts-service|vector-service|web-ui)\//
@@ -20,8 +20,8 @@ export function includeFile(file) {
 // Raw contents and CN history never enter the global object database.
 const reviewed = {
   'agent-core/src/services/memory/memoryProviders.js': '3a703ffe9aa1e28e2420d313e350f285e1378cce',
-  'agent-core/src/services/weatherService.js': '4d3311b0404093bf25b759889dc99a57f4f0b797',
-  'android-shell/app/build.gradle.kts': 'a73ecbd5eceff33ecd75849c58f377e8cd6d6fd6',
+  'agent-core/src/services/weatherService.js': 'fc318bdb8c0e3fdd2a311ce18de62745f72ce029',
+  'android-shell/app/build.gradle.kts': 'cc6be87c468dd62a05caa55e724b753bdf638bb7',
 }
 
 export function sanitize(file, oid, bytes) {
@@ -45,9 +45,9 @@ export function sanitize(file, oid, bytes) {
       "const _p = process.env.QWEATHER_PROJECT_ID;",
       "const _k = process.env.QWEATHER_KEY_ID;",
       "const _u = process.env.QWEATHER_GEO_URL;",
-      "const _v = process.env.QWEATHER_HOURLY_URL;",
+      "const hourlyEndpoint = _u && new URL('/weather/v1/hourly/', _u).href;",
       "const _w = process.env.QWEATHER_DEFAULT_CITY || 'Shanghai';",
-      "const weatherConfigured = Boolean(_p && _k && _u && _v && process.env.QWEATHER_PRIVATE_KEY);", '',
+      "const weatherConfigured = Boolean(_p && _k && _u && process.env.QWEATHER_PRIVATE_KEY);", '',
     ].join('\n')).replace('const pem = _d(_a);', "const pem = process.env.QWEATHER_PRIVATE_KEY?.replace(/\\\\n/g, '\\n');")
       .replaceAll('if (!config.features.weather)', 'if (!weatherConfigured || !config.features.weather)')
       .replace('export async function triggerUpdate() {', 'export async function triggerUpdate() {\n  if (!weatherConfigured) return;')
