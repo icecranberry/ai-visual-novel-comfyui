@@ -9,9 +9,10 @@ import { getHiresImagePrompts, refineImage } from '../services/imageRefine.js';
 import { readImageWorkflow, encodeImageWithWorkflow, getWorkflowPromptFields } from '../services/imageWorkflowMetadata.js';
 import { guiToApi } from '../services/comfyClient.js';
 import sharp from 'sharp';
-import { startEditTask, listEditTasks, applyEditTask, discardEditTask, rerunEditTask } from '../services/imageEditTasks.js';
+import { beginTaskSubmission, startEditTask, listEditTasks, applyEditTask, discardEditTask, rerunEditTask } from '../services/imageEditTasks.js';
 import { charArtistOverride } from '../services/characterImageOpts.js';
 import { generateStudioScenePrompt } from '../services/imageStudioScene.js';
+import { matchUser } from '../services/userSearch.js';
 import { resolveAngelImageReference } from '../services/godSays/angelImageReference.js';
 import { config } from '../config.js';
 import { checkImageProviderConnection, getImageServiceStatus } from '../services/imageServiceHealth.js';
@@ -272,7 +273,14 @@ router.post('/test-style', async (req, res) => {
   if (freeScene) {
     const tPrompt = performance.now();
     try {
-      ({ prompt, loras: sceneLoras, characterLoraActors, subjects } = await generateStudioScenePrompt(freeScene, { explicitCharacters, angelReference, includeUser: typeof req.body.includeUser === 'boolean' ? req.body.includeUser : undefined }));
+      // 朋友圈和神说可显式指定入镜。神说代写的「我」不能直接当成用户本人。
+      let includeUser = typeof req.body.includeUser === 'boolean' ? req.body.includeUser : undefined;
+      if (includeUser === undefined && req.body.saveToChat !== true) {
+        includeUser = matchUser(freeScene, { studio: true });
+      }
+      ({ prompt, loras: sceneLoras, characterLoraActors, subjects } = await generateStudioScenePrompt(freeScene, {
+        explicitCharacters, angelReference, includeUser,
+      }));
     } catch (err) {
       const error = err.message === 'fetch failed'
         ? '生成提示词时连不上语言模型。请先测试语言模型连接，图片尚未提交生成。'
@@ -1169,16 +1177,18 @@ router.put('/compress/config', (req, res) => {
 
 // POST /api/images/compress/start — 启动立即压缩（全量，SSE 推送进度）
 router.post('/compress/start', (req, res) => {
+  const accepted = beginTaskSubmission(req, res);
+  if (!accepted) return;
   const result = startFullCompression();
   if (result.error) {
     return res.status(409).json(result);
   }
-  res.json(result);
+  accepted(result);
 });
 
 // POST /api/images/compress/cancel — 取消正在进行的压缩
 router.post('/compress/cancel', (req, res) => {
-  const result = cancelCompression();
+  const result = cancelCompression(req.body?.id);
   if (result.error) {
     return res.status(404).json(result);
   }

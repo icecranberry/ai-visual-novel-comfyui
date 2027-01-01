@@ -1,10 +1,11 @@
+import { uiText } from '../i18n/display.js'
 import { msg } from '../i18n/index.js'
 import { computed, inject, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import { getMomentBatch, request } from '../api/index.js'
-import { useMomentsStore } from '../stores/moments.js'
+import { momentDay, useMomentsStore } from '../stores/moments.js'
 import { useMomentStickers } from './useMomentStickers.js'
 import { canvasOf, exportPost, loadPhoto } from '../utils/momentExport/render.js'
-import { detectRegions, paintRegions } from '../utils/momentExport/masks.js'
+import { detectRegions, hasMask, paintRegions } from '../utils/momentExport/masks.js'
 import { supportedLocales } from '../../../agent-core/src/shared/locales.js'
 import { languages, preference } from '../utils/momentExport/files.js'
 import { exportBatch } from '../utils/momentExport/batch.js'
@@ -35,8 +36,22 @@ export function useMomentExport(visible) {
   const entries = shallowRef([]), focus = ref(''), loading = ref(false), loadError = ref('')
   const drafts = new Map(), translations = new Map()
   const current = computed(() => entries.value.find(item => item.key === focus.value) || entries.value[0])
+  const firstByDay = computed(() => {
+    const first = new Map()
+    for (const item of entries.value) {
+      const day = momentDay(item.post.date)
+      if (!first.has(day)) first.set(day, item)
+    }
+    return first
+  })
   const checked = computed(() => entries.value.filter(item => item.selected))
   const options = reactive({ quality: 95 })
+  let qualityEdited = false
+  function setQuality(quality) {
+    qualityEdited = true
+    options.quality = quality
+    remember('quality', quality)
+  }
   const defaultMask = reactive({
     style: 'mosaic', transparency: 0, size: 55, density: 150,
     parts: { genitals: true, breast: false }, sticker: null,
@@ -69,9 +84,17 @@ export function useMomentExport(visible) {
   }
   // Exporting source text is free of translation calls, regardless of the UI or chat language.
   const enabled = reactive({ original: true, ...Object.fromEntries(supportedLocales.map(lang => [lang, false])) })
+  const selectedLanguages = computed(() => Object.keys(enabled).filter(key => enabled[key]))
+  let languagesEdited = false
+  function toggleLanguage(key) {
+    if (enabled[key] && selectedLanguages.value.length === 1) return
+    languagesEdited = true
+    enabled[key] = !enabled[key]
+    remember('languages', selectedLanguages.value)
+  }
   // Count, translation and file output all use the same per-picture choices.
   const jobs = computed(() => {
-    const cards = Object.keys(enabled).filter(key => enabled[key])
+    const cards = selectedLanguages.value
     return checked.value.map(item => {
       const variants = item.mode === 'photo' ? ['photo'] : item.mode === 'both' ? [...cards, 'photo'] : cards
       return { item, variants }
@@ -84,14 +107,19 @@ export function useMomentExport(visible) {
   const busy = ref(false), status = ref(''), errors = shallowRef([]), hasModel = ref(false)
   let read, task, disposed = false, maskEdited = false
 
-  watch(scope, () => selectedDays.value.clear(), { flush: 'sync' })
+  let pendingDay
+  function selectDays(next, preferred) {
+    pendingDay = next.has(preferred) ? preferred : [...next].find(day => !selectedDays.value.has(day))
+    selectedDays.value = next
+  }
+  watch(scope, () => selectDays(new Set()), { flush: 'sync' })
   function useRange(start, end) {
     const match = [...days.value.keys()].filter(day => (!start || day >= start) && (!end || day <= end))
     if (!match.length) {
       toast(msg('exporter.noPosts', '所选日期没有动态'), 'warning')
       return false
     }
-    selectedDays.value = new Set(match)
+    selectDays(new Set(match), match[0])
     return match[0]
   }
 
@@ -142,7 +170,8 @@ export function useMomentExport(visible) {
         }
       }
       entries.value = next
-      focus.value = current.value?.key || ''
+      focus.value = firstByDay.value.get(pendingDay)?.key || current.value?.key || ''
+      pendingDay = undefined
     } catch (error) {
       if (!signal.aborted) loadError.value = error.message
     } finally {
@@ -234,12 +263,19 @@ export function useMomentExport(visible) {
   }
   onMounted(async () => {
     checkModel()
-    const [handle, saved, mask] = await Promise.all(
-      ['directory', 'settings', 'mask'].map(key => preference(key).catch(() => null)),
+    const [handle, saved, mask, savedLanguages, quality] = await Promise.all(
+      ['directory', 'settings', 'mask', 'languages', 'quality'].map(key => preference(key).catch(() => null)),
     )
     if (disposed) return
     if (canPick && handle && !directory.value) directory.value = handle
-    if (saved?.quality != null) options.quality = saved.quality
+    const savedQuality = quality ?? saved?.quality
+    if (!qualityEdited && [95, 88, 0].includes(savedQuality)) options.quality = savedQuality
+    if (!languagesEdited && Array.isArray(savedLanguages)) {
+      const keys = Object.keys(enabled)
+      if (keys.some(key => savedLanguages.includes(key))) {
+        for (const key of keys) enabled[key] = savedLanguages.includes(key)
+      }
+    }
     // Older versions stored the mask with the last completed export.
     const previous = mask || saved
     if (!maskEdited && previous) {
@@ -317,7 +353,7 @@ export function useMomentExport(visible) {
   const pending = computed(() => pendingPhotos.value.length)
   function maskBlock(items) {
     for (const item of items) {
-      if (item.mask.style !== 'sticker' || !item.regions.length) continue
+      if (item.mask.style !== 'sticker' || !hasMask(item)) continue
       if (importing.value || switching.value) return msg('exporter.stickerLoading', '正在读取贴纸')
       if (!item.mask.sticker) return msg('exporter.stickerNeeded', '请先添加 PNG 贴纸')
     }
@@ -337,10 +373,13 @@ export function useMomentExport(visible) {
         progress: (done, text) => { status.value = `${text} ${done} / ${total}` },
       })
       errors.value = result.errors
-      await remember('settings', { ...options })
-      const { saved, errors: failed } = result
-      toast(failed.length ? msg('exporter.exportResult', '', { saved, errors: failed.length })
-        : msg('exporter.exported', '', { saved }), failed.length ? 'warning' : 'success')
+      if (result.errors.length) {
+        toast({
+          message: msg('exporter.exportResult', '', { saved: result.saved, errors: result.errors.length }),
+          description: result.errors.length === 1 ? result.errors[0].reason : uiText('点击失败张数查看每张图片的失败原因'),
+          type: 'warning',
+        })
+      } else toast(msg('exporter.exported', '', { saved: result.saved }), 'success')
     })
   }
   watch(jobs, () => { errors.value = [] })
@@ -348,8 +387,8 @@ export function useMomentExport(visible) {
     const item = entries.value.find(row => row.post.id === id && row.index === index && row.url === url)
     return { applyMask: photo => paintRegions(photo, item) }
   }
-  return { scope, days, selectedDays, useRange, entries, current, previewItem, checked, enabled,
-    options, count, loading, loadError, refresh, pick, canPick, directory, toggleComment, ...stickerLibrary, rememberMask,
+  return { scope, days, selectedDays, selectDays, useRange, entries, firstByDay, current, previewItem, checked, enabled, toggleLanguage,
+    options, setQuality, count, loading, loadError, refresh, pick, canPick, directory, toggleComment, ...stickerLibrary, rememberMask,
     modelSetupOpen, checkingModel, modelIssue, checkModel, hasModel,
     languages, maskScope, mask, setMask, togglePart, detectionThreshold, detectionEnabled, detect, addRegion, removeRegion, restoreRegion,
     pending, blocked, copyBlocked, status, busy, errors, save, cancel, copyOptions }

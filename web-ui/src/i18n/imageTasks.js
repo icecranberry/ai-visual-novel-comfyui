@@ -3,8 +3,17 @@ import { locale } from './index.js'
 import { outfitProgress } from './character.js'
 
 export function taskStage(task) {
-  if (task.action === 'scene_outfits') return outfitProgress(task.progress)
-  const text = task.progress?.stage || ''
+  const progress = task?.progress
+  const text = progress?.stage
+  if (!text) return ''
+  if (task.action === 'scene_outfits') return outfitProgress(progress)
+  if (task.action !== 'moment_backfill') {
+    const [, label, count = ''] = /^(.*?)(\s+(?:· )?\d+\/\d+)?$/s.exec(text)
+    if (task.action === 'emoji' && progress.phase === 'prompt') {
+      return label.replace(/准备提示词$/, () => uiText('准备提示词')) + count
+    }
+    return uiText(label) + count
+  }
   if (text === '正在停止，等待当前生成完成后结束' || text === '准备补发，等待正在生成的动态完成') return uiText(text)
   const step = /^(检查日程|刷新日程) (\d+)\/(\d+) · (.+)$/s.exec(text)
   if (step) return uiText(step[1] + ' {0}/{1} · {2}', step.slice(2))
@@ -16,6 +25,12 @@ export function taskStage(task) {
 function backfillDetails(text) {
   const detail = /^(.+?)(日程刷新失败|发帖失败)：(.*)$/s.exec(text)
   return detail ? uiText('{0}' + detail[2] + '：{1}', [detail[1], detail[3]]) : text
+}
+
+export function taskError(text) {
+  const prefix = '角色卡导入失败: '
+  if (text?.startsWith(prefix)) return uiText('角色卡导入失败: {0}', [uiText(text.slice(prefix.length))])
+  return uiText(text)
 }
 
 export function taskResult(task) {
@@ -39,7 +54,7 @@ export function taskResult(task) {
       match[4]?.split('；').map(backfillDetails).join(' · '),
     ].filter(Boolean).join(' · ')
   }
-  return text
+  return taskError(text)
 }
 
 export function diaryDate(task) {

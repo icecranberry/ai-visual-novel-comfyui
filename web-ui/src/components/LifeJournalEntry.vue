@@ -45,12 +45,12 @@
     </div>
 
     <div class="picture">
-      <LifeJournalSnapshot :item="item" :eager="order < 2" @preview="preview"/>
+      <LifeJournalSnapshot :item="item" :eager="order < 2" @open="open" @preview="preview"/>
     </div>
 
     <aside v-if="prior" class="earlier" :aria-label="$ui('前篇') + ' · ' + item.name">
       <div v-if="prior.images?.length" class="thumbnail">
-        <LifeJournalSnapshot :item="prior" small @preview="preview"/>
+        <LifeJournalSnapshot :item="prior" small @open="open" @preview="preview"/>
       </div>
       <div class="earlier-text">
         <div

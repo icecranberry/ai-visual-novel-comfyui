@@ -139,7 +139,7 @@ export async function planTransfer(manager, host, request, remote) {
       // The library, loadout and repository records share one SQLite savepoint.
       await code.commit(remote ? { ...content, write() {
         content.write();
-        manager.origins.record(rows, remote.source);
+        manager.origins.record(rows, remote.source, remote.listing.nsfw);
       } } : content);
       return { content: manager.view(), code: host.view() };
     },

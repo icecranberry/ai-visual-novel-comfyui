@@ -109,6 +109,9 @@ export function createModRouter(getManager, getTools = () => null, getCode = () 
       const catalog = await describeImports(getManager(), host, null, remote);
       if (reading.signal.aborted) return;
       const { source, listing } = remote;
+      if (listing.nsfw && getManager().origins.backfillNsfw(catalog.entries, source.repoId)) {
+        broadcast('mods_changed', { revision: catalog.revision, originsChanged: true });
+      }
       res.json({ ...catalog, ticket: stage(remote), source, name: listing.name, nsfw: listing.nsfw });
     } catch (err) { if (!reading.signal.aborted) next(err); }
     finally { res.off('close', cancel); }

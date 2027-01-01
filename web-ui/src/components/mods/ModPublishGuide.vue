@@ -37,7 +37,7 @@ const props = defineProps({ project: Object })
 const promptText = ref(null)
 const copying = ref(false), feedback = ref('')
 
-const topic = computed(() => uiText('发布到 GitHub 公开仓库，添加 linshe-mod 主题。').split('linshe-mod'))
+const topic = computed(() => uiText('核对整个仓库的 NSFW 标记，发布到 GitHub 公开仓库并添加 linshe-mod 主题。').split('linshe-mod'))
 
 // 供外部编程助手使用。建议 medium，需核对多份文件、仓库状态与发布范围。
 const prompt = computed(() => {
@@ -53,6 +53,7 @@ const prompt = computed(() => {
   return [
     [uiText('请按 docs/mod-development.md 的「发布到 GitHub」章节，帮我把当前 Mod 发布到邻舍.EXE 市场。'), target, destination].filter(Boolean).join(' '),
     uiText('检查版本、依赖和分发许可，排除密钥、私人数据和备份。用项目的 agent-core/scripts/mod.mjs 生成并校验发布文件。更新时递增版本，沿用原仓库、包 ID 和发布格式，保留同仓库的其他包。'),
+    uiText('发布前按「NSFW 内容标记规范」主动检查整个仓库，包括可选包、默认关闭的功能、世界书、提示词、脚本、图片、音视频、README 和压缩包内的文件。任一项含 NSFW 内容就标记整个仓库。核对现有清单和 GitHub Topics，说明判断依据，指出漏标和无法检查的文件。有疑问或准备移除已有标记时，先向我确认。'),
     uiText('先预览发布计划，列出账号、仓库、分支、文件和版本。等我确认后再提交到默认分支根目录，添加 linshe-mod 主题。'),
     uiText(row ? '用 {0} 核对实际发布仓库并关联本地项目。返回仓库链接、验证结果和未完成项。' : '用 {0} 核对实际发布仓库，将 owner/repo 换成实际仓库名。返回仓库链接、验证结果和未完成项。', [command]),
   ].join('\n\n')

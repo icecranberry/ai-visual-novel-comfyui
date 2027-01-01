@@ -1,5 +1,6 @@
+import { uiText } from '../../i18n/display.js'
 import { msg } from '../../i18n/index.js'
-import { request } from '../../api/index.js'
+import { getMomentBatch, request } from '../../api/index.js'
 import { exportPost, loadPhoto, renderCard } from './render.js'
 import { paintRegions } from './masks.js'
 import { outputLabel } from '../../i18n/exportLabels.js'
@@ -34,7 +35,7 @@ export function withComments(item) {
 // Send the union of selected comments once, even when different photos use
 // different subsets. Cache translations only for the lifetime of this dialog.
 async function prepareVersions(group, cache, signal, onTranslate) {
-  const { post } = group[0].item
+  const { post } = group[0]
   const versions = new Map([['original', post]])
   // Keep the original language set and comment union on file-write retries.
   const targets = Object.keys(languages).filter(lang => lang !== 'original' && lang !== 'photo' && group.some(job => job.targets.has(lang)))
@@ -44,7 +45,7 @@ async function prepareVersions(group, cache, signal, onTranslate) {
   const lines = comments.map(c => c.text)
   if (post.text) lines.unshift(post.text)
   const key = JSON.stringify([post.id, targets, lines])
-  let translations = cache.get(key)
+  let translations = cache?.get(key)
   if (lines.length && !translations) {
     onTranslate(targets)
     try {
@@ -52,10 +53,10 @@ async function prepareVersions(group, cache, signal, onTranslate) {
         method: 'POST', body: { languages: targets, lines }, signal,
       })
       translations = result.translations
-      cache.set(key, translations)
+      cache?.set(key, translations)
     } catch (err) {
       signal.throwIfAborted()
-      return { versions, failure: err.message }
+      return { versions, failure: uiText('翻译正文与评论失败') + ' · ' + err.message }
     }
   }
   for (const lang of targets) {
@@ -105,9 +106,43 @@ async function applyNames(prepared, signal, progress) {
       for (const key of people) {
         for (const { entry, lang } of uses.get(key)) {
           entry.versions.delete(lang)
-          entry.failure = err.message
+          entry.failure = uiText('核对译名失败') + ' · ' + err.message
         }
       }
+    }
+  }
+}
+
+// Keep the original item identity, mask edits and reserved path. Never apply
+// an old photo's boxes to a replacement at the same index.
+async function reloadFailed(grouped, signal, errors) {
+  const ids = [...grouped.keys()]
+  for (let i = 0; i < ids.length; i += 96) {
+    signal.throwIfAborted()
+    const batch = ids.slice(i, i + 96)
+    const fresh = new Map()
+    let failure
+    try {
+      const { posts } = await getMomentBatch(batch, signal)
+      for (const raw of posts) fresh.set(raw.id, exportPost(raw))
+    } catch (err) {
+      signal.throwIfAborted()
+      failure = uiText('重新读取动态失败') + ' · ' + err.message
+    }
+    for (const id of batch) {
+      const post = fresh.get(id)
+      const group = grouped.get(id).filter(job => {
+        const { item, wanted } = job
+        if (post && (post.images[item.index] || '') === item.url) {
+          job.post = post
+          return true
+        }
+        const reason = failure || (post ? uiText('配图已更换，请重新选择并检查打码') : uiText('原动态已不存在'))
+        for (const lang of wanted) errors.push({ item, lang, reason })
+        return false
+      })
+      if (group.length) grouped.set(id, group)
+      else grouped.delete(id)
     }
   }
 }
@@ -121,18 +156,22 @@ export async function exportBatch({ jobs, directory, options, cache, signal, pro
     // Reserve even successful siblings so retrying a collision keeps its original name.
     const targets = new Map(outputs.map(lang => [lang, output.reserve(item.post, item.index, lang)]))
     const wanted = only ? outputs.filter(lang => only.some(e => e.item === item && e.lang === lang)) : outputs
+    if (!wanted.length) continue
     if (!grouped.has(item.post.id)) grouped.set(item.post.id, [])
-    grouped.get(item.post.id).push({ item, wanted, targets })
+    grouped.get(item.post.id).push({ item, post: item.post, wanted, targets })
   }
   let saved = 0
   const errors = []
   try {
-    const active = [...grouped.values()].filter(group => group.some(job => job.wanted.length))
+    if (only) {
+      progress(0, uiText('重新读取动态'))
+      await reloadFailed(grouped, signal, errors)
+    }
     const prepared = []
-    for (const group of active) {
+    for (const group of grouped.values()) {
       signal.throwIfAborted()
-      const result = await prepareVersions(group, cache, signal, targets => {
-        progress(0, msg('exporter.translate', '', { language: targets.map(lang => outputLabel(lang, languages[lang])).join(', ') }) + ' (' + (prepared.length + 1) + '/' + active.length + ')')
+      const result = await prepareVersions(group, only ? null : cache, signal, targets => {
+        progress(0, msg('exporter.translate', '', { language: targets.map(lang => outputLabel(lang, languages[lang])).join(', ') }) + ' (' + (prepared.length + 1) + '/' + grouped.size + ')')
       })
       prepared.push({ group, ...result })
     }
@@ -146,27 +185,28 @@ export async function exportBatch({ jobs, directory, options, cache, signal, pro
           else errors.push({ item, lang, reason: failure })
         }
         if (!ready.length) continue
-        let photo
+        let source, photo
         try {
-          const source = item.url ? await loadPhoto(item.url) : null
+          source = item.url ? await loadPhoto(item.url, only ? signal : undefined) : null
           photo = paintRegions(source, item)
         } catch (err) {
-          for (const lang of ready) errors.push({ item, lang, reason: err.message })
+          signal.throwIfAborted()
+          for (const lang of ready) errors.push({ item, lang, reason: uiText('处理配图失败') + ' · ' + err.message })
           continue
         }
         for (const lang of ready) {
           signal.throwIfAborted()
+          let stage = uiText('绘制动态')
           try {
-            let canvas = photo
-            if (lang !== 'photo') {
-              const post = withComments({ ...item, post: versions.get(lang) })
-              canvas = (await renderCard(post, photo, lang)).canvas
-            }
-            await output.save(targets.get(lang), canvas, signal)
+            const { canvas, original } = lang === 'photo'
+              ? { canvas: photo, original: source }
+              : await renderCard(withComments({ ...item, post: versions.get(lang) }), photo, lang, source)
+            stage = uiText('保存文件')
+            await output.save(targets.get(lang), canvas, original, signal)
             progress(++saved, msg('exporter.writing', '导出中'))
           } catch (err) {
             signal.throwIfAborted()
-            errors.push({ item, lang, reason: err.message })
+            errors.push({ item, lang, reason: uiText('{0}失败 · {1}', [stage, err.message]) })
           }
         }
       }

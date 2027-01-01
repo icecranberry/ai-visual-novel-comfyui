@@ -16,7 +16,7 @@ import { generateImageRaw } from '../services/imageSkill.js';
 import { IMAGE_SERVICE_UNAVAILABLE, IMAGE_SERVICE_UNAVAILABLE_CODE, isImageProviderUnavailable } from '../services/imageServiceHealth.js';
 import { characterLoraActor } from '../services/characterLoraPrompt.js';
 import { matchCharactersInImagePrompt } from '../services/groupImageLoraMatcher.js';
-import { charArtistOverrideWithFallback } from '../services/characterImageOpts.js';
+import { charArtistOverrideWithFallback, enabledCharacterLoras } from '../services/characterImageOpts.js';
 import { buildCharacterPersona, ensureImagePromptIdentity } from '../services/characterPersona.js';
 import { getGodWorldContext } from '../services/godSays/worldContext.js';
 import { createCharacterTownLifeContext } from '../services/characterTownLifeContext.js';
@@ -557,9 +557,11 @@ async function generateMomentImages(character, imagePrompts, opts = {}) {
   const usedPrompts = [];
   try {
     // 构建 lora 参数：合并自身 + 对方们的 lora
-    let loraOpts = {};
-    const selfLoras = _parseCharLoras(character.loras);
-    const otherLoras = otherChars.flatMap(c => _parseCharLoras(c.loras));
+    const loraOpts = {
+      customWorkflow: opts.withUser || otherChars.length > 0 ? null : (character.custom_workflow || null),
+    };
+    const selfLoras = enabledCharacterLoras(character.loras);
+    const otherLoras = otherChars.flatMap(c => enabledCharacterLoras(c.loras));
     const allLoras = [...selfLoras, ...otherLoras];
     const seen = new Set();
     const uniqueLoras = allLoras.filter(l => {
@@ -569,11 +571,8 @@ async function generateMomentImages(character, imagePrompts, opts = {}) {
     });
 
     if (uniqueLoras.length > 0) {
-      loraOpts = {
-        customWorkflow: opts.withUser || otherChars.length > 0 ? null : (character.custom_workflow || null),
-        loras: uniqueLoras,
-        characterLoraActors: [character, ...otherChars].map(actor => characterLoraActor(actor, { required: true })),
-      };
+      loraOpts.loras = uniqueLoras;
+      loraOpts.characterLoraActors = [character, ...otherChars].map(actor => characterLoraActor(actor, { required: true }));
       console.log(`[moments] Lora: self=${selfLoras.length} others=${otherLoras.length} total=${uniqueLoras.length}`);
     }
 
@@ -1185,15 +1184,6 @@ ${userName}的信息：${userDesc || '信息未知，按普通人处理'}
  * （帖主回评 / @ 点名回复 / 楼中楼回评共用 generateCharacterCommentReply，
  * prompt 结构与原实现保持一致，另带上首图画面描述）
  */
-
-function _parseCharLoras(raw) {
-  if (!raw) return [];
-  if (Array.isArray(raw)) return raw;
-  if (typeof raw === 'string') {
-    try { return JSON.parse(raw) } catch { return [] }
-  }
-  return [];
-}
 
 /**
  * 特殊日程朋友圈（不走动机库）

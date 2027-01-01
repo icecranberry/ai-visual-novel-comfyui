@@ -65,7 +65,7 @@ const props = defineProps({
   /**
    * 高度上限口径：
    * - 'viewport'（默认）：按视口高度的固定比例留白，尺寸只随视口变化，适合普通页面里的大图预览；
-   * - 'container'：额外按父容器**实际可用高度**收敛，用于窄屏整屏弹窗（卡片给定了确定高度），
+   * - 'container'：额外按父容器**实际可用高度**收敛，用于有高度约束的图片对比弹窗，
    *   否则图片会把底部按钮顶出屏幕、逼出滚动条。
    */
   fitMode: { type: String, default: 'viewport' },
@@ -324,7 +324,7 @@ function fit() {
 
   let capH = window.innerHeight * MAX_H_RATIO
   if (props.fitMode === 'container' && parent) {
-    // 弹窗给定了确定高度，按真实剩余空间收敛
+    // 扣除弹窗标题、操作栏和提示后，预览区在短屏上也能完整显示图片。
     const availH = parent.clientHeight - padY
     if (availH > 0) capH = Math.min(capH, availH)
   }

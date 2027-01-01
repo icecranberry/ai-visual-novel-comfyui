@@ -1,218 +1,141 @@
 <template>
-  <neighborly-modal
-    :model-value="!!modalTask"
-    :title="modalTask?.action === 'standing' ? $ui('立绘已生成') : modalTask?.action === 'upscale' ? $ui('细化完成') : $ui('图片已重新生成')"
-    panel-class="iet-comparison"
-    body-class="iet-comparison-body"
-    :transition-ms="300"
-    :z-index="15000"
-    full full-height
-    :close-disabled="busy"
-    :close-on-backdrop="false"
-    :close-on-escape="false"
-    @close="modalTask && onDiscard(modalTask)"
+  <ImageEditTaskTrigger
+    ref="trigger" :tasks="triggerTasks" :open="!!listAnchor" :floating="floating || !!gameId"
+    :percent="singleProgress" @toggle="listAnchor = listAnchor ? null : $event" @drag-start="listAnchor = null"
+  />
+  <ImageEditTaskPanel
+    :anchor="listAnchor" :count="visibleTasks.length" :suspended="!!modalTask" @close="listAnchor = null"
   >
-    <!-- Closing discards the temporary result. Keep this an explicit action. -->
-    <template #close="{ close, disabled }">
-      <neighborly-close-button :label="$ui('关闭并保留原图')" :disabled="disabled" @click="close()" />
-    </template>
-    <Transition name="iet-pop" mode="out-in">
-      <div v-if="modalTask" :key="modalTask.id" class="iet-comparison-content">
-        <div class="iet-modal-preview">
-          <BeforeAfterSlider :before="modalTask.url" :after="modalTask.previewUrl" fit-mode="container" />
-        </div>
-        <p v-if="modalTask.action === 'standing'" class="iet-modal-hint">确认后将覆盖当前立绘（原立绘会被删除）</p>
-      </div>
-    </Transition>
-    <template #footer>
-      <div v-if="modalTask" class="iet-modal-actions">
-        <neighborly-button variant="secondary" class="iet-btn" :disabled="busy" @click="onRerun(modalTask)">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="1 4 1 10 7 10"/><polyline points="23 20 23 14 17 14"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>
-          重新生成
-        </neighborly-button>
-        <neighborly-button variant="danger" class="iet-btn" :disabled="busy" @click="onDiscard(modalTask)">保留原图</neighborly-button>
-        <neighborly-button variant="primary" class="iet-btn" :disabled="busy" @click="onApply(modalTask)">确认覆盖</neighborly-button>
-      </div>
-    </template>
-  </neighborly-modal>
-
-  <Teleport to="body">
-    <div v-if="cornerTasks.length" class="iet-root">
-      <div class="iet-stack">
-        <div v-for="task in cornerTasks" :key="task.id" class="iet-slot">
-          <!-- 手机端收起态：屏幕右侧中下部只留一个圆环进度 + 进度数字，点一下展开详情卡 -->
-          <div
-            v-if="isMobile"
-            class="iet-ring"
-            :class="{
-              'is-error': task.status === 'failed',
-              'is-done': task.status === 'ready',
-              'is-indeterminate': task.status === 'running' && progressPct(task) == null,
-            }"
-            role="button"
-            tabindex="0"
-            :aria-expanded="openTaskId === task.id"
-            :aria-label="ringAria(task)"
-            :title="ringAria(task)"
-            @click="toggleOpen(task)"
-            @keydown.enter.prevent="toggleOpen(task)"
-            @keydown.space.prevent="toggleOpen(task)"
-          >
-            <svg class="iet-ring-svg" viewBox="0 0 44 44" aria-hidden="true">
-              <circle class="iet-ring-track" cx="22" cy="22" :r="RING_R" />
-              <circle
-                class="iet-ring-fill"
-                cx="22"
-                cy="22"
-                :r="RING_R"
-                :stroke-dasharray="ringDashArray(task)"
-                :stroke-dashoffset="ringDashOffset(task)"
-              />
+    <ul class="iet-list">
+      <li v-for="task in visibleTasks" :key="task.id" class="iet-card" :class="['is-' + task.status, { 'has-error': task.result?.finishErrors || task.result?.failed }]">
+        <div class="iet-card-body">
+          <span class="iet-thumbnail" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <g v-if="task.action === 'recruit'" stroke-linecap="round">
+                <circle cx="9" cy="8" r="4" /><path d="M2 21v-2a7 7 0 0 1 14 0v2M19 8v6m-3-3h6" />
+              </g>
+              <path v-else-if="task.action === 'schedule_reset'" d="M5 5h14v16H5zM8 3v4m8-4v4M5 10h14m-10 5 2 2 4-4" />
+              <path v-else-if="task.action === 'studio'" d="M3 7h4l2-3h6l2 3h4v13H3zM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0" />
+              <path v-else-if="task.action === 'emoji'" d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M9 10v1m6-1v1m-7 3q4 5 8 0" />
+              <path v-else-if="task.action === 'avatar'" d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 8 0 0 1 16 0" />
+              <path v-else-if="isDiary(task)" d="M5 5a2 2 0 0 1 2-2h12v18H7a2 2 0 0 1 0-4h12M5 5v14M9 3v14m4-9h3" />
+              <path v-else-if="task.action === 'moment_backfill'" d="M4 5h16v12H9l-5 4zM8 9h8m-8 4h5" />
+              <path v-else-if="task.action === 'scene_outfits'" d="m8 3-6 4 3 5 2-1v10h10V11l2 1 3-5-6-4a4 4 0 0 1-8 0Z" />
+              <g v-else>
+                <rect x="3" y="4" width="18" height="16" rx="3" />
+                <circle cx="9" cy="9.5" r="1.5" />
+                <path d="m5 19 5-5 3 3 4-5 4 4" />
+              </g>
             </svg>
-            <span class="iet-ring-label">{{ ringLabel(task) }}</span>
-          </div>
-
-          <!-- 详情卡：桌面常显，手机端仅在点开时从圆环上方展开 -->
-          <Transition name="iet-pop">
-            <div v-if="!isMobile || openTaskId === task.id" class="iet-card" :class="{ 'is-error': task.status === 'failed', 'is-done': task.status === 'ready' }">
-              <div class="iet-card-body">
-                <span v-if="isDiary(task)" class="iet-avatar">
-                  <img v-if="diaryAvatar(task)" :src="diaryAvatar(task)" alt="" />
-                  <span v-else>{{ (task.meta?.characterName || '角色').charAt(0) }}</span>
-                </span>
-                <span v-else-if="task.status === 'running'" class="iet-spinner"></span>
-                <span v-else class="iet-state-icon">{{ task.status === 'failed' ? '!' : '✓' }}</span>
-                <div class="iet-card-text">
-                  <div class="iet-card-title">{{ cardTitleLabel(task) }} · {{ cardStatusText(task) }}</div>
-                  <div v-if="task.status === 'running'" class="iet-progress" :class="{ 'iet-progress-indeterminate': progressPct(task) == null }">
-                    <div v-if="progressPct(task) != null" class="iet-progress-fill" :style="{ width: progressPct(task) + '%' }"></div>
-                  </div>
-                  <div v-if="['moment_backfill', 'scene_outfits'].includes(task.action) && task.status === 'running'" class="iet-error-text">{{ taskStage(task) }}</div>
-                  <div v-if="task.status === 'failed'" class="iet-error-text">{{ taskResult(task) }}</div>
-                  <div v-else-if="task.status === 'pending_confirm'" class="iet-error-text">等待确认</div>
-                  <div v-else-if="task.status === 'ready'" class="iet-error-text">{{ ['moment_backfill', 'scene_outfits'].includes(task.action) ? taskResult(task) : isDiary(task) ? `「${diaryDate(task)}」的事情已经记录下来了~` : '等待确认' }}</div>
-                </div>
-              </div>
-              <div v-if="task.action === 'moment_backfill' && task.status === 'running'" class="iet-card-actions">
-                <neighborly-button size="sm" :disabled="stoppingTaskId === task.id || task.progress?.phase === 'stopping'" @click="onStopBackfill(task)">{{ task.progress?.phase === 'stopping' ? '正在停止' : '停止' }}</neighborly-button>
-              </div>
-              <div v-if="task.status === 'failed' || task.status === 'pending_confirm' || task.status === 'ready'" class="iet-card-actions">
-                <neighborly-button v-if="task.status === 'failed' && isDiary(task)" size="sm" @click="onRetryDiary(task)">重试</neighborly-button>
-                <neighborly-button v-else-if="task.status === 'failed' && !['moment_backfill', 'scene_outfits'].includes(task.action)" size="sm" @click="onRerun(task)">重试</neighborly-button>
-                <neighborly-button v-if="task.status === 'pending_confirm'" size="sm" @click="showConfirm(task)">查看</neighborly-button>
-                <neighborly-button v-if="task.status === 'ready' && isDiary(task)" size="sm" @click="onViewDiary(task)">翻开看看</neighborly-button>
-                <neighborly-button variant="secondary" size="sm" :disabled="busy" @click="onDiscard(task)">关闭</neighborly-button>
-              </div>
+            <img v-if="thumbnail(task)" :key="thumbnail(task)" :src="thumbnail(task)" loading="lazy" alt="" @error="$event.target.hidden = true" />
+          </span>
+          <div class="iet-card-text">
+            <div class="iet-card-title">
+              <span>{{ cardTitleLabel(task) }}</span>
+              <span class="iet-status">{{ cardStatusText(task) }}</span>
             </div>
-          </Transition>
+            <template v-if="task.status === 'running'">
+              <div class="iet-progress" :class="{ 'is-indeterminate': progressPct(task) == null }"
+                role="progressbar" :aria-label="cardTitleLabel(task)" :aria-valuenow="progressPct(task)">
+                <div v-if="progressPct(task) != null" class="iet-progress-fill" :style="{ transform: 'scaleX(' + progressPct(task) / 100 + ')' }"></div>
+              </div>
+              <div v-if="stageLabel(task)" class="iet-detail">{{ stageLabel(task) }}</div>
+            </template>
+            <div v-else-if="task.status === 'failed' && task.error" class="iet-detail">{{ taskResult(task) }}</div>
+            <div v-else-if="task.status === 'ready' && isDiary(task)" class="iet-detail">{{ diaryDate(task) }}</div>
+            <div v-else-if="resultDetail(task)" class="iet-detail">{{ resultDetail(task) }}</div>
+          </div>
         </div>
-      </div>
-    </div>
-  </Teleport>
+        <div v-if="task.status !== 'running' || controlLabel(task)" class="iet-card-actions">
+          <neighborly-button v-if="['ready', 'failed'].includes(task.status)" variant="link" tone="muted" size="sm"
+            :disabled="working.has(task.id)" @click="perform(task, 'remove')">移除</neighborly-button>
+          <neighborly-button v-if="task.action === 'emoji' && task.status === 'running' && task.meta.total > 1 && task.progress?.phase !== 'stopping'"
+            variant="link" tone="muted" size="sm" :disabled="working.has(task.id)" @click="perform(task, 'stop')">停止后续</neighborly-button>
+          <neighborly-button v-if="controlLabel(task)" variant="link" size="sm"
+            :disabled="working.has(task.id) || ['stopping', 'pausing'].includes(task.progress?.phase)"
+            @click="perform(task, 'control')">{{ controlLabel(task) }}</neighborly-button>
+          <neighborly-button v-if="resultLabel(task)" variant="link" size="sm"
+            :disabled="working.has(task.id)" @click="perform(task, 'open')">{{ resultLabel(task) }}</neighborly-button>
+        </div>
+      </li>
+    </ul>
+  </ImageEditTaskPanel>
+  <BackgroundTaskResults v-if="!gameId" ref="results" />
+
+  <ImageEditComparison
+    v-if="modalTask" :key="modalTask.id" :visible="comparisonOpen"
+    :task="modalTask" :title="comparisonTitle(modalTask)"
+    :count="pendingComparisons.length" :busy="busy" :get-anchor-rect="() => trigger?.getIconRect()"
+    @action="runComparisonAction" @defer="deferComparison" @after-leave="showNextComparison"
+  />
 </template>
 
 <script setup>
-import NeighborlyModal from './ui/NeighborlyModal.vue'
 import { uiText } from '../i18n/display.js'
 import { taskStage, taskResult, diaryDate } from '../i18n/imageTasks.js'
-import { computed, inject, ref, watch } from 'vue'
+import { computed, inject, ref, shallowRef, watch } from 'vue'
 import { useImageEditTasksStore } from '../stores/imageEditTasks.js'
 import { useDiaryStore } from '../stores/diary.js'
-import BeforeAfterSlider from './BeforeAfterSlider.vue'
+import ImageEditTaskTrigger from './ImageEditTaskTrigger.vue'
+import ImageEditTaskPanel from './ImageEditTaskPanel.vue'
+import ImageEditComparison from './ImageEditComparison.vue'
 import NeighborlyButton from './ui/NeighborlyButton.vue'
-import NeighborlyCloseButton from './ui/NeighborlyCloseButton.vue'
-import { stopBackfillMoments } from '../api/index.js'
+import BackgroundTaskResults from './BackgroundTaskResults.vue'
+import { recruitmentAction, stopBackfillMoments, cancelCompress, cancelRegenerateAll, regenerateAllSchedules, stopPhotoStudioBatch, controlEmojiTask } from '../api/index.js'
 
 const store = useImageEditTasksStore()
-const props = defineProps({ gameId: { type: String, default: '' } })
+const props = defineProps({ gameId: { type: String, default: '' }, floating: Boolean })
 const diaryStore = useDiaryStore()
 const toastFn = inject('toast', null)
-const stoppingTaskId = ref(null)
-async function onStopBackfill(task) {
-  if (stoppingTaskId.value || task.progress?.phase === 'stopping') return
-  stoppingTaskId.value = task.id
-  try {
-    await stopBackfillMoments(task.id)
-    await store.refresh()
-  } catch (err) { toastFn?.(err.message === '该补发任务已结束或不存在' ? uiText(err.message) : err.message || '停止失败', 'error') }
-  finally { stoppingTaskId.value = null }
-}
+const confirmFn = inject('confirm', null)
+const trigger = ref(null)
+const results = ref(null)
+const working = ref(new Set())
 const busy = ref(false)
-const activeTaskId = ref(null)
-
-// ── 手机端：屏幕右侧中下部只留圆环进度 + 数字，点开才展开详情卡 ──
-// App.vue 已 provide('isMobile')，这里直接复用；脱离 App 时退回 matchMedia
-const injectedIsMobile = inject('isMobile', null)
-const localMobile = ref(false)
-if (!injectedIsMobile && typeof window !== 'undefined' && window.matchMedia) {
-  const mq = window.matchMedia('(max-width: 767px)')
-  localMobile.value = mq.matches
-  mq.addEventListener?.('change', (e) => { localMobile.value = e.matches })
-}
-const isMobile = computed(() => (injectedIsMobile ? !!injectedIsMobile.value : localMobile.value))
-
-const openTaskId = ref(null)
-function toggleOpen(task) {
-  openTaskId.value = openTaskId.value === task.id ? null : task.id
-}
-
-const RING_R = 19
-const RING_CIRC = 2 * Math.PI * RING_R
-const RING_ARC = 26 // 进度未知时转圈弧长
-
-function ringLabel(task) {
-  if (task.status === 'failed') return '!'
-  if (task.status === 'ready') return '✓'
-  const pct = progressPct(task)
-  return pct == null ? '' : pct + '%'
-}
-
-function ringDashArray(task) {
-  return task.status === 'running' && progressPct(task) == null ? `${RING_ARC} ${RING_CIRC}` : String(RING_CIRC)
-}
-
-function ringDashOffset(task) {
-  const pct = progressPct(task)
-  if (task.status !== 'running' || pct == null) return 0
-  return RING_CIRC * (1 - pct / 100)
-}
-
-function ringAria(task) {
-  const pct = progressPct(task)
-  const state = task.status === 'failed' ? '失败' : task.status === 'ready' ? '已完成' : pct == null ? '进行中' : `进行中 ${pct}%`
-  return `${cardTitleLabel(task)}：${state}，点按查看详情`
-}
-
+const listAnchor = shallowRef(null)
 const visibleTasks = computed(() => props.gameId
   ? store.tasks.filter(task => task.meta?.gameId === props.gameId)
-  : store.tasks)
-const modalTask = computed(() => {
-  if (activeTaskId.value) {
-    const t = visibleTasks.value.find(x => x.id === activeTaskId.value && x.status === 'pending_confirm')
-    if (t) return t
-  }
-  return visibleTasks.value.find(x => x.status === 'pending_confirm') || null
-})
-const cornerTasks = computed(() => visibleTasks.value.filter(t => t.id !== modalTask.value?.id))
-
-watch(modalTask, (t) => {
-  if (!t) activeTaskId.value = null
+  : [...store.tasks].sort((a, b) => b.createdAt - a.createdAt))
+const singleProgress = computed(() => {
+  const [task] = visibleTasks.value
+  return visibleTasks.value.length === 1 && task.status === 'running' ? progressPct(task) : null
 })
 
-// 手机端：任务结束（完成/失败）时自动展开对应卡片，避免只看到小圆环却没察觉要处理；
-// 卡片被关掉后清空展开态，避免指向已消失的任务
-watch(
-  () => cornerTasks.value.map(t => `${t.id}:${t.status}`).join('|'),
-  () => {
-    if (openTaskId.value && !cornerTasks.value.some(t => t.id === openTaskId.value)) openTaskId.value = null
-    if (!isMobile.value) return
-    const needAttention = cornerTasks.value.find(t => t.status !== 'running')
-    if (needAttention && openTaskId.value !== needAttention.id) openTaskId.value = needAttention.id
-  },
-  { immediate: true },
-)
+// 每次只展示一对。即使 SSE 先于提交响应移除了任务，也保留本张画面到退场结束。
+const modalTask = shallowRef(null)
+// 最后一项被移除时，先保留入口供窗口收回。退场结束后才让入口淡出。
+const triggerTasks = computed(() => !visibleTasks.value.length && modalTask.value ? [modalTask.value] : visibleTasks.value)
+const pendingComparisons = computed(() => results.value?.active ? [] : visibleTasks.value
+  .filter(t => t.status === 'pending_confirm' && !store.deferred.has(t.id))
+  .sort((a, b) => a.createdAt - b.createdAt))
+const comparisonOpen = computed(() => pendingComparisons.value.some(t => t.id === modalTask.value?.id))
+function showNextComparison() {
+  modalTask.value = pendingComparisons.value[0] || null
+}
+watch(pendingComparisons, () => {
+  if (!modalTask.value) showNextComparison()
+}, { immediate: true })
+watch([() => props.floating, () => visibleTasks.value.length > 0], () => {
+  listAnchor.value = null
+})
 
 store.connect()
+
+function deferComparison() {
+  if (comparisonOpen.value && !busy.value) store.deferred.add(modalTask.value.id)
+}
+
+function runComparisonAction(action, task) {
+  if (!comparisonOpen.value || busy.value || task.id !== modalTask.value.id) return
+  if (action === 'apply') return onApply(task)
+  if (action === 'keep') return onDiscard(task)
+  if (action === 'rerun') return onRerun(task)
+}
+
+function comparisonTitle(task) {
+  if (task.action === 'standing') return cardTitleLabel(task)
+  return task.action === 'upscale' ? uiText('细化完成') : uiText('图片已生成')
+}
 
 function actionLabel(action) {
   if (action === 'moment_backfill') return '补发动态'
@@ -225,7 +148,8 @@ function isDiary(task) {
   return task?.action === 'diary'
 }
 
-function diaryAvatar(task) {
+function thumbnail(task) {
+  if (!isDiary(task)) return task.result?.imageUrl || task.result?.url || task.url || task.meta?.characterAvatar
   return task.meta?.characterAvatar || (
     Number(task.meta?.characterId) === Number(diaryStore.characterId)
       ? diaryStore.characterAvatar
@@ -236,32 +160,131 @@ function diaryAvatar(task) {
 /** 日记任务用角色名做标题（meta 由后端 startBackgroundTask 带过来） */
 function diaryTitle(task) {
   const name = task?.meta?.characterName || '角色'
-  return `${name}的日记`
+  return uiText('{0}的日记', [name])
 }
 
 function cardTitleLabel(task) {
   if (task.action === 'scene_outfits') return uiText('{0}的服装与形象', [task.meta?.characterName || uiText('角色')])
+  const meta = task.meta || {}
+  if (task.action === 'recruit') return uiText('招募 · {0}', [task.result?.characterName || meta.characterName])
+  if (task.action === 'schedule_reset') return uiText('日程全部重置')
+  if (task.action === 'compress') return uiText('图库压缩')
+  if (task.action === 'studio') return meta.total > 1 ? uiText('照相馆 · 连拍 {0} 张', [meta.total]) : uiText('照相馆 · 单拍')
+  if (task.action === 'emoji') {
+    if (meta.groups.length > 1) return uiText('{0} 位角色 · 表情包', [meta.groups.length])
+    return [meta.groups[0].characterName, uiText('表情包'), meta.groups[0].setName].filter(Boolean).join(' · ')
+  }
+  if (task.action === 'avatar') return uiText('{0}的头像', [meta.characterName])
+  if (task.action === 'chat_background') return uiText('{0} · 沉浸背景', [meta.characterName])
+  if (task.action === 'standing') return [meta.characterName, uiText(meta.sceneLabel), uiText('立绘')].filter(Boolean).join(' · ')
+  if (task.action === 'regenerate') return uiText('重新生成图片')
   if (isDiary(task)) return diaryTitle(task)
   return actionLabel(task.action)
 }
 
 function cardStatusText(task) {
-  if (task.action === 'scene_outfits') return task.status === 'ready' ? '已完成' : task.status === 'failed' ? '生成失败' : '生成中'
-  if (task.action === 'moment_backfill' && task.status === 'ready') return task.result?.cancelled ? '已停止' : '完成'
+  if (task.progress?.phase === 'queued' && ['emoji', 'recruit'].includes(task.action)) return uiText('排队中')
+  if (task.action === 'recruit' && task.status === 'ready' && !task.result?.cancelled) return '待确认'
+  if (task.progress?.phase === 'paused') return uiText('已暂停')
+  if (task.status === 'ready' && task.action === 'avatar') return uiText('待裁剪')
+  if (task.status === 'ready' && task.action === 'chat_background') return uiText('待取景')
+  if (task.status === 'ready' && task.result?.finishErrors) return uiText('装裱失败')
+  if (task.status === 'ready' && task.result?.failed) return uiText('部分失败')
+  if (task.status === 'failed' && task.result?.completed && task.action !== 'schedule_reset') return uiText('部分完成')
+  if (task.status === 'ready' && task.result?.skipped && task.action === 'emoji' && !task.result.cancelled) return uiText('有跳过项')
+  if (task.status === 'ready') return task.result?.cancelled ? '已停止' : '已完成'
   if (task.status === 'failed') return '失败'
   if (task.status === 'pending_confirm') return '待确认'
-  if (isDiary(task)) return task.status === 'ready' ? '写好了' : '生成中'
-  return uiText('进行中')
+  const pct = progressPct(task)
+  return pct == null ? uiText('进行中') : pct + '%'
 }
 
 function progressPct(task) {
   const p = task.progress?.progress
-  if (typeof p !== 'number') return null
+  if (!Number.isFinite(p)) return null
   return Math.round(Math.min(1, Math.max(0, p)) * 100)
 }
 
-function showConfirm(task) {
-  activeTaskId.value = task.id
+function stageLabel(task) {
+  const stage = task.progress?.stage
+  if (isDiary(task)) return { text: uiText('正在写日记'), image: uiText('正在绘制配图') }[stage]
+  if (task.action === 'standing' && stage && !/[\u4e00-\u9fff]/.test(stage)) return uiText('绘制立绘')
+  if (['recruit', 'standing', 'moment_backfill', 'scene_outfits', 'studio', 'schedule_reset', 'compress', 'emoji', 'avatar', 'chat_background'].includes(task.action)) return taskStage(task)
+}
+
+function resultDetail(task) {
+  const result = task.result || {}
+  if (task.action === 'recruit') return uiText(result.warning)
+  if (task.action === 'studio') return uiText('原片 {0} 张', [result.completed]) + (result.finishErrors ? ' · ' + uiText('装裱失败 {0} 张', [result.finishErrors]) : '')
+  if (task.action === 'compress') return uiText('处理 {0}/{1} 张', [result.current, result.total])
+  if (task.action === 'schedule_reset') return diaryDate(task) + ' · ' + (result.cancelled ? uiText('原日程未变') : uiText('{0} 位角色', [task.meta.total]))
+  if (task.action === 'emoji' && result.completed != null) return uiText('完成 {0} 张 · 失败 {1} 张 · 跳过 {2} 张', [result.completed, result.failed, result.skipped])
+  return taskResult(task)
+}
+
+function controlLabel(task) {
+  if (task.status === 'running') {
+    if (task.progress?.phase === 'stopping') return uiText('正在停止')
+    if (task.action === 'studio' && task.meta.batchId && task.meta.total > 1) return uiText('停止后续拍摄')
+    if (task.action === 'recruit') return uiText('停止招募')
+    if (task.action === 'compress') return uiText('取消压缩')
+    if (task.action === 'schedule_reset') return uiText('取消重置')
+    if (task.action === 'moment_backfill') return uiText('停止后续')
+    if (task.action === 'emoji' && task.meta.total > 1) {
+      return { paused: uiText('继续'), pausing: uiText('暂停中') }[task.progress?.phase] || uiText('暂停')
+    }
+  }
+  if (task.status !== 'failed') return ''
+  if (task.action === 'schedule_reset') return uiText('继续安排')
+  if (task.action === 'emoji') return task.result ? uiText('只补失败项') : uiText('继续未完成项')
+  if (['diary', 'standing', 'regenerate', 'upscale'].includes(task.action)) return uiText('重试')
+}
+
+function resultLabel(task) {
+  if (task.status === 'pending_confirm') return uiText('查看对比')
+  if (task.status === 'running') return ''
+  if (task.action === 'recruit') return task.status === 'failed' || task.result?.cancelled ? uiText('重新招募') : uiText('继续招募')
+  if (task.action === 'emoji') return uiText('查看表情包')
+  if (task.action === 'studio' && task.result?.completed) return uiText('查看照片')
+  if (task.action === 'compress' && task.result) return uiText('查看结果')
+  if (task.status !== 'ready') return ''
+  return { avatar: uiText('去裁剪'), chat_background: uiText('去取景'), standing: uiText('查看立绘'), diary: uiText('翻开看看'), schedule_reset: uiText('查看日程') }[task.action]
+}
+
+async function perform(task, action) {
+  if (working.value.has(task.id)) return
+  working.value.add(task.id)
+  try {
+    if (action === 'remove') {
+      if (task.action === 'recruit' && task.status === 'ready' && !task.result?.cancelled && confirmFn &&
+        !await confirmFn({ title: uiText('放弃这次招募？'), message: uiText('这份未确认的角色卡将被删除。'), okText: uiText('放弃招募'), danger: true })) return
+      return await store.discard(task)
+    }
+    if (action === 'open') {
+      listAnchor.value = null
+      if (task.status === 'pending_confirm') { store.deferred.delete(task.id); return }
+      if (isDiary(task)) return await onViewDiary(task)
+      return await results.value?.open(task)
+    }
+    if (task.action === 'schedule_reset') {
+      if (task.status === 'failed') {
+        await regenerateAllSchedules(undefined, true, task.meta.planId)
+        await store.discard(task)
+      } else await cancelRegenerateAll(task.meta.planId)
+    } else if (task.action === 'recruit') await recruitmentAction(task, 'stop')
+    else if (task.action === 'compress') await cancelCompress(task.id)
+    else if (task.action === 'studio') await stopPhotoStudioBatch(task.meta.batchId)
+    else if (task.action === 'emoji') {
+      const command = action === 'stop' ? 'stop' : task.status === 'failed' ? 'retry' : task.progress?.phase === 'paused' ? 'resume' : 'pause'
+      await controlEmojiTask(task, command)
+    } else if (task.action === 'moment_backfill') await stopBackfillMoments(task.id)
+    else if (isDiary(task)) return await onRetryDiary(task)
+    else return await onRerun(task)
+    await store.refresh()
+  } catch (error) {
+    toastFn?.(uiText(error.message) || uiText('任务操作失败'), 'error')
+    void store.refresh()
+  } finally { working.value.delete(task.id) }
 }
 
 async function onApply(task) {
@@ -269,11 +292,11 @@ async function onApply(task) {
   busy.value = true
   try {
     await store.apply(task)
-    toastFn?.(task.action === 'standing' ? '已更新立绘' : '已确认覆盖原图', 'success')
-    if (activeTaskId.value === task.id) activeTaskId.value = null
+    toastFn?.(task.action === 'standing' ? '已更新立绘' : uiText('已采用新图'), 'success')
   } catch (err) {
     console.error('[ImageEditTaskFloater] apply failed:', err.message)
-    toastFn?.(err.message || '确认覆盖失败', 'error')
+    toastFn?.(uiText(err.message) || uiText('采用新图失败'), 'error')
+    void store.refresh()
   } finally {
     busy.value = false
   }
@@ -285,10 +308,10 @@ async function onRerun(task) {
   try {
     await store.rerun(task)
     toastFn?.('已重新开始任务', 'info')
-    if (activeTaskId.value === task.id) activeTaskId.value = null
   } catch (err) {
     console.error('[ImageEditTaskFloater] rerun failed:', err.message)
-    toastFn?.(err.message || '重新生成失败', 'error')
+    toastFn?.(uiText(err.message) || '重新生成失败', 'error')
+    void store.refresh()
   } finally {
     busy.value = false
   }
@@ -299,10 +322,10 @@ async function onDiscard(task) {
   busy.value = true
   try {
     await store.discard(task)
-    if (activeTaskId.value === task.id) activeTaskId.value = null
   } catch (err) {
     console.error('[ImageEditTaskFloater] discard failed:', err.message)
-    toastFn?.(err.message || '保留原图失败', 'error')
+    toastFn?.(uiText(err.message) || '保留原图失败', 'error')
+    void store.refresh()
   } finally {
     busy.value = false
   }
@@ -312,10 +335,11 @@ async function onDiscard(task) {
 async function onViewDiary(task) {
   const meta = task.meta || {}
   if (!meta.characterId) return
+  listAnchor.value = null
   await diaryStore.openBook({
     characterId: meta.characterId,
     characterName: meta.characterName || '',
-    characterAvatar: diaryAvatar(task),
+    characterAvatar: thumbnail(task),
     date: meta.date,
   })
   store.discard(task).catch(() => {})
@@ -331,7 +355,7 @@ async function onRetryDiary(task) {
     await store.discard(task)
   } catch (err) {
     console.error('[ImageEditTaskFloater] diary retry failed:', err.message)
-    toastFn?.(err.message || '日记重试失败', 'error')
+    toastFn?.(uiText(err.message) || '日记重试失败', 'error')
   } finally {
     busy.value = false
   }
@@ -339,179 +363,55 @@ async function onRetryDiary(task) {
 </script>
 
 <style scoped>
-.iet-root {
-  font-family: var(--font-ui, 'HarmonyOS Sans SC', sans-serif);
-}
-
-.iet-stack {
-  position: fixed;
-  right: 18px;
-  bottom: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  z-index: 12000;
-  max-width: min(340px, calc(100vw - 36px));
-}
-
-/* 单个任务：手机端＝圆环在上、展开的卡片在下，桌面端只有卡片 */
-.iet-slot { display: flex; flex-direction: column; gap: 8px; }
-
-.iet-card {
-  background: var(--bg-secondary);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  box-shadow: var(--shadow-md);
-  padding: 12px 14px;
-  transform-origin: top right;
-}
-
-/* 手机端收起态：只留一个圆环进度 + 进度数字 */
-.iet-ring {
+.iet-list { margin: 0; padding: 0; list-style: none; }
+.iet-card { padding: 15px 0; --state: var(--accent); }
+.iet-card:has(.iet-card-actions) { padding: 12px 0 6px; }
+.iet-card.is-ready { --state: var(--accent-3); }
+.iet-card.is-failed, .iet-card.has-error { --state: var(--danger); }
+.iet-card + .iet-card { border-top: 1px solid var(--border); }
+.iet-card-body { display: flex; align-items: center; gap: 12px; }
+.iet-thumbnail {
   position: relative;
-  width: 44px;
-  height: 44px;
+  width: 44px; height: 44px; flex: none;
+  display: grid; place-items: center;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--state) 12%, var(--bg-secondary));
+  color: color-mix(in srgb, var(--state) 80%, var(--text-primary));
+}
+.iet-thumbnail svg { width: 23px; height: 23px; }
+.iet-thumbnail img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.iet-card-text { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.iet-card-title {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+  font-size: var(--fs-base); font-weight: 700; color: var(--text-primary);
+}
+.iet-status {
   flex: none;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-sm);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform var(--dur-fast, 0.15s) var(--ease-standard, ease);
-}
-.iet-ring:active { transform: scale(0.94); }
-.iet-ring:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-.iet-ring-svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  transform: rotate(-90deg);
-}
-
-.iet-ring-track { fill: none; stroke: var(--border); stroke-width: 3; }
-.iet-ring-fill {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 3;
-  stroke-linecap: round;
-  transition: stroke-dashoffset 0.4s var(--ease-standard, ease);
-}
-.iet-ring.is-done .iet-ring-fill { stroke: var(--accent-light); }
-/* 进度未知：整圈弧线匀速转，表示“还在跑” */
-.iet-ring.is-indeterminate .iet-ring-svg { animation: iet-spin 1.2s linear infinite; }
-
-.iet-ring-label {
-  position: relative;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.2px;
   font-variant-numeric: tabular-nums;
-  color: var(--text-primary);
+  color: color-mix(in srgb, var(--state) 72%, var(--text-primary));
 }
-.iet-ring.is-error .iet-ring-label,
-.iet-ring.is-done .iet-ring-label { color: var(--accent); font-size: 13px; }
-
-.iet-card.is-error { border-color: rgba(var(--accent-rgb), 0.5); }
-.iet-card.is-done { border-color: rgba(var(--accent-rgb), 0.32); }
-.iet-card.is-done .iet-state-icon { background: rgba(var(--accent-rgb), 0.16); color: var(--accent); }
-
-.iet-card-body { display: flex; align-items: center; gap: 10px; }
-
-.iet-avatar {
-  width: 32px; height: 32px; flex: none;
-  align-self: flex-start;
-  display: grid; place-items: center;
-  overflow: hidden;
-  border-radius: 50%;
-  background: var(--bg-sunken);
-  color: var(--text-secondary);
-  font-size: 14px; font-weight: 700;
-}
-.iet-avatar img { width: 100%; height: 100%; object-fit: cover; }
-
-.iet-spinner {
-  width: 18px; height: 18px; flex: none;
-  border: 2px solid var(--border);
-  border-top-color: var(--accent, #b0755a);
-  border-radius: 50%;
-  animation: iet-spin 0.8s linear infinite;
-}
-
-.iet-state-icon {
-  width: 20px; height: 20px; flex: none;
-  display: grid; place-items: center;
-  border-radius: 50%;
-  font-size: 12px; font-weight: 700;
-  background: rgba(120, 90, 70, 0.12);
-  color: var(--text-secondary);
-}
-
-.iet-card.is-error .iet-state-icon { background: rgba(var(--accent-rgb), 0.16); color: var(--accent); }
-
-.iet-card-text { min-width: 0; flex: 1; }
-
-.iet-card-title { font-size: 13px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px; }
-
-.iet-error-text { font-size: 12px; color: var(--accent); line-height: 1.45; word-break: break-word; }
-
+.iet-detail { margin-top: 5px; font-size: var(--fs-sm); color: color-mix(in srgb, var(--text-secondary) 80%, var(--text-primary)); line-height: 1.5; }
 .iet-progress {
-  height: 5px; border-radius: 999px; background: rgba(120, 90, 70, 0.12);
-  overflow: hidden;
+  position: relative; overflow: hidden;
+  margin-top: 9px; height: 6px; border-radius: var(--radius-full); background: color-mix(in srgb, var(--border) 65%, transparent);
 }
-
-.iet-progress-fill { height: 100%; background: var(--accent, #b0755a); border-radius: 999px; transition: width 0.3s ease; }
-
-.iet-progress-indeterminate {
-  position: relative;
+.iet-progress-fill, .iet-progress.is-indeterminate::after {
+  height: 100%; background: var(--grad-brand); border-radius: inherit;
+  transform-origin: left; transition: transform var(--dur-interaction) var(--ease-standard);
 }
-.iet-progress-indeterminate::after {
-  content: '';
-  position: absolute; inset: 0;
-  width: 40%;
-  border-radius: 999px;
-  background: var(--accent, #b0755a);
-  animation: iet-slide 1.1s ease-in-out infinite;
+.iet-progress.is-indeterminate::after {
+  content: ''; position: absolute; inset: 0; width: 40%;
+  animation: iet-slide 1.5s ease-in-out infinite;
 }
-
-.iet-card-actions { display: flex; gap: 8px; margin-top: 10px; }
-
-/* 手机端详情卡从圆环上方渐入渐出（0.3s，符合全局窗口动效约定） */
-.iet-pop-enter-active, .iet-pop-leave-active { transition: opacity 0.3s ease, transform 0.3s ease; }
-.iet-pop-enter-from, .iet-pop-leave-to { opacity: 0; transform: translateY(6px) scale(0.96); }
-
-@keyframes iet-spin { to { transform: rotate(360deg); } }
-@keyframes iet-slide {
-  0% { transform: translateX(-120%); }
-  100% { transform: translateX(320%); }
+.iet-card-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 14px; margin-top: 4px; }
+@media (pointer: coarse) {
+  .iet-card-actions { margin-top: 0; }
+  .iet-card-actions > * { min-width: 44px; min-height: 44px; }
 }
-
-@media (max-width: 767px) {
-  /* 手机端不再在底部堆叠整卡，收到屏幕右侧约 3/4 屏高处只留圆环进度
-     （避开页头、底部输入栏与右下角角色通知）；点圆环才在它上方展开详情卡 */
-  .iet-stack {
-    top: auto;
-    bottom: calc(20vh + env(safe-area-inset-bottom, 0px));
-    bottom: calc(20dvh + env(safe-area-inset-bottom, 0px));
-    right: max(14px, env(safe-area-inset-right, 0px));
-    left: auto;
-    max-width: calc(100vw - 24px);
-    align-items: flex-end;
-    gap: 8px;
-  }
-
-  /* 圆环钉在锚点（右侧中下），详情卡从它上方展开，展开过程中圆环不跟着跑 */
-  .iet-slot { align-items: flex-end; flex-direction: column-reverse; }
-
-  .iet-card {
-    width: min(300px, calc(100vw - 24px));
-    transform-origin: bottom right;
-  }
-
+@keyframes iet-slide { from { transform: translateX(-110%); } to { transform: translateX(260%); } }
+@media (prefers-reduced-motion: reduce) {
+  .iet-progress.is-indeterminate::after { animation: none; }
+  .iet-progress-fill { transition: none; }
 }
 </style>

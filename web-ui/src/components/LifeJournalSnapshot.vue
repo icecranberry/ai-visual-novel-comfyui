@@ -1,12 +1,22 @@
 <template>
-  <div
-    class="print" :class="{ small, photo }" :role="photo ? 'button' : undefined" :tabindex="photo ? 0 : undefined"
-    :aria-label="photo ? $ui('放大生活照') + ' · ' + item.name + ' · ' + item.day + ' · ' + item.title + (photos.length > 1 ? ' × ' + photos.length : '') : undefined"
-    @click="show" @keydown.enter.prevent="show" @keydown.space.prevent="show"
-  >
-    <img v-if="photo" class="scene" :src="photo" :alt="item.title" width="1536" height="1152" :loading="eager ? 'eager' : 'lazy'" @error="broken.add($event.target.getAttribute('src'))">
-    <div v-else class="sketch"><LifeJournalIllustration :item="item" feed /></div>
-    <span v-if="photos.length > 1" class="count">{{ photos.length }} 张</span>
+  <div class="print" :class="{ small }">
+    <div class="picture-link" role="button" tabindex="0"
+      :aria-label="$ui('打开{0}的个人手账，{1}，{2}', [item.name, item.day, item.title])"
+      @click="emit('open', item)" @keydown.enter.prevent="emit('open', item)" @keydown.space.prevent="emit('open', item)"
+    >
+      <img v-if="photo" class="scene" :src="photo" :alt="item.title" width="1536" height="1152" :loading="eager ? 'eager' : 'lazy'" @error="broken.add($event.target.getAttribute('src'))">
+      <div v-else class="sketch"><LifeJournalIllustration :item="item" feed /></div>
+      <span v-if="photos.length > 1" class="count">{{ photos.length }} 张</span>
+    </div>
+    <div v-if="photo" class="enlarge">
+      <neighborly-button variant="icon" tone="paper" :size="small ? 'sm' : 'md'"
+        :aria-label="$ui('放大{0}的照片，{1}，{2}（{3}）', [item.name, item.day, item.title, photos.length])"
+        @click="emit('preview', photos, 0)">
+        <svg :width="small ? 16 : 21" :height="small ? 16 : 21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 4H4v5M15 4h5v5M9 20H4v-5m11 5h5v-5"/>
+        </svg>
+      </neighborly-button>
+    </div>
     <div v-if="!small" class="margin">
       <svg v-if="item.location" width="16" height="16" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
         <path d="M18.5 9c0 5-7.5 11.3-7.5 11.3S3.5 14 3.5 9a7.5 7.5 0 1 1 15 0Z"/>
@@ -35,18 +45,16 @@
         </g>
       </svg>
     </div>
-    <svg v-if="photo" class="enlarge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M9 4H4v5M15 4h5v5M9 20H4v-5m11 5h5v-5"/>
-    </svg>
   </div>
 </template>
 
 <script setup>
 import { computed, ref } from 'vue'
 import LifeJournalIllustration from './LifeJournalIllustration.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 
 const props = defineProps({ item: { type: Object, required: true }, small: Boolean, eager: Boolean })
-const emit = defineEmits(['preview'])
+const emit = defineEmits(['open', 'preview'])
 // 进行中也可能已有手拍照片。预览仅使用服务端给出的可见图片。
 const broken = ref(new Set())
 const photos = computed(() => (props.item.images || []).filter(url => !broken.value.has(url)))
@@ -55,9 +63,6 @@ const period = computed(() => {
   const hour = Number(props.item.start.split(':')[0])
   return hour >= 19 || hour < 6 ? 'night' : hour >= 16 ? 'dusk' : 'day'
 })
-function show() {
-  if (photo.value) emit('preview', photos.value, 0)
-}
 </script>
 
 <style scoped>
@@ -75,7 +80,7 @@ function show() {
   transition: transform var(--dur-interaction) var(--ease-out);
   text-align: left;
 }
-.photo { cursor: zoom-in; }
+.picture-link { cursor: pointer; }
 .count {
   position: absolute;
   top: calc(var(--edge) + 5px);
@@ -129,15 +134,9 @@ function show() {
 }
 .enlarge {
   position: absolute;
-  width: 29px;
-  height: 29px;
+  display: flex;
   top: calc(var(--edge) + 6px);
   right: calc(var(--edge) + 6px);
-  padding: 4px;
-  border-radius: 50%;
-  background: var(--dialogue-photo-paper);
-  color: var(--dialogue-photo-ink, var(--button-paper-ink));
-  opacity: 0;
   transition: opacity var(--dur-interaction) var(--ease-standard);
 }
 .small {
@@ -147,11 +146,10 @@ function show() {
   box-shadow: var(--dialogue-photo-shadow);
 }
 .small::before { display: none; }
-.small .enlarge { inset: 50% auto auto 50%; transform: translate(-50%,-50%); }
-.print:focus-visible .enlarge { opacity: 1; }
+.small .enlarge { top: calc(var(--edge) + 2px); right: calc(var(--edge) + 2px); }
 @media (hover: hover) and (pointer: fine) {
-  .photo:hover .enlarge { opacity: 1; }
-  .photo:hover { transform: translateY(-3px) rotate(0); }
+  .print:not(:hover):not(:focus-within) .enlarge { opacity: 0; }
+  .print:hover { transform: translateY(-3px) rotate(0); }
 }
 @media (max-width: 600px) {
   .margin { min-height: 31px; padding-right: 77px; font-size: var(--fs-md); }
@@ -159,7 +157,7 @@ function show() {
   .small { --edge: 3px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .photo:hover { transform: rotate(var(--slant)); }
+  .print:hover { transform: rotate(var(--slant)); }
   .small:hover { transform: rotate(calc(-1.7 * var(--slant))); }
 }
 </style>

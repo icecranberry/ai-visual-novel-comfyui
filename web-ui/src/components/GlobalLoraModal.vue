@@ -115,6 +115,14 @@
     </div>
     <p v-else-if="!ready" class="lora-message" role="status">正在载入全局 LoRA…</p>
     <template #footer>
+      <a
+        class="lora-civitai-link"
+        href="https://civitai.red/search/models?baseModel=Anima&modelType=LORA&sortBy=models_v9&query=style"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <span aria-hidden="true">↗</span> 在 CivitAI.red 查找画风 LoRA
+      </a>
       <neighborly-button class="lora-footer-action" variant="primary" size="md" :loading="pendingAction === 'save'" :disabled="!ready || Boolean(pendingAction)" @click="save">保存</neighborly-button>
     </template>
   </neighborly-modal>
@@ -430,7 +438,19 @@ async function applyChanges(action, request, message) {
   text-overflow: ellipsis;
 }
 .lora-preset-action { flex-shrink: 0; margin-inline-start: auto; }
-.lora-footer-action { align-self: stretch; }
+.lora-civitai-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin-inline-end: auto;
+  color: var(--accent);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+  text-decoration: none;
+}
+.lora-civitai-link:is(:hover, :focus-visible) { text-decoration: underline; }
+.lora-footer-action { flex-shrink: 0; align-self: stretch; }
 .lora-preset-form {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

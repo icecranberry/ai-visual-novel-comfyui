@@ -23,7 +23,7 @@
       <div v-if="ctl.hasScenes" class="standing-switch" @wheel="onSceneWheel">
         <neighborly-button
 variant="icon" size="sm"
-          :disabled="ctl.busy || sceneSwitching || (ctl.scenes?.length || 0) <= 1"
+          :disabled="switchLocked || sceneSwitching || (ctl.scenes?.length || 0) <= 1"
           title="上一个形象" aria-label="上一个形象" @click.stop="switchScene(-1)"
 >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
@@ -35,7 +35,7 @@ variant="icon" size="sm"
         </div>
         <neighborly-button
 variant="icon" size="sm"
-          :disabled="ctl.busy || sceneSwitching || (ctl.scenes?.length || 0) <= 1"
+          :disabled="switchLocked || sceneSwitching || (ctl.scenes?.length || 0) <= 1"
           title="下一个形象" aria-label="下一个形象" @click.stop="switchScene(1)"
 >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
@@ -107,7 +107,7 @@ variant="icon" size="sm"
             </template>
           </div>
           <div class="standing-manage-btns">
-            <neighborly-button variant="secondary" :size="controlSize" :disabled="ctl.busy || ctl.uploading" @click="pickFile">上传形象</neighborly-button>
+            <neighborly-button variant="secondary" :size="controlSize" :disabled="switchLocked" @click="pickFile">上传形象</neighborly-button>
             <neighborly-button v-if="ctl.displayUrl" variant="ghost" :size="controlSize" :disabled="ctl.busy" @click="ctl.remove">删除形象</neighborly-button>
           </div>
         </div>
@@ -137,13 +137,15 @@ const props = defineProps({
 // 只保存过渡与轮播计时状态；角色与形象数据仍由父组件管理。
 const slideDirection = ref(1)
 const sceneSwitching = ref(false)
+// 只在本地提交或上传期间锁定目标。独立场景的后台绘制允许切换和手动上传。
+const switchLocked = computed(() => props.ctl.uploading || (props.ctl.switchLocked ?? props.ctl.busy))
 const autoplayStoppedByWheel = ref(false)
 watch(() => props.character?.id, () => {
   autoplayStoppedByWheel.value = false
 })
 const sceneKey = computed(() => `${props.character?.id ?? ''}:${props.ctl.sceneIndex ?? props.ctl.sceneLabel ?? ''}`)
 function switchScene(direction) {
-  if (props.ctl.busy || props.ctl.uploading || sceneSwitching.value || (props.ctl.scenes?.length || 0) <= 1) return
+  if (switchLocked.value || sceneSwitching.value || (props.ctl.scenes?.length || 0) <= 1) return
   slideDirection.value = direction
   sceneSwitching.value = true
   if (direction < 0) props.ctl.prevScene()
@@ -155,7 +157,7 @@ let lastWheelSwitchAt = -Infinity
 function onSceneWheel(event) {
   if (event.ctrlKey || event.metaKey || event.shiftKey || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return
   autoplayStoppedByWheel.value = true
-  if (props.ctl.busy || props.ctl.uploading || (props.ctl.scenes?.length || 0) <= 1) return
+  if (switchLocked.value || (props.ctl.scenes?.length || 0) <= 1) return
   event.preventDefault()
   event.stopPropagation()
   if (sceneSwitching.value || event.timeStamp - lastWheelSwitchAt < 300) return
@@ -198,7 +200,7 @@ const controlSize = computed(() => (props.inline ? 'md' : 'sm'))
 // 隐藏的 file input 是面板唯一的自有 DOM：选到文件后交给 ctl.uploadFile 校验 / 上传
 const fileInput = ref(null)
 function pickFile() {
-  if (props.ctl.busy || props.ctl.uploading) return
+  if (switchLocked.value) return
   fileInput.value?.click()
 }
 function onFileChange(e) {

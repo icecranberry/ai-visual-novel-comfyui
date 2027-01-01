@@ -1,10 +1,16 @@
 import { uiText } from '../../i18n/display.js'
 import { modList } from '../../i18n/mods.js'
 
-const listLabels = values => modList(values.filter(Boolean).map(label => uiText(label)))
+export function extensionPartItems(row) {
+  return [
+    row.client && { id: 'client', label: uiText('前端脚本'), context: uiText('在浏览器中运行') },
+    row.server && { id: 'server', label: uiText('后端程序'), context: uiText('在本机后台运行') },
+    row.css && { id: 'css', label: uiText('界面样式'), context: uiText('调整页面外观') },
+  ].filter(Boolean)
+}
 
 export function extensionParts(row) {
-  return listLabels([row.client && '前端脚本', row.server && '后端程序', row.css && '界面样式'])
+  return modList(extensionPartItems(row).map(item => item.label))
 }
 
 // Describe registered hooks only. Never load a disabled program to inspect it.
@@ -48,11 +54,17 @@ export function extensionFeatures(row, client) {
   return modList([...labels])
 }
 
-export function extensionPermissions(rows) {
+export function extensionPermissionItems(rows) {
   const client = rows.some(row => row.client)
   const server = rows.some(row => row.server)
-  return listLabels([
-    client && '页面数据读写', client && '本机接口调用',
-    server && '本机程序权限（含文件、存档及密钥读写）', '网络访问',
-  ])
+  return [
+    client && { id: 'page', label: uiText('页面数据读写') },
+    client && { id: 'api', label: uiText('本机接口调用') },
+    server && { id: 'system', label: uiText('本机程序权限'), note: uiText('（含文件、存档及密钥读写）') },
+    { id: 'network', label: uiText('网络访问') },
+  ].filter(Boolean)
+}
+
+export function extensionPermissions(rows) {
+  return modList(extensionPermissionItems(rows).map(({ label, note = '' }) => label + note))
 }

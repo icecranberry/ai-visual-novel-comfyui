@@ -1,7 +1,7 @@
 <template>
   <neighborly-modal
     :visible="modalVisible"
-    :title="cropImage ? $ui('裁剪头像') : title ?? $ui('选择头像')"
+    :title="!initialSrc && cropImage ? $ui('裁剪头像 — 拖拽移动图片、滚轮缩放') : title ?? $ui('选择头像')"
     :close-disabled="closeDisabled"
     :close-on-backdrop="!cropImage"
     :before-close="beforeClose"
@@ -12,7 +12,10 @@
     @after-leave="emit('close')"
   >
   <Transition name="av-content" mode="out-in" :duration="300">
-    <div v-if="!cropImage" key="picker" class="avpicker-panel">
+    <div v-if="initialSrc && !cropImage" key="candidate" class="avpicker-panel">
+      <p class="crop-save-error" role="status">{{ $ui(selectionError || '加载头像…') }}</p>
+    </div>
+    <div v-else-if="!cropImage" key="picker" class="avpicker-panel">
         <neighborly-tabs
           v-if="showRecentTab || showGenerateTab"
           :model-value="avTab"
@@ -74,7 +77,7 @@
         <div v-else-if="genStatus === 'idle'" class="gen-idle">
           <div class="gen-label">{{ characterId === 'user' ? '生成我的头像' : '生成角色头像' }}</div>
           <div v-if="characterId !== 'user'" class="gen-desc">给角色拍个大头贴⭐~</div>
-          <div class="gen-meta">尺寸 {{ characterId === 'user' ? '768×768' : '1024×1024' }} · 约需等待30秒</div>
+          <div class="gen-meta">生成后可从后台任务打开裁剪</div>
           <neighborly-button variant="primary" class="gen-start-btn" @click="startGenerate" :disabled="!characterId">
             {{ characterId ? '开始生成' : '缺少角色数据' }}
           </neighborly-button>
@@ -85,8 +88,7 @@
             <div class="gen-spinner-ring"></div>
             <div class="gen-spinner-icon">🎨</div>
           </div>
-          <div class="gen-phase">{{ $ui(genPhaseText) }}</div>
-          <div class="gen-progress-hint">正在超速思考，请耐心等待...</div>
+          <div class="gen-phase">正在提交后台任务…</div>
         </div>
       </div>
           </Transition>
@@ -139,11 +141,13 @@ import { uiText, useDisplayMessage } from '../i18n/display.js'
 import NeighborlyModal from './ui/NeighborlyModal.vue'
 import NeighborlyTabs from './ui/NeighborlyTabs.vue'
 
-import { ref, shallowRef, reactive, computed, nextTick, watch, onMounted, onBeforeUnmount, onUnmounted } from 'vue'
+import { inject, ref, shallowRef, reactive, computed, nextTick, watch, onMounted, onBeforeUnmount, onUnmounted } from 'vue'
+import { useImageEditTasksStore } from '../stores/imageEditTasks.js'
 import { generateAvatar } from '../api/index.js'
 import NeighborlyButton from './ui/NeighborlyButton.vue'
 
 const props = defineProps({
+  initialSrc: { type: String, default: '' },
   title: String,
   showRecentTab: { type: Boolean, default: true },
   showGenerateTab: { type: Boolean, default: false },
@@ -206,8 +210,8 @@ function loadCropImage(src, request = ++imageRequest, crossOrigin = false) {
 // ── 生成头像状态 ──
 const genStatus = ref('idle') // idle | generating | error
 const genError = useDisplayMessage()
-const genPhaseText = ref('准备中...')
-let _genPhaseTimer = null
+const toast = inject('toast', () => {})
+const tasks = useImageEditTasksStore()
 
 const isGenerating = computed(() => genStatus.value === 'generating')
 const closeDisabled = computed(() => cropSaving.value || (isGenerating.value && !props.allowCloseDuringGeneration))
@@ -219,30 +223,8 @@ function tryClose() {
 }
 
 function beforeClose() {
-  if (cropImage.value) { cancelCrop(); return false }
+  if (!props.initialSrc && cropImage.value) { cancelCrop(); return false }
   return true
-}
-
-const genPhaseMessages = [
-  '正在分析角色人格...',
-  '构思画面构图...',
-  '生成画面描述...',
-  '提交绘图引擎...',
-  '引擎正在绘制中...',
-  '即将完成...',
-]
-
-function cycleGenPhase(startIdx = 0) {
-  let idx = startIdx
-  genPhaseText.value = genPhaseMessages[idx]
-  _genPhaseTimer = setInterval(() => {
-    idx = (idx + 1) % genPhaseMessages.length
-    genPhaseText.value = genPhaseMessages[idx]
-  }, 6000)
-}
-
-function stopPhaseCycle() {
-  if (_genPhaseTimer) { clearInterval(_genPhaseTimer); _genPhaseTimer = null }
 }
 
 // 选择器打开期间支持直接粘贴图片（上传 / 最近图片 / 裁剪阶段都可用）
@@ -255,22 +237,31 @@ function onPaste(e) {
   loadImageFromFile(file)
 }
 
-onMounted(() => { modalVisible.value = true; document.addEventListener('paste', onPaste) })
+onMounted(() => {
+  modalVisible.value = true
+  if (props.initialSrc) loadCropImage(props.initialSrc, undefined, true)
+  else document.addEventListener('paste', onPaste)
+})
 onBeforeUnmount(() => { disposed = true; cancelImageLoad() })
 onUnmounted(() => {
   document.removeEventListener('paste', onPaste)
-  stopPhaseCycle()
 })
 
 async function startGenerate() {
   if (!props.characterId || genStatus.value === 'generating') return
   genStatus.value = 'generating'
   genError.value = ''
-  cycleGenPhase(0)
+  const id = props.characterId
 
   try {
-    const result = await (props.generateHandler ? props.generateHandler() : generateAvatar(props.characterId))
-    stopPhaseCycle()
+    const result = await (props.generateHandler ? props.generateHandler() : generateAvatar(id))
+    if (result?.task_id) {
+      void tasks.refresh()
+      toast(uiText('头像已转入后台任务，完成后可从列表裁剪'), 'info')
+      genStatus.value = 'idle'
+      if (!disposed && id === props.characterId) tryClose()
+      return
+    }
 
     if (disposed || !modalVisible.value) return
     if (result?.success && result.images?.length > 0) {
@@ -280,13 +271,12 @@ async function startGenerate() {
       loadCropImage(imgData.base64 || imgData.url, imageRequest, !imgData.base64)
     } else {
       genStatus.value = 'idle'
-      genError.value = result?.error || (() => uiText('图像生成失败，请重试'))
+      genError.value = result?.error ? () => uiText(result.error) : (() => uiText('图像生成失败，请重试'))
     }
   } catch (err) {
-    stopPhaseCycle()
     if (disposed || !modalVisible.value) return
     genStatus.value = 'idle'
-    genError.value = err.message || (() => uiText('生成失败，请检查后端服务'))
+    genError.value = err.message ? () => uiText(err.message) : (() => uiText('生成失败，请检查后端服务'))
     console.error('[avatar] generate failed:', err)
   }
 }
@@ -563,7 +553,7 @@ async function saveCrop() {
       modalVisible.value = false
     } else emit('save', base64)
   } catch (err) {
-    saveError.value = err.message || (() => uiText('头像保存失败，请重试'))
+    saveError.value = err.message ? () => uiText(err.message) : (() => uiText('头像保存失败，请重试'))
     console.error('[avatar] save crop failed:', err)
   } finally { cropSaving.value = false }
 }
