@@ -36,7 +36,7 @@
         <div class="ie-gap-heading">
           <label :for="gapSliderId">抠白强度 <strong>{{ gapStrength }}</strong></label>
           <span role="status">{{ gapStatus }}</span>
-          <linshe-button variant="icon" size="sm" aria-label="收起自动抠白" @click="closeGaps">✕</linshe-button>
+          <neighborly-button variant="icon" size="sm" aria-label="收起自动抠白" @click="closeGaps">✕</neighborly-button>
         </div>
         <input
           :id="gapSliderId" v-model.number="gapStrength" class="ie-gap-slider" type="range" min="0" max="100" step="1" aria-label="抠白强度"
@@ -45,13 +45,13 @@
         <div class="ie-gap-scale"><span>0 · 不抠</span><span>低抠大块 · 高抠碎白</span><span>100 · 碎白</span></div>
         <div class="ie-gap-footer">
           <p class="ie-gap-help"><i class="ie-gap-swatch" aria-hidden="true"></i>{{ gapPreview ? '正在预览抠后效果，保存后生效。' : '粉色区域将被整块抠透明。' }} 抠白按连通的白色块计算：强度低只动大块留白，调高强度才把更细碎的白色也整块抠掉。</p>
-          <linshe-button variant="ghost" size="sm" :disabled="editLocked || !gapPixelCount" @click="gapPreview = !gapPreview">{{ gapPreview ? '显示待抠标记' : '看抠后效果' }}</linshe-button>
+          <neighborly-button variant="ghost" size="sm" :disabled="editLocked || !gapPixelCount" @click="gapPreview = !gapPreview">{{ gapPreview ? '显示待抠标记' : '看抠后效果' }}</neighborly-button>
         </div>
         <p v-if="gapError" class="ie-gap-error" role="alert">{{ gapError }}</p>
       </section>
       <div class="ie-hint">{{ cropHint }}</div>
       <div class="ie-buttons">
-        <linshe-button variant="primary" size="sm" :loading="detecting" :disabled="!loaded || saving || cropping" @click="toggleGaps">
+        <neighborly-button variant="primary" size="sm" :loading="detecting" :disabled="!loaded || saving || cropping" @click="toggleGaps">
           <span class="ie-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72" />
@@ -65,8 +65,8 @@
             </svg>
           </span>
           自动抠白
-        </linshe-button>
-        <linshe-button variant="primary" size="sm" :disabled="editLocked" @click="toggleErase">
+        </neighborly-button>
+        <neighborly-button variant="primary" size="sm" :disabled="editLocked" @click="toggleErase">
           <span class="ie-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21" />
@@ -75,9 +75,9 @@
             </svg>
           </span>
           {{ eraseMode ? '点选抠白中' : '手动抠白' }}
-        </linshe-button>
+        </neighborly-button>
 
-        <linshe-button v-if="cropMode" variant="primary" size="sm" :disabled="editLocked" @click="toggleCrop">
+        <neighborly-button v-if="cropMode" variant="primary" size="sm" :disabled="editLocked" @click="toggleCrop">
           <span class="ie-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="6" cy="6" r="3" />
@@ -88,13 +88,13 @@
             </svg>
           </span>
           裁剪模式
-        </linshe-button>
+        </neighborly-button>
 
-        <linshe-button variant="ghost" size="sm" :disabled="(!canUndo && !(gapOpen && gapPixelCount)) || editLocked" @click="undoErase">{{ gapOpen && gapPixelCount ? '撤销抠白预览' : '撤销上一步' }}</linshe-button>
+        <neighborly-button variant="ghost" size="sm" :disabled="(!canUndo && !(gapOpen && gapPixelCount)) || editLocked" @click="undoErase">{{ gapOpen && gapPixelCount ? '撤销抠白预览' : '撤销上一步' }}</neighborly-button>
         <!-- 外部注入的操作（HiresFix / 上传图片 / 重新生成 / 微调提示词）：与主按钮同排 -->
         <slot name="actions" />
-        <linshe-button v-if="cropActive && !eraseMode" class="ie-primary" variant="primary" size="sm" :loading="cropping" :disabled="editLocked" @click="confirmCrop">确认裁剪</linshe-button>
-        <linshe-button v-else class="ie-primary" variant="primary" size="sm" :loading="saving" :disabled="(!dirty && !(gapOpen && gapPixelCount)) || editLocked" @click="save">{{ gapOpen && gapPixelCount ? '应用并保存' : '保存编辑' }}</linshe-button>
+        <neighborly-button v-if="cropActive && !eraseMode" class="ie-primary" variant="primary" size="sm" :loading="cropping" :disabled="editLocked" @click="confirmCrop">确认裁剪</neighborly-button>
+        <neighborly-button v-else class="ie-primary" variant="primary" size="sm" :loading="saving" :disabled="(!dirty && !(gapOpen && gapPixelCount)) || editLocked" @click="save">{{ gapOpen && gapPixelCount ? '应用并保存' : '保存编辑' }}</neighborly-button>
       </div>
     </div>
 
@@ -109,7 +109,7 @@
 <script setup>
 import { ref, shallowRef, reactive, computed, watch, onMounted, onBeforeUnmount, nextTick, useId, inject } from 'vue'
 import * as api from '../../api/index.js'
-import LinsheButton from '../ui/LinsheButton.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
 import TownPromptPanel from './TownPromptPanel.vue'
 import { applyWhiteGapStrength, normalizeWhiteGapStrength, MAX_WHITE_GAP_PIXELS } from '../../town/whiteGapDetection.js'
 
@@ -136,7 +136,7 @@ const props = defineProps({
 const emit = defineEmits(['saved', 'cropped', 'update:generationParams'])
 
 const frameEl = ref(null)
-const modalLayer = inject('linsheModalLayer', 1169)
+const modalLayer = inject('neighborlyModalLayer', 1169)
 const canvasEl = ref(null)
 const loaded = ref(false)
 const loadError = ref('')

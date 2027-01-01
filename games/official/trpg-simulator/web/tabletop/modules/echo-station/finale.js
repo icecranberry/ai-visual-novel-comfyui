@@ -24,7 +24,7 @@ export const endingFor = scene => {
 };
 // Attach the two outcomes to the existing, skippable chapter curtain.
 // Nothing can play until the destination and the ending have been saved.
-Hooks.on('linsheSceneTransitionStart', (scene, mode, curtain) => {
+Hooks.on('neighborlySceneTransitionStart', (scene, mode, curtain) => {
   const ending = endingFor(scene);
   if (mode !== 1 || !ending || canvas.sceneEffects.muted || !canvas.sceneEffects.strength) return;
   const past = ending === endings.past;
@@ -46,7 +46,7 @@ Hooks.on('linsheSceneTransitionStart', (scene, mode, curtain) => {
   }
   curtain.prepend(keepsake);
 });
-Hooks.on('linsheDrawBackdrop', (ctx, scene, seconds) => {
+Hooks.on('neighborlyDrawBackdrop', (ctx, scene, seconds) => {
   const ending = endingFor(scene);
   if (!ending) return;
   ctx.scale(scene.width / 1600, scene.height / 900);

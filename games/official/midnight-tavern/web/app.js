@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const sdk = window.LinSheGameSDK;
+  const sdk = window.NeighborlyGameSDK;
   const mix = window.TavernMix;
   const view = window.TavernView;
   const el = id => document.getElementById(id);

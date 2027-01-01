@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal v-model="open" title="本地部署指南" wide @after-leave="expanded = {}">
+  <neighborly-modal v-model="open" title="本地部署指南" wide @after-leave="expanded = {}">
     <div class="deployment-guide">
       <section class="hero">
         <h4>Gemma 4 写文，Anima 按需配图</h4>
@@ -50,15 +50,15 @@
               <th scope="row">交给 Agent</th>
               <td v-for="plan in plans" :key="plan.value">
                 <div class="plan-actions">
-                  <linshe-button
+                  <neighborly-button
                     :variant="plan.value === 'hybrid' ? 'primary' : 'secondary'"
                     size="sm"
                     :aria-label="'复制' + plan.label + '提示词'"
                     @click="copyPrompt(plan)"
                   >
                     复制提示词
-                  </linshe-button>
-                  <linshe-button
+                  </neighborly-button>
+                  <neighborly-button
                     variant="link"
                     size="sm"
                     :aria-expanded="!!expanded[plan.value]"
@@ -66,7 +66,7 @@
                     @click="expanded[plan.value] = !expanded[plan.value]"
                   >
                     {{ expanded[plan.value] ? '收起' : '预览' }}
-                  </linshe-button>
+                  </neighborly-button>
                 </div>
               </td>
             </tr>
@@ -83,13 +83,13 @@
         </template>
       </section>
     </div>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
 import { inject, ref } from 'vue'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheModal from './ui/LinsheModal.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
 import { deploymentBenchmark as benchmark, deploymentPlans as plans } from '../data/localDeployment.js'
 import { copyTextToClipboard } from '../utils/clipboard.js'
 

@@ -14,7 +14,10 @@ const LOCAL_PROFILE = Object.freeze({
 });
 
 function builtinProvider(kind) {
-  const prefix = kind === 'reranker' ? 'LINSHE_RERANK_' : 'LINSHE_EMBED_';
+  const suffix = kind === 'reranker' ? 'RERANK_' : 'EMBED_';
+  const primary = 'NEIGHBORLY_' + suffix;
+  // Select a complete namespace so a legacy key never follows a new endpoint.
+  const prefix = ['URL', 'KEY', 'MODEL'].some(field => process.env[primary + field]) ? primary : 'LINSHE_' + suffix;
   if (!process.env[prefix + 'URL'] && !process.env[prefix + 'KEY'] && !process.env[prefix + 'MODEL']) return bundledProvider(kind);
   return { enabled: true, provider: 'custom', timeoutMs: 8000,
     baseURL: process.env[prefix + 'URL'], model: process.env[prefix + 'MODEL'], apiKey: process.env[prefix + 'KEY'] };

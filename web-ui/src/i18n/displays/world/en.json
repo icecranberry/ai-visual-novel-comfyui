@@ -314,7 +314,7 @@
   "当前请求没有角色标签来源；标签筛选按空标签集合处理，不猜测 ST 标签": "No character tags in this request. Filters use an empty set without inferring ST tags.",
   "条目 {0} 格式错误": "Invalid format for entry {0}",
   "条目 UID 重复：{0}": "Duplicate entry UID: {0}",
-  "{0}: 自动化 ID 已保留；ST Quick Reply 脚本不在邻舍执行": "{0}: Automation ID kept. Linshe does not run ST Quick Reply scripts.",
+  "{0}: 自动化 ID 已保留；ST Quick Reply 脚本不在邻舍执行": "{0}: Automation ID kept. Neighborly does not run ST Quick Reply scripts.",
   "{0}: Outlet 名称为空，不会自动注入": "{0}: An unnamed Outlet won’t be inserted automatically.",
   "全局变量宏 {0} 依赖 ST 用户变量，已原样保留": "Macro {0} needs ST user variables and was kept as written.",
   "未支持的宏 {0} 已原样保留": "Unsupported macro {0} kept as written.",

@@ -2,7 +2,7 @@
   <section class="clothing-preview" aria-label="上身效果" :aria-busy="!!pending">
     <div class="preview-heading">
       <h3>上身效果</h3>
-      <linshe-button v-if="appearance.trim()" variant="link" size="sm" :disabled="!!pending" @click="generate">{{ error || imageError ? '重试预览' : image ? '再看一张' : '更新预览' }}</linshe-button>
+      <neighborly-button v-if="appearance.trim()" variant="link" size="sm" :disabled="!!pending" @click="generate">{{ error || imageError ? '重试预览' : image ? '再看一张' : '更新预览' }}</neighborly-button>
     </div>
     <div class="preview-frame">
       <Transition name="preview-fade" mode="out-in">
@@ -34,7 +34,7 @@
 import { ref, watch } from 'vue'
 import * as api from '../../api/index.js'
 import { useClothingPreview } from '../../composables/useClothingPreview.js'
-import LinsheButton from '../ui/LinsheButton.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
 import ImageLightbox from '../ImageLightbox.vue'
 
 const props = defineProps({

@@ -643,7 +643,7 @@ export function drawStudioFrame(ctx, photo, recipe, { x, y, w, h, W, H, s, botto
   // Traditional mounts stay outside the photo; comic compositions are handled above.
   ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.rect(x, y, w, h); ctx.clip('evenodd')
   if (recipe.frame === 'white') {
-    inkText(ctx, 'LINSHE', x, y * .53, y * .7, ink)
+    inkText(ctx, 'NEIGHBORLY', x, y * .53, y * .7, ink)
     ctx.fillStyle = orange; ctx.fillRect(W - x - y * .8, y * .16, y * .8, y * .62)
     inkText(ctx, '01', W - x - y * .4, y * .48, y * .42, ink, 'center')
     ctx.fillStyle = ink; ctx.fillRect(x, H - bottom * .78, w, Math.max(1, s * .006))
@@ -659,7 +659,7 @@ export function drawStudioFrame(ctx, photo, recipe, { x, y, w, h, W, H, s, botto
     inkText(ctx, 'FIELD NOTES', x, y * .5, y * .42, '#3c2b1d')
     inkText(ctx, '004', W - x, y * .5, y * .52, '#3c2b1d', 'right')
     stamp(ctx, x + bottom * .9, H - bottom * .52, bottom * .78, 'ARCHIVE', '#8d281f')
-    inkText(ctx, 'COLLECTED / LINSHE', W - x, H - bottom * .42, bottom * .17, '#3c2b1d', 'right', w * .54)
+    inkText(ctx, 'COLLECTED / NEIGHBORLY', W - x, H - bottom * .42, bottom * .17, '#3c2b1d', 'right', w * .54)
     ctx.strokeStyle = '#4a3525'; ctx.lineWidth = Math.max(1, s * .002)
     ctx.strokeRect(x * .5, y * .25, W - x, H - y * .5)
   }
@@ -727,7 +727,7 @@ export function drawStudioFrame(ctx, photo, recipe, { x, y, w, h, W, H, s, botto
     ctx.strokeStyle = '#393432'; ctx.lineWidth = Math.max(1, s * .002)
     for (let i = 0; i < 25; i++) { ctx.beginPath(); ctx.arc(W * .5, H * .5, s * (.32 + i * .025), 0, Math.PI * 2); ctx.stroke() }
     ctx.fillStyle = '#ee4d32'; ctx.fillRect(x * .2, y * .18, W - x * .4, y * .55)
-    inkText(ctx, 'LINSHE RECORDS', W / 2, y * .45, y * .34, '#f8edda', 'center', w * .9)
+    inkText(ctx, 'NEIGHBORLY RECORDS', W / 2, y * .45, y * .34, '#f8edda', 'center', w * .9)
     ctx.fillStyle = '#22262a'; ctx.fillRect(0, H - bottom * .9, W, bottom * .9)
     inkText(ctx, 'SIDE A', x, H - bottom * .53, bottom * .52, '#f5d64d', 'left', w * .62)
     inkText(ctx, '33⅓ RPM', W - x, H - bottom * .5, bottom * .2, '#f8edda', 'right')

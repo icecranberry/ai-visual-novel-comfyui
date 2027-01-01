@@ -52,7 +52,7 @@
               </div>
             </div>
             <div class="media-category">
-              <linshe-tabs
+              <neighborly-tabs
                 variant="comic"
                 :model-value="activeCategory"
                 :options="categoryOptions"
@@ -65,7 +65,7 @@
         <div class="media-deck-channels">
           <span v-if="activeCategory !== 'traditional'" class="channel-label">收听频道</span>
           <div class="tabs-scroll" @wheel="scrollChannelTabs">
-            <linshe-tabs
+            <neighborly-tabs
               variant="comic"
               size="sm"
               :model-value="activeOutlet ?? 'all'"
@@ -94,7 +94,7 @@
         >
           <span class="filter-label">话题分区</span>
           <div class="tabs-scroll">
-            <linshe-tabs
+            <neighborly-tabs
               variant="comic"
               size="sm"
               :model-value="activeBoard ?? 'all'"
@@ -607,7 +607,7 @@ import { uiText, useDisplayMessage } from '../i18n/display.js'
 import { useMediaText, mediaCount as formatNum, mediaError, mediaInterval } from '../i18n/media.js'
 import * as api from '../api/index.js'
 import MediaGameButton from '../components/media/MediaGameButton.vue'
-import LinsheTabs from '../components/ui/LinsheTabs.vue'
+import NeighborlyTabs from '../components/ui/NeighborlyTabs.vue'
 import MediaPostDetail from '../components/media/MediaPostDetail.vue'
 import MediaSettingsModal from '../components/MediaSettingsModal.vue'
 import MediaAvatarSettingsModal from '../components/MediaAvatarSettingsModal.vue'

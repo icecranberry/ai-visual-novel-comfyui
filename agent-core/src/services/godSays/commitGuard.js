@@ -10,7 +10,7 @@ export function godCommitGuard(req, res, next) {
   catch (err) { res.status(409).json({ error: err.message }); }
 }
 export function assertGodCommit(req) {
-  const key = req.get('X-Linshe-God-Operation');
+  const key = req.get('X-Neighborly-God-Operation') ?? req.get('X-Linshe-God-Operation');
   const check = key && guards.get(key);
   if (check) check();
 }

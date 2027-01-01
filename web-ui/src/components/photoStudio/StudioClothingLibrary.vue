@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal v-model="visible" title="服装 tag 库" variant="film" full full-height :transition-ms="300" body-class="modal-workspace-body">
+  <neighborly-modal v-model="visible" title="服装 tag 库" variant="film" full full-height :transition-ms="300" body-class="modal-workspace-body">
     <template #title-icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M9.5 6a2.5 2.5 0 1 1 4 2c-1 .7-1.5 1.1-1.5 2.5V12M12 12 3.2 17.3A1.5 1.5 0 0 0 4 20h16a1.5 1.5 0 0 0 .8-2.7L12 12Z" /></svg></template>
     <template #header-extra><span class="modal-header-stat">{{ slotKey === 'first' ? '主角' : '搭档' }}<strong class="modal-header-stat-value">{{ tags.length }} / 32</strong></span></template>
     <template #close="{ close }"><studio-button variant="icon" aria-label="关闭服装库" @click="close()">×</studio-button></template>
@@ -39,7 +39,7 @@
       </section>
     </div>
     <template #footer><span class="wardrobe-footer-note">只用于本次拍摄，不改写角色衣柜。</span><studio-button variant="primary" :loading="busy" :disabled="busy || (!tags.length && !brief.trim())" @click="apply">{{ busy ? '正在翻译服装' : '用于本次拍摄' }}</studio-button></template>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
@@ -49,7 +49,7 @@ import { searchClothes } from '../../utils/clothingSearch.js'
 import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 import { changeCounter } from '../../stores/mods.js'
 import { getClothingLibrary, generateStudioClothingDraft } from '../../api/index.js'
-import LinsheModal from '../ui/LinsheModal.vue'
+import NeighborlyModal from '../ui/NeighborlyModal.vue'
 import StudioInput from './StudioInput.vue'
 import StudioFilterOptions from './StudioFilterOptions.vue'
 import StudioButton from './StudioButton.vue'

@@ -51,7 +51,7 @@
           <!-- 版式切换 -->
           <div class="share-style-bar" role="radiogroup" aria-label="分享图版式">
             <span class="share-style-label">版式</span>
-            <linshe-button
+            <neighborly-button
               v-for="s in styles"
               :key="s.id"
               variant="chip"
@@ -59,11 +59,11 @@
               :active="activeStyle === s.id"
               :disabled="rendering"
               @click="switchStyle(s.id)"
-            >{{ s.label }}</linshe-button>
+            >{{ s.label }}</neighborly-button>
           </div>
 
           <footer class="share-panel-actions">
-            <linshe-button
+            <neighborly-button
               class="share-action"
               variant="primary"
               size="lg"
@@ -88,9 +88,9 @@
               <template v-else>
                 <span>生成中</span>
               </template>
-            </linshe-button>
+            </neighborly-button>
 
-            <linshe-button
+            <neighborly-button
               class="share-action"
               variant="secondary"
               size="lg"
@@ -116,7 +116,7 @@
               <template v-else>
                 <span>生成中</span>
               </template>
-            </linshe-button>
+            </neighborly-button>
           </footer>
         </div>
       </div>
@@ -127,7 +127,7 @@
 <script setup>
 import { vScanForeground } from '../composables/scanSnapshot.js'
 import { ref, reactive, computed, watch, onMounted, onBeforeUnmount, nextTick, inject } from 'vue'
-import LinsheButton from './ui/LinsheButton.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 import { emitMomentShareExported } from '../utils/characterReactionProducers.js'
 import {
   renderMomentShareCard,

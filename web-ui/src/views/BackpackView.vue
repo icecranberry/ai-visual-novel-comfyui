@@ -2,11 +2,11 @@
   <div class="backpack-view">
     <!-- ══ Top Bar ══ -->
     <div class="backpack-topbar">
-      <linshe-button variant="icon" class="topbar-btn" @click="onBack">
+      <neighborly-button variant="icon" class="topbar-btn" @click="onBack">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="15 18 9 12 15 6"/>
         </svg>
-      </linshe-button>
+      </neighborly-button>
       <span class="topbar-title">背包</span>
       <!-- 宝箱冷却中：大卡收起，顶栏只显示剩余时间 -->
       <div v-if="store.chestLoaded && !store.chest.canOpen" class="topbar-chest-timer" title="宝箱状态">
@@ -42,11 +42,11 @@
               <template v-if="!chestProcessActive">每日宝箱已就绪</template>
             </div>
 
-            <linshe-button
+            <neighborly-button
               variant="primary" size="lg" block
               :disabled="chestProcessActive"
               @click="onOpenChest"
-            >{{ chestButtonLabel }}</linshe-button>
+            >{{ chestButtonLabel }}</neighborly-button>
             <p class="bp-chest-hint">{{ $ui('每 {0} 小时可开启一次', [store.chest.cooldownHours || 16]) }}</p>
           </section>
         </Transition>
@@ -86,7 +86,7 @@
                   </span>
                 </div>
               </div>
-              <linshe-button
+              <neighborly-button
                 class="effect-remove"
                 variant="ghost" tone="danger" size="sm"
                 :loading="removingEffectId === ef.id"
@@ -99,7 +99,7 @@
                   <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>
                 </svg>
                 <span>移除</span>
-              </linshe-button>
+              </neighborly-button>
             </article>
           </TransitionGroup>
 
@@ -145,8 +145,8 @@
 
           <TransitionGroup v-else name="item-list" tag="div" class="bp-items-grid">
             <BackpackItemCard v-for="item in store.items" :key="item.id" :item="item" @activate="openDetail(item)">
-              <linshe-button size="sm" variant="ghost" tone="danger" @click.stop="onDiscard(item)">丢弃</linshe-button>
-              <linshe-button size="sm" variant="primary" :disabled="item.status !== 'ready'" @click.stop="startUse(item)">使用</linshe-button>
+              <neighborly-button size="sm" variant="ghost" tone="danger" @click.stop="onDiscard(item)">丢弃</neighborly-button>
+              <neighborly-button size="sm" variant="primary" :disabled="item.status !== 'ready'" @click.stop="startUse(item)">使用</neighborly-button>
             </BackpackItemCard>
           </TransitionGroup>
         </section>
@@ -182,7 +182,7 @@ import { recipients } from '../composables/useBackpackActions.js'
 import { computed, inject, onMounted, onUnmounted } from 'vue'
 import { locale, characterLabel } from '../i18n/index.js'
 import { useRouter } from 'vue-router'
-import LinsheButton from '../components/ui/LinsheButton.vue'
+import NeighborlyButton from '../components/ui/NeighborlyButton.vue'
 import BackpackItemCard from '../components/BackpackItemCard.vue'
 import BackpackRecoveryCard from '../components/BackpackRecoveryCard.vue'
 import ChestSvg from '../components/ChestSvg.vue'

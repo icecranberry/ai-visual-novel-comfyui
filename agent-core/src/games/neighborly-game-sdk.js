@@ -1,6 +1,11 @@
-/* LinSheGameSDK v1: automatically injected before the game's own scripts. */
+/* NeighborlyGameSDK v1: automatically injected before the game's own scripts. */
 (() => {
-  if (window.LinSheGameSDK) return;
+  if (window.NeighborlyGameSDK) return;
+  // Preserve the single channel if an existing game loaded the v1 SDK first.
+  if (window.LinSheGameSDK) {
+    window.NeighborlyGameSDK = window.LinSheGameSDK;
+    return;
+  }
   const pending = new Map(), listeners = new Map(); let sequence = 0, artworkSequence = 0, channel, hostOrigin;
   const ready = new Promise((resolve, reject) => {
     const timeout = setTimeout(() => reject(new Error('请从邻舍游戏中心打开游戏，或重试连接')), 10000);
@@ -29,7 +34,7 @@
       window.parent.postMessage({ type: 'linshe:rpc', channel, id, method, args }, hostOrigin);
     });
   }
-  window.LinSheGameSDK = Object.freeze({
+  window.NeighborlyGameSDK = window.LinSheGameSDK = Object.freeze({
     ready,
     on(type, callback) { const group = listeners.get(type) || new Set(); group.add(callback); listeners.set(type, group); return () => group.delete(callback); },
     bridge: { call: (toolName, args = {}) => rpc('bridge', { toolName, args }) },

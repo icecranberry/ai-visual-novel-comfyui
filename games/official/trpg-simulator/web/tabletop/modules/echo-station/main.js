@@ -9,7 +9,7 @@ import { currentDicePresentation } from '../../dice-tray.js';
 import { aimAt, discovery as showDiscovery } from './station-effects.js';
 const id = 'echo-station';
 const sceneId = 'echoPlatform0001';
-Hooks.on('linsheDrawAtmosphere', (ctx, scene, seconds) => guide?.point(ctx, seconds));
+Hooks.on('neighborlyDrawAtmosphere', (ctx, scene, seconds) => guide?.point(ctx, seconds));
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const locations = [
   { key: 'ticket', label: '售票窗', door: 'officeDoor', side: '左', skill: '侦查',
@@ -36,14 +36,14 @@ Hooks.on('getMapNoteActions',(scene,actions)=>{
   for (const {key,label} of hall ? locations : platformSites) {
     if (hall && !scene.notes.get(key)?.entryId) continue;
     const record=!hall && platformRecord(scene,key);
-    if (!hall && (game.linshe.authoring || !game.user.isGM && !record)) continue;
+    if (!hall && (game.neighborly.authoring || !game.user.isGM && !record)) continue;
     actions.set(key,{
       area:hall && (scene.background?.src!=='modules/echo-station/hall.svg' ||
         canvas.weather.keeperSet || canvas.weather.pinned) ? null : objects[key],
       done:hall ? found.includes(key) : !!record,
       open() {
         if (record) return ui.notifications.info(record.content,{scene:scene.id});
-        if (working || game.linshe.authoring || !game.user.isGM || !pendingSites(scene).some(s=>s.key===key)) return;
+        if (working || game.neighborly.authoring || !game.user.isGM || !pendingSites(scene).some(s=>s.key===key)) return;
         if (guide?.active && hall) guide.choose(key);
         else chosenSite=key;
         Hooks.callAll('refreshTableAction');
@@ -56,7 +56,7 @@ Hooks.on('getMapNoteActions',(scene,actions)=>{
 // Earlier saves contain their own copy of the station manual. Update its
 // original instructions in the reader without writing to the saved journal.
 Hooks.on('renderRecordSheet',(sheet,root)=>{
-  if (game.linshe.authoring || sheet.document?.id!=='stationBriefing1') return;
+  if (game.neighborly.authoring || sheet.document?.id!=='stationBriefing1') return;
   for (const p of root.querySelectorAll('.journal-pages p')) {
     if (p.childElementCount) continue;
     const text=p.textContent;
@@ -116,7 +116,7 @@ Hooks.once('init', () => {
 
 // Skip only the presentation of our saved investigations. Free rolls, other
 // modules and the processing of the chat message itself remain untouched.
-Hooks.on('linsheShowMessageDice', message => {
+Hooks.on('neighborlyShowMessageDice', message => {
   if (message.getFlag(id, 'site') && message.getFlag('linshe', 'check') && game.settings.get(id, 'instantCheck')) return false;
 });
 
@@ -229,7 +229,7 @@ async function searchRoom(scene, token, site) {
   });
   message.notify();
   discovery.notify();
-  Hooks.callAll('linsheSkillCheck', token.actor, { ...check, roll, content }, roll);
+  Hooks.callAll('neighborlySkillCheck', token.actor, { ...check, roll, content }, roll);
   await currentDicePresentation();
   if (canvas.scene !== scene || document.hidden) return;
   showDiscovery(scene, site.key, check.success);
@@ -274,7 +274,7 @@ async function investigate(scene, token = investigator(), choice) {
 }
 
 Hooks.on('getSceneControlButtons', controls => {
-  if (!game.user.isGM || game.linshe.authoring) return;
+  if (!game.user.isGM || game.neighborly.authoring) return;
   controls.tokens.tools.investigate = { name: 'investigate', title: '调查', button: true, onClick: () => perform(investigate) };
 });
 Hooks.on('moveToken', (doc, movement, operation, user) => {
@@ -285,7 +285,7 @@ Hooks.on('moveToken', (doc, movement, operation, user) => {
   }
 });
 Hooks.on('getTableAction', (command, scene) => {
-  if (game.linshe.authoring || !game.user.isGM || (scene.id !== sceneId && !scene.getFlag(id, 'ending'))) return;
+  if (game.neighborly.authoring || !game.user.isGM || (scene.id !== sceneId && !scene.getFlag(id, 'ending'))) return;
   const remaining = pendingSites(scene);
   aimAt(null,null);
   const token = investigator(remaining);
@@ -347,7 +347,7 @@ Hooks.on('renderTableClues', (list, ticket) => {
     const detail = site.clue || endingMessage()?.content || '信的去向已经决定。';
     const receipt = site.skill && stationReceipt(site);
     const trace = receipt ? [receipt.test, receipt.grade, receipt.cost].join(' · ') + '\n' : '';
-    const review = receipt && game.linshe.finishGuide && game.user.isGM;
+    const review = receipt && game.neighborly.finishGuide && game.user.isGM;
     list.append(ticket(site.label, trace + detail, review ? '看原票' : '已录',
       review ? () => showTicket(site, stationReceipt(site)) : undefined));
   }
@@ -394,19 +394,19 @@ Hooks.on('renderTableStory', panel => {
   }
   panel.append(log);
 });
-Hooks.on('linsheSceneTransitionStart', (scene, mode, curtain) => {
-  if (scene.id === sceneId && mode === 1 && game.linshe.mapPlay) curtain.classList.add('corner-title');
+Hooks.on('neighborlySceneTransitionStart', (scene, mode, curtain) => {
+  if (scene.id === sceneId && mode === 1 && game.neighborly.mapPlay) curtain.classList.add('corner-title');
 });
 Hooks.once('ready', async () => {
-  if (game.linshe.authoring) return;
-  if (game.linshe.finishGuide && game.user.isGM && game.scenes.has(sceneId)) {
+  if (game.neighborly.authoring) return;
+  if (game.neighborly.finishGuide && game.user.isGM && game.scenes.has(sceneId)) {
     guide = mountStationGuide(sceneId, locations);
     guide.enable();
     return;
   }
   if (canvas.scene?.id === sceneId && !canvas.scene.getFlag(id, 'discovered')?.length) {
     const hall = canvas.scene;
-    if (game.linshe.mapPlay) await canvas.playTransition(hall);
+    if (game.neighborly.mapPlay) await canvas.playTransition(hall);
     if (canvas.scene !== hall || document.hidden) return;
     ui.notifications.info('点地点名或桌上的物件查看资料。两侧房间都能先查。', { scene: sceneId });
   }

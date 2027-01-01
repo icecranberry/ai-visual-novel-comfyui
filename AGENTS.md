@@ -22,11 +22,13 @@ Avoid unnecessary secondary labels and descriptions. Let the layout do the expla
 
 ### 术语与文案
 
+国际版中文产品名为「邻舍.EXE」，其他语言统一使用 `Neighborly.EXE`，简称 `Neighborly`。代码内部统一使用 `Neighborly` 命名，兼容已发布的接口与存量数据。
+
 「邻舍」仅用于产品名（「邻舍.EXE」及其简称「邻舍」）和正式专名（如「邻舍日报」「邻舍小镇」）。人物统一称「角色」，在明确的玩法或叙事语境中按实际身份称「居民」「调查员」「守秘人」等。界面、提示词和文档使用同一口径，按实际指代逐处修改。
 
 ### 游戏模块 UI 例外
 
-整个游戏模块（`web-ui/src/views/GameCenter.vue`、`GamePlayer.vue`、`web-ui/src/games/` 与 `games/official/`）按用户要求独立制作 UI，不使用任何 Linshe 组件。游戏中心沿用本地 `game-test` 分支的游戏馆风格及 `GameAction` / `GameOverlay`，独立游戏保持各自视觉语言。主站其他页面继续遵循下方统一组件约定。窗口、页签和页面切换保留300ms过渡，关闭动画完成后再卸载。
+整个游戏模块（`web-ui/src/views/GameCenter.vue`、`GamePlayer.vue`、`web-ui/src/games/` 与 `games/official/`）按用户要求独立制作 UI，不使用任何 Neighborly 组件。游戏中心沿用本地 `game-test` 分支的游戏馆风格及 `GameAction` / `GameOverlay`，独立游戏保持各自视觉语言。主站其他页面继续遵循下方统一组件约定。窗口、页签和页面切换保留300ms过渡，关闭动画完成后再卸载。
 
 ## 游戏模块构建与试玩验收
 
@@ -46,69 +48,69 @@ Avoid unnecessary secondary labels and descriptions. Let the layout do the expla
 4. 按钮、输入框、选择框、开关和弹窗继续遵循下方统一组件约定；配色、尺寸和反馈沿用 `docs/design-system.md` 与现有 token。
 5. 修改完成后，对照点击 NPC 打开的对话框检查视觉一致性，并验证桌面、移动端及暖色 / 暗夜主题。
 
-## 统一组件（Linshe）
+## 统一组件（Neighborly）
 
-按钮、输入框、选择框、开关、分段选择与弹窗一律使用 `web-ui/src/components/ui/` 下的 Linshe 组件，禁止写裸 `<button>` / `<input>` / `<select>` 或遮罩面板皮肤。
+按钮、输入框、选择框、开关、分段选择与弹窗一律使用 `web-ui/src/components/ui/` 下的 Neighborly 组件，禁止写裸 `<button>` / `<input>` / `<select>` 或遮罩面板皮肤。
 
-以下各小节只写**接入口径**（引入方式、prop 行为、特例白名单、改哪个文件）；皮肤语言（软糖立体 / 软糖凹陷）、变体语义、色值与 token 归属以 `docs/design-system.md`「Linshe 表单控件层」为准，不要在本文件重复描述。
+以下各小节只写**接入口径**（引入方式、prop 行为、特例白名单、改哪个文件）；皮肤语言（软糖立体 / 软糖凹陷）、变体语义、色值与 token 归属以 `docs/design-system.md`「Neighborly 表单控件层」为准，不要在本文件重复描述。
 
-## 按钮（LinsheButton）
+## 按钮（NeighborlyButton）
 
-web-ui 中所有常规按钮必须使用统一组件 `web-ui/src/components/ui/LinsheButton.vue`，禁止写裸 `<button>` 标签或全局 button 样式。
+web-ui 中所有常规按钮必须使用统一组件 `web-ui/src/components/ui/NeighborlyButton.vue`，禁止写裸 `<button>` 标签或全局 button 样式。
 
-1. 引入：`import LinsheButton from '.../components/ui/LinsheButton.vue'`，模板中写 `<linshe-button>`
+1. 引入：`import NeighborlyButton from '.../components/ui/NeighborlyButton.vue'`，模板中写 `<neighborly-button>`
 2. 按层级选 variant：`primary`（主操作实心，每屏至多一个）/ `secondary`（默认）/ `danger`（危险操作）/ `ghost`（弱操作）/ `icon`（圆形图标钮，如弹窗关闭 ✕）/ `chip`（胶囊选择、页签，配 `:active`）/ `link`（文字链接）；尺寸用 `size="sm|md|lg"`；各变体的皮肤与色值见设计系统
 3. 禁用与加载用 `:disabled` / `loading` prop，不要手写禁用样式
 4. 特殊交互元素（长按手势、动态配色、整卡热区、下拉菜单项、已有独立设计的控件）不套组件：用 `<div role="button" tabindex="0">` + 自包含样式，补齐 `cursor/text-align` 等基础属性，禁用态用 `.is-disabled` class + `aria-disabled` + 点击守卫
-5. 调整按钮风格只改 `LinsheButton.vue`，不要在各页面里覆盖组件皮肤
+5. 调整按钮风格只改 `NeighborlyButton.vue`，不要在各页面里覆盖组件皮肤
 
-## 输入框（LinsheInput）
+## 输入框（NeighborlyInput）
 
-web-ui 中所有文本输入框 / 文本域统一使用组件 `web-ui/src/components/ui/LinsheInput.vue`，禁止手写 input/textarea 皮肤样式（背景、边框、圆角、focus 光环等）。
+web-ui 中所有文本输入框 / 文本域统一使用组件 `web-ui/src/components/ui/NeighborlyInput.vue`，禁止手写 input/textarea 皮肤样式（背景、边框、圆角、focus 光环等）。
 
-1. 引入：`import LinsheInput from '.../components/ui/LinsheInput.vue'`，模板中写 `<linshe-input>`；文本域用 `type="textarea"`（配 `rows`）
+1. 引入：`import NeighborlyInput from '.../components/ui/NeighborlyInput.vue'`，模板中写 `<neighborly-input>`；文本域用 `type="textarea"`（配 `rows`）
 2. `v-model` 与原生一致，支持 `.number` / `.trim` 修饰符；`id`、`min/max/step`、`maxlength`、`autocomplete`、`@keyup.enter` 等原生属性和事件直接透传；`ref` 拿到组件实例，已 expose `focus()` / `blur()` / `select()`
-3. 尺寸用 `size="sm|md|lg"`（与 LinsheButton 对齐）；校验错误态用 `invalid` prop（红色描边），不要手写 `.xx-error` 样式；禁用用 `:disabled`
+3. 尺寸用 `size="sm|md|lg"`（与 NeighborlyButton 对齐）；校验错误态用 `invalid` prop（红色描边），不要手写 `.xx-error` 样式；禁用用 `:disabled`
 4. 组件上遗留的 `class="fi"` 只承担部分页面的表单间距（margin/width）布局，新页面不要依赖它
 5. 特殊输入界面不套组件，保持自包含样式：聊天主输入框（`.chat-input`）、信纸 textarea（`.paper-textarea`）、透明嵌入输入（`.vn-input`、`.fav-input`、日程筛选胶囊搜索）、深色玻璃输入（TavernView `.inline-input`）、测试画风折叠输入（`.free-scene-textarea`）、提示词预览盒（`.generated-prompt-box`）
-6. 需要自动增高、或收起时单行省略的长文本域用 `LinsheAutoTextarea.vue`（`collapsible` / `min-height`，SettingsView 在用），不要自己写 auto-resize
-7. 调整输入框风格只改 `LinsheInput.vue`；`App.vue` 里的全局 `input, textarea` 样式只是少数未组件化控件的兜底
+6. 需要自动增高、或收起时单行省略的长文本域用 `NeighborlyAutoTextarea.vue`（`collapsible` / `min-height`，SettingsView 在用），不要自己写 auto-resize
+7. 调整输入框风格只改 `NeighborlyInput.vue`；`App.vue` 里的全局 `input, textarea` 样式只是少数未组件化控件的兜底
 
-## 选择框（LinsheSelect）
+## 选择框（NeighborlySelect）
 
-web-ui 中所有下拉选择统一使用组件 `web-ui/src/components/ui/LinsheSelect.vue`（原 `DropdownSelect.vue` 已改名收编），禁止手写 `<select>` 或下拉皮肤样式。
+web-ui 中所有下拉选择统一使用组件 `web-ui/src/components/ui/NeighborlySelect.vue`（原 `DropdownSelect.vue` 已改名收编），禁止手写 `<select>` 或下拉皮肤样式。
 
-1. 引入：`import LinsheSelect from '.../components/ui/LinsheSelect.vue'`，模板中写 `<linshe-select>`；`v-model` 绑定选中值，`options` 为 `{ label, value }` 数组
-2. 触发器与 LinsheInput 同皮肤；尺寸用 `size="sm|md|lg"`（与按钮/输入框对齐）；禁用用 `:disabled`
+1. 引入：`import NeighborlySelect from '.../components/ui/NeighborlySelect.vue'`，模板中写 `<neighborly-select>`；`v-model` 绑定选中值，`options` 为 `{ label, value }` 数组
+2. 触发器与 NeighborlyInput 同皮肤；尺寸用 `size="sm|md|lg"`（与按钮/输入框对齐）；禁用用 `:disabled`
 3. `searchable` 开启搜索过滤；`allow-free-input` 允许自由输入（输入即值，选项仅作联想）；`ref` 拿到组件实例，已 expose `open()`（程序化展开，如获取模型列表后自动弹出）
-4. 特殊下拉界面（已有独立设计的胶囊搜索等）不套组件；调整选择框风格只改 `LinsheSelect.vue`，不要在各页面里覆盖组件皮肤
+4. 特殊下拉界面（已有独立设计的胶囊搜索等）不套组件；调整选择框风格只改 `NeighborlySelect.vue`，不要在各页面里覆盖组件皮肤
 
-## 开关（LinsheSwitch）
+## 开关（NeighborlySwitch）
 
-web-ui 中所有拨动开关（toggle switch）统一使用组件 `web-ui/src/components/ui/LinsheSwitch.vue`，禁止手写 `input[type=checkbox]` + slider 的开关皮肤（全局 `.switch`、`.toggle-switch`、`.lora-toggle-switch`、`.lora-enable-toggle`、MemorySettingsView 局部 `.switch` 等旧实现已全部收口删除）。
+web-ui 中所有拨动开关（toggle switch）统一使用组件 `web-ui/src/components/ui/NeighborlySwitch.vue`，禁止手写 `input[type=checkbox]` + slider 的开关皮肤（全局 `.switch`、`.toggle-switch`、`.lora-toggle-switch`、`.lora-enable-toggle`、MemorySettingsView 局部 `.switch` 等旧实现已全部收口删除）。
 
-1. 引入：`import LinsheSwitch from '.../components/ui/LinsheSwitch.vue'`，模板中写 `<linshe-switch>`；`v-model` 绑定布尔值
+1. 引入：`import NeighborlySwitch from '.../components/ui/NeighborlySwitch.vue'`，模板中写 `<neighborly-switch>`；`v-model` 绑定布尔值
 2. `@change` 在值更新后触发（参数为新布尔值）；`title` / `aria-label` 等属性透传到内部 input；禁用用 `:disabled`；需要「已启用/已禁用」这类状态文字用 `on-text` / `off-text`（传其一即显示，文字在开关左侧，不要在外面再包一层 label）
-3. 尺寸用 `size="sm|md|lg"`（默认 md），与 LinsheButton / LinsheInput 尺寸档位对齐
-4. 调整开关风格只改 `LinsheSwitch.vue`，不要在各页面里覆盖组件皮肤
+3. 尺寸用 `size="sm|md|lg"`（默认 md），与 NeighborlyButton / NeighborlyInput 尺寸档位对齐
+4. 调整开关风格只改 `NeighborlySwitch.vue`，不要在各页面里覆盖组件皮肤
 
-## 分段选择（LinsheTabs）
+## 分段选择（NeighborlyTabs）
 
-web-ui 中所有分段选择 / 页签统一使用组件 `web-ui/src/components/ui/LinsheTabs.vue`，禁止手写裸 div 或 button 分段控件。
+web-ui 中所有分段选择 / 页签统一使用组件 `web-ui/src/components/ui/NeighborlyTabs.vue`，禁止手写裸 div 或 button 分段控件。
 
-1. 引入：`import LinsheTabs from '.../components/ui/LinsheTabs.vue'`，模板中写 `<linshe-tabs>`；`v-model` 绑定选中值，`options` 为 `{ label, value }` 数组，选项可带 `disabled` / `title`
+1. 引入：`import NeighborlyTabs from '.../components/ui/NeighborlyTabs.vue'`，模板中写 `<neighborly-tabs>`；`v-model` 绑定选中值，`options` 为 `{ label, value }` 数组，选项可带 `disabled` / `title`
 2. 尺寸用 `size="sm|md"`：`md` 页签式（同级内容切换）、`sm` 小分段（筛选 / 模式切换）；整体禁用用 `:disabled`
-3. 调整分段选择风格只改 `LinsheTabs.vue`，不要在各页面里覆盖组件皮肤
+3. 调整分段选择风格只改 `NeighborlyTabs.vue`，不要在各页面里覆盖组件皮肤
 
-## 弹窗（LinsheModal）
+## 弹窗（NeighborlyModal）
 
-web-ui 中所有弹窗统一使用组件 `web-ui/src/components/ui/LinsheModal.vue`（原 `BaseModal.vue` 已改名收编），禁止手写遮罩 / 面板皮肤。
+web-ui 中所有弹窗统一使用组件 `web-ui/src/components/ui/NeighborlyModal.vue`（原 `BaseModal.vue` 已改名收编），禁止手写遮罩 / 面板皮肤。
 
-1. 引入：`import LinsheModal from '.../components/ui/LinsheModal.vue'`，模板中写 `<linshe-modal>`；`v-model` 控制显隐（旧代码仍可传 `:visible`），`title` 为标题
+1. 引入：`import NeighborlyModal from '.../components/ui/NeighborlyModal.vue'`，模板中写 `<neighborly-modal>`；`v-model` 控制显隐（旧代码仍可传 `:visible`），`title` 为标题
 2. 尺寸用 `wide`（加宽）/ `full`（大型管理面板）；内容用默认插槽，底部操作区用 `#footer`，头部右侧附加内容（如计数）用 `#header-extra`；需要局部布局差异用 `panel-class` / `body-class`；需要「相对所属页面而不是整个视口居中」时传 `anchor`（宿主选择器，如小镇页传 `anchor=".page-host"`，宿主须为定位元素；留空＝视口居中）。注意：`.page-host` 在 `#app`（z-index:1 的层叠上下文）内，从管理面板等 body 层抽屉（z-index:900）里打开的弹窗**不要传 anchor**，否则整个锚定子树会被抽屉压住
 3. 暖色为暖纸外壳 + 白色内衬（标题栏与 `#footer` 留在外壳上、白色内衬只包正文），暗夜保持 Cel Glow 深色玻璃；主题色值一律走 `styles/tokens.css` 的 `--modal-*`；Esc / 点遮罩关闭
-4. 调整弹窗风格只改 `LinsheModal.vue` 与 `tokens.css` 的 `--modal-*`，不要在各页面里覆盖组件皮肤
-5. 弹窗内容禁止使用没有明确排版的孤立 `<p>`：说明、提示、空状态和正文必须复用已有内容样式，或由业务内容类明确控制字号、行高、颜色和段落间距（使用设计系统 token），不能依赖浏览器默认字号与 margin。保留正确的段落语义，不要仅把 `<p>` 换成 `<div>` 来规避此规则；已有业务段落样式继续保留，不在 `LinsheModal.vue` 或全局样式里对所有 `<p>` 统一加皮肤。
+4. 调整弹窗风格只改 `NeighborlyModal.vue` 与 `tokens.css` 的 `--modal-*`，不要在各页面里覆盖组件皮肤
+5. 弹窗内容禁止使用没有明确排版的孤立 `<p>`：说明、提示、空状态和正文必须复用已有内容样式，或由业务内容类明确控制字号、行高、颜色和段落间距（使用设计系统 token），不能依赖浏览器默认字号与 margin。保留正确的段落语义，不要仅把 `<p>` 换成 `<div>` 来规避此规则；已有业务段落样式继续保留，不在 `NeighborlyModal.vue` 或全局样式里对所有 `<p>` 统一加皮肤。
 6. 条目数量、激活数量、token 用量等统计信息应融入对应区域的标题、工具栏或紧凑状态行，区分标签与数值，并与相邻控件对齐；不要直接放一行默认正文大小的统计文字悬在表单或表格之间。完成后检查说明、统计、警告与正文的信息层级，以及暖色 / 暗夜、窄屏换行和间距是否协调。
 7. **普通弹窗默认不添加「取消」按钮。** 使用右上角关闭按钮、Esc 或点击遮罩等已有方式退出，避免重复提供关闭入口。仅在二次确认、危险操作或「取消」有独立业务含义（如停止生成）时保留「取消」按钮。
 

@@ -97,29 +97,29 @@
       </div>
     </div>
     <div v-if="inside && !fallback" class="window-bar">
-      <linshe-select v-model="mode" size="sm" wrap-selection-label :options="weatherOptions" aria-label="窗外天气" />
-      <linshe-button size="sm" variant="chip" :active="closeUp" @click="closeUp = !closeUp">
+      <neighborly-select v-model="mode" size="sm" wrap-selection-label :options="weatherOptions" aria-label="窗外天气" />
+      <neighborly-button size="sm" variant="chip" :active="closeUp" @click="closeUp = !closeUp">
         {{ closeUp ? '全景' : '窗边' }}
-      </linshe-button>
-      <linshe-button size="sm" variant="chip" :active="windowState.open" @click="changeWindow({ open: !windowState.open })">
+      </neighborly-button>
+      <neighborly-button size="sm" variant="chip" :active="windowState.open" @click="changeWindow({ open: !windowState.open })">
         {{ windowState.open ? '关窗' : '开窗' }}
-      </linshe-button>
-      <linshe-button size="sm" variant="chip" @click="toggleCurtains">
+      </neighborly-button>
+      <neighborly-button size="sm" variant="chip" @click="toggleCurtains">
         {{ parted ? '合帘' : '拉开' }}
-      </linshe-button>
-      <linshe-button size="sm" variant="chip" :active="lit" :aria-pressed="lit" @click="changeWindow({ lamp: !lit })">台灯</linshe-button>
-      <linshe-button size="sm" variant="icon" title="恢复日程与预报" aria-label="恢复日程与预报" @click="resetWindow">
+      </neighborly-button>
+      <neighborly-button size="sm" variant="chip" :active="lit" :aria-pressed="lit" @click="changeWindow({ lamp: !lit })">台灯</neighborly-button>
+      <neighborly-button size="sm" variant="icon" title="恢复日程与预报" aria-label="恢复日程与预报" @click="resetWindow">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <path d="M3 11a9 9 0 1 1 2 7M3 5v6h6" />
         </svg>
-      </linshe-button>
+      </neighborly-button>
     </div>
-    <linshe-button v-if="mode !== 'auto' && !inside" class="preview-end" size="sm" @click="mode = 'auto'">
+    <neighborly-button v-if="mode !== 'auto' && !inside" class="preview-end" size="sm" @click="mode = 'auto'">
       {{ $ui('{0}预览 · 恢复预报', [weatherTerm(sky.text)]) }}
-    </linshe-button>
+    </neighborly-button>
     <div class="building-controls">
       <div v-if="rooms.length > 6 && !inside" class="building-option">
-        <linshe-tabs
+        <neighborly-tabs
           :model-value="split ? 'split' : 'single'"
           size="sm"
           :options="modes"
@@ -137,7 +137,7 @@
             : rooms.length ? (placing ? $ui('单击楼层入住 · 拖动旋转') : $ui('单击楼层进屋 · 拖动旋转')) : '拖动旋转'
       }}</span>
       <div v-if="rooms.length" class="building-info">
-        <linshe-button variant="icon" size="sm" touch-target aria-label="上一间" @click="navigate(-1)">
+        <neighborly-button variant="icon" size="sm" touch-target aria-label="上一间" @click="navigate(-1)">
           <svg
             width="17"
             height="17"
@@ -149,9 +149,9 @@
           >
             <path d="m15 5-7 7 7 7" />
           </svg>
-        </linshe-button>
+        </neighborly-button>
         <span class="building-name" aria-live="polite">{{ hovering ? '松开入住' : address }} {{ current?.name }}</span>
-        <linshe-button variant="icon" size="sm" touch-target aria-label="下一间" @click="navigate(1)">
+        <neighborly-button variant="icon" size="sm" touch-target aria-label="下一间" @click="navigate(1)">
           <svg
             width="17"
             height="17"
@@ -163,7 +163,7 @@
           >
             <path d="m9 5 7 7-7 7" />
           </svg>
-        </linshe-button>
+        </neighborly-button>
       </div>
       <span v-else class="building-empty">一楼 · 公共厨房</span>
     </div>
@@ -171,12 +171,12 @@
 </template>
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
-import LinsheButton from '../ui/LinsheButton.vue'
-import LinsheSelect from '../ui/LinsheSelect.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
+import NeighborlySelect from '../ui/NeighborlySelect.vue'
 import { uiText } from '../../i18n/display.js'
 import { useCatalogTerms } from '../../i18n/catalogs.js'
 import { atmosphere, conditions, roomSettings, saveSettings } from './weather.js'
-import LinsheTabs from '../ui/LinsheTabs.vue'
+import NeighborlyTabs from '../ui/NeighborlyTabs.vue'
 import { floorPlan, roomAddress } from './floorPlan.js'
 const props = defineProps({
   rooms: { type: Array, required: true },
@@ -284,7 +284,7 @@ function pointFloor(e) {
   if (id !== props.previewId) emit('update:previewId', id)
 }
 function onDragOver(e, flatRoom) {
-  if (props.inside || props.busy || !e.dataTransfer.types.includes('application/x-linshe-character')) return
+  if (props.inside || props.busy || !e.dataTransfer.types.includes('application/x-neighborly-character')) return
   hoverId.value = flatRoom ?? scene?.pick(e.clientX, e.clientY) ?? null
   if (hovering.value) {
     e.preventDefault()

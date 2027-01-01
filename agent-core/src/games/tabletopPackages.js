@@ -42,7 +42,7 @@ async function readLevelPack(game, base, collection) {
 
 export async function readTabletopLevel(names, read, collection) {
   const { ClassicLevel } = await import('classic-level');
-  const scratch = await fs.promises.mkdtemp(path.join(tmpdir(), 'linshe-pack-'));
+  const scratch = await fs.promises.mkdtemp(path.join(tmpdir(), 'neighborly-pack-'));
   const database = new ClassicLevel(scratch, { createIfMissing: false, valueEncoding: 'utf8' });
   try {
     for (const name of names) {

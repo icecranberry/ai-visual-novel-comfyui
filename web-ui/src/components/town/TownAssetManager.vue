@@ -1,5 +1,5 @@
 <template>
-    <linshe-modal :visible="open" :title="displayAsset?.name || title || '图片管理'" wide :full-height="fullHeightAsset" :close-disabled="regenBusy || hiresBusy" :suspended="promptOpen" :z-index="11000" @close="close" panel-class="asset-manager-modal" body-class="modal-form-body">
+    <neighborly-modal :visible="open" :title="displayAsset?.name || title || '图片管理'" wide :full-height="fullHeightAsset" :close-disabled="regenBusy || hiresBusy" :suspended="promptOpen" :z-index="11000" @close="close" panel-class="asset-manager-modal" body-class="modal-form-body">
       <template #title>
         <div class="modal-heading-content">
             <div class="tam-heading">
@@ -39,21 +39,21 @@
               @cropped="refreshAsset"
             >
               <template #actions>
-                <linshe-button
+                <neighborly-button
                   variant="secondary" size="sm"
                   :loading="uploadBusy"
                   :disabled="!displayAsset?.id"
                   title="用本地图片替换这张地皮（会按地皮规格自动裁成菱形贴图）"
                   @click="pickUpload"
-                >🖼 上传图片</linshe-button>
-                <linshe-button
+                >🖼 上传图片</neighborly-button>
+                <neighborly-button
                   variant="secondary" size="sm"
                   :loading="regenBusy"
                   :disabled="!displayAsset?.id"
                   :title="regenButtonTitle"
                   @click="regenerateAsset"
-                >重新生成</linshe-button>
-                <linshe-button variant="ghost" size="sm" @click="promptOpen = true">✎ 微调提示词</linshe-button>
+                >重新生成</neighborly-button>
+                <neighborly-button variant="ghost" size="sm" @click="promptOpen = true">✎ 微调提示词</neighborly-button>
               </template>
             </TownTileCropper>
             <TownImageEditor
@@ -75,27 +75,27 @@
             >
               <template #actions>
                 <!-- HiresFix 只属于角色大立绘的详情：地皮 / 建筑 / 道具 / 像素小人不提供 -->
-                <linshe-button
+                <neighborly-button
                   v-if="portraitConfig"
                   variant="secondary" size="sm"
                   :loading="hiresBusy"
                   @click="refineAsset"
-                >HiresFix</linshe-button>
-                <linshe-button
+                >HiresFix</neighborly-button>
+                <neighborly-button
                   variant="secondary" size="sm"
                   :loading="uploadBusy"
                   :disabled="!displayAsset?.id"
                   title="用本地图片替换这张素材（会按素材规格自动抠白 / 裁切 / 缩放）"
                   @click="pickUpload"
-                >🖼 上传图片</linshe-button>
-                <linshe-button
+                >🖼 上传图片</neighborly-button>
+                <neighborly-button
                   variant="secondary" size="sm"
                   :loading="regenBusy"
                   :disabled="!displayAsset?.id"
                   :title="regenButtonTitle"
                   @click="regenerateAsset"
-                >重新生成</linshe-button>
-                <linshe-button variant="ghost" size="sm" @click="promptOpen = true">✎ 微调提示词</linshe-button>
+                >重新生成</neighborly-button>
+                <neighborly-button variant="ghost" size="sm" @click="promptOpen = true">✎ 微调提示词</neighborly-button>
               </template>
             </TownImageEditor>
           </div>
@@ -117,7 +117,7 @@
           </aside>
           </div>
 
-    </linshe-modal>
+    </neighborly-modal>
 
     <TownAssetPromptDialog
       :visible="promptOpen"
@@ -129,12 +129,12 @@
 </template>
 
 <script setup>
-import LinsheModal from '../ui/LinsheModal.vue'
+import NeighborlyModal from '../ui/NeighborlyModal.vue'
 
 import { uiText } from '../../i18n/display.js'
 import { computed, ref, watch } from 'vue'
 import * as api from '../../api/index.js'
-import LinsheButton from '../ui/LinsheButton.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
 import TownImageEditor from './TownImageEditor.vue'
 import TownTileCropper from './TownTileCropper.vue'
 import TownAssetPromptDialog from './TownAssetPromptDialog.vue'
@@ -501,7 +501,7 @@ watch(() => props.open, async (open) => {
 
 .tam-fade-enter-active, .tam-fade-leave-active { transition: opacity 0.3s ease; }
 .tam-fade-enter-from, .tam-fade-leave-to { opacity: 0; }
-:global(.linshe-modal.asset-manager-modal) { width: min(1360px, 96vw); }
+:global(.neighborly-modal.asset-manager-modal) { width: min(1360px, 96vw); }
 @media (max-width: 900px) {
   .tam-workspace { display: flex; flex-direction: column; overflow: auto; }
   .tam-main, .tam-config { flex: none; overflow: visible; }

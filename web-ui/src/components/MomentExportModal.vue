@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal
+  <neighborly-modal
     title="投稿导出" full :model-value="mounted && visible" body-class="modal-workspace-body"
     panel-class="moment-export-modal" :close-disabled="busy"
     @update:model-value="$emit('close')" @after-leave="$emit('after-leave')"
@@ -9,15 +9,15 @@
     </template>
     <div class="workspace" :inert="busy" @scroll.passive="onWorkspaceScroll">
       <aside class="settings">
-        <linshe-tabs v-model="scope" size="sm" :options="labels.scopes" />
+        <neighborly-tabs v-model="scope" size="sm" :options="labels.scopes" />
         <section>
           <div class="row">
             <h4>发布日期</h4>
             <div class="date-actions">
-              <linshe-button v-if="days.size > 1" variant="link" size="sm" aria-haspopup="dialog" @click="openRange">
+              <neighborly-button v-if="days.size > 1" variant="link" size="sm" aria-haspopup="dialog" @click="openRange">
                 选区间
-              </linshe-button>
-              <linshe-button variant="link" size="sm" :disabled="!days.size" @click="selectedDays = new Set(days.keys())">全部日期</linshe-button>
+              </neighborly-button>
+              <neighborly-button variant="link" size="sm" :disabled="!days.size" @click="selectedDays = new Set(days.keys())">全部日期</neighborly-button>
             </div>
           </div>
           <moment-export-calendar v-if="days.size" :key="scope" ref="calendar" v-model="selectedDays" :days="days" />
@@ -27,37 +27,37 @@
           <div class="row">
             <span class="field-label">语言</span>
             <div class="choices export-languages">
-              <linshe-button
+              <neighborly-button
                 v-for="(_, key) in enabled" :key="key" size="sm" variant="chip"
                 :active="enabled[key]" :aria-pressed="enabled[key]"
                 @click="toggleLanguage(key)"
               >
                 {{ outputLabel(key, languages[key]) }}
-              </linshe-button>
+              </neighborly-button>
             </div>
           </div>
           <div class="row">
             <span class="field-label">压缩</span>
-            <linshe-select v-model="options.quality" aria-label="图片压缩" size="sm" :options="labels.qualities" />
+            <neighborly-select v-model="options.quality" aria-label="图片压缩" size="sm" :options="labels.qualities" />
           </div>
         </section>
         <section>
           <div class="row">
             <h4>打码</h4>
-            <linshe-button
+            <neighborly-button
               v-if="hasModel" size="sm" :disabled="!pending || loading"
               :title="detectionEnabled ? undefined : msg('exporter.chooseAreas')" @click="detect"
             >
               {{ detectionLabel }}
-            </linshe-button>
-            <linshe-button
+            </neighborly-button>
+            <neighborly-button
               v-else size="sm" aria-haspopup="dialog" :loading="checkingModel && !modelSetupOpen"
               @click="modelSetupOpen = true"
             >
               配置自动检测
-            </linshe-button>
+            </neighborly-button>
           </div>
-          <linshe-button
+          <neighborly-button
             class="mask-toggle" variant="link" tone="muted" size="sm" :aria-expanded="maskOptionsOpen"
             @click="maskOptionsOpen = !maskOptionsOpen"
           >
@@ -65,62 +65,62 @@
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
-          </linshe-button>
+          </neighborly-button>
           <collapse-transition :show="maskOptionsOpen">
             <div class="stack">
               <div class="row mask-scope">
-                <linshe-tabs v-model="maskScope" size="sm" :options="maskScopes" aria-label="打码设置范围" />
-                <linshe-button
+                <neighborly-tabs v-model="maskScope" size="sm" :options="maskScopes" aria-label="打码设置范围" />
+                <neighborly-button
                   v-if="maskScope === 'photo' && current?.customMask" size="sm" variant="link"
                   @click="current.customMask = null"
                 >
                   恢复默认
-                </linshe-button>
+                </neighborly-button>
               </div>
               <span v-if="!canEditMask" class="field-label">请先预览一张配图</span>
               <div v-if="canEditMask && hasModel" class="row">
                 <span class="field-label">部位</span>
                 <div class="choices" role="group" aria-label="自动打码部位">
-                  <linshe-button
+                  <neighborly-button
                     v-for="(label, part) in partLabels" :key="part" variant="chip" size="sm"
                     :active="mask.parts[part]" :aria-pressed="mask.parts[part]" @click="togglePart(part)"
                   >
                     {{ msg('exporter.' + part, label) }}
-                  </linshe-button>
+                  </neighborly-button>
                 </div>
               </div>
               <collapse-transition :show="hasModel && maskScope === 'default'">
                 <label class="row field-label" title="阈值越高，自动打码区域越少。对所有图片生效，手动框不受影响。">
                   检测阈值
-                  <linshe-slider
+                  <neighborly-slider
                     v-model="detectionThreshold" :min="24" :max="95" aria-label="检测阈值"
                     :aria-valuetext="detectionThreshold + '%'" @change="rememberMask"
                   />
                   <span class="value">{{ detectionThreshold }}%</span>
                 </label>
               </collapse-transition>
-              <linshe-select v-if="canEditMask" :model-value="mask.style" size="sm" aria-label="打码样式" :options="labels.styles" @update:model-value="setMask('style', $event)" />
+              <neighborly-select v-if="canEditMask" :model-value="mask.style" size="sm" aria-label="打码样式" :options="labels.styles" @update:model-value="setMask('style', $event)" />
               <collapse-transition :show="canEditMask && mask.style === 'sticker'">
                 <div class="stack">
                   <div class="row">
-                    <linshe-input ref="picker" type="file" accept="image/png" multiple hidden style="display:none" @change="upload" />
-                    <linshe-button size="sm" :loading="importing" :disabled="switching" @click="picker.$el.click()">添加 PNG 贴纸</linshe-button>
-                    <linshe-button v-if="maskScope === 'photo'" size="sm" variant="link" :disabled="!current?.regions.length" @click="current.seed++">重新排列</linshe-button>
+                    <neighborly-input ref="picker" type="file" accept="image/png" multiple hidden style="display:none" @change="upload" />
+                    <neighborly-button size="sm" :loading="importing" :disabled="switching" @click="picker.$el.click()">添加 PNG 贴纸</neighborly-button>
+                    <neighborly-button v-if="maskScope === 'photo'" size="sm" variant="link" :disabled="!current?.regions.length" @click="current.seed++">重新排列</neighborly-button>
                   </div>
                   <div v-if="stickers.length" ref="gallery" class="sticker-grid" role="group" aria-label="已保存的贴纸">
-                    <linshe-button
+                    <neighborly-button
                       v-for="entry in stickers" :key="entry.id" variant="chip" size="sm" :disabled="importing || switching"
                       :active="entry.id === activeSticker" :aria-pressed="entry.id === activeSticker"
                       :aria-label="entry.name" :title="entry.name" @click="selectSticker(entry)"
                     >
                       <img :src="entry.thumb" width="30" height="34" alt="" draggable="false" />
-                    </linshe-button>
+                    </neighborly-button>
                   </div>
-                  <label class="row field-label">大小 <linshe-slider :model-value="mask.size" :min="20" :max="200" @update:model-value="setMask('size', $event)" @change="rememberMask" /><span class="value">{{ mask.size }}%</span></label>
-                  <label class="row field-label">密度 <linshe-slider :model-value="mask.density" :min="80" :max="280" @update:model-value="setMask('density', $event)" @change="rememberMask" /><span class="value">{{ mask.density }}%</span></label>
+                  <label class="row field-label">大小 <neighborly-slider :model-value="mask.size" :min="20" :max="200" @update:model-value="setMask('size', $event)" @change="rememberMask" /><span class="value">{{ mask.size }}%</span></label>
+                  <label class="row field-label">密度 <neighborly-slider :model-value="mask.density" :min="80" :max="280" @update:model-value="setMask('density', $event)" @change="rememberMask" /><span class="value">{{ mask.density }}%</span></label>
                   <label class="row field-label" title="0% 保留贴纸原色，100% 隐藏贴纸。透明处和贴纸间隙会露出原图">
                     贴纸透明度
-                    <linshe-slider :model-value="mask.transparency" aria-label="贴纸透明度" :aria-valuetext="mask.transparency + '%'" @update:model-value="setMask('transparency', $event)" @change="rememberMask" />
+                    <neighborly-slider :model-value="mask.transparency" aria-label="贴纸透明度" :aria-valuetext="mask.transparency + '%'" @update:model-value="setMask('transparency', $event)" @change="rememberMask" />
                     <span class="value">{{ mask.transparency }}%</span>
                   </label>
                 </div>
@@ -133,13 +133,13 @@
       <section class="list">
         <div class="row">
           <h4>动态</h4>
-          <linshe-button variant="link" size="sm" :disabled="!entries.length" @click="setAll(checked.length !== entries.length)">
+          <neighborly-button variant="link" size="sm" :disabled="!entries.length" @click="setAll(checked.length !== entries.length)">
             {{ msg(entries.length && checked.length === entries.length ? 'exporter.unselect' : 'exporter.selectAll') }}
-          </linshe-button>
+          </neighborly-button>
         </div>
         <transition name="swap" mode="out-in">
           <div v-if="loading" class="empty-state">读取动态中…</div>
-          <div v-else-if="loadError" class="empty-state">{{ loadError }} <linshe-button size="sm" @click="refresh">重试</linshe-button></div>
+          <div v-else-if="loadError" class="empty-state">{{ loadError }} <neighborly-button size="sm" @click="refresh">重试</neighborly-button></div>
           <div v-else-if="days.size && !selectedDays.size" class="empty-state">请选择发布日期</div>
           <div v-else-if="!entries.length" class="empty-state">{{ msg(scope === 'liked' ? 'exporter.noLikes' : 'exporter.empty') }}</div>
           <div v-else class="items">
@@ -162,7 +162,7 @@
                 </span>
               </div>
               <span class="item-switch">
-                <linshe-switch
+                <neighborly-switch
                   :id="'export-item-' + item.key" v-model="item.selected" size="sm"
                   :aria-label="msg('exporter.pickPost', '', { name: item.post.name, index: item.index + 1 })"
                   @change="previewItem(item)" @keydown.enter.prevent="$event.target.click()"
@@ -180,20 +180,20 @@
           @start-selection="maskScope = 'photo'" @show-stickers="showStickers" @scroll-end="openComments"
           @locate="$emit('locate', current.post.id, current.index)"
         >
-          <linshe-tabs v-if="current.url" v-model="current.mode" class="output-mode" size="sm" :options="labels.modes" aria-label="当前配图输出方式" />
+          <neighborly-tabs v-if="current.url" v-model="current.mode" class="output-mode" size="sm" :options="labels.modes" aria-label="当前配图输出方式" />
         </moment-export-preview>
         <div v-if="hasComments" class="comments" @wheel.passive="onCommentsWheel">
           <div class="row">
             <h4>精选评论 <span>{{ current.commentIds.size }} / {{ current.post.comments.length }}</span></h4>
-            <linshe-button variant="link" size="sm" :aria-expanded="commentsOpen" @click="commentsOpen = !commentsOpen">
+            <neighborly-button variant="link" size="sm" :aria-expanded="commentsOpen" @click="commentsOpen = !commentsOpen">
               {{ msg(commentsOpen ? 'exporter.fold' : 'exporter.chooseComments') }}
-            </linshe-button>
+            </neighborly-button>
           </div>
           <collapse-transition :show="commentsOpen">
             <div class="comment-list">
               <div v-for="comment in current.post.comments" :key="comment.id" class="comment" :class="{ nested: comment.nested }">
                 <div><b>{{ comment.name }}{{ comment.to ? ' → ' + comment.to : '' }}</b> {{ comment.text }}</div>
-                <linshe-switch
+                <neighborly-switch
                   :model-value="current.commentIds.has(comment.id)" size="sm"
                   :aria-label="msg('exporter.comment', '', { name: comment.name })" @change="toggleComment(comment.id)"
                 />
@@ -213,62 +213,62 @@
       <div class="bottom">
         <div v-if="busy" role="status" class="progress">{{ status }}</div>
         <template v-else>
-          <linshe-button v-if="canPick" size="sm" :title="directory?.name" @click="pick">
+          <neighborly-button v-if="canPick" size="sm" :title="directory?.name" @click="pick">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
               <path d="M2 7V5a1 1 0 0 1 1-1h6l3 3h9a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1Z" />
             </svg>
             <span class="folder">{{ directory?.name || msg('exporter.directory') }}</span>
-          </linshe-button>
+          </neighborly-button>
           <span v-else>下载 ZIP</span>
           <template v-if="errors.length">
-            <linshe-button variant="link" size="sm" tone="danger" :title="errors[0].reason" @click="showErrors = true">
+            <neighborly-button variant="link" size="sm" tone="danger" :title="errors[0].reason" @click="showErrors = true">
               {{ errors.length }} 张失败
-            </linshe-button>
-            <linshe-button size="sm" :disabled="!!blocked" @click="save(true)">重试失败项</linshe-button>
+            </neighborly-button>
+            <neighborly-button size="sm" :disabled="!!blocked" @click="save(true)">重试失败项</neighborly-button>
           </template>
           <span v-if="blocked" class="warning">{{ blocked }}</span>
         </template>
-        <linshe-button v-if="busy" @click="cancel">停止</linshe-button>
-        <linshe-button v-else variant="primary" :disabled="!count || loading || !!loadError || !!blocked" @click="save()">导出 {{ count }} 张</linshe-button>
+        <neighborly-button v-if="busy" @click="cancel">停止</neighborly-button>
+        <neighborly-button v-else variant="primary" :disabled="!count || loading || !!loadError || !!blocked" @click="save()">导出 {{ count }} 张</neighborly-button>
       </div>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
   <moment-censor-setup
     v-model="modelSetupOpen" :checking="checkingModel" :issue="modelIssue" @recheck="checkModel(true)"
   />
-  <linshe-modal v-model="rangeOpen" title="选择日期区间">
+  <neighborly-modal v-model="rangeOpen" title="选择日期区间">
     <div class="range">
       <label class="field-label">起始日期
-        <linshe-input v-model="range[0]" type="date" :max="range[1] || undefined" aria-label="起始日期" />
+        <neighborly-input v-model="range[0]" type="date" :max="range[1] || undefined" aria-label="起始日期" />
       </label>
       <label class="field-label">结束日期
-        <linshe-input v-model="range[1]" type="date" :min="range[0] || undefined" aria-label="结束日期" />
+        <neighborly-input v-model="range[1]" type="date" :min="range[0] || undefined" aria-label="结束日期" />
       </label>
     </div>
     <template #footer>
-      <linshe-button variant="ghost" @click="rangeOpen = false">取消</linshe-button>
-      <linshe-button variant="primary" :disabled="!range.some(Boolean) || !!(range[1] && range[0] > range[1])" @click="applyRange">选中区间</linshe-button>
+      <neighborly-button variant="ghost" @click="rangeOpen = false">取消</neighborly-button>
+      <neighborly-button variant="primary" :disabled="!range.some(Boolean) || !!(range[1] && range[0] > range[1])" @click="applyRange">选中区间</neighborly-button>
     </template>
-  </linshe-modal>
-  <linshe-modal v-model="showErrors" title="未能导出的图片">
+  </neighborly-modal>
+  <neighborly-modal v-model="showErrors" title="未能导出的图片">
     <div v-for="({ item, lang, reason }, i) in errors" :key="i" class="issue">
       <b>{{ item.post.name }} · {{ momentDay(item.post.date) }} · {{ item.index + 1 }} · {{ outputLabel(lang, languages[lang]) }}</b>
       <span>{{ reason }}</span>
     </div>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
 import { msg } from '../i18n/index.js'
 import { exportLabels, outputLabel } from '../i18n/exportLabels.js'
 import { computed, onMounted, ref, toRef, watch } from 'vue'
-import LinsheModal from './ui/LinsheModal.vue'
-import LinsheTabs from './ui/LinsheTabs.vue'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheSelect from './ui/LinsheSelect.vue'
-import LinsheInput from './ui/LinsheInput.vue'
-import LinsheSwitch from './ui/LinsheSwitch.vue'
-import LinsheSlider from './ui/LinsheSlider.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
+import NeighborlyTabs from './ui/NeighborlyTabs.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlySelect from './ui/NeighborlySelect.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
+import NeighborlySwitch from './ui/NeighborlySwitch.vue'
+import NeighborlySlider from './ui/NeighborlySlider.vue'
 import CollapseTransition from './CollapseTransition.vue'
 import MomentCensorSetup from './MomentCensorSetup.vue'
 import MomentExportCalendar from './MomentExportCalendar.vue'

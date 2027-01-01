@@ -1,20 +1,20 @@
 <template>
   <main ref="stage" class="standing-display" :class="{ paused: hidden, interacting: interaction.enabled, 'gravity-active': gravityActive }" aria-label="角色立绘展示">
-    <linshe-button v-if="!isDesktopWindow" class="show-self" variant="chip" size="sm" :active="selfView" @click="toggleSelf">{{ selfView ? '返回角色' : '我的立绘' }}</linshe-button>
+    <neighborly-button v-if="!isDesktopWindow" class="show-self" variant="chip" size="sm" :active="selfView" @click="toggleSelf">{{ selfView ? '返回角色' : '我的立绘' }}</neighborly-button>
     <div ref="headroom" class="standing-headroom" aria-hidden="true" />
     <Transition name="standing-character" mode="out-in">
       <div v-if="selfView" key="self" class="self-view">
         <img v-if="selfImage" :src="selfImage" alt="我的立绘" />
         <div class="self-controls">
-          <linshe-select v-if="mySlots.length" v-model="selfImage" :options="mySlots" aria-label="我的表情" />
-          <linshe-button size="sm" @click="selfManager = true">我的表情立绘</linshe-button>
+          <neighborly-select v-if="mySlots.length" v-model="selfImage" :options="mySlots" aria-label="我的表情" />
+          <neighborly-button size="sm" @click="selfManager = true">我的表情立绘</neighborly-button>
         </div>
       </div>
       <div v-else-if="shown.characterId" :key="shown.characterId" class="standing-actor">
         <div v-if="!shown.imageUrl" class="standing-empty" role="status">
           <p>{{ $ui('当前角色未生成{0}套立绘', [shown.missingCount || 1]) }}</p>
           <p>请去角色卡的立绘管理内创建</p>
-          <linshe-button size="sm" :loading="openingStandingManager" @click="openStandingManager">前往当前角色立绘管理 ↗</linshe-button>
+          <neighborly-button size="sm" :loading="openingStandingManager" @click="openStandingManager">前往当前角色立绘管理 ↗</neighborly-button>
         </div>
         <Transition name="standing-reason">
           <div v-if="!selfView && bubble && shown.imageUrl && !interaction.speaking" :key="bubble.id" class="standing-reason" :style="{ bottom: `${geometry.height + 16}px`, left: '50%' }" role="status">
@@ -46,7 +46,7 @@
     </Transition>
     <Transition name="standing-reason">
       <div v-if="gravityAvailable && !gravityReduced && gravityPermission !== 'granted' && !mobileSidebarOpen && shown.imageUrl" class="gravity-controls">
-        <linshe-button size="sm" variant="ghost" :loading="gravityRequesting" @click="authorizeGravity">{{ gravityPermission === 'denied' ? '重新授权' : '授权体感' }}</linshe-button>
+        <neighborly-button size="sm" variant="ghost" :loading="gravityRequesting" @click="authorizeGravity">{{ gravityPermission === 'denied' ? '重新授权' : '授权体感' }}</neighborly-button>
       </div>
     </Transition>
     <StandingInteractionControls ref="interactionControls" :base="shown" :bubble-bottom="geometry.height + 12" :suspended="selfView || hidden || mobileSidebarOpen || pendingImage" @state="interaction=$event" @reaction="reaction=$event" />
@@ -61,7 +61,7 @@
 </template>
 
 <script setup>
-import LinsheSelect from '../components/ui/LinsheSelect.vue'
+import NeighborlySelect from '../components/ui/NeighborlySelect.vue'
 import { listExpressionStandings } from '../api/index.js'
 const selfView = ref(false), selfManager = ref(false), mySlots = ref([]), selfImage = ref('')
 async function refreshSelf() {
@@ -76,7 +76,7 @@ function toggleSelf() {
   if (selfView.value) refreshSelf()
 }
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
-import LinsheButton from '../components/ui/LinsheButton.vue'
+import NeighborlyButton from '../components/ui/NeighborlyButton.vue'
 import ExpressionStandingManager from '../components/ExpressionStandingManager.vue'
 import { useStandingGravity } from '../composables/useStandingGravity.js'
 import Toast from '../components/Toast.vue'

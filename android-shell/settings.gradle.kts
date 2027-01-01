@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "linshe-shell"
+rootProject.name = "neighborly-shell"
 include(":app")

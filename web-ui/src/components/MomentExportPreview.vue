@@ -3,7 +3,7 @@
     <div class="bar">
       <slot />
       <span>{{ dimensions || $msg('exporter.preview') }}</span>
-      <linshe-button variant="link" size="sm" :disabled="disabled" @click="$emit('locate')">定位原动态</linshe-button>
+      <neighborly-button variant="link" size="sm" :disabled="disabled" @click="$emit('locate')">定位原动态</neighborly-button>
     </div>
     <div ref="viewport" class="viewport" @scroll.passive="onPreviewScroll" @wheel.passive="onPreviewWheel">
       <div v-if="error" class="problem">{{ error }}</div>
@@ -14,12 +14,12 @@
           @pointerdown.prevent="start" @pointermove="move" @pointerup="finish" @pointercancel="drag = null"
         >
           <div v-for="(region, i) in item.regions" :key="i" class="region" :style="position(region)">
-            <linshe-button
+            <neighborly-button
               variant="icon" size="sm" :hover-motion="false" :aria-label="$msg('exporter.remove', '', { index: i + 1 })"
               @pointerdown.stop @click.stop="$emit('remove-region', i)"
             >
               ×
-            </linshe-button>
+            </neighborly-button>
           </div>
           <div v-if="drag" class="region draft" :style="position(bounds(drag))" />
         </div>
@@ -27,26 +27,26 @@
     </div>
     <div class="bar" @wheel.passive="onPreviewWheel">
       <template v-if="item.url">
-        <linshe-button variant="chip" size="sm" :active="editing" :disabled="disabled" @click="toggleEditing">
+        <neighborly-button variant="chip" size="sm" :active="editing" :disabled="disabled" @click="toggleEditing">
           {{ $msg(editing ? 'exporter.done' : 'exporter.manual') }}
-        </linshe-button>
-        <linshe-button
+        </neighborly-button>
+        <neighborly-button
           v-if="item.mask.style === 'sticker' && item.mask.transparency === 100 && item.regions.length"
           variant="link" tone="danger" size="sm" :disabled="disabled" title="将贴纸透明度恢复为 0%" @click="$emit('show-stickers')"
         >
           贴纸完全透明，点击显示
-        </linshe-button>
+        </neighborly-button>
         <span v-else-if="editing">在配图上拖动添加区域</span>
         <span v-else-if="item.scanError" class="problem">{{ item.scanError }}</span>
         <span v-else-if="item.scanned || item.regions.length">{{ item.regions.length }} 处打码 · 请复核</span>
-        <linshe-button
+        <neighborly-button
           v-if="item.regions.length || item.removed.length" variant="link" size="sm" :disabled="disabled"
           @click="item.removed.length ? $emit('restore-region') : $emit('remove-region', -1)"
         >
           {{ item.removed.length ? '恢复' : '撤销' }}
-        </linshe-button>
+        </neighborly-button>
       </template>
-      <linshe-button
+      <neighborly-button
         class="copy-current" size="sm" :loading="copying" :disabled="disabled || !currentCanvas || !!copyBlocked"
         :title="copyBlocked || $msg('exporter.copyHint')" @click="copyCurrent"
       >
@@ -54,14 +54,14 @@
           <rect x="8" y="8" width="13" height="13" rx="2" /><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" />
         </svg>
         复制当前图片
-      </linshe-button>
+      </neighborly-button>
     </div>
   </div>
 </template>
 
 <script setup>
 import { inject, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
-import LinsheButton from './ui/LinsheButton.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 import { loadPhoto, renderCard } from '../utils/momentExport/render.js'
 import { paintRegions } from '../utils/momentExport/masks.js'
 import { copyErrorMessage, copyPng, withComments } from '../utils/momentExport/batch.js'

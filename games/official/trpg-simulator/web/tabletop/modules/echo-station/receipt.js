@@ -8,7 +8,7 @@ const grades = { critical: '大成功', extreme: '极难成功', hard: '困难�
 // This is private to the local guide. A public chat message must never carry
 // another actor's stats. Save both records in the same world transaction.
 export function rememberPartner(site, token, check, messageId) {
-  if (!game.linshe.finishGuide || !game.user.isGM || token.actor.system.ruleset !== 'coc7' ||
+  if (!game.neighborly.finishGuide || !game.user.isGM || token.actor.system.ruleset !== 'coc7' ||
       !crew.includes(token.actor.id) || check.dice !== 'd100' || check.difficulty !== 'regular' || check.mode !== 'normal') return;
   const partnerId = crew.find(actorId => actorId !== token.actor.id);
   const other = canvas.tokens.placeables.find(piece => piece.visible && !piece.document.hidden &&
@@ -28,7 +28,7 @@ function annotation(site, actorId) {
 // Use the sealed roll and the speaker at the time. A different actor may be
 // selected now, and their sheet may have been edited since the investigation.
 export function stationReceipt(site) {
-  const saved = game.linshe.finishGuide && game.user.isGM && game.preferences[snapshotKey(site)];
+  const saved = game.neighborly.finishGuide && game.user.isGM && game.preferences[snapshotKey(site)];
   const valid = row => {
     if (!row?.visible || row.getFlag(moduleId, 'site') !== site.key) return false;
     const result = row.getFlag('linshe', 'check');

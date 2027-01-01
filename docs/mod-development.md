@@ -427,7 +427,7 @@ node agent-core/scripts/mod.mjs schema
 | `api.onEvent` | 前端，已接入的统一事件流 | `api.onEvent(name, fn)` 接收相应事件并刷新状态 | 停用自动解除。与后端 `api.on` 和 `api.emit` 是不同通道 | `web-ui/src/stores/unifiedStream.js`、`web-ui/src/stores/modCode.js` |
 | `api.router` | 前端，主动跳转 | 调用宿主路由，例如 `api.router.push('/extensions/local.counter/notes')` | 试装台只包含管理与扩展页面。路由参数需要校验 | `web-ui/src/stores/modCode.js` |
 | `api.vue` | 前端，复用宿主同一份 Vue | 使用 `h/ref/computed` 等。编译版也可从 `vue` 导入 | 响应式代理先整理成普通数据再进查询或处理链 | `web-ui/src/stores/modCode.js`、`web-ui/scripts/build-mod-code.mjs` |
-| `api.ui` | 前端，构建组件界面 | 复用 `Button/Input/Select/Switch/Tabs/Modal`，编译版可从 `@linshe/ui` 导入 | 样式用宿主变量和局部作用域，照顾暖色、暗夜、窄屏与键盘操作 | `web-ui/src/stores/modCode.js` |
+| `api.ui` | 前端，构建组件界面 | 复用 `Button/Input/Select/Switch/Tabs/Modal`，编译版可从 `@neighborly/ui` 导入 | 样式用宿主变量和局部作用域，照顾暖色、暗夜、窄屏与键盘操作 | `web-ui/src/stores/modCode.js` |
 
 ### QuickJS 工具
 
@@ -485,7 +485,7 @@ api.navbar.addSection(parent, {
 
 同一锚点的默认导航顺序跟随扩展执行顺序。一旦保存某组排序，已记住的入口优先采用用户位置。停用后暂时隐藏，重开时恢复。新装入口再按锚点加入。未保存的其他组继续使用默认值。
 
-「导出布局」导出当前预览可见的各组键序列到 `linshe-navbar.json`，格式为 `linshe-navbar/1`。「导入布局」只调整本机当前匹配的入口，一组至少匹配两项，其他位置保留。确认后点「保存顺序」。文件上限 256 KiB，不含程序、授权、路由内容或偏好数据。换机建议先导入并启用 Mod，再导入布局。不同浏览器、域名、端口的本地存储分开。试装台换端口也要重新导入。「恢复全部默认」预览后需保存才生效。
+「导出布局」导出当前预览可见的各组键序列到 `neighborly-navbar.json`，格式为 `linshe-navbar/1`。「导入布局」只调整本机当前匹配的入口，一组至少匹配两项，其他位置保留。确认后点「保存顺序」。文件上限 256 KiB，不含程序、授权、路由内容或偏好数据。换机建议先导入并启用 Mod，再导入布局。不同浏览器、域名、端口的本地存储分开。试装台换端口也要重新导入。「恢复全部默认」预览后需保存才生效。
 
 ## 扩展其他 Mod
 
@@ -615,7 +615,7 @@ node agent-core/scripts/mod.mjs collection split creation.zip creation-parts
 2. 同一输入分别测试启用、停用、重启和重复刷新。过滤器测试不命中、坏返回、抛错、另一个 Mod 先写入后的结果。前置缺失和恢复均应有清晰行为。
 3. 页面测试桌面和手机、暖色和暗夜、切换角色、旧请求晚到、停用当前页和重复开关。确认没有重复控件、残留样式、定时器或跨会话写入。
 4. 导出分享包和私人备份，在另一个临时环境重新导入。分享包不能带上用户笔记或授权。检查安装顺序与布局文件分别恢复。
-5. 需要真实宿主服务、模型、ComfyUI 节点、角色库或原生窗口的功能，在隔离副本单独验证。清楚标明哪些仅用模拟数据测过。必要时用 `LINSHE_DISABLE_MODS=1` 重新启动进入安全模式。已编译的源码变化需换回旧构建。
+5. 需要真实宿主服务、模型、ComfyUI 节点、角色库或原生窗口的功能，在隔离副本单独验证。清楚标明哪些仅用模拟数据测过。必要时用 `NEIGHBORLY_DISABLE_MODS=1` 重新启动进入安全模式。已编译的源码变化需换回旧构建。
 
 ## 发布到 GitHub
 
@@ -646,7 +646,7 @@ node agent-core/scripts/mod.mjs collection split creation.zip creation-parts
 
 1. 对已经启用过的本地项目，先刷新再选「更多操作 → 导出与备份 → GitHub 文件」。只勾选有权公开的项目，检查自动带上的前置包。尚未启用的单包也可以直接从详情复制提示词，或直接用下方命令从目录或 ZIP 生成发布文件。
 2. 按需填写工坊名称、简介和 NSFW 标记，点「下载仓库文件」。多包将保留相对顺序、开关与字段选择。下载操作只在本地生成文件。
-3. **解压一次** `linshe-github.zip`，将 `linshe-mod.json` 与 `mod.zip` 一起上传到公开仓库的默认分支根目录。保留内层 `mod.zip` 原样。按上面的步骤添加主题并验证。
+3. **解压一次** `neighborly-github.zip`，将 `linshe-mod.json` 与 `mod.zip` 一起上传到公开仓库的默认分支根目录。保留内层 `mod.zip` 原样。按上面的步骤添加主题并验证。
 
 ### 用命令生成和提交
 
@@ -657,9 +657,9 @@ node agent-core/scripts/mod.mjs github prepare publish-mod my-mod
 node agent-core/scripts/mod.mjs github check publish-mod
 ```
 
-若直接发布单包，可对含 `mod.json` 或已构建扩展的仓库目录运行 `github check`。双文件发布时，`prepare` 支持 `--name`、`--description` 和 `--nsfw`。已有「GitHub 文件」导出的 `linshe-github.zip` 时，跳过 `prepare`，将 `check` 和 `publish` 中的 `publish-mod` 替换为该 ZIP 路径。
+若直接发布单包，可对含 `mod.json` 或已构建扩展的仓库目录运行 `github check`。双文件发布时，`prepare` 支持 `--name`、`--description` 和 `--nsfw`。已有「GitHub 文件」导出的 `neighborly-github.zip` 时，跳过 `prepare`，将 `check` 和 `publish` 中的 `publish-mod` 替换为该 ZIP 路径。
 
-**用命令提交双文件包。** 先安装 GitHub CLI，在本机用 `gh auth login` 登录 github.com，创建公开仓库时勾选初始化 README。以下命令默认只读。将 `owner/repo` 换成自己的仓库，将 `publish-mod` 换成发布目录或 `linshe-github.zip` 的路径。
+**用命令提交双文件包。** 先安装 GitHub CLI，在本机用 `gh auth login` 登录 github.com，创建公开仓库时勾选初始化 README。以下命令默认只读。将 `owner/repo` 换成自己的仓库，将 `publish-mod` 换成发布目录或 `neighborly-github.zip` 的路径。
 
 ```powershell
 node agent-core/scripts/mod.mjs github publish owner/repo publish-mod

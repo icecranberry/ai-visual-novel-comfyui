@@ -99,7 +99,7 @@ export function createGodLocalApi({ port, fetchImpl = fetch } = {}) {
         method: request.method, redirect: 'error',
         headers: { Accept: request.stream ? 'application/json, text/event-stream' : 'application/json',
           ...(request.body ? { 'Content-Type': 'application/json' } : {}),
-          ...(effectKey ? { 'X-Linshe-God-Operation': effectKey } : {}) },
+          ...(effectKey ? { 'X-Neighborly-God-Operation': effectKey } : {}) },
         body: request.body ? JSON.stringify(request.body) : undefined,
         signal: AbortSignal.any([AbortSignal.timeout(540000), ...(signal ? [signal] : [])]),
       });

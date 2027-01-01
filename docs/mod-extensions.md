@@ -51,12 +51,12 @@ node $Cli sandbox "--mod-code=$Extension"
 node $Cli profile-code 'D:\ModWork\approved-local.json' $Extension
 ```
 
-复制上述输出的整个 `startup` 参数作为一个字符串传给 `node agent-core/app.js`。也可将其中 `--mod-profile=` 后面的 `清单摘要@清单路径` 作为该后端进程的 `LINSHE_MOD_PROFILE`。命令行清单优先。试装台使用显式 `--mod-profile=`。不要让两个进程写同一数据库。最多登记 64 个扩展。
+复制上述输出的整个 `startup` 参数作为一个字符串传给 `node agent-core/app.js`。也可将其中 `--mod-profile=` 后面的 `清单摘要@清单路径` 作为该后端进程的 `NEIGHBORLY_MOD_PROFILE`。命令行清单优先。试装台使用显式 `--mod-profile=`。不要让两个进程写同一数据库。最多登记 64 个扩展。
 
 - 内容摘要由 `extension.json`、`server.mjs`、`client.mjs`、`style.css`、`LICENSE` 依此顺序计算。每个存在的文件先加入 UTF-8 的 `文件名:字节长度:`，再加入原始字节，最终取 SHA-256 小写十六进制。ZIP 文件自身的 SHA-256 只用于传输校验，不能用作代码摘要。
 - 换包时重新审查并更新启动参数。摘要不符的代码项不执行，独立合格项仍可加载。整个清单的字节不符会阻止本次清单加载。开关按 ID 核对上次保存的摘要。命令行新登记的版本默认启用，界面导入的版本按照预览中的开关启动，旧版标准存储按 ID 复用，所以不要把同一 ID 交给不可信的作者。
 - `dependencies`、`loadAfter` 和 `conflicts` 只在代码扩展之间生效。前置缺失或启动失败时连带暂停依赖者。循环和互斥会阻止组合同时运行。清单顺序是偏好，前置先加载。接口属于串行过滤，同一结果可能被多个包加工，不会像内容补丁一样自动判断语义冲突。
-- 出问题先关应用，再于新终端设 `$env:LINSHE_DISABLE_MODS='1'` 启动可信宿主。安全模式跳过运行时 Mod。任意程序已修改的数据、外部文件、网络请求和源码构建不会自动还原。
+- 出问题先关应用，再于新终端设 `$env:NEIGHBORLY_DISABLE_MODS='1'` 启动可信宿主。安全模式跳过运行时 Mod。任意程序已修改的数据、外部文件、网络请求和源码构建不会自动还原。
 
 ## 从零编写一个扩展
 
@@ -117,7 +117,7 @@ node agent-core/scripts/mod.mjs pack-code 'D:\Authors\turn-counter' 'D:\Exports\
 node agent-core/scripts/mod.mjs inspect-code 'D:\Exports\local.turn-counter.zip'
 ```
 
-**编译 Vue 单文件组件**　用可信完整项目源码，安装前后端依赖。在源目录使用 `client.mjs` 引入 `.vue`、样式和本地模块。可从 `vue`、`@linshe/ui`、`@linshe/host` 导入宿主的 Vue、UI 组件与客户端 API。只引用自己需要的库，内联资源。以下命令只在完整源码项目中提供。
+**编译 Vue 单文件组件**　用可信完整项目源码，安装前后端依赖。在源目录使用 `client.mjs` 引入 `.vue`、样式和本地模块。可从 `vue`、`@neighborly/ui`、`@neighborly/host` 导入宿主的 Vue、UI 组件与客户端 API。只引用自己需要的库，内联资源。以下命令只在完整源码项目中提供。
 
 ```powershell
 node web-ui/scripts/build-mod-code.mjs local.counter 'D:\Exports\local.counter.zip'

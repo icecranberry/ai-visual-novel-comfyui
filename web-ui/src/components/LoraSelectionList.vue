@@ -1,9 +1,9 @@
 <template>
   <div class="lora-selection">
-    <linshe-button block :aria-expanded="pickerOpen && !replacement" @click="openPicker()">
+    <neighborly-button block :aria-expanded="pickerOpen && !replacement" @click="openPicker()">
       <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
       添加 LoRA
-    </linshe-button>
+    </neighborly-button>
     <div v-if="!items.length" class="lora-empty"><slot name="empty" /></div>
     <TransitionGroup name="lora-card">
       <div v-for="(item, index) in items" :key="item.path" class="lora-item-card">
@@ -20,11 +20,11 @@
         <div class="lora-parameters">
           <label>
             模型权重
-            <linshe-input v-model.number="item.weight" type="number" size="sm" step="0.05" min="0" max="5" />
+            <neighborly-input v-model.number="item.weight" type="number" size="sm" step="0.05" min="0" max="5" />
           </label>
           <label>
             触发词
-            <linshe-input
+            <neighborly-input
               v-model="item.triggerWord"
               :type="multiline ? 'textarea' : 'text'"
               :rows="3"
@@ -53,8 +53,8 @@ import { inject, ref } from 'vue'
 import { normalizeLoraKey, useLoraCatalog } from '../composables/useLoraCatalog.js'
 import LoraPickerModal from './LoraPickerModal.vue'
 import LoraMetaHeader from './LoraMetaHeader.vue'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheInput from './ui/LinsheInput.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
 import LoraCardActions from './LoraCardActions.vue'
 
 const items = defineModel({ type: Array, required: true })

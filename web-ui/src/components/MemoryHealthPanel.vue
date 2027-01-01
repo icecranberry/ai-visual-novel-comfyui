@@ -9,7 +9,7 @@
         <strong>{{ headline }}</strong>
         <span v-if="subline" class="mh-sub">{{ subline }}</span>
       </div>
-      <linshe-button variant="ghost" size="sm" :loading="loading" @click="load()">刷新</linshe-button>
+      <neighborly-button variant="ghost" size="sm" :loading="loading" @click="load()">刷新</neighborly-button>
     </div>
 
     <!-- 生效态摘要：让"当前到底用的是哪套配置"一眼可见 -->
@@ -49,7 +49,7 @@
 import { uiText } from '../i18n/display.js'
 import { msg, locale } from '../i18n/index.js'
 import { computed, onMounted, ref } from 'vue'
-import LinsheButton from './ui/LinsheButton.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 import { getMemoryHealth } from '../api/index.js'
 
 const props = defineProps({

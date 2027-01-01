@@ -17,7 +17,7 @@
     <Transition name="picker-fade">
       <div v-if="showPicker" ref="pickerRef" class="picker-dropdown" @click.stop>
         <div class="picker-title">选择触发奇遇的角色：</div>
-        <linshe-switch v-model="participate" aria-label="我也参与" on-text="我也参与" off-text="我也参与" />
+        <neighborly-switch v-model="participate" aria-label="我也参与" on-text="我也参与" off-text="我也参与" />
         <div v-if="!characters.length" class="picker-title">{{ $ui('暂无可选角色') }}</div>
         <div v-for="c in characters" :key="c.id" class="picker-item" role="button" tabindex="0"
           @keydown.enter.prevent="triggerGenerate(c)" @keydown.space.prevent="triggerGenerate(c)" @click="triggerGenerate(c)">
@@ -30,8 +30,8 @@
     </Transition>
 
     <!-- 自定义事件弹窗 -->
-    <linshe-modal v-model="showCustomModal" panel-class="encounter-start" :transition-ms="300" :title="`为 ${selectedCharacter?.display_name || ''} 触发奇遇`">
-      <linshe-input
+    <neighborly-modal v-model="showCustomModal" panel-class="encounter-start" :transition-ms="300" :title="`为 ${selectedCharacter?.display_name || ''} 触发奇遇`">
+      <neighborly-input
         type="textarea"
         v-model="customEventText"
         class="custom-modal-input" :aria-label="$msg('nav.events')"
@@ -40,15 +40,15 @@
       />
       <template #footer>
         <div class="custom-modal-actions">
-          <linshe-button variant="secondary" class="btn-random" @click="confirmGenerate(false)" :disabled="stirring">
+          <neighborly-button variant="secondary" class="btn-random" @click="confirmGenerate(false)" :disabled="stirring">
             🎲 随机奇遇
-          </linshe-button>
-          <linshe-button variant="primary" class="btn-custom" @click="confirmGenerate(true)" :disabled="stirring || !customEventText.trim()">
+          </neighborly-button>
+          <neighborly-button variant="primary" class="btn-custom" @click="confirmGenerate(true)" :disabled="stirring || !customEventText.trim()">
             开始推演
-          </linshe-button>
+          </neighborly-button>
         </div>
       </template>
-    </linshe-modal>
+    </neighborly-modal>
 
     <!-- 事件库管理弹窗 -->
     <LibraryModal v-model="libraryOpen" type="event-types" @published="store.loadEvents()" />
@@ -70,7 +70,7 @@
           <div v-for="(col, ci) in activeColumns" :key="ci" class="waterfall-col stagger">
             <div v-for="evt in col" :key="evt.id">
               <EventCard :event="evt" @letter="openLinkedEvent" @meet="returnToTown" @updated="onEventUpdated" @avatar="(character, event) => avatarMenu?.open(character, event)" />
-              <linshe-button v-if="evt.town_origin" variant="link" size="sm" @click="returnToTown()">{{ $ui('来自{0}的线索 · 回到小镇', [evt.town_origin.sourceName]) }}</linshe-button>
+              <neighborly-button v-if="evt.town_origin" variant="link" size="sm" @click="returnToTown()">{{ $ui('来自{0}的线索 · 回到小镇', [evt.town_origin.sourceName]) }}</neighborly-button>
             </div>
           </div>
         </div>
@@ -125,7 +125,7 @@
             <div v-for="(col, ci) in historyColumns" :key="'hc_' + ci" class="waterfall-col">
               <div v-for="eh in col" :key="'h_' + eh.id">
                 <EventCard :event="eh" @meet="returnToTown" :conclusion="eh.conclusion" compact @avatar="(character, event) => avatarMenu?.open(character, event)" />
-                <linshe-button v-if="eh.town_origin" variant="link" size="sm" @click="returnToTown()">{{ $ui('来自{0}的线索 · 回到小镇', [eh.town_origin.sourceName]) }}</linshe-button>
+                <neighborly-button v-if="eh.town_origin" variant="link" size="sm" @click="returnToTown()">{{ $ui('来自{0}的线索 · 回到小镇', [eh.town_origin.sourceName]) }}</neighborly-button>
               </div>
             </div>
           </div>
@@ -139,7 +139,7 @@
 </template>
 
 <script setup>
-import LinsheSwitch from '../components/ui/LinsheSwitch.vue'
+import NeighborlySwitch from '../components/ui/NeighborlySwitch.vue'
 const participate = ref(false)
 import { ref, computed, onMounted, onUnmounted, watch, inject } from 'vue'
 import { locale } from '../i18n/index.js'
@@ -150,10 +150,10 @@ import { useChatStore } from '../stores/chat.js'
 import * as api from '../api/index.js'
 import EventCard from '../components/EventCard.vue'
 import CharacterAvatarMenu from '../components/CharacterAvatarMenu.vue'
-import LinsheModal from '../components/ui/LinsheModal.vue'
+import NeighborlyModal from '../components/ui/NeighborlyModal.vue'
 import LibraryModal from '../components/LibraryModal.vue'
-import LinsheButton from '../components/ui/LinsheButton.vue'
-import LinsheInput from '../components/ui/LinsheInput.vue'
+import NeighborlyButton from '../components/ui/NeighborlyButton.vue'
+import NeighborlyInput from '../components/ui/NeighborlyInput.vue'
 import GearIcon from '../components/GearIcon.vue'
 
 const store = useEventsStore()

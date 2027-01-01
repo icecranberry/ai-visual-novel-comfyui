@@ -6,12 +6,12 @@
       :class="{ 'overlay-compact': compact, 'overlay-leave': leaving }"
       @click.self="requestClose"
     >
-      <linshe-button
+      <neighborly-button
         variant="icon"
         class="viewer-close" :aria-label="$msg('common.close')"
         :class="{ 'viewer-close-compact': compact }"
         @click="requestClose"
-      >&times;</linshe-button>
+      >&times;</neighborly-button>
 
       <!-- Compact portrait: rotation wrapper keeps paper-bg coordinate system clean -->
       <div v-if="compact" class="paper-rotate-wrap">
@@ -73,7 +73,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { getFontFamily, loadFont, getPageDefaultFontFamily } from '../composables/useHandwritingFont.js'
-import LinsheButton from './ui/LinsheButton.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 import { createLetterSpeech } from '../utils/letterSpeech.js'
 
 const props = defineProps({
@@ -424,7 +424,7 @@ onUnmounted(() => {
   animation: none;
 }
 
-/* 皮肤交给 LinsheButton，仅保留定位、入场/退场动画 */
+/* 皮肤交给 NeighborlyButton，仅保留定位、入场/退场动画 */
 .viewer-close {
   position: fixed; top: 16px; right: 24px;
   z-index: 10;

@@ -23,8 +23,8 @@
             <div :id="messageId" class="confirm-message">{{ message }}</div>
           </div>
           <div class="confirm-actions">
-            <linshe-button class="confirm-btn" @click="onCancel">{{ cancelText }}</linshe-button>
-            <linshe-button class="confirm-btn" :variant="danger ? 'danger' : 'primary'" @click="onOk">{{ okText }}</linshe-button>
+            <neighborly-button class="confirm-btn" @click="onCancel">{{ cancelText }}</neighborly-button>
+            <neighborly-button class="confirm-btn" :variant="danger ? 'danger' : 'primary'" @click="onOk">{{ okText }}</neighborly-button>
           </div>
         </div>
       </div>
@@ -36,7 +36,7 @@
 import { msg } from '../i18n/index.js'
 import { computed, ref, shallowRef, nextTick, onBeforeUnmount, useId } from 'vue'
 import { nextModalLayer, registerModal } from './ui/modalStack.js'
-import LinsheButton from './ui/LinsheButton.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 
 const visible = ref(false)
 const options = shallowRef({})
@@ -171,7 +171,7 @@ defineExpose({ show })
 .confirm-actions {
   display: flex; flex-wrap: wrap; flex: none; gap: 12px; margin-top: 4px; width: 100%;
 }
-/* 皮肤交给 LinsheButton，这里只保留布局 */
+/* 皮肤交给 NeighborlyButton，这里只保留布局 */
 .confirm-btn {
   flex: 1 1 90px; min-width: 0;
   min-height: 44px;  /* touch target: ≥44px */

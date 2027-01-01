@@ -1,5 +1,5 @@
 <template>
-  <!-- 报纸不铺满视口（不再套 LinsheModal 外壳）：四周留一圈衬底，纸面浮起带投影；
+  <!-- 报纸不铺满视口（不再套 NeighborlyModal 外壳）：四周留一圈衬底，纸面浮起带投影；
        关闭钮浮在报头右上角；0.3s 渐入渐出由 Transition 兜住，关闭动画走完才卸载。 -->
   <Teleport to="body">
     <Transition name="np-window" @after-leave="emit('close')">
@@ -32,7 +32,7 @@
             <div class="np-empty-icon">📰</div>
             <p class="np-empty-title">今天的报纸还没印好</p>
             <p class="np-empty-hint">每天零点由镇口公告站准时印发</p>
-            <linshe-button size="sm" :loading="urging" @click="urgePrint">催一下印刷机</linshe-button>
+            <neighborly-button size="sm" :loading="urging" @click="urgePrint">催一下印刷机</neighborly-button>
           </div>
         </div>
 
@@ -59,21 +59,21 @@
         </div>
         <!-- 期号切换条：目标期信息直接写在按钮上，一眼可点 -->
         <nav v-if="editions.length" class="np-edition-switch" aria-label="切换期号">
-          <linshe-button
+          <neighborly-button
             variant="chip"
             size="sm"
             title="查看更早的一期"
             :disabled="!olderTarget || navLoading || savingFavorite"
             @click="navEdition(1)"
-          >‹ 上一期<span v-if="olderTarget && !olderTarget.today" class="np-ed-switch-target"> · {{ issueLabel(olderTarget) }}</span></linshe-button>
+          >‹ 上一期<span v-if="olderTarget && !olderTarget.today" class="np-ed-switch-target"> · {{ issueLabel(olderTarget) }}</span></neighborly-button>
           <span class="np-edition-current">{{ currentLabel }}</span>
-          <linshe-button
+          <neighborly-button
             variant="chip"
             size="sm"
             title="查看更新的一期"
             :disabled="!newerTarget || navLoading || savingFavorite"
             @click="navEdition(-1)"
-          >下一期<span v-if="newerTarget" class="np-ed-switch-target"> · {{ newerTarget.today ? '今天' : issueLabel(newerTarget) }}</span> ›</linshe-button>
+          >下一期<span v-if="newerTarget" class="np-ed-switch-target"> · {{ newerTarget.today ? '今天' : issueLabel(newerTarget) }}</span> ›</neighborly-button>
         </nav>
 
       </header>
@@ -99,7 +99,7 @@
             </figure>
             <p v-if="paper.world_state.description" class="np-text" data-np-clip>{{ paper.world_state.description }}</p>
             <p v-if="paper.world_state.news" class="np-text np-text-secondary" data-np-clip>{{ paper.world_state.news }}</p>
-            <linshe-button
+            <neighborly-button
               v-if="!paper.world_state.image"
               class="np-world-regen"
               variant="ghost"
@@ -107,7 +107,7 @@
               :loading="regenLoading.world"
               @click.stop="regenPaperImage('world')"
               @keydown.enter.stop
-            >重新生成配图</linshe-button>
+            >重新生成配图</neighborly-button>
           </section>
           <div class="np-col-list">
             <section
@@ -126,14 +126,14 @@
               </figure>
               <div v-else class="np-img-placeholder np-figure-wrap">
                 <span>{{ isToday ? '配图印刷中…' : '本期配图缺失' }}</span>
-                <linshe-button
+                <neighborly-button
                   class="np-regen-btn"
                   variant="ghost"
                   size="sm"
                   :loading="regenLoading[`item:${i}`]"
                   @click.stop="regenPaperImage('item', i)"
                   @keydown.enter.stop
-                >重新生成配图</linshe-button>
+                >重新生成配图</neighborly-button>
               </div>
               <p class="np-text np-text-sm" data-np-clip>{{ item.content }}</p>
             </section>
@@ -162,14 +162,14 @@
             </figure>
             <div v-else class="np-img-placeholder np-lead-figure">
               <span>{{ isToday ? '配图印刷中…' : '本期配图缺失' }}</span>
-              <linshe-button
+              <neighborly-button
                 class="np-regen-btn"
                 variant="ghost"
                 size="sm"
                 :loading="regenLoading.lead"
                 @click.stop="regenPaperImage('lead')"
                 @keydown.enter.stop
-              >重新生成配图</linshe-button>
+              >重新生成配图</neighborly-button>
             </div>
             <p class="np-text np-lead-text" data-np-clip>{{ paper.character_event.content }}</p>
           </article>
@@ -193,14 +193,14 @@
               </figure>
               <div v-else class="np-img-placeholder np-figure-wrap">
                 <span>{{ isToday ? '配图印刷中…' : '本期配图缺失' }}</span>
-                <linshe-button
+                <neighborly-button
                   class="np-regen-btn"
                   variant="ghost"
                   size="sm"
                   :loading="regenLoading[`item:${i + leftItems.length}`]"
                   @click.stop="regenPaperImage('item', i + leftItems.length)"
                   @keydown.enter.stop
-                >重新生成配图</linshe-button>
+                >重新生成配图</neighborly-button>
               </div>
               <p class="np-text np-text-sm" data-np-clip>{{ item.content }}</p>
             </section>
@@ -212,19 +212,19 @@
       <footer class="np-colophon">
         <div class="np-colophon-start">
           <span>{{ $ui('《{0}》 · {1} 条今日预告', [paperName(paper), totalCount]) }}</span>
-          <linshe-button
+          <neighborly-button
             v-if="isToday"
             variant="link"
             size="sm"
             :loading="regenerating"
             :disabled="regenerating || deleting || savingFavorite"
             @click="regeneratePaper"
-          >{{ regenerating ? '正在重新生成…' : '重新生成今日日报' }}</linshe-button>
+          >{{ regenerating ? '正在重新生成…' : '重新生成今日日报' }}</neighborly-button>
         </div>
         <span class="np-colophon-hint">点击任意新闻，读全文、看大图</span>
         <div class="np-colophon-end">
           <span class="np-colophon-motto">今日事，早知道</span>
-          <linshe-button
+          <neighborly-button
             v-if="isToday"
             variant="link"
             tone="danger"
@@ -232,7 +232,7 @@
             :loading="deleting"
             :disabled="regenerating || navLoading || savingFavorite || dismissing || Object.values(regenLoading).some(Boolean)"
             @click="deleteTodayPaper"
-          >删除今日报纸</linshe-button>
+          >删除今日报纸</neighborly-button>
         </div>
       </footer>
 
@@ -251,7 +251,7 @@
                 @keydown.space.prevent="closeDetail"
               >‹ 返回头版</span>
               <!-- 世界异闻专有：开关今天的影响（消除后异闻文本保留在版面上，但不再影响任何角色）；历史期只读 -->
-              <linshe-button
+              <neighborly-button
                 v-if="isToday && detailArticle.kind === 'world' && paper.world_state"
                 class="np-dismiss-btn"
                 size="sm"
@@ -259,7 +259,7 @@
                 :disabled="dismissing"
                 :loading="dismissing"
                 @click.stop="dismissWorld"
-              >{{ worldDismissed ? '恢复今日影响' : '消除今日影响' }}</linshe-button>
+              >{{ worldDismissed ? '恢复今日影响' : '消除今日影响' }}</neighborly-button>
             </div>
             <h2 class="np-detail-title">{{ detailArticle.title }}</h2>
             <div v-if="detailArticle.author" class="np-detail-byline">
@@ -273,14 +273,14 @@
               </figure>
               <div v-else class="np-img-placeholder np-detail-nofimg">
                 <span>{{ isToday ? '配图印刷中…' : '本期配图缺失' }}</span>
-                <linshe-button
+                <neighborly-button
                   class="np-regen-btn"
                   variant="ghost"
                   size="sm"
                   :loading="regenLoading[detailRegenKey]"
                   @click.stop="regenPaperImage(detailArticle.kind, detailArticle.index)"
                   @keydown.enter.stop
-                >重新生成配图</linshe-button>
+                >重新生成配图</neighborly-button>
               </div>
               <p class="np-detail-text">{{ detailArticle.content }}</p>
             </div>
@@ -308,7 +308,7 @@
 import { vScanForeground } from '../composables/scanSnapshot.js'
 // 《邻舍日报》——小镇预告报纸阅读窗。
 // 纸面视觉属于设计系统的「质感岛」例外家族（同信箱/世界观编辑器）：固定暖纸底 + 墨色文字，
-// 不随暗夜主题切换；不套 LinsheModal 外壳，四周留一圈暖纸衬底，纸面带报边做旧质感。
+// 不随暗夜主题切换；不套 NeighborlyModal 外壳，四周留一圈暖纸衬底，纸面带报边做旧质感。
 // 出现方式：衬底淡入 + 纸面从底部往上浮（0.3s 口径；Esc 关闭自己兜底）。
 // 版面口径：整版铺满视口（桌面三栏，特稿居中当头条），配图优先——侧栏/异闻配图保持
 // 报纸的「文字半包围」拼版（图块浮动，文字绕图排），图框按版面高度取一份、img 以
@@ -317,7 +317,7 @@ import { vScanForeground } from '../composables/scanSnapshot.js'
 // 点击任意新闻块弹出详情页（全文 + 大图），详情里点图可再放大。
 import { computed, inject, reactive, ref, watch, onBeforeUnmount } from 'vue'
 import * as api from '../api/index.js'
-import LinsheButton from './ui/LinsheButton.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 import NewspaperFavoriteButton from './media/NewspaperFavoriteButton.vue'
 import { useNewspaperStore } from '../stores/newspaper.js'
 import ImageLightbox from './ImageLightbox.vue'
@@ -533,7 +533,7 @@ function closeWindow() {
   visible.value = false
 }
 
-// Esc 分层关：大图 → 详情页 → 整份报纸（原 LinsheModal 的职责收编到这里）
+// Esc 分层关：大图 → 详情页 → 整份报纸（原 NeighborlyModal 的职责收编到这里）
 // ImageLightbox can emit hide on document before the event reaches window.
 const zoomEscapes = new WeakSet()
 function rememberZoom(e) {
@@ -1199,7 +1199,7 @@ onBeforeUnmount(() => {
   background: rgba(255, 252, 245, 0.5);
   border-radius: 2px;
 }
-/* 异闻块的补图按钮：没有占位框，直接缀在正文后（皮肤归 LinsheButton，这里只管位置） */
+/* 异闻块的补图按钮：没有占位框，直接缀在正文后（皮肤归 NeighborlyButton，这里只管位置） */
 .np-world-regen {
   margin-top: 6px;
 }

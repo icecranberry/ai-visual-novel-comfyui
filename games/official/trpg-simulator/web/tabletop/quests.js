@@ -9,8 +9,8 @@ import {approachPath,traversal} from './navigation.js';
 import {dndAliases,investigationDice,skillName,skillRating} from './check-rules.js';
 
 const key='linshe.quests';
-const enabled=()=>game.userId==='local' && game.user.isGM && !game.linshe.safeMode &&
-  !game.linshe.campaign && game.system.id==='linshe' && canvas.scene;
+const enabled=()=>game.userId==='local' && game.user.isGM && !game.neighborly.safeMode &&
+  !game.neighborly.campaign && game.system.id==='linshe' && canvas.scene;
 export const route=()=>enabled() ? game.preferences[key]?.['scene:'+canvas.scene.id] : undefined;
 export function activeStage() {
   return enabled() && route() ? stateOf(game.preferences[key],canvas.scene.id).stage : undefined;
@@ -101,7 +101,7 @@ function finish(stage,token,check,speech) {
 // through an explicit action or a freshly resolved NPC skill check.
 export function onQuestMutation(before,options) {
   // Placing a token while arranging the map must not consume a quest stage.
-  if (game.linshe.authoring) return;
+  if (game.neighborly.authoring) return;
   const stage=activeStage();
   if (!stage || game.paused) return;
   const old=before.scenes.get(canvas.scene.id);
@@ -138,13 +138,13 @@ export async function announceQuest(event) {
   if (!event) return;
   if (event.error) return ui.notifications.warn(event.error);
   const {record,scene,center,token}=event;
-  Hooks.callAll('linsheQuestStage',scene,structuredClone(record));
+  Hooks.callAll('neighborlyQuestStage',scene,structuredClone(record));
   await token.object?.movementAnimationPromise;
   if (canvas.scene!==scene || last(route())!==record) return;
   const effects = canvas.sceneEffects;
   const custom = [null,'reveal','echo','focus',null,'bell'][event.finish];
   const showPulse = center && canvas.environment.cycle && !canvas.visibility.active && !effects.muted &&
-    event.finish !== 4 && !custom && Hooks.call('linsheQuestPulse',scene,record.id,{x:center.x,y:center.y});
+    event.finish !== 4 && !custom && Hooks.call('neighborlyQuestPulse',scene,record.id,{x:center.x,y:center.y});
   const themed = showPulse && effects.enabled;
   const accent = custom || effects.iso.frame?.profile.cues?.[record.id] || (effects.mode === 2 ? 'echo' : 'reveal');
   const cue = (custom || themed) && effects.play(accent, center);
@@ -171,7 +171,7 @@ async function attempt(stage,t) {
     if (event.error) throw Error(event.error);
   },{questAction:true});
   if (result) {
-    Hooks.callAll('linsheSkillCheck',t.actor,result,result.roll);
+    Hooks.callAll('neighborlySkillCheck',t.actor,result,result.roll);
     await showSkillDice(t.name,result,result.roll);
     if (canvas.scene!==t.parent) return;
   }
@@ -260,7 +260,7 @@ const expanded=new Set();
 export function questControls(panel,element,action,promptFor,partyTravel) {
   if (!enabled()) return;
   const scene=canvas.scene,q=route(),stages=q?.stages ?? [],done=q?.history.length ?? 0;
-  if (!game.linshe.creating && !stages.length && !done && !q?.arrival) return;
+  if (!game.neighborly.creating && !stages.length && !done && !q?.arrival) return;
   const stage=activeStage(),cursor=position(q),row=last(q);
   const {locked,waiting}=stateOf(game.preferences[key],scene.id);
   const destination=waiting && game.scenes.get(row.choice.scene);
@@ -269,7 +269,7 @@ export function questControls(panel,element,action,promptFor,partyTravel) {
   box.ontoggle=()=>{
     if (box.isConnected) box.open ? expanded.add(scene.id) : expanded.delete(scene.id);
   };
-  let caption=done?'已结束 · '+done:game.linshe.creating?'编排阶段':'已抵达';
+  let caption=done?'已结束 · '+done:game.neighborly.creating?'编排阶段':'已抵达';
   if (pending(q)) caption='等待抉择';
   else if (locked) caption='等待前置剧情';
   else if (stage) caption=(cursor+1)+' / '+stages.length+'　'+stage.name;
@@ -277,7 +277,7 @@ export function questControls(panel,element,action,promptFor,partyTravel) {
   box.append(element('summary','场景任务　'+caption));
   panel.append(box);
   const button=(text,fn)=>action(text,()=>Promise.resolve().then(fn).catch(e=>ui.notifications.warn(e.message)));
-  if (game.linshe.creating && q && !done && !q.arrival) box.append(button(q.requireArrival?'解除前置要求':'要求其他场景分支解锁',()=>game.commit(()=>{
+  if (game.neighborly.creating && q && !done && !q.arrival) box.append(button(q.requireArrival?'解除前置要求':'要求其他场景分支解锁',()=>game.commit(()=>{
     if (route()!==q || q.history.length) throw Error('进度已改变');
     q.requireArrival=!q.requireArrival;
   })));
@@ -294,13 +294,13 @@ export function questControls(panel,element,action,promptFor,partyTravel) {
     if (record.choice) line.append(element('small','◆ '+record.choice.label));
     box.append(line);
   }
-  if (!game.linshe.creating && pending(q)) box.append(button('决定下一步',()=>showChoices(route)));
-  if (!game.linshe.creating && destination && row.travel==='ready') partyTravel(box,destination.id);
-  if (!game.linshe.creating && waiting && (row.travel==='away' || !destination)) box.append(button('手动接续本图',()=>game.commit(()=>{
+  if (!game.neighborly.creating && pending(q)) box.append(button('决定下一步',()=>showChoices(route)));
+  if (!game.neighborly.creating && destination && row.travel==='ready') partyTravel(box,destination.id);
+  if (!game.neighborly.creating && waiting && (row.travel==='away' || !destination)) box.append(button('手动接续本图',()=>game.commit(()=>{
     if (route()!==q || last(q)!==row) throw Error('进度已改变');
     row.travel='done';
   })));
-  if (stage && !game.linshe.creating) {
+  if (stage && !game.neighborly.creating) {
     const region=scene.regions.get(stage.region);
     const tokens=inside(stage);
     const selected=scene.tokens.get(stage.agent) ?? tokens[0] ?? scene.tokens.find(t=>canInvestigate(t,stage.skill));
@@ -328,7 +328,7 @@ export function questControls(panel,element,action,promptFor,partyTravel) {
       box.append(select,run);
     } else box.append(element('small','将棋子移入高亮区域'));
   }
-  if (!game.linshe.creating) return;
+  if (!game.neighborly.creating) return;
   const editor=element('details',undefined,'quest-editor');
   editor.append(element('summary','编排任务'));
   for (const [i,s] of stages.entries()) {
@@ -366,7 +366,7 @@ export function questAnimating() {
 // and let the existing pathfinder decide how to approach it.
 function paintBearing(ctx,scale,region,time) {
   const {x,y}=region.center;
-  const piece=canvas.tokens.get(game.linshe.manualToken);
+  const piece=canvas.tokens.get(game.neighborly.manualToken);
   const ink='#222420',orange='#ff7824';
   ctx.save();
   ctx.translate(x,y);
@@ -436,8 +436,8 @@ export function paintQuest(ctx,scale) {
   const stage=activeStage(),region=canvas.scene.regions.get(stage?.region);
   const time=canvas.environment.cycle ? canvas.environment.seconds : 0;
   ctx.save();
-  if (region?.center && canvas.sceneEffects.iso.frame && !game.linshe.authoring) {
-    paintDestination(ctx,region,scale,time,canvas.tokens.get(game.linshe.manualToken));
+  if (region?.center && canvas.sceneEffects.iso.frame && !game.neighborly.authoring) {
+    paintDestination(ctx,region,scale,time,canvas.tokens.get(game.neighborly.manualToken));
   } else if (region) {
     const path=regionGeometry(region).path();
     ctx.lineWidth=1.5/scale;

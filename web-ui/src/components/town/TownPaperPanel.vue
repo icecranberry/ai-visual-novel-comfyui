@@ -6,12 +6,12 @@
       <section ref="panel" class="tl-panel" role="dialog" aria-modal="true" :aria-label="heading" tabindex="-1" :style="viewportStyle">
         <header class="tl-header">
           <div><span class="tl-kicker">{{ kicker || $ui('邻舍小镇') }}</span><h2>{{ heading }}</h2></div>
-          <linshe-button variant="icon" size="sm" :aria-label="`关闭${heading}`" @click="$emit('close')">✕</linshe-button>
+          <neighborly-button variant="icon" size="sm" :aria-label="`关闭${heading}`" @click="$emit('close')">✕</neighborly-button>
         </header>
         <div ref="content" class="tl-content" :aria-busy="busy"><slot /></div>
         <footer v-if="$slots.footer" class="tl-footer"><slot name="footer" /></footer>
         <footer v-else-if="!hideFooter" class="tl-footer"><span>{{ footerText ?? $ui('钱物与到达状态以小镇确认为准') }}</span>
-          <linshe-button variant="ghost" size="sm" :disabled="refreshDisabled" @click="$emit('refresh')">{{ refreshing ? '读取中…' : '重新读取' }}</linshe-button></footer>
+          <neighborly-button variant="ghost" size="sm" :disabled="refreshDisabled" @click="$emit('refresh')">{{ refreshing ? '读取中…' : '重新读取' }}</neighborly-button></footer>
       </section>
     </div>
     </Transition>
@@ -23,7 +23,7 @@
 // 钱袋与公告站等「在世界里打开」的界面共用同一套外观，不各写一份皮肤。
 import { uiText } from '../../i18n/display.js'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import LinsheButton from '../ui/LinsheButton.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
 
 const props = defineProps({ open: Boolean, fade: Boolean, hideFooter: Boolean, title: { type: String, default: '' }, kicker: { type: String, default: '' },
   busy: Boolean, refreshing: Boolean, refreshDisabled: Boolean, footerText: String })

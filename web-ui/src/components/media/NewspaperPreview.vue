@@ -6,7 +6,7 @@
   >
     <header class="paper-masthead">
       <div class="paper-title">
-        <span class="paper-kicker">LIN SHE DAILY / 每日刊</span>
+        <span class="paper-kicker">NEIGHBORLY DAILY / 每日刊</span>
         <h2>{{ paperName(paper) }}</h2>
       </div>
       <div class="paper-edition">

@@ -6,27 +6,27 @@
 
     <ClothingLibraryModal v-model="myWardrobe" character-id="user" display-name="我" :nickname="userNicknameInput" scene-label="我的临时造型"
       :base-prompt="userAppearanceInput" :current-appearance="userAppearanceInput" @applied="applyLook($event.appearance)" />
-    <linshe-modal v-model="showProfileEditor" title="编辑资料" :close-disabled="profileSaving">
+    <neighborly-modal v-model="showProfileEditor" title="编辑资料" :close-disabled="profileSaving">
       <form id="tavern-profile-form" class="profile-edit-form" @submit.prevent="saveProfile">
-        <label class="profile-edit-field"><span>称呼</span><linshe-input v-model="userNicknameInput" :disabled="profileSaving" placeholder="给自己起个名字" /></label>
-        <label class="profile-edit-field"><span>性别</span><linshe-input v-model="userGenderInput" :disabled="profileSaving" placeholder="男 / 女 / ..." /></label>
-        <label class="profile-edit-field"><span>外观描述</span><linshe-input v-model="userAppearanceInput" :disabled="profileSaving" type="textarea" :rows="4" placeholder="外观描述越紧密越不容易和其他角色串，示例：小明（←改成你的名字）来自原创角色，小明（←改成你的名字）是长着金色头发的贫乳大小姐，穿着白色蕾丝洛丽塔" /></label>
+        <label class="profile-edit-field"><span>称呼</span><neighborly-input v-model="userNicknameInput" :disabled="profileSaving" placeholder="给自己起个名字" /></label>
+        <label class="profile-edit-field"><span>性别</span><neighborly-input v-model="userGenderInput" :disabled="profileSaving" placeholder="男 / 女 / ..." /></label>
+        <label class="profile-edit-field"><span>外观描述</span><neighborly-input v-model="userAppearanceInput" :disabled="profileSaving" type="textarea" :rows="4" placeholder="外观描述越紧密越不容易和其他角色串，示例：小明（←改成你的名字）来自原创角色，小明（←改成你的名字）是长着金色头发的贫乳大小姐，穿着白色蕾丝洛丽塔" /></label>
         <div class="profile-appearance-actions">
-          <linshe-button size="sm" :disabled="profileSaving || applyingLook" @click="showProfileRefine = true">修正外观</linshe-button>
-          <linshe-button size="sm" :disabled="profileSaving || !userAppearanceInput.trim() || applyingLook" @click="myWardrobe = true">衣服库试穿</linshe-button>
-          <linshe-button v-if="hasLook" size="sm" variant="ghost" :disabled="profileSaving || applyingLook" @click="applyLook('')">还原我的造型</linshe-button>
+          <neighborly-button size="sm" :disabled="profileSaving || applyingLook" @click="showProfileRefine = true">修正外观</neighborly-button>
+          <neighborly-button size="sm" :disabled="profileSaving || !userAppearanceInput.trim() || applyingLook" @click="myWardrobe = true">衣服库试穿</neighborly-button>
+          <neighborly-button v-if="hasLook" size="sm" variant="ghost" :disabled="profileSaving || applyingLook" @click="applyLook('')">还原我的造型</neighborly-button>
         </div>
-        <label class="profile-edit-field"><span>其他</span><linshe-input v-model="userPersonaInput" :disabled="profileSaving" type="textarea" :rows="4" placeholder="性格、身份、经历等补充信息" /></label>
+        <label class="profile-edit-field"><span>其他</span><neighborly-input v-model="userPersonaInput" :disabled="profileSaving" type="textarea" :rows="4" placeholder="性格、身份、经历等补充信息" /></label>
         <div class="profile-edit-field profile-participation">
           <span id="profile-participation-label">允许我参与朋友圈多人匹配、媒体发帖和报道</span>
-          <linshe-switch v-model="joinMomentsAndMediaInput" :disabled="profileSaving" aria-labelledby="profile-participation-label" />
+          <neighborly-switch v-model="joinMomentsAndMediaInput" :disabled="profileSaving" aria-labelledby="profile-participation-label" />
         </div>
       </form>
       <template #footer>
-        <linshe-button variant="secondary" :disabled="profileSaving" @click="showProfileEditor = false">取消</linshe-button>
-        <linshe-button variant="primary" type="submit" form="tavern-profile-form" :loading="profileSaving">保存</linshe-button>
+        <neighborly-button variant="secondary" :disabled="profileSaving" @click="showProfileEditor = false">取消</neighborly-button>
+        <neighborly-button variant="primary" type="submit" form="tavern-profile-form" :loading="profileSaving">保存</neighborly-button>
       </template>
-    </linshe-modal>
+    </neighborly-modal>
     <AppearanceRefineModal
       v-model="showProfileRefine"
       character-id="user"
@@ -307,7 +307,7 @@
     <!-- ═══════════════════════════════════════════
          招募弹窗
          ═══════════════════════════════════════════ -->
-    <linshe-modal :visible="recruit.show" title="招募新角色" wide :close-on-backdrop="false" @close="closeRecruit" panel-class="recruit-modal">
+    <neighborly-modal :visible="recruit.show" title="招募新角色" wide :close-on-backdrop="false" @close="closeRecruit" panel-class="recruit-modal">
       <template #title>
         <div class="modal-heading-content">
               <h3>招募新角色</h3>
@@ -324,7 +324,7 @@
         <!-- 步骤 0：输入描述 -->
         <div v-if="recruit.step === 'input'" key="input" class="modal-content-section" style="position:relative">
           <p id="recruit-hint" class="modal-hint">只需写下名字，酒馆便会替你发出招募帖。也可以说说你想遇见怎样的伙伴。</p>
-          <linshe-input
+          <neighborly-input
             type="textarea"
             v-model="recruit.desc"
             data-modal-autofocus
@@ -339,24 +339,24 @@
           <div class="modal-actions recruit-actions">
             <div class="recruit-import">
               已有 SillyTavern 角色卡？
-              <linshe-button
+              <neighborly-button
                 variant="link" size="sm" touch-target :disabled="recruit.loading"
                 title="导入 SillyTavern 角色卡（PNG / JSON）" aria-label="直接导入角色卡"
                 @click="cardPicker?.querySelector('input')?.click()"
-              >直接导入</linshe-button>
+              >直接导入</neighborly-button>
               <div ref="cardPicker" hidden>
-                <linshe-input type="file" accept=".png,.json,image/png,application/json" :disabled="recruit.loading" @change="onCardSelected" />
+                <neighborly-input type="file" accept=".png,.json,image/png,application/json" :disabled="recruit.loading" @change="onCardSelected" />
               </div>
             </div>
             <div class="modal-actions-right">
-              <linshe-button
+              <neighborly-button
                 variant="primary"
                 :disabled="!recruit.desc.trim() || recruit.loading"
                 @click="doGenerate"
               >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.1 6.4L20.5 12l-6.4 2.6L12 21l-2.1-6.4L3.5 12l6.4-2.6z" /></svg>
                 {{ recruit.loading ? '正在酒馆招募...' : '招募角色' }}
-              </linshe-button>
+              </neighborly-button>
             </div>
           </div>
           <div v-if="recruit.error" class="gen-error">{{ recruit.error }}</div>
@@ -367,12 +367,12 @@
       <div v-else-if="recruit.step === 'preview'" key="preview" class="modal-content-section" style="position:relative">
               <div class="preview-card">
                 <div class="preview-name-row">
-                  <linshe-input
+                  <neighborly-input
                     v-model="recruit.result.display_name"
                     class="preview-name-input"
                     placeholder="角色名"
                   />
-                  <linshe-input
+                  <neighborly-input
                     v-model="recruit.result.name"
                     class="preview-name-input"
                     placeholder="英文名（英文/拼音，唯一）"
@@ -386,50 +386,50 @@
                 <Transition name="recruit-step">
                   <div v-if="recruit.referenceInfo?.page_url && !recruit.referenceImage" class="recruit-image-status" role="status" aria-live="polite">
                     <span>{{ recruit.imageLoading ? tr('tavern.retrying') : recruit.referenceInfo.message }}</span>
-                    <linshe-button
+                    <neighborly-button
                       variant="link" size="sm" :loading="recruit.imageLoading"
                       :disabled="recruit.loading || recruit.saving || showRecruitRefine || recruit.imageRetrySeconds > 0"
                       @click="retryRecruitImage"
                     >
                       {{ recruit.imageRetrySeconds > 0 ? tr('tavern.retryTime', '', { count: recruit.imageRetrySeconds }) : tr('tavern.retry') }}
-                    </linshe-button>
+                    </neighborly-button>
                   </div>
                 </Transition>
-                <linshe-input type="textarea" v-model="recruit.result.base_prompt" class="prompt-textarea" rows="12" />
+                <neighborly-input type="textarea" v-model="recruit.result.base_prompt" class="prompt-textarea" rows="12" />
 
                 <!-- 朋友圈开关 -->
               </div>
               <div class="modal-actions modal-actions-between">
                 <div class="modal-actions-left">
-                  <linshe-button
+                  <neighborly-button
                     variant="secondary"
                     :disabled="recruit.loading || recruit.imageLoading || recruit.saving || showRecruitRefine"
                     @click="doGenerate"
                   >
 {{ tr(recruit.loading && recruit.task === 'search' ? 'tavern.searching' : 'tavern.search') }}
-</linshe-button>
-                  <linshe-button
+</neighborly-button>
+                  <neighborly-button
                     variant="secondary"
                     title="不重新联网，使用上次搜索资料重新归纳角色卡"
                     :disabled="!recruit.searchContext || recruit.loading || recruit.imageLoading || recruit.saving || showRecruitRefine"
                     @click="regenerateFromSearchResult"
                   >
 {{ tr(recruit.loading && recruit.task === 'regenerate' ? 'tavern.working' : 'tavern.redo') }}
-</linshe-button>
-                  <linshe-button
+</neighborly-button>
+                  <neighborly-button
                     variant="secondary"
                     title="提供参考图，邻舍分析后重写角色卡里的「## 你的外观」"
                     :disabled="recruit.loading || recruit.imageLoading || recruit.saving || showRecruitRefine"
                     @click="openRecruitRefine()"
                   >
 {{ tr(showRecruitRefine && recruitRefineAuto ? 'tavern.refining' : 'tavern.fix') }}
-</linshe-button>
+</neighborly-button>
                 </div>
                 <div class="modal-actions-right">
-                  <linshe-button variant="secondary" :disabled="recruit.loading || recruit.imageLoading || recruit.saving || showRecruitRefine" @click="recruit.step = 'input'; recruit.error = ''">返回修改</linshe-button>
-                  <linshe-button variant="primary" :disabled="recruit.saving || recruit.loading || recruit.imageLoading || showRecruitRefine" @click="confirmRecruit">
+                  <neighborly-button variant="secondary" :disabled="recruit.loading || recruit.imageLoading || recruit.saving || showRecruitRefine" @click="recruit.step = 'input'; recruit.error = ''">返回修改</neighborly-button>
+                  <neighborly-button variant="primary" :disabled="recruit.saving || recruit.loading || recruit.imageLoading || showRecruitRefine" @click="confirmRecruit">
                     {{ tr(recruit.saving ? 'tavern.recruiting' : 'tavern.confirm') }}
-                  </linshe-button>
+                  </neighborly-button>
                 </div>
               </div>
               <div v-if="recruit.error" class="gen-error">{{ recruit.error }}</div>
@@ -441,7 +441,7 @@
               </div>
             </div>
       </Transition>
-</linshe-modal>
+</neighborly-modal>
 
     <!-- 招募预览的修正外观：结果回填到待确认的角色卡草稿（尚未创建角色，无最近图片入口） -->
     <AppearanceRefineModal
@@ -470,21 +470,21 @@
               </div>
               <div class="world-header-right">
                 <span v-if="activeWorldName" class="world-active-badge" :title="`当前激活：${activeWorldName}`">● {{ activeWorldName }}</span>
-                <linshe-button class="modal-close" variant="icon" @click="closeWorldSetting">✕</linshe-button>
+                <neighborly-button class="modal-close" variant="icon" @click="closeWorldSetting">✕</neighborly-button>
               </div>
             </div>
             <div class="modal-body">
               <!-- 新建名称输入 -->
               <div v-if="showNewInput" class="world-new-row">
-                <linshe-input
+                <neighborly-input
                   ref="newNameInput"
                   v-model="worldNewName"
                   class="world-name-input"
                   placeholder="输入新世界观名称"
                   @keyup.enter="confirmNew"
                 />
-                <linshe-button variant="primary" size="sm" :disabled="!worldNewName.trim()" @click="confirmNew">创建</linshe-button>
-                <linshe-button variant="secondary" size="sm" @click="showNewInput = false">取消</linshe-button>
+                <neighborly-button variant="primary" size="sm" :disabled="!worldNewName.trim()" @click="confirmNew">创建</neighborly-button>
+                <neighborly-button variant="secondary" size="sm" @click="showNewInput = false">取消</neighborly-button>
               </div>
 
               <!-- 标签行 -->
@@ -526,8 +526,8 @@
                 <div class="world-editor-bar">
                   <span class="world-editor-label">世界观内容</span>
                   <div class="world-editor-tools">
-                    <linshe-button variant="secondary" :disabled="!selectedWorldId || worldSaving" @click="showLanguageStyle = true">语言风格</linshe-button>
-                    <linshe-button
+                    <neighborly-button variant="secondary" :disabled="!selectedWorldId || worldSaving" @click="showLanguageStyle = true">语言风格</neighborly-button>
+                    <neighborly-button
                       class="btn-polish"
                       variant="secondary"
                       :disabled="polishLoading || !worldContent.trim()"
@@ -539,11 +539,11 @@
                         <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" />
                       </svg>
                       一键润色
-                    </linshe-button>
+                    </neighborly-button>
                   </div>
                 </div>
                 <div class="world-editor-body">
-                  <linshe-input
+                  <neighborly-input
                     ref="worldTextareaRef"
                     v-model="worldContent"
                     type="textarea"
@@ -561,15 +561,15 @@
               </div>
             </div>
             <div class="modal-actions world-modal-actions">
-              <linshe-button class="world-rule-button" variant="secondary" @click="showSystemRules = true">破限词修改</linshe-button>
-              <linshe-button variant="secondary" @click="closeWorldSetting">取消</linshe-button>
-              <linshe-button
+              <neighborly-button class="world-rule-button" variant="secondary" @click="showSystemRules = true">破限词修改</neighborly-button>
+              <neighborly-button variant="secondary" @click="closeWorldSetting">取消</neighborly-button>
+              <neighborly-button
                 variant="primary"
                 :disabled="!worldDirty || worldSaving"
                 @click="saveWorld"
               >
                 {{ worldSaving ? '保存中...' : '保存' }}
-              </linshe-button>
+              </neighborly-button>
             </div>
           </div>
         </div>
@@ -585,7 +585,7 @@
           <div class="modal-panel polish-modal-panel" role="dialog" aria-modal="true" aria-label="撰写世界观">
             <div class="modal-header">
               <h3>撰写世界观</h3>
-              <linshe-button class="modal-close" variant="icon" @click="closePolishModal">✕</linshe-button>
+              <neighborly-button class="modal-close" variant="icon" @click="closePolishModal">✕</neighborly-button>
             </div>
             <div class="modal-body">
               <p v-if="!polishLoading && !polishContent && !polishError" class="polish-tip">
@@ -602,8 +602,8 @@
               <div v-else-if="polishError" class="polish-error">
                 <p class="polish-error-text">{{ polishError }}</p>
                 <div class="modal-actions polish-error-actions">
-                  <linshe-button variant="primary" size="sm" @click="runPolish">重新生成</linshe-button>
-                  <linshe-button variant="secondary" size="sm" @click="closePolishModal">关闭</linshe-button>
+                  <neighborly-button variant="primary" size="sm" @click="runPolish">重新生成</neighborly-button>
+                  <neighborly-button variant="secondary" size="sm" @click="closePolishModal">关闭</neighborly-button>
                 </div>
               </div>
 
@@ -616,10 +616,10 @@
                   <pre v-html="polishHighlightHtml"></pre>
                 </div>
                 <div class="modal-actions">
-                  <linshe-button variant="secondary" @click="runPolish">↻ 再次生成</linshe-button>
+                  <neighborly-button variant="secondary" @click="runPolish">↻ 再次生成</neighborly-button>
                   <div class="modal-actions-right">
-                    <linshe-button variant="secondary" @click="closePolishModal">取消</linshe-button>
-                    <linshe-button variant="primary" @click="confirmPolish">确认并覆写</linshe-button>
+                    <neighborly-button variant="secondary" @click="closePolishModal">取消</neighborly-button>
+                    <neighborly-button variant="primary" @click="confirmPolish">确认并覆写</neighborly-button>
                   </div>
                 </div>
               </template>
@@ -751,7 +751,7 @@ import { characterLabel, locale, msg as tr } from '../i18n/index.js'
 import RecruitScanOverlay from '../components/RecruitScanOverlay.vue'
 import PersonaSourceStatus from '../components/PersonaSourceStatus.vue'
 import AkashaSourceCredit from '../components/AkashaSourceCredit.vue'
-import LinsheModal from '../components/ui/LinsheModal.vue'
+import NeighborlyModal from '../components/ui/NeighborlyModal.vue'
 import TavernEntryIcon from '../components/TavernEntryIcon.vue'
 
 import WorldLorebookModal from '../components/WorldLorebookModal.vue'
@@ -779,10 +779,10 @@ import CharacterFolderManager from '../components/CharacterFolderManager.vue'
 import { characterMenu } from '../menus/characterMenu.js'
 import VoiceLibraryModal from '../components/VoiceLibraryModal.vue'
 import AppearanceRefineModal from '../components/AppearanceRefineModal.vue'
-import LinsheButton from '../components/ui/LinsheButton.vue'
+import NeighborlyButton from '../components/ui/NeighborlyButton.vue'
 import { emitCharacterAvatarChanged } from '../utils/characterReactionProducers.js'
-import LinsheInput from '../components/ui/LinsheInput.vue'
-import LinsheSwitch from '../components/ui/LinsheSwitch.vue'
+import NeighborlyInput from '../components/ui/NeighborlyInput.vue'
+import NeighborlySwitch from '../components/ui/NeighborlySwitch.vue'
 import { useBurst } from '../composables/useBurst.js'
 import { useTavernIconMotion } from '../composables/useTavernIconMotion.js'
 import { useMailboxStore } from '../stores/mailbox.js'

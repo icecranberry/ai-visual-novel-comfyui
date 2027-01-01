@@ -61,7 +61,7 @@
       <Transition name="img-state" mode="out-in">
         <span :key="imageStateText(latestStepIndex)">{{ imageStateText(latestStepIndex) }}</span>
       </Transition>
-      <linshe-button
+      <neighborly-button
         v-if="canRetryImage"
         variant="secondary"
         size="sm"
@@ -70,7 +70,7 @@
         @click.stop="retryImage(latestStepIndex)"
       >
         重新生成
-      </linshe-button>
+      </neighborly-button>
     </div>
 
     <!-- 底部信息 -->
@@ -84,10 +84,10 @@
   </div>
 
   <!-- ═══ 详情遮罩 ═══ -->
-  <linshe-modal :visible="detailOpen" variant="story" :title="event.title || $msg('nav.events')"
+  <neighborly-modal :visible="detailOpen" variant="story" :title="event.title || $msg('nav.events')"
     :suspended="!!previewImg" :transition-ms="300" @close="closeDetail" @after-leave="afterDetailLeave">
     <div class="detail-overlay">
-      <linshe-close-button class="detail-close" @click="closeDetail" />
+      <neighborly-close-button class="detail-close" @click="closeDetail" />
       <!-- 标题浮层 -->
       <div class="detail-title-bar">
         <span class="detail-title-name" :title="event.display_name">{{ event.display_name }}</span>
@@ -128,7 +128,7 @@
                 <Transition name="img-state" mode="out-in">
                   <span :key="imageStateText(i)">{{ imageStateText(i) }}</span>
                 </Transition>
-                <linshe-button
+                <neighborly-button
                   v-if="canRetryImage"
                   variant="secondary"
                   size="sm"
@@ -137,7 +137,7 @@
                   @click.stop="retryImage(i)"
                 >
                   重新生成
-                </linshe-button>
+                </neighborly-button>
               </div>
             </div>
             <div class="branch-text">
@@ -161,8 +161,8 @@
             <div class="branch-text ending-text">
               <div class="branch-label">📖 事件结束</div>
               <div class="branch-desc">{{ conclusionText }}</div>
-              <linshe-button v-if="isOuting && event.narrative?.outing?.until > now" variant="primary"
-                @click="goToMeeting">回镇赴约</linshe-button>
+              <neighborly-button v-if="isOuting && event.narrative?.outing?.until > now" variant="primary"
+                @click="goToMeeting">回镇赴约</neighborly-button>
               <div v-if="event.ended_at" class="ending-time">{{ $ui('结束于 {0}', [formatTime(event.ended_at)]) }}</div>
             </div>
           </div>
@@ -200,8 +200,8 @@
                 <div v-else-if="invitation?.agreed" class="vn-choices invitation-reply">
                   <div class="choice-made-box">{{ invitation.answer }}</div>
                   <div class="branch-desc">{{ event.summary }}</div>
-                  <linshe-button variant="primary" @click="goToMeeting">回镇赴约</linshe-button>
-                  <linshe-button variant="ghost" @click="onChoose('C')">捎信取消约定</linshe-button>
+                  <neighborly-button variant="primary" @click="goToMeeting">回镇赴约</neighborly-button>
+                  <neighborly-button variant="ghost" @click="onChoose('C')">捎信取消约定</neighborly-button>
                 </div>
                 <div v-else class="vn-choices">
                   <div class="vn-choice" role="button" tabindex="0" @click="onChoose('A')" @keydown.enter.prevent="onChoose('A')" @keydown.space.prevent="onChoose('A')">
@@ -214,7 +214,7 @@
                     <img v-if="isOuting && event.narrative?.options?.[1]?.image" :src="event.narrative.options[1].image" class="outing-place" alt="">
                     <span>{{ event.choice_b }}</span>
                   </div>
-                  <linshe-button v-if="invitation" variant="ghost" @click="onChoose('C')">{{ event.choice_c_label }}</linshe-button>
+                  <neighborly-button v-if="invitation" variant="ghost" @click="onChoose('C')">{{ event.choice_c_label }}</neighborly-button>
                   <label v-else-if="!isOuting" class="vn-choice-c">
                     <span class="vn-input-bar">
                       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
@@ -248,7 +248,7 @@
         </div>
       </div>
     </div>
-  </linshe-modal>
+  </neighborly-modal>
 
   <Teleport to="body">
     <div style="--vel-z-index: 14000">
@@ -265,10 +265,10 @@ import { useEventsStore } from '../stores/events.js'
 import * as api from '../api/index.js'
 import ImageLightbox from './ImageLightbox.vue'
 import TownBuildingFeatureContent from './town/TownBuildingFeatureContent.vue'
-import LinsheModal from './ui/LinsheModal.vue'
-import LinsheCloseButton from './ui/LinsheCloseButton.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
+import NeighborlyCloseButton from './ui/NeighborlyCloseButton.vue'
 import { uiText } from '../i18n/display.js'
-import LinsheButton from './ui/LinsheButton.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 import { useImageServiceStatus } from '../stores/imageService.js'
 
 const confirmFn = inject('confirm')

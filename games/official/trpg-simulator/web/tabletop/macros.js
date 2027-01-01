@@ -29,7 +29,7 @@ export async function executeScript(macro, scope, { prompt = true } = {}) {
   const context = { speaker, actor, token, event: scope.event, character: game.user.character, scope };
   // Compile only inside the existing script-enabled tabletop sandbox. No host
   // APIs, network requests, dynamic evaluation or permanent scripts are added.
-  const key = 'linsheMacro' + randomID();
+  const key = 'neighborlyMacro' + randomID();
   const script = document.createElement('script');
   script.textContent = 'window.' + key + ' = async function(context) {\n"use strict";\nconst {speaker,actor,token,event,character,scope} = context;\n' + source + '\n};';
   let command;
@@ -93,10 +93,10 @@ export function registerHotbar(action, element) {
       for (const { slot, macro } of game.user.getHotbarMacros(this.page)) {
         const button = action('', event => this.executeMacro(slot, event));
         button.dataset.slot = slot;
-        button.title = macro ? macro.name + (game.linshe.creating ? ' · 右键移出快捷栏' : '') : '空位';
+        button.title = macro ? macro.name + (game.neighborly.creating ? ' · 右键移出快捷栏' : '') : '空位';
         button.append(element('small', slot % 10), element('span', macro?.name || '·'));
         root.append(button);
-        if (!game.linshe.creating) continue;
+        if (!game.neighborly.creating) continue;
         button.oncontextmenu = event => {
           event.preventDefault();
           if (macro) return game.user.assignHotbarMacro(null, slot);
@@ -127,7 +127,7 @@ export function registerHotbar(action, element) {
     },
   });
   document.addEventListener('dragstart', event => {
-    if (game.linshe.creating && TextEditor.getDragEventData(event)?.uuid) {
+    if (game.neighborly.creating && TextEditor.getDragEventData(event)?.uuid) {
       root.classList.add('dragging');
       if (!root.hidden) return;
       dragging = true;

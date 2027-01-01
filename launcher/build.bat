@@ -33,6 +33,6 @@ if %errorlevel% neq 0 (
 echo.
 echo ========================================
 echo   打包完成!
-echo   输出: ..\邻舍.EXE.exe
+echo   输出: ..\Neighborly.exe
 echo ========================================
 pause

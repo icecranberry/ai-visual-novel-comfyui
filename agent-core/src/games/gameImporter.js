@@ -139,7 +139,7 @@ export function createGameImporter(manager, {
     return prefix ? `${prefix.replace(/\/$/, '')}/${url}` : url;
   };
   async function request(url, limit, api = false) {
-    const headers = { 'User-Agent': 'Linshe-Games', Accept: 'application/vnd.github+json' };
+    const headers = { 'User-Agent': 'Neighborly-Games', Accept: 'application/vnd.github+json' };
     // The optional token is for API requests. Public Git pulls use the shared proxy.
     if (api && new URL(url).hostname === 'api.github.com' && getSettings().token) headers.Authorization = `Bearer ${getSettings().token}`;
     const response = await fetchImpl(url, { headers, signal: AbortSignal.timeout(60000), redirect: api ? 'error' : 'follow' })

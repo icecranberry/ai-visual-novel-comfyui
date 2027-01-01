@@ -2,7 +2,7 @@
   <!-- ── 修正外观弹窗：上传 / 粘贴 / 拖拽参考图，邻舍分析后重写「## 你的外观」──
        个人资料模式仅回传外观正文。角色模式的整卡文本由 basePrompt prop 传入（可以是待确认的草稿卡，不要求角色已入库）；
        应用结果通过 @applied 回传重组后的整卡，落库/回填由父级决定。 -->
-  <linshe-modal v-model="visibleModel" :title="userProfile ? $ui('修正外观') : sceneLabel ? `修正「${sceneName(sceneLabel)}」外观 — ${displayName || ''}` : `修正外观 — ${displayName || ''}`" wide :transition-ms="300">
+  <neighborly-modal v-model="visibleModel" :title="userProfile ? $ui('修正外观') : sceneLabel ? `修正「${sceneName(sceneLabel)}」外观 — ${displayName || ''}` : `修正外观 — ${displayName || ''}`" wide :transition-ms="300">
     <div class="refine-body" :class="{ 'is-dragging': refineDragging }" @dragover.prevent="refineDragging = true" @dragleave="onRefineDragLeave" @drop.prevent="onRefineDrop">
       <p v-if="userProfile" class="refine-intro">模型会结合参考图、称呼、性别、外观描述和其他补充，生成以你的称呼开头的外观描述。</p>
       <p v-else class="refine-intro">
@@ -27,23 +27,23 @@
         <span class="refine-dropzone-sub">PNG / JPG / WEBP，不超过 6MB，也可以直接 Ctrl+V 粘贴</span>
       </div>
       <div v-if="!refineImage && characterId" class="refine-source-actions">
-        <linshe-button variant="secondary" :disabled="refineAnalyzing" @click="openRecentPicker">
+        <neighborly-button variant="secondary" :disabled="refineAnalyzing" @click="openRecentPicker">
           <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="3" width="18" height="18" rx="2" ry="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" />
           </svg>
           <span>从最近图片中挑选并截取</span>
-        </linshe-button>
-        <linshe-button v-if="!userProfile" variant="secondary" :disabled="!defaultImageUrl || refineAnalyzing" :title="!defaultImageUrl ? '尚未设置默认形象' : undefined" @click="analyzeDefaultImage">
+        </neighborly-button>
+        <neighborly-button v-if="!userProfile" variant="secondary" :disabled="!defaultImageUrl || refineAnalyzing" :title="!defaultImageUrl ? '尚未设置默认形象' : undefined" @click="analyzeDefaultImage">
           <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4" />
           </svg>
           <span>直接上传「默认形象」</span>
-        </linshe-button>
+        </neighborly-button>
       </div>
       <div v-else-if="refineImage" class="refine-preview">
         <img :src="refineImage" class="refine-preview-img" alt="参考图预览" />
         <div class="refine-preview-actions">
-          <linshe-button variant="ghost" size="sm" :disabled="refineAnalyzing" @click="clearRefineImage">移除图片</linshe-button>
+          <neighborly-button variant="ghost" size="sm" :disabled="refineAnalyzing" @click="clearRefineImage">移除图片</neighborly-button>
         </div>
       </div>
 
@@ -55,7 +55,7 @@
       <!-- 结果预览：可编辑后应用 -->
       <div v-if="refineResult !== null" class="refine-result">
         <label class="fl">重写后的外观（可直接修改）</label>
-        <linshe-input v-model="refineResult" type="textarea" :rows="7" class="refine-result-input" />
+        <neighborly-input v-model="refineResult" type="textarea" :rows="7" class="refine-result-input" />
       </div>
 
       <div v-if="refineError" class="refine-error">{{ refineError }}</div>
@@ -66,19 +66,19 @@
     <template #footer>
       <span class="outfit-save-hint">{{ $ui(applyHint) }}</span>
       <div style="flex:1"></div>
-      <linshe-button
+      <neighborly-button
         variant="secondary"
         :disabled="!refineImage"
         :loading="refineAnalyzing"
         @click="startRefineAnalysis()"
       >
         {{ refineAnalyzing ? '正在修正外观' : refineResult ? '重新生成' : '开始分析' }}
-      </linshe-button>
-      <linshe-button v-if="!autoApply" variant="primary" :disabled="!refineResult?.trim() || refineAnalyzing" @click="applyRefineResult">
+      </neighborly-button>
+      <neighborly-button v-if="!autoApply" variant="primary" :disabled="!refineResult?.trim() || refineAnalyzing" @click="applyRefineResult">
         {{ $ui(applyText) }}
-      </linshe-button>
+      </neighborly-button>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 
   <!-- ── 从最近图片挑选并截取（完整展示全图，拖拽画选区）── Teleport 到 body 避免被弹窗 transform 困住 fixed 定位 -->
   <Teleport v-if="characterId" to="body">
@@ -98,9 +98,9 @@ import { sceneName } from '../i18n/character.js'
 import { ref, computed, watch, inject, onMounted, onUnmounted } from 'vue'
 import * as api from '../api/index.js'
 import { normalizeImage } from '../utils/imageUpload.js'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheInput from './ui/LinsheInput.vue'
-import LinsheModal from './ui/LinsheModal.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
 import RecentImageCropper from './RecentImageCropper.vue'
 
 const props = defineProps({

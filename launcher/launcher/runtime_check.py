@@ -37,7 +37,7 @@ def inspect_runtime(path, previous, *, manual=False, verify=False):
     core = root / "agent-core"
     vector = root / "vector-service"
     if not (core / "app.js").is_file() or not vector.is_dir():
-        raise RuntimeError("这里仅有启动器，请将 EXE 和 _linshe_launcher 一起放到完整运行包根目录。")
+        raise RuntimeError("这里仅有启动器，请将 EXE 和 _neighborly_launcher 一起放到完整运行包根目录。")
     node, python = find_bundled_node(path), find_bundled_python(path)
     release = (root / "runtime").is_dir() or getattr(sys, "frozen", False)
     if release and not (node and python):

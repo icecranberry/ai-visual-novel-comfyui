@@ -176,7 +176,7 @@ export class IsometricEffects {
     this.water = region ? regionGeometry(region).path() : this.profile.water;
     const next = { ...profile?.channels, day: mode === 6 ? 1 : mode === 5 ? 0 : profile?.channels?.day || 0 };
     const now = canvas.environment.seconds;
-    if (!this.target || now == null || game.linshe.authoring) {
+    if (!this.target || now == null || game.neighborly.authoring) {
       this.from = this.target = next;
       this.start = 0;
     } else if (Object.keys(next).some(key=>next[key] !== this.target[key])) {

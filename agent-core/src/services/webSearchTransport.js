@@ -10,7 +10,7 @@ let envDispatcher;
 // 这里只传百科或 Bing 的 origin，不把角色名、查询参数交给子进程。
 const readProxy = [
   '$ErrorActionPreference = "Stop"',
-  '$target = [uri]$env:LINSHE_SEARCH_ORIGIN',
+  '$target = [uri]$env:NEIGHBORLY_SEARCH_ORIGIN',
   '$proxy = [Net.WebRequest]::GetSystemWebProxy().GetProxy($target)',
   'if ($proxy -and $proxy -ne $target) { $proxy.AbsoluteUri }',
 ].join('; ');
@@ -27,7 +27,7 @@ export async function getWebSearchDispatcher(url) {
   if (!state.pending || Date.now() >= state.expires) {
     state.expires = Date.now() + 60_000;
     state.pending = run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', readProxy], {
-      windowsHide: true, timeout: 3000, env: { ...env, LINSHE_SEARCH_ORIGIN: origin },
+      windowsHide: true, timeout: 3000, env: { ...env, NEIGHBORLY_SEARCH_ORIGIN: origin },
     }).then(({ stdout }) => {
       const address = stdout.trim();
       if (address !== state.address) {

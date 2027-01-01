@@ -59,7 +59,7 @@ class Portal extends RegionBehaviorType {
   static defineSchema() { return { destination: new fields.DocumentUUIDField() }; }
   static events = {
     async tokenMoveIn({ data: { token, movement } }) {
-      if (!game.user.isGM || game.linshe.campaign || movement.teleport || !this.region.tokens.has(token)) return;
+      if (!game.user.isGM || game.neighborly.campaign || movement.teleport || !this.region.tokens.has(token)) return;
       const target = await fromUuid(this.destination);
       if (target?.documentName !== 'Region') return ui.notifications.warn('传送目标已失效，请重新设置区域。');
       const prompt = document.createElement('p');
@@ -73,7 +73,7 @@ class Portal extends RegionBehaviorType {
 }
 
 export async function teleportToRegion(token, target) {
-  if (!game.user.isGM || game.linshe.campaign) throw new Error('仅独立世界的守秘人可转移棋子');
+  if (!game.user.isGM || game.neighborly.campaign) throw new Error('仅独立世界的守秘人可转移棋子');
   const source = token.scene, scene = target.scene;
   const live = () => game.scenes.get(source.id) === source && source.tokens.get(token.id) === token &&
     game.scenes.get(scene.id) === scene && scene.regions.get(target.id) === target;
@@ -165,7 +165,7 @@ export function regionDocuments(Document) {
 }
 
 function fire(region, name, data, user, targets, broadcast = !targets) {
-  if (game.linshe.authoring && data.token) return;
+  if (game.neighborly.authoring && data.token) return;
   const event = { region, name, data, user };
   if (broadcast) {
     Hooks.callAll('regionEvent', region, event);
@@ -191,7 +191,7 @@ export function registerRegions() {
   CONFIG.RegionBehavior.dataModels.suppressWeather = SuppressWeatherRegionBehaviorType;
   CONFIG.RegionBehavior.typeLabels.suppressWeather = '遮挡天气效果';
   CONFIG.RegionBehavior.typeIcons.suppressWeather = 'fa-solid fa-cloud-slash';
-  game.linshe.teleportToRegion = teleportToRegion;
+  game.neighborly.teleportToRegion = teleportToRegion;
   for (const [hook, name] of [['canvasReady', 'behaviorViewed'], ['canvasTearDown', 'behaviorUnviewed']]) {
     Hooks.on(hook, board => {
       for (const region of board.scene.regions) for (const behavior of region.behaviors) {

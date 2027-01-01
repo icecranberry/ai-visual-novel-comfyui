@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal v-model="open" :title="project?.published ? '发布更新' : '发布 Mod'" @after-leave="feedback = ''">
+  <neighborly-modal v-model="open" :title="project?.published ? '发布更新' : '发布 Mod'" @after-leave="feedback = ''">
     <div class="publish-guide">
       <ol>
         <li v-if="project">核对 {{ project.name }} v{{ project.version }} 的内容和依赖。</li>
@@ -15,21 +15,21 @@
     </div>
     <template #footer>
       <a class="guide-link" href="/api/mods/guide#:~:text=复制发布提示词" target="_blank" rel="noopener noreferrer">Mod 开发指南 ↗</a>
-      <linshe-button variant="primary" aria-live="polite" :loading="copying" @click="copyPrompt">
+      <neighborly-button variant="primary" aria-live="polite" :loading="copying" @click="copyPrompt">
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="8" y="8" width="13" height="13" rx="3" /><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2" />
         </svg>
         {{ feedback === 'success' ? '已复制' : '复制提示词' }}
-      </linshe-button>
+      </neighborly-button>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
 import { uiText } from '../../i18n/display.js'
 import { computed, ref } from 'vue'
-import LinsheButton from '../ui/LinsheButton.vue'
-import LinsheModal from '../ui/LinsheModal.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
+import NeighborlyModal from '../ui/NeighborlyModal.vue'
 import { copyTextToClipboard } from '../../utils/clipboard.js'
 
 const open = defineModel({ type: Boolean, default: false })

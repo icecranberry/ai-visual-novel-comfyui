@@ -33,13 +33,13 @@ v-for="good in stock.goods" :key="good.id" class="tnt-good" :class="{ 'is-sold':
               <p class="tnt-desc">{{ good.description }}</p>
               <div class="tnt-good-foot">
                 <span class="tnt-view">查看详情</span>
-                <linshe-button
+                <neighborly-button
 variant="secondary" size="sm" :disabled="!!busy || loading || good.sold || !canAfford(good)"
                   :title="!canAfford(good) && !good.sold ? '可用金币不够' : ''"
                   :loading="busy === good.id" @click="buy(good)"
 >
 {{ good.sold ? '已售出' : (canAfford(good) ? '买下' : '金币不够') }}
-</linshe-button>
+</neighborly-button>
               </div>
             </div>
           </article>
@@ -53,12 +53,12 @@ variant="secondary" size="sm" :disabled="!!busy || loading || good.sold || !canA
           <p v-if="!catalog.sells.length" class="tnt-muted">暂时没有上架商品。</p>
           <article v-for="spec in catalog.sells" :key="`s:${spec.templateId}`" class="tnt-row">
             <div><strong>{{ spec.name }}</strong><p class="tnt-muted">{{ spec.price }} 金币一件</p></div>
-            <linshe-button
+            <neighborly-button
 variant="secondary" size="sm" :disabled="!!busy || loading || spec.price <= 0"
               :loading="busy === spec.templateId" @click="buyTemplate(spec)"
 >
 买一件
-</linshe-button>
+</neighborly-button>
           </article>
         </section>
         <p class="tnt-muted">只卖不收：付钱后物品直接放进背包。</p>
@@ -71,7 +71,7 @@ variant="secondary" size="sm" :disabled="!!busy || loading || spec.price <= 0"
         <div class="item-detail-dialog">
           <div class="detail-header">
             <span>商品详情</span>
-            <linshe-button variant="icon" size="sm" aria-label="关闭详情" @click="detailGood = null">&times;</linshe-button>
+            <neighborly-button variant="icon" size="sm" aria-label="关闭详情" @click="detailGood = null">&times;</neighborly-button>
           </div>
           <div class="detail-body">
             <div class="detail-image">
@@ -82,13 +82,13 @@ variant="secondary" size="sm" :disabled="!!busy || loading || spec.price <= 0"
             <div class="detail-kind">{{ detailGood.price }} 金币</div>
             <p class="detail-desc">{{ detailGood.description }}</p>
             <div class="detail-actions">
-              <linshe-button variant="secondary" @click="detailGood = null">关闭</linshe-button>
-              <linshe-button
+              <neighborly-button variant="secondary" @click="detailGood = null">关闭</neighborly-button>
+              <neighborly-button
 variant="primary" :disabled="!!busy || loading || detailGood.sold || !canAfford(detailGood)"
                 :loading="busy === detailGood.id" @click="buyFromDetail"
 >
 {{ detailGood.sold ? '已售出' : (canAfford(detailGood) ? '买下' : '金币不够') }}
-</linshe-button>
+</neighborly-button>
             </div>
           </div>
         </div>
@@ -100,7 +100,7 @@ variant="primary" :disabled="!!busy || loading || detailGood.sold || !canAfford(
 <script setup>
 import { useDisplayMessage } from '../../i18n/display.js'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import LinsheButton from '../ui/LinsheButton.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
 import TownPaperPanel from './TownPaperPanel.vue'
 import { fetchTownTargetTrade, createTownTargetTradeCommand, executeTownLifeCommand,
   fetchNpcStock, buyNpcStock, getTownWallet } from '../../api/townLife.js'

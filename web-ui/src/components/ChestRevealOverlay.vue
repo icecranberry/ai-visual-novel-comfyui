@@ -40,7 +40,7 @@
             </Transition>
           </div>
           <div v-if="revealVisible" class="fs-actions">
-            <linshe-button variant="primary" size="lg" :loading="collecting" @click="$emit('collect')">收入背包</linshe-button>
+            <neighborly-button variant="primary" size="lg" :loading="collecting" @click="$emit('collect')">收入背包</neighborly-button>
           </div>
         </div>
       </div>
@@ -50,7 +50,7 @@
 
 <script setup>
 import { computed, onUnmounted, ref, watch } from 'vue'
-import LinsheButton from './ui/LinsheButton.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 import ChestSvg from './ChestSvg.vue'
 import ItemFallbackIcon from './ItemFallbackIcon.vue'
 

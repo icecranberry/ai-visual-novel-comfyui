@@ -1,8 +1,14 @@
-# Linshe Global 维护手册
+# 邻舍.EXE 国际版维护手册
 
 国际版用独立的私有仓库、版本号和发布记录。中文功能继续在原仓库的 `main` 开发。两个仓库之间只传递已提交、经过导入规则处理的源码快照。
 
 游戏清单的 `minAppVersion` 按已导入的中文宿主能力判断。同步时核对该提交的 `VERSION` 与 `agent-core/src/shared/globalEdition.js` 中的 `GAME_HOST_VERSION`，复核桥接接口后再更新兼容版本。国际版发布号单独维护。
+
+## 产品命名
+
+中文界面使用「邻舍.EXE」，其余六种语言使用 `Neighborly.EXE`，简称 `Neighborly`。网页和服务端共用 `agent-core/src/shared/globalEdition.js` 的产品名。Windows 启动器文件名为 `Neighborly.exe`。
+
+代码使用 `Neighborly`、`neighborly` 和 `NEIGHBORLY_*`。保留现有 GitHub 仓库地址、Android 安装 ID 和已发布的通信协议。同步中文代码时，继续兼容旧版设置、模组、游戏和部署环境中的旧标识。
 
 ## 本地开发
 
@@ -17,7 +23,7 @@ npm.cmd run dev
 完整开发环境会启动多个服务，实际端口以终端为准。向量服务沿用项目原有的 Python 依赖。国际仓库使用自己的数据库、图片和本地配置。不要把中文仓库正在使用的数据目录指给另一个正在运行的实例。如果已有国际版后端，只需启动前端。
 
 ```powershell
-$env:LINSHE_AGENT_PORT = '3099'
+$env:NEIGHBORLY_AGENT_PORT = '3099'
 npm.cmd --prefix web-ui run dev
 ```
 
@@ -36,7 +42,7 @@ Windows 双击项目根目录的 [同步原版.cmd](../同步原版.cmd)，或�
 
 ### 1. 先看变化
 
-先确认中文仓库的本地 `main` 已包含想同步的提交。默认读取同级的 `Generate-image-agent`，其他位置可设 `LINSHE_CN_SOURCE` 或传 `--source`。工具不会替你更新中文仓，也不会读取它的未提交改动。
+先确认中文仓库的本地 `main` 已包含想同步的提交。默认读取同级的 `Generate-image-agent`，其他位置可设 `NEIGHBORLY_CN_SOURCE` 或传 `--source`。工具不会替你更新中文仓，也不会读取它的未提交改动。
 
 ```powershell
 git switch main
@@ -120,7 +126,7 @@ git push --atomic --no-follow-tags origin main cn-source
 - 设置中的聊天语言通过 `/api/config/chat-language` 保存在当前实例，所有连接该实例的设备共用。新资料默认英语，旧资料未设置时延续原提示词。私聊、主动消息、延迟消息和群聊在原动态尾部约束回复语言，沿用 `low` 以保证实时响应。历史、角色卡和生图字段保留原文。
 - 朋友圈导出初始只选「原文」，不会请求翻译。可另选七种语言。译文保留说话人语气和评论顺序，沿用已有翻译调用的 `low` 档位与稳定前缀。导出使用固定目录名，中文和原文是两个独立选项。
 - 天气和记忆向量、重排服务仍能由服务端直接使用内置配置。前端不引入这些适配器。封装可逆，持有本地服务代码的人可能还原常量。用户自己的模型密钥仍走原本的设置流程。
-- Android 使用独立应用标识和相册。构建时 [签名解析](../scripts/lib/globalSigning.mjs) 优先使用本机环境配置，否则读取同级中文工程或 `LINSHE_CN_SOURCE` 指定的签名来源。签名文件不随代码推送。
+- Android 使用独立应用标识和相册。构建时 [签名解析](../scripts/lib/globalSigning.mjs) 优先使用本机环境配置，否则读取同级中文工程或 `NEIGHBORLY_CN_SOURCE` 指定的签名来源。签名文件不随代码推送。
 - 版本与 [更新说明](../web-ui/src/data/globalChangelog.js) 由国际仓库维护。同步中文源码不代表发布版本。私有仓库的更新访问和安装包仍需单独验收。
 
 ## 首次同步记录

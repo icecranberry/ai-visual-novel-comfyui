@@ -25,7 +25,7 @@ import {
   parseMarkers,
 } from '../utils/characterReactionRules.js'
 
-const DEDUPE_KEY = 'linshe_character_reaction_dedupe'
+const DEDUPE_KEY = 'neighborly_character_reaction_dedupe'
 
 function readDedupeLedger() {
   try {

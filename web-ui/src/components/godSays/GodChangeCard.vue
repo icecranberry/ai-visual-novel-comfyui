@@ -32,10 +32,10 @@
       </article>
     </div>
     <div v-if="work.version && work.status === 'pending'" class="actions">
-      <linshe-button variant="primary" size="sm" :loading="busy" @click="decide('approve')">确认应用</linshe-button>
-      <linshe-button size="sm" :disabled="busy" @click="decide('reject')">取消修改</linshe-button>
+      <neighborly-button variant="primary" size="sm" :loading="busy" @click="decide('approve')">确认应用</neighborly-button>
+      <neighborly-button size="sm" :disabled="busy" @click="decide('reject')">取消修改</neighborly-button>
     </div>
-    <linshe-button v-if="!work.version && work.status === 'running'" size="sm" :loading="busy" @click="stop">停止批量任务</linshe-button>
+    <neighborly-button v-if="!work.version && work.status === 'running'" size="sm" :loading="busy" @click="stop">停止批量任务</neighborly-button>
     <p v-if="['conflict', 'uncertain', 'interrupted', 'partial'].includes(work.status)" class="note">请查看逐项结果。需要调整内容时，重新提出修改要求；结果待核对的操作请先到对应页面核对。</p>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
   </section>
@@ -43,7 +43,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { uiText } from '../../i18n/display.js'
-import LinsheButton from '../ui/LinsheButton.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
 import GodMessageImages from './GodMessageImages.vue'
 import { decideGodChange, stopGodBatch } from '../../api/index.js'
 import { useChatStore } from '../../stores/chat.js'

@@ -2,18 +2,18 @@
   <Teleport :to="anchor || 'body'" defer>
     <!-- 首次直达页面时，anchor 宿主与弹窗同批挂载；等宿主插入后再解析目标。 -->
     <Transition name="modal-fade" :duration="transitionMs" @after-leave="afterLeave">
-      <div v-if="isOpen" ref="overlay" class="modal-overlay linshe-modal-overlay" :class="{ 'is-host-anchored': isAnchored, 'is-floating': floating, 'is-full-height': fullHeight }" :style="overlayStyle" @pointerdown="onBackdropPointerDown" @click.self="onBackdropClick">
-        <div ref="panel" class="modal-panel linshe-modal" :class="[{ 'modal-wide': wide, 'modal-full': full, 'modal-comic': variant === 'comic', 'modal-film': variant === 'film', 'modal-peek': variant === 'peek', 'modal-story': variant === 'story' }, panelClass]" role="dialog" :aria-modal="floating ? undefined : true" :aria-label="title || undefined" tabindex="-1" @click.stop>
+      <div v-if="isOpen" ref="overlay" class="modal-overlay neighborly-modal-overlay" :class="{ 'is-host-anchored': isAnchored, 'is-floating': floating, 'is-full-height': fullHeight }" :style="overlayStyle" @pointerdown="onBackdropPointerDown" @click.self="onBackdropClick">
+        <div ref="panel" class="modal-panel neighborly-modal" :class="[{ 'modal-wide': wide, 'modal-full': full, 'modal-comic': variant === 'comic', 'modal-film': variant === 'film', 'modal-peek': variant === 'peek', 'modal-story': variant === 'story' }, panelClass]" role="dialog" :aria-modal="floating ? undefined : true" :aria-label="title || undefined" tabindex="-1" @click.stop>
           <div v-if="!hasOwnLayout" class="modal-header">
             <slot name="title"><h3 class="modal-title" :class="{ 'has-title-icon': !!$slots['title-icon'] }"><span v-if="$slots['title-icon']" class="modal-title-icon" aria-hidden="true"><slot name="title-icon" /></span>{{ title }}</h3></slot>
             <span v-if="$slots['header-extra']" class="modal-header-extra"><slot name="header-extra" /></span>
             <slot v-if="showClose" name="close" :close="close" :disabled="closeDisabled || checkingClose">
-              <linshe-close-button :disabled="closeDisabled || checkingClose" @click="close()" />
+              <neighborly-close-button :disabled="closeDisabled || checkingClose" @click="close()" />
             </slot>
           </div>
           <!-- 白色内衬：浮于暖纸外壳之上，标题栏留在外壳上（与 LoRA 设置窗一致） -->
           <slot v-if="hasOwnLayout" />
-          <div v-else class="linshe-modal-lining" :class="{ 'has-footer': !!$slots.footer, 'has-body-header': !!$slots['body-header'] }">
+          <div v-else class="neighborly-modal-lining" :class="{ 'has-footer': !!$slots.footer, 'has-body-header': !!$slots['body-header'] }">
             <slot name="body-header" />
             <div class="modal-body" :class="bodyClass">
               <slot />
@@ -29,13 +29,13 @@
 </template>
 
 <script setup>
-// 统一弹窗基座（Linshe 基础窗体组件）：Teleport + 遮罩 + 面板 + 头部/关闭键，
+// 统一弹窗基座（Neighborly 基础窗体组件）：Teleport + 遮罩 + 面板 + 头部/关闭键，
 // 视觉走全局 modal 家族类 + 本组件的白色内衬（--modal-lining-*）。
 // 暖色沿用 v3.2 人物详情卡口径（暖纸外壳 + 白色内衬），暗夜保持 Cel Glow 深色玻璃。
 // 内容用 #default 插槽；需要自定义底部操作区时用 #footer；头部右侧附加内容用 #header-extra。
 import { computed, ref, watch, nextTick, onBeforeUnmount, provide } from 'vue'
 
-import LinsheCloseButton from './LinsheCloseButton.vue'
+import NeighborlyCloseButton from './NeighborlyCloseButton.vue'
 import { registerModal, nextModalLayer } from './modalStack.js'
 
 const props = defineProps({
@@ -76,9 +76,9 @@ const isAnchored = computed(() => !!props.anchor)
 const overlay = ref(null), panel = ref(null), checkingClose = ref(false)
 const activeLayer = ref(undefined)
 // Teleport 到 body 的附属工具仍需跟随本窗口的动态栈层级。
-provide('linsheModalLayer', computed(() => activeLayer.value ?? props.zIndex ?? 10000))
+provide('neighborlyModalLayer', computed(() => activeLayer.value ?? props.zIndex ?? 10000))
 const overlayStyle = computed(() => ({
-  ...(props.transitionMs !== undefined ? { '--linshe-modal-duration': `${props.transitionMs}ms` } : {}),
+  ...(props.transitionMs !== undefined ? { '--neighborly-modal-duration': `${props.transitionMs}ms` } : {}),
   ...(activeLayer.value !== undefined ? { zIndex: activeLayer.value } : {}),
 }))
 let unregister = null, previousFocus = null, opening = 0, backdropStarted = false, disposed = false
@@ -140,17 +140,17 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.modal-fade-enter-active { transition-duration:var(--linshe-modal-duration,300ms); }
-.modal-fade-leave-active { transition-duration:var(--linshe-modal-duration,300ms); }
-.modal-fade-enter-active .modal-panel { animation-duration:var(--linshe-modal-duration,300ms); }
+.modal-fade-enter-active { transition-duration:var(--neighborly-modal-duration,300ms); }
+.modal-fade-leave-active { transition-duration:var(--neighborly-modal-duration,300ms); }
+.modal-fade-enter-active .modal-panel { animation-duration:var(--neighborly-modal-duration,300ms); }
 .modal-header { gap: 12px; }
 :slotted(.modal-heading-content) { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: 1; min-width: 0; flex-wrap: wrap; }
 .modal-title { min-width: 0; overflow-wrap: anywhere; }
 .modal-title-icon { display:inline-flex; flex:none; width:1em; height:1em; }
 .modal-title-icon :deep(svg) { display:block; width:100%; height:100%; }
-.linshe-modal:focus { outline: none; }
-.linshe-modal .modal-body.modal-workspace-body { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
-.linshe-modal .modal-body.modal-form-body { display: flex; flex-direction: column; gap: 12px; }
+.neighborly-modal:focus { outline: none; }
+.neighborly-modal .modal-body.modal-workspace-body { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.neighborly-modal .modal-body.modal-form-body { display: flex; flex-direction: column; gap: 12px; }
 .modal-form-body > :deep(*) { flex-shrink: 0; }
 .modal-header-extra {
   display: inline-flex;
@@ -183,7 +183,7 @@ onBeforeUnmount(() => {
   color: color-mix(in srgb, var(--accent) 55%, var(--text-primary));
 }
 
-.linshe-modal-lining {
+.neighborly-modal-lining {
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -194,41 +194,41 @@ onBeforeUnmount(() => {
   border: var(--modal-lining-border);
   border-radius: var(--modal-lining-radius);
 }
-.linshe-modal-lining.has-body-header { background: var(--bg-secondary); }
+.neighborly-modal-lining.has-body-header { background: var(--bg-secondary); }
 
 /* 留白交给 body（对齐 LoRA 设置窗的 .lora-body-card 内边距），页面 body-class 可安全覆盖 */
-.linshe-modal .modal-body {
+.neighborly-modal .modal-body {
   padding: var(--modal-lining-pad);
   /* 滚动条走主题色淡化，替代 base.css 的固定灰紫 */
   scrollbar-width: thin;
   scrollbar-color: rgba(var(--accent-rgb), 0.28) transparent;
 }
-.linshe-modal .modal-body::-webkit-scrollbar { width: 6px; height: 6px; }
-.linshe-modal .modal-body::-webkit-scrollbar-track { background: transparent; }
-.linshe-modal .modal-body::-webkit-scrollbar-thumb {
+.neighborly-modal .modal-body::-webkit-scrollbar { width: 6px; height: 6px; }
+.neighborly-modal .modal-body::-webkit-scrollbar-track { background: transparent; }
+.neighborly-modal .modal-body::-webkit-scrollbar-thumb {
   background: rgba(var(--accent-rgb), 0.28);
   border-radius: 999px;
 }
-.linshe-modal .modal-body::-webkit-scrollbar-thumb:hover {
+.neighborly-modal .modal-body::-webkit-scrollbar-thumb:hover {
   background: rgba(var(--accent-rgb), 0.45);
 }
 
 /* 宿主居中模式（传了 anchor）：遮罩被 Teleport 进宿主元素，fixed 改 absolute 铺满宿主，
    面板因此相对宿主左右居中，而不是相对视口居中。 */
-.linshe-modal-overlay.is-host-anchored { position: absolute; }
-.linshe-modal-overlay.is-floating { background:transparent; pointer-events:none; align-items:flex-end; justify-content:flex-end; }
-.linshe-modal-overlay.is-floating .modal-panel { pointer-events:auto; width:min(420px,100%); }
+.neighborly-modal-overlay.is-host-anchored { position: absolute; }
+.neighborly-modal-overlay.is-floating { background:transparent; pointer-events:none; align-items:flex-end; justify-content:flex-end; }
+.neighborly-modal-overlay.is-floating .modal-panel { pointer-events:auto; width:min(420px,100%); }
 /* 面板宽度上限改按宿主宽度算：基座的 94vw/96vw 是视口口径，宿主被侧栏占去一块后会顶出边界 */
-.linshe-modal-overlay.is-host-anchored .modal-panel { max-width: 100%; }
+.neighborly-modal-overlay.is-host-anchored .modal-panel { max-width: 100%; }
 
 /* 社交帖子与数字报刊共用阅读窗尺寸，移动端继续使用下方统一适配。 */
-.linshe-modal-overlay.is-full-height > .modal-panel {
+.neighborly-modal-overlay.is-full-height > .modal-panel {
   height: 100%;
   max-height: 100%;
 }
 @media (min-width: 768px) {
-  .linshe-modal-overlay.is-full-height { padding-block: 0; }
-  .linshe-modal-overlay:has(> .media-reader-panel) {
+  .neighborly-modal-overlay.is-full-height { padding-block: 0; }
+  .neighborly-modal-overlay:has(> .media-reader-panel) {
     padding-block: 10px;
   }
   .modal-panel.media-reader-panel {
@@ -244,7 +244,7 @@ onBeforeUnmount(() => {
    历史写法是 full 面板 100vw/100dvh + border-radius: 0，会让面板被遮罩内边距
    推向一侧、贴边裁切并丢掉圆角，与 PC 观感完全不一致，已废弃。 */
 @media (max-width: 767px) {
-  .linshe-modal-overlay {
+  .neighborly-modal-overlay {
     /* 只收内边距，不动 inset:0（写死 100dvh 会让遮罩底部在手机浏览器里露一条缝） */
     padding: calc(8px + env(safe-area-inset-top, 0px))
              calc(8px + env(safe-area-inset-right, 0px))
@@ -253,15 +253,15 @@ onBeforeUnmount(() => {
   }
   /* 三档尺寸在窄屏统一铺满可用宽度（.modal-wide/.modal-full 的 PC 宽度对手机没意义），
      高度仍受遮罩内容区约束，避免顶进安全区 */
-  .linshe-modal.modal-panel {
+  .neighborly-modal.modal-panel {
     width: 100%;
     max-width: 100%;
     max-height: 100%;
   }
   /* full 面板撑满可用高度，但保持留边与圆角 */
-  .linshe-modal.modal-full { height: 100%; }
+  .neighborly-modal.modal-full { height: 100%; }
   /* 内衬留白收紧；底部安全区已由遮罩内边距让出，不再叠加 */
-  .linshe-modal-lining { margin: var(--modal-lining-margin-mobile); }
+  .neighborly-modal-lining { margin: var(--modal-lining-margin-mobile); }
   /* 神说日志在窄屏压缩两侧留白，正文只由日志列表承载总滚动。 */
   .god-logs-modal {
     --modal-lining-margin-mobile: 0 6px 6px;
@@ -279,17 +279,17 @@ onBeforeUnmount(() => {
 }
 
 /* 操作区自带底部留白；有 footer 时不再叠加内衬的底部间距。 */
-.linshe-modal-lining.has-footer { margin-bottom: 0; }
+.neighborly-modal-lining.has-footer { margin-bottom: 0; }
 
 /* 横向故事卡沿用奇遇的沉浸式布局，关闭、焦点和叠层仍由基座处理。 */
-.linshe-modal-overlay:has(> .modal-story) {
+.neighborly-modal-overlay:has(> .modal-story) {
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
            env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   background: var(--modal-story-overlay);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
 }
-.linshe-modal.modal-panel.modal-story {
+.neighborly-modal.modal-panel.modal-story {
   position: relative;
   width: 100%;
   height: 100%;
@@ -304,11 +304,11 @@ onBeforeUnmount(() => {
 }
 
 /* 「瞄一眼」胶片自带齿孔和信息栏，保留基座的层级、焦点与关闭行为。 */
-.linshe-modal-overlay:has(> .modal-peek) {
+.neighborly-modal-overlay:has(> .modal-peek) {
   background: rgba(0,0,0,.3);
   backdrop-filter: blur(4px);
 }
-.linshe-modal.modal-peek {
+.neighborly-modal.modal-peek {
   width: fit-content;
   max-width: 100%;
   max-height: 100%;
@@ -320,7 +320,7 @@ onBeforeUnmount(() => {
   -webkit-backdrop-filter: none;
 }
 @media (max-width: 767px) {
-  .linshe-modal.modal-peek { border-radius: 4px; }
+  .neighborly-modal.modal-peek { border-radius: 4px; }
 }
 /* 传媒的漫画阅读变体；默认弹窗不受影响。 */
 .modal-film {
@@ -365,19 +365,19 @@ onBeforeUnmount(() => {
 @media (max-width: 600px) { .modal-comic .modal-footer { padding: 12px; } }
 
 /* Keep the heading and close target reachable when translated status items wrap. */
-.linshe-modal-overlay:not(.is-host-anchored) {
+.neighborly-modal-overlay:not(.is-host-anchored) {
   top: var(--visible-window-top, 0px);
   max-height: var(--visible-window-height, 100%);
   box-sizing: border-box;
 }
-.linshe-modal .modal-header { min-width: 0; }
+.neighborly-modal .modal-header { min-width: 0; }
 .modal-header-extra :deep(.modal-header-stat) {
   max-width: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
   flex-wrap: wrap;
 }
-.linshe-modal .modal-footer {
+.neighborly-modal .modal-footer {
   min-width: 0;
   box-sizing: border-box;
   flex-wrap: wrap;
@@ -385,9 +385,9 @@ onBeforeUnmount(() => {
   overflow: auto;
   overscroll-behavior: contain;
 }
-.linshe-modal .modal-footer > :deep(*) { min-width: 0; max-width: 100%; }
+.neighborly-modal .modal-footer > :deep(*) { min-width: 0; max-width: 100%; }
 @media (max-width: 540px) {
-  .linshe-modal .modal-header:has(.modal-header-extra) {
+  .neighborly-modal .modal-header:has(.modal-header-extra) {
     display: grid;
     grid-template-columns: minmax(0,1fr) auto;
     gap: 6px 10px;
@@ -400,7 +400,7 @@ onBeforeUnmount(() => {
     max-height: 18dvh;
     overflow: auto;
   }
-  .linshe-modal .modal-title { max-height: 20dvh; overflow-y: auto; }
-  .linshe-modal .modal-footer { gap: 8px; }
+  .neighborly-modal .modal-title { max-height: 20dvh; overflow-y: auto; }
+  .neighborly-modal .modal-footer { gap: 8px; }
 }
 </style>

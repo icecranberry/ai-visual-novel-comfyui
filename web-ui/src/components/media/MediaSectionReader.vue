@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal :visible="visible" :suspended="zoomActive" title="报刊 · 板块阅读" variant="comic" wide panel-class="media-reader-panel" :transition-ms="300" @close="emit('close')">
+  <neighborly-modal :visible="visible" :suspended="zoomActive" title="报刊 · 板块阅读" variant="comic" wide panel-class="media-reader-panel" :transition-ms="300" @close="emit('close')">
     <template #header-extra>
       <media-favorite-button :post="post" whole-issue :loading="favoriteBusy" @toggle="emit('favorite', $event)" />
     </template>
@@ -72,12 +72,12 @@
     <template #footer>
       <media-game-button size="sm" variant="primary" @click="emit('close')">返回本期 ↵</media-game-button>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 <script setup>
 import { inject } from 'vue'
 import { useMediaText } from '../../i18n/media.js'
-import LinsheModal from '../ui/LinsheModal.vue'
+import NeighborlyModal from '../ui/NeighborlyModal.vue'
 import MediaGameButton from './MediaGameButton.vue'
 import MediaFavoriteButton from './MediaFavoriteButton.vue'
 import { bustUrlIfOverwritten } from '../../utils/imageUrlRefresh.js'

@@ -5,13 +5,14 @@
  *
  * 流程:
  *   1. vite build (web-ui → agent-core/public)
- *   2. PyInstaller 打包 Linshe Global
+ *   2. PyInstaller 打包 Neighborly.EXE
  *   3. 复制启动器和依赖到项目根目录
  */
 
 import { spawn } from "node:child_process";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { GLOBAL_TITLE } from "../agent-core/src/shared/globalEdition.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
@@ -78,7 +79,7 @@ function exec(cmd, args, opts = {}) {
 async function main() {
   console.clear();
   console.log();
-  console.log(`  ${C.bold}Linshe Global — 构建 & 打包${C.reset}`);
+  console.log(`  ${C.bold}${GLOBAL_TITLE} — 构建 & 打包${C.reset}`);
   console.log(`  ${C.dim}${"=".repeat(40)}${C.reset}`);
   console.log();
 
@@ -121,7 +122,7 @@ async function main() {
     fail("启动器或依赖复制失败");
     process.exit(1);
   }
-  ok("Linshe Global.exe 和依赖已复制到项目根目录");
+  ok("Neighborly.exe 和依赖已复制到项目根目录");
 
   console.log();
   console.log(`  ${C.bold}${C.green}✨ 构建完成${C.reset}`);

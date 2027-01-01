@@ -231,7 +231,7 @@ async function main() {
       cwd: resolve(ROOT, "web-ui"),
       getCmd() { return process.execPath; },
       args: [resolve(ROOT, "web-ui/node_modules/vite/bin/vite.js"), "--configLoader", "native", "--host", "--port", String(web), "--strictPort"],
-      env: { ...process.env, LINSHE_AGENT_PORT: String(agent) },
+      env: { ...process.env, NEIGHBORLY_AGENT_PORT: String(agent) },
     },
   ];
 

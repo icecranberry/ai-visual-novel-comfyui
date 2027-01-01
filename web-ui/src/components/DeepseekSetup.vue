@@ -8,9 +8,9 @@
         </div>
         <p class="setup-copy">{{ preview || msg('setup.saved') }} · deepseek-flash</p>
         <div class="setup-actions">
-          <linshe-button variant="primary" @click="$emit('start-chat')">开始聊天</linshe-button>
-          <linshe-button variant="link" size="sm" @click="editing = true">更换 Key</linshe-button>
-          <linshe-button variant="link" size="sm" @click="$emit('configure')">模型设置</linshe-button>
+          <neighborly-button variant="primary" @click="$emit('start-chat')">开始聊天</neighborly-button>
+          <neighborly-button variant="link" size="sm" @click="editing = true">更换 Key</neighborly-button>
+          <neighborly-button variant="link" size="sm" @click="$emit('configure')">模型设置</neighborly-button>
         </div>
       </div>
       <form v-else key="form" class="setup-form" @submit.prevent="connect">
@@ -30,21 +30,21 @@
           <span class="setup-number" aria-hidden="true">2</span>
           <div class="setup-step-body">
             <label for="deepseek-setup-key">粘贴 API Key</label>
-            <linshe-input id="deepseek-setup-key" v-model="key" type="password" autocomplete="new-password" name="deepseek-setup-key" placeholder="在这里粘贴你的 DeepSeek API Key" :disabled="busy" :invalid="Boolean(error)" aria-describedby="deepseek-setup-hint" @input="error = ''" />
+            <neighborly-input id="deepseek-setup-key" v-model="key" type="password" autocomplete="new-password" name="deepseek-setup-key" placeholder="在这里粘贴你的 DeepSeek API Key" :disabled="busy" :invalid="Boolean(error)" aria-describedby="deepseek-setup-hint" @input="error = ''" />
             <p id="deepseek-setup-hint" class="setup-copy setup-hint">地址和模型已选好，只需填写 Key。</p>
           </div>
         </div>
         <p v-if="error" class="setup-error" role="alert">{{ error }}</p>
         <div class="setup-actions">
-          <linshe-button type="submit" variant="primary" :loading="busy" :disabled="busy || !key.trim()">{{ msg(busy ? stage === 'saving' ? 'setup.saving' : 'setup.testing' : 'setup.test') }}</linshe-button>
-          <linshe-button v-if="hasApiKey" variant="link" size="sm" :disabled="busy" @click="cancelEdit">取消更换</linshe-button>
+          <neighborly-button type="submit" variant="primary" :loading="busy" :disabled="busy || !key.trim()">{{ msg(busy ? stage === 'saving' ? 'setup.saving' : 'setup.testing' : 'setup.test') }}</neighborly-button>
+          <neighborly-button v-if="hasApiKey" variant="link" size="sm" :disabled="busy" @click="cancelEdit">取消更换</neighborly-button>
           <span class="setup-copy setup-hint" aria-live="polite">{{ msg(busy ? 'setup.wait' : 'setup.after') }}</span>
         </div>
       </form>
     </Transition>
     <div class="setup-alternatives">
       <p class="setup-copy">已有其他服务商的 Key？</p>
-      <linshe-button variant="secondary" size="sm" :disabled="busy" @click="$emit('configure')">跳过 DeepSeek，使用其他接口 →</linshe-button>
+      <neighborly-button variant="secondary" size="sm" :disabled="busy" @click="$emit('configure')">跳过 DeepSeek，使用其他接口 →</neighborly-button>
     </div>
   </div>
 </template>
@@ -52,8 +52,8 @@
 <script setup>
 import { msg } from '../i18n/index.js'
 import { ref } from 'vue'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheInput from './ui/LinsheInput.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
 import { testLlmConnection, updateLlmConfig } from '../api/index.js'
 import { connectAndSaveDeepseek, describeDeepseekSetupError } from '../utils/llmSetup.js'
 

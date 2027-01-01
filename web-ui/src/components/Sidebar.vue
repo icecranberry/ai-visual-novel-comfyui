@@ -206,8 +206,8 @@
       <div v-if="showCreateGroup && isMobile" class="more-menu-overlay" @click.self="showCreateGroup = false">
         <div class="more-menu-panel create-group-panel">
           <h4 class="cg-title">发起群聊</h4>
-          <linshe-input v-model="cgName" class="cg-input" type="text" maxlength="24" placeholder="群名称（留空自动生成）" />
-          <linshe-input v-model="cgTopic" class="cg-input" type="text" maxlength="60" placeholder="群主题（可选）" />
+          <neighborly-input v-model="cgName" class="cg-input" type="text" maxlength="24" placeholder="群名称（留空自动生成）" />
+          <neighborly-input v-model="cgTopic" class="cg-input" type="text" maxlength="60" placeholder="群主题（可选）" />
           <div class="cg-members">
             <div
               v-for="c in sortedCgCharacters"
@@ -223,14 +223,14 @@
               <span>{{ characterLabel(c) }}</span>
             </div>
           </div>
-          <linshe-button class="cg-submit" variant="primary" :disabled="cgMemberIds.length < 2 || cgSubmitting" @click="submitCreateGroup">
+          <neighborly-button class="cg-submit" variant="primary" :disabled="cgMemberIds.length < 2 || cgSubmitting" @click="submitCreateGroup">
             {{ cgSubmitting ? $msg('side.making') : $msg('side.createMobile', '', { count: cgMemberIds.length }) }}
-          </linshe-button>
+          </neighborly-button>
         </div>
       </div>
     </Transition>
 
-    <linshe-modal :visible="showCreateGroup && !isMobile" title="发起群聊" @close="showCreateGroup = false" panel-class="create-group-modal">
+    <neighborly-modal :visible="showCreateGroup && !isMobile" title="发起群聊" @close="showCreateGroup = false" panel-class="create-group-modal">
       <template #title>
         <div class="modal-heading-content">
               <h3 id="create-group-title" class="cg-dialog-title">发起群聊</h3>
@@ -242,11 +242,11 @@
               <div class="cg-form-col">
                 <label class="cg-field">
                   <span class="cg-label">群名称</span>
-                  <linshe-input v-model="cgName" class="cg-input cg-input-desktop" type="text" maxlength="24" placeholder="留空自动生成" />
+                  <neighborly-input v-model="cgName" class="cg-input cg-input-desktop" type="text" maxlength="24" placeholder="留空自动生成" />
                 </label>
                 <label class="cg-field">
                   <span class="cg-label">群主题</span>
-                  <linshe-input v-model="cgTopic" class="cg-input cg-input-desktop" type="text" maxlength="60" placeholder="可选，比如今晚一起聊点轻松的" />
+                  <neighborly-input v-model="cgTopic" class="cg-input cg-input-desktop" type="text" maxlength="60" placeholder="可选，比如今晚一起聊点轻松的" />
                 </label>
               </div>
 
@@ -280,14 +280,14 @@
             <div class="cg-dialog-footer">
               <span class="cg-hint">至少选择 2 位角色</span>
               <div class="cg-actions">
-                <linshe-button class="cg-cancel" variant="secondary" @click="showCreateGroup = false">取消</linshe-button>
-                <linshe-button class="cg-submit cg-submit-desktop" variant="primary" :disabled="cgMemberIds.length < 2 || cgSubmitting" @click="submitCreateGroup">
+                <neighborly-button class="cg-cancel" variant="secondary" @click="showCreateGroup = false">取消</neighborly-button>
+                <neighborly-button class="cg-submit cg-submit-desktop" variant="primary" :disabled="cgMemberIds.length < 2 || cgSubmitting" @click="submitCreateGroup">
                   {{ cgSubmitting ? $msg('side.making') : $msg('side.createCount', '', { count: cgMemberIds.length }) }}
-                </linshe-button>
+                </neighborly-button>
               </div>
             </div>
 
-    </linshe-modal>
+    </neighborly-modal>
 
     <CharacterFolderManager
       v-model="folderManager.open"
@@ -298,8 +298,9 @@
 </template>
 
 <script setup>
+import { browserKey } from '../utils/browserKey.js'
 import { characterLabel, locale, msg, sidebarTime } from '../i18n/index.js'
-import LinsheModal from './ui/LinsheModal.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
 
 import { ref, computed, onMounted, onUnmounted, watch, inject } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
@@ -317,8 +318,8 @@ import { useBackpackStore } from '../stores/backpack.js'
 import { useNewspaperStore } from '../stores/newspaper.js'
 import { useMediaStore } from '../stores/media.js'
 import { useCharacterFoldersStore, groupCharactersByFolder } from '../stores/characterFolders.js'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheInput from './ui/LinsheInput.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
 import NavIcon from './NavIcon.vue'
 import { mobileItems } from '../stores/modNavigation.js'
 import CharacterFolderManager from './CharacterFolderManager.vue'
@@ -389,7 +390,7 @@ const characterGroups = computed(() => {
 })
 
 // 折叠状态记在设备本地：刷新、重启后仍保持展开/收起的选择
-const COLLAPSE_KEY = 'linshe.sidebar.collapsedFolders'
+const COLLAPSE_KEY = browserKey('.sidebar.collapsedFolders')
 function readCollapsed() {
   try {
     const raw = JSON.parse(localStorage.getItem(COLLAPSE_KEY) || '[]')
@@ -1143,5 +1144,5 @@ function formatTime(iso) {
     transform: translateX(0);
   }
 }
-:global(.linshe-modal.create-group-modal) { width: min(880px, 96vw); }
+:global(.neighborly-modal.create-group-modal) { width: min(880px, 96vw); }
 </style>

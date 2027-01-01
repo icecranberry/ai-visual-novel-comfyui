@@ -4,7 +4,7 @@ import {daylight} from './daylight.js';
 
 const scope='linshe.beacons';
 const available=()=>game.userId==='local' && game.user.isGM && game.system.id==='linshe' &&
-  !game.linshe.campaign && !game.linshe.safeMode && canvas.scene;
+  !game.neighborly.campaign && !game.neighborly.safeMode && canvas.scene;
 const current=()=>available() && game.preferences[scope]?.['scene:'+canvas.scene.id];
 const center=t=>({x:t.x+t.width*canvas.grid.size/2,y:t.y+t.height*canvas.grid.size/2});
 function reachable(t,b) {
@@ -59,7 +59,7 @@ async function setup(t,name,clues) {
     actor.updateSource({items:[...actor.items.toJSON(),item]});
     (game.preferences[scope]??={})['scene:'+scene.id]={...pos,name,clues,owner:actor.id,itemId:item._id,discoveries:{},lit:false};
   });
-  Hooks.callAll('linsheBeaconPlaced',canvas.scene,current());
+  Hooks.callAll('neighborlyBeaconPlaced',canvas.scene,current());
 }
 
 async function clearBeacon(b,mist) {
@@ -82,7 +82,7 @@ async function clearBeacon(b,mist) {
 export function beaconControls(panel,element,action) {
   if (!available()) return;
   const b=current();
-  if (!b && !game.linshe.creating) return;
+  if (!b && !game.neighborly.creating) return;
   const box=element('details',undefined,'beacon-panel');
   const members=canvas.scene.tokens.filter(t=>!t.hidden && t.isLinked && t.baseActor);
   const fifth=members.some(t=>t.baseActor.system.ruleset==='dnd5e');
@@ -99,13 +99,13 @@ export function beaconControls(panel,element,action) {
       box.append(element('p',(game.actors.get(id.slice(6))?.name ?? '离队角色')+' · '+clue));
     const mist=element('input');
     mist.type='checkbox';
-    if (game.linshe.creating && b.lit && !daylight(canvas.scene) && canvas.scene.weather==='embers') {
+    if (game.neighborly.creating && b.lit && !daylight(canvas.scene) && canvas.scene.weather==='embers') {
       const label=element('label','撤下时切回薄雾');
       mist.checked=!!b.clearedMist;
       label.prepend(mist);
       box.append(label);
     }
-    if (game.linshe.creating) box.append(button('撤下并重新布置',()=>clearBeacon(b,mist.checked)));
+    if (game.neighborly.creating) box.append(button('撤下并重新布置',()=>clearBeacon(b,mist.checked)));
   } else {
     const select=element('select');
     for (const t of members) select.add(new Option(t.name,t.id));

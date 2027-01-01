@@ -1,9 +1,10 @@
+import { browserKey } from '../utils/browserKey.js'
 import { msg } from '../i18n/index.js'
 import { computed, shallowRef } from 'vue'
 import { codePages } from './modCode.js'
 import { arrangeNav, isPageKey, nativeNavigation, rememberOrder, reorderKnown } from '../utils/modNavigation.js'
 
-const storageKey = 'linshe.navbar.v1'
+const storageKey = browserKey('.navbar.v1')
 const format = 'linshe-navbar/1'
 const isNative = key => nativeNavigation.some(item => item.key === key)
 export const layoutLimit = 256 * 1024

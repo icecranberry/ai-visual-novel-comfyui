@@ -67,17 +67,17 @@ MaiBot 的命名 Hook 支持同步参与处理与异步观察两种模式，这�
 | `ctx.storage` | 插件私有 KV/文档与文件目录 | 新增按插件隔离的状态存储 |
 | `ctx.config / logger` | 配置、日志和诊断 | 配置 Schema、插件专用日志 |
 | `ctx.scheduler` | 注册任务、查看运行记录、取消任务 | 新增宿主管理的插件调度适配 |
-| `ctx.ui` | 操作入口、预览、设置表单、页面路由 | Vue 扩展槽及 Linshe 组件 |
+| `ctx.ui` | 操作入口、预览、设置表单、页面路由 | Vue 扩展槽及 Neighborly 组件 |
 | `ctx.api` | 发现和调用其他插件的公开方法 | 新增 API 注册表与版本契约 |
 
 MaiBot 也通过 ctx 组织消息、模型、数据库等能力。邻舍适合按自己的业务域定义接口；私有状态可以开放通用存储，主程序业务数据使用角色、消息、记忆等接口，便于日后修改数据库而不破坏插件。[MaiBot API 参考](https://docs.mai-mai.org/plugin/api-reference)
 
 ## 3. 插件代码应当是什么体验
 
-以下为拟设计的开发体验，`@linshe/plugin-sdk` 尚不是本项目已有的包：
+以下为拟设计的开发体验，`@neighborly/plugin-sdk` 尚不是本项目已有的包：
 
 ```js
-import { definePlugin } from '@linshe/plugin-sdk';
+import { definePlugin } from '@neighborly/plugin-sdk';
 
 export default definePlugin({
   async onLoad(ctx) {
@@ -129,7 +129,7 @@ my-plugin/
   LICENSE
 ```
 
-manifest 声明稳定 ID、版本、SDK 兼容范围、入口、组件摘要、能力需求和插件依赖。配置 Schema 生成默认值与 Linshe 设置表单；运行配置和私有状态存到 data/plugins，不放进会被更新替换的代码目录。加载阶段核对代码实际注册的组件与声明一致。
+manifest 声明稳定 ID、版本、SDK 兼容范围、入口、组件摘要、能力需求和插件依赖。配置 Schema 生成默认值与 Neighborly 设置表单；运行配置和私有状态存到 data/plugins，不放进会被更新替换的代码目录。加载阶段核对代码实际注册的组件与声明一致。
 
 ## 4. 现有项目真正要动的地方
 

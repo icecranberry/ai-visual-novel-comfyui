@@ -1,4 +1,4 @@
-package com.linshe.shell
+package com.neighborly.shell
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -61,7 +61,7 @@ class MainActivity : AppCompatActivity() {
     companion object {
         private const val PREFS_NAME = "shell"
         private const val KEY_URL = "url"
-        private const val ACTION_SETUP = "com.linshe.shell.SETUP"
+        private const val ACTION_SETUP = "com.neighborly.shell.SETUP"
 
         /** 通知服务据此判断 App 是否在前台（前台时不弹系统通知） */
         @Volatile

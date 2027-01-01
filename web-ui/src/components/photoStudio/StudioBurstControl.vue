@@ -3,7 +3,7 @@
     <Transition name="burst-picker">
       <section v-if="open" id="studio-burst-picker" class="burst-picker" aria-label="连拍数量" @keydown.tab="containFocus">
         <div class="burst-heading"><label for="studio-burst-count">连拍</label><strong>{{ modelValue }} 张</strong></div>
-        <linshe-slider id="studio-burst-count" ref="slider" variant="film" :model-value="modelValue" :min="1" :max="10" :step="1" :disabled="disabled" aria-label="一次拍摄张数" @update:model-value="$emit('update:modelValue', $event)" />
+        <neighborly-slider id="studio-burst-count" ref="slider" variant="film" :model-value="modelValue" :min="1" :max="10" :step="1" :disabled="disabled" aria-label="一次拍摄张数" @update:model-value="$emit('update:modelValue', $event)" />
         <div class="burst-scale" aria-hidden="true"><span>1</span><span>10</span></div>
       </section>
     </Transition>
@@ -16,7 +16,7 @@
 <script setup>
 import { ref, nextTick, watch, onMounted, onBeforeUnmount } from 'vue'
 import StudioButton from './StudioButton.vue'
-import LinsheSlider from '../ui/LinsheSlider.vue'
+import NeighborlySlider from '../ui/NeighborlySlider.vue'
 
 const props = defineProps({ modelValue: { type: Number, default: 1 }, disabled: Boolean })
 defineEmits(['update:modelValue'])

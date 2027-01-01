@@ -23,7 +23,7 @@ export async function openStandingDisplay() {
   }
   const url = new URL(window.location.href)
   url.hash = '/standing-display?desktop=1'
-  const win = window.open(url.href, 'linshe-standing-display', 'popup,width=480,height=800,resizable=yes,scrollbars=no')
+  const win = window.open(url.href, 'neighborly-standing-display', 'popup,width=480,height=800,resizable=yes,scrollbars=no')
   if (win) win.focus()
   return !!win
 }

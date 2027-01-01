@@ -7,14 +7,14 @@
     <div v-if="loading || warning" class="line status" :class="{ 'is-standalone': !visible.length }" role="status">
       <span v-if="loading">正在获取社区 Mod…</span>
       <span v-else class="warn">{{ warning }}</span>
-      <linshe-button v-if="!loading && search.trim() && !visible.length" variant="link" @click="search = ''">清除搜索</linshe-button>
+      <neighborly-button v-if="!loading && search.trim() && !visible.length" variant="link" @click="search = ''">清除搜索</neighborly-button>
     </div>
     <mod-empty-state v-else-if="!visible.length && search.trim()" title="本页没有匹配的 Mod" filtered>
-      <linshe-button variant="link" @click="search = ''">清除搜索</linshe-button>
+      <neighborly-button variant="link" @click="search = ''">清除搜索</neighborly-button>
     </mod-empty-state>
     <mod-empty-state v-else-if="page && !visible.length" title="本页暂无可展示的 Mod">
       <div v-if="!locked" class="import-hint">
-        把 Mod 文件拖到这里，或<linshe-button variant="link" @click="emit('import-github')">从 GitHub 导入</linshe-button>
+        把 Mod 文件拖到这里，或<neighborly-button variant="link" @click="emit('import-github')">从 GitHub 导入</neighborly-button>
       </div>
     </mod-empty-state>
     <div v-if="visible.length" class="results" :aria-busy="loading">
@@ -31,14 +31,14 @@
           {{ item.repo }} ↗ <span v-if="item.stars">★ {{ item.stars }}</span>
         </a>
         <span v-if="item.description">{{ item.kind }}</span>
-        <linshe-button variant="link" size="sm" @click="details.show(item)">详情</linshe-button>
-        <linshe-button v-if="item.action" size="sm" :disabled="locked || loading" @click="emit('inspect', item)">{{ item.action }}</linshe-button>
+        <neighborly-button variant="link" size="sm" @click="details.show(item)">详情</neighborly-button>
+        <neighborly-button v-if="item.action" size="sm" :disabled="locked || loading" @click="emit('inspect', item)">{{ item.action }}</neighborly-button>
       </mod-card>
     </div>
     <div v-if="page && (page.page > 1 || page.hasNext)" class="line pages">
-      <linshe-button size="sm" :disabled="loading || page.page === 1" @click="load(page.page - 1)">上一页</linshe-button>
+      <neighborly-button size="sm" :disabled="loading || page.page === 1" @click="load(page.page - 1)">上一页</neighborly-button>
       {{ $ui('第 {0} 页', [page.page]) }}
-      <linshe-button size="sm" :disabled="loading || !page.hasNext" @click="load(page.page + 1)">下一页</linshe-button>
+      <neighborly-button size="sm" :disabled="loading || !page.hasNext" @click="load(page.page + 1)">下一页</neighborly-button>
     </div>
     <mod-workshop-detail ref="details" :locked="locked || loading" @inspect="(item, catalog) => emit('inspect', item, catalog)" />
   </section>
@@ -48,7 +48,7 @@
 import { uiText } from '../../i18n/display.js'
 import { msg } from '../../i18n/index.js'
 import { computed, onMounted, ref, shallowRef } from 'vue'
-import LinsheButton from '../ui/LinsheButton.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
 import ModEmptyState from './ModEmptyState.vue'
 import ModCard from './ModCard.vue'
 import ModWorkshopDetail from './ModWorkshopDetail.vue'

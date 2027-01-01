@@ -2,7 +2,7 @@ import { request } from './index.js'
 
 const get = path => request('/mods' + path, { cache: 'no-store' })
 const post = (path, body) => request('/mods' + path, {
-  body, method: 'POST', headers: { 'X-Linshe-Mod': '1' },
+  body, method: 'POST', headers: { 'X-Neighborly-Mod': '1' },
 })
 
 export const active = () => get('/active')
@@ -31,7 +31,7 @@ export function githubReadmeImage(item, file) {
 }
 export const discardGithub = ticket => post('/github/discard', { ticket })
 export const inspectGithub = ({ repo, repoId, fingerprint }, signal) => request('/mods/github/inspect', {
-  method: 'POST', headers: { 'X-Linshe-Mod': '1' }, body: { repo, repoId, fingerprint }, signal,
+  method: 'POST', headers: { 'X-Neighborly-Mod': '1' }, body: { repo, repoId, fingerprint }, signal,
 })
 
 export async function readTransfers(files) {
@@ -49,7 +49,7 @@ export async function readTransfers(files) {
 export async function downloadTransfer(body, filename) {
   const source = body.local ? 'local' : body.github ? 'github' : 'transfer'
   const res = await fetch('/api/mods/' + source + '/export', {
-    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Linshe-Mod': '1' }, body: JSON.stringify(body),
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Neighborly-Mod': '1' }, body: JSON.stringify(body),
   })
   if (!res.ok) throw Error((await res.json().catch(() => null))?.error || '导出失败，请刷新后重试')
   const link = document.createElement('a')

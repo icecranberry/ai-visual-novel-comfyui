@@ -8,13 +8,13 @@
       <h4>{{ room.name }}</h4>
       <div v-if="room.memberIds.includes('user')" class="room-line">
         <span>{{ room.userHome ? '我在家' : '我已外出' }}</span>
-        <linshe-button variant="chip" size="sm" :disabled="busy" @click="emit('presence')">{{ room.userHome ? '外出' : '回家' }}</linshe-button>
+        <neighborly-button variant="chip" size="sm" :disabled="busy" @click="emit('presence')">{{ room.userHome ? '外出' : '回家' }}</neighborly-button>
       </div>
       <div class="room-line">
         <span>{{ status === 'live' || room.userHome != null ? life.summary : '暂无实时位置' }}</span>
-        <linshe-button v-if="active && active.id !== 'user'" size="sm" variant="chip" @click="showSky = true">
+        <neighborly-button v-if="active && active.id !== 'user'" size="sm" variant="chip" @click="showSky = true">
           记忆星空
-        </linshe-button>
+        </neighborly-button>
         <span v-else>{{ $ui('住户 · {0}', [life.people.length]) }}</span>
       </div>
     </header>
@@ -70,7 +70,7 @@
 <script setup>
 import { ref, watch, nextTick, defineAsyncComponent, computed } from 'vue'
 import { uiText } from '../../i18n/display.js'
-import LinsheButton from '../ui/LinsheButton.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
 import KeyRack from './KeyRack.vue'
 const props = defineProps({
   room: Object,

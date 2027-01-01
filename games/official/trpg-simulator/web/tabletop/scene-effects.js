@@ -140,7 +140,7 @@ export class SceneEffects {
       if (this.enabled && selected && piece.visible && !piece.document.hidden)
         this.play('step',piece.displayCenter,{ radius:1.2, duration:460, strength:.6 });
     });
-    Hooks.on('linsheInspectSite', (scene, site) => {
+    Hooks.on('neighborlyInspectSite', (scene, site) => {
       if (this.enabled && scene === this.scene) this.play('echo',site);
     });
     Hooks.on('moveToken', async (doc, movement, operation) => {
@@ -167,9 +167,9 @@ export class SceneEffects {
     const flags = scene.flags?.linshe || {};
     const mode = this.mode = [1,2,3,4,5,6].includes(flags.fxMode) ? flags.fxMode : 0;
     const style = { enabled:false, color:accents[0] };
-    Hooks.callAll('linsheSceneEffects', scene, style);
+    Hooks.callAll('neighborlySceneEffects', scene, style);
     this.strength = clamp(flags.fxStrength, 70, 0, 100)/100;
-    this.muted = mode === 4 || game.linshe.safeMode || !this.strength;
+    this.muted = mode === 4 || game.neighborly.safeMode || !this.strength;
     this.props = this.muted ? [] : regionProps(scene);
     this.enabled = !this.muted && (mode > 0 || style.enabled || !!style.isometric || this.props.length > 0);
     this.iso.sync(scene, this.muted ? 4 : mode, style.isometric);
@@ -192,7 +192,7 @@ export class SceneEffects {
     }
     this.doors = open;
   }
-  // Call from linsheDrawBackdrop. Suppress the generic animated core for
+  // Call from neighborlyDrawBackdrop. Suppress the generic animated core for
   // just this frame without changing the light document or sight tests.
   light(id, strength) {
     if (Number.isFinite(strength)) this.lights.set('AmbientLight.'+id, clamp(strength,1,0,1));

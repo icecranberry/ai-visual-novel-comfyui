@@ -312,7 +312,7 @@ agent-core/src/services/
      - 选「默认」时，`mode = 'smart'`，按好感度、情绪与互动间隔自动调整节奏；
      - 选具体时长时，`mode = 'interval'`，文案提示“全局约每 X 发起一次主动对话（仅清醒且空闲角色）”；
      - 选「关闭」时暂停自动主动聊天。
-   - 样式严格复用当前设置页 `.toggle-row.freq-row` / `.freq-control` 或现有 Linshe 表单控件，**不引入新视觉风格、不写裸 `<button>` / `<select>`**，切档反馈复用全局 `toast` 与 300ms 过渡约定。
+   - 样式严格复用当前设置页 `.toggle-row.freq-row` / `.freq-control` 或现有 Neighborly 表单控件，**不引入新视觉风格、不写裸 `<button>` / `<select>`**，切档反馈复用全局 `toast` 与 300ms 过渡约定。
 
 ---
 

@@ -106,7 +106,7 @@ def pack_runtime(root, output, version=None, *, model_only=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output", type=Path, default=ROOT / "dist/linshe-tts-runtime.zip")
+    parser.add_argument("--output", type=Path, default=ROOT / "dist/neighborly-tts-runtime.zip")
     parser.add_argument("--model", choices=tuple(CATALOG))
     parser.add_argument("--model-only", action="store_true", help="Only the selected engine, for a PC with shared Python/tools installed")
     args = parser.parse_args()

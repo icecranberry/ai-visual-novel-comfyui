@@ -16,7 +16,7 @@ export function maibotTutorial() {
         uiText('夸克网盘（提取码 SWwE）'),
         'https://pan.quark.cn/s/8ee40c22ccc6?pwd=SWwE',
       ),
-      { title: uiText('② 解压到邻舍根目录'), body: uiText('将压缩包解压到邻舍根目录（与 邻舍.EXE.exe 同级），确保根目录下出现 MaiBot-Container 文件夹（里面包含 MaiBot 和 Snowluma）。') },
+      { title: uiText('② 解压到邻舍根目录'), body: uiText('将压缩包解压到邻舍根目录（与启动器同级），确保根目录下出现 MaiBot-Container 文件夹（里面包含 MaiBot 和 Snowluma）。') },
       linkedStep(
         uiText('③ 观看安装视频'),
         '在哔哩哔哩观看 {0} 的完整安装演示。',

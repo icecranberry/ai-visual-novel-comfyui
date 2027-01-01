@@ -1,17 +1,17 @@
 <template>
-  <linshe-button size="sm" @click="start">导航排序</linshe-button>
-  <linshe-modal v-model="open" title="导航排序" wide @after-leave="clear">
+  <neighborly-button size="sm" @click="start">导航排序</neighborly-button>
+  <neighborly-modal v-model="open" title="导航排序" wide @after-leave="clear">
     <section class="nav-editor">
       <p v-if="stale" role="alert" class="problem">导航已变化，请重新载入后调整。</p>
       <p v-else-if="error" role="alert" class="problem">{{ error }}</p>
       <p v-else role="status">{{ notice || '拖动或用箭头调整顺序。只影响此浏览器的导航，不改变扩展执行顺序。' }}</p>
       <div class="actions">
-        <linshe-select
+        <neighborly-select
           v-if="options.length > 1" class="group" v-model="group" :options="options"
           size="sm" aria-label="选择导航分组" @update:model-value="resetDrag"
         />
-        <linshe-button size="sm" variant="link" @click="loadFile">导入布局</linshe-button>
-        <linshe-button size="sm" variant="link" @click="exportFile">导出布局</linshe-button>
+        <neighborly-button size="sm" variant="link" @click="loadFile">导入布局</neighborly-button>
+        <neighborly-button size="sm" variant="link" @click="exportFile">导出布局</neighborly-button>
       </div>
       <div ref="list" class="list">
         <Transition name="nav-switch" mode="out-in">
@@ -29,33 +29,33 @@
                 <strong>{{ item.title }}</strong>
                 <small v-if="!item.builtin">{{ item.key }}</small>
               </div>
-              <linshe-button size="sm" variant="link" :disabled="stale || !index" :aria-label="$ui('置顶{0}', [item.title])" @click="move(index, 0)">{{ $ui('移至顶部') }}</linshe-button>
-              <linshe-button size="sm" variant="icon" touch-target :disabled="stale || !index" :aria-label="$ui('上移{0}', [item.title])" @click="move(index, index - 1)">
+              <neighborly-button size="sm" variant="link" :disabled="stale || !index" :aria-label="$ui('置顶{0}', [item.title])" @click="move(index, 0)">{{ $ui('移至顶部') }}</neighborly-button>
+              <neighborly-button size="sm" variant="icon" touch-target :disabled="stale || !index" :aria-label="$ui('上移{0}', [item.title])" @click="move(index, index - 1)">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7M12 5v14" /></svg>
-              </linshe-button>
-              <linshe-button size="sm" variant="icon" touch-target :disabled="stale || index === rows.length - 1" :aria-label="$ui('下移{0}', [item.title])" @click="move(index, index + 1)">
+              </neighborly-button>
+              <neighborly-button size="sm" variant="icon" touch-target :disabled="stale || index === rows.length - 1" :aria-label="$ui('下移{0}', [item.title])" @click="move(index, index + 1)">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7 7 7-7M12 5v14" /></svg>
-              </linshe-button>
+              </neighborly-button>
             </li>
           </TransitionGroup>
         </Transition>
       </div>
     </section>
     <template #footer>
-      <linshe-button size="sm" variant="link" :disabled="stale || !Object.keys(draft).length" @click="reset">恢复全部默认</linshe-button>
-      <linshe-button @click="open = false">取消</linshe-button>
-      <linshe-button v-if="stale" variant="primary" @click="start">重新载入</linshe-button>
-      <linshe-button v-else variant="primary" :disabled="!changed" @click="save">保存顺序</linshe-button>
+      <neighborly-button size="sm" variant="link" :disabled="stale || !Object.keys(draft).length" @click="reset">恢复全部默认</neighborly-button>
+      <neighborly-button @click="open = false">取消</neighborly-button>
+      <neighborly-button v-if="stale" variant="primary" @click="start">重新载入</neighborly-button>
+      <neighborly-button v-else variant="primary" :disabled="!changed" @click="save">保存顺序</neighborly-button>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
 import { uiText, useDisplayMessage } from '../../i18n/display.js'
 import { computed, inject, nextTick, ref, shallowRef } from 'vue'
-import LinsheModal from '../ui/LinsheModal.vue'
-import LinsheSelect from '../ui/LinsheSelect.vue'
-import LinsheButton from '../ui/LinsheButton.vue'
+import NeighborlyModal from '../ui/NeighborlyModal.vue'
+import NeighborlySelect from '../ui/NeighborlySelect.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
 import NavIcon from '../NavIcon.vue'
 import { chooseFile, downloadJson } from '../../api/mods.js'
 import {
@@ -129,7 +129,7 @@ function drop(event, index) {
   resetDrag()
 }
 function exportFile() {
-  downloadJson('linshe-navbar.json', layoutFile(groups.value))
+  downloadJson('neighborly-navbar.json', layoutFile(groups.value))
 }
 function loadFile() {
   const token = ++session

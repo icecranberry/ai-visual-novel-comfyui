@@ -6,7 +6,7 @@
 
 也可双击根目录的 [同步原版.cmd](../同步原版.cmd)，等价于在仓库根目录执行 `npm.cmd run sync:global`。默认目标是相邻目录 `../Generate-image-agent` 的**本地 main 最新提交**，包括尚未打标签的提交。只读 Git 已提交内容，不读取原版工作区的修改，不执行拉取、推送、发布和全量打包。脚本以 [.cn-source.json](../.cn-source.json) 为基线，分别报告新增标签和提交数。同版本号也可能包含新提交。
 
-首次使用准备 Git、Node.js 22、Python 3 和已安装的项目依赖。安装方法见[维护手册](README.md#本地开发)。自动复核需要已经登录的 Codex CLI。找不到程序时可设置 `LINSHE_CODEX_BIN` 指向 codex.exe，Python 路径可用 `LINSHE_PYTHON` 指定。原版不在相邻目录时设置 `LINSHE_CN_SOURCE`，也可以传 `--source`。
+首次使用准备 Git、Node.js 22、Python 3 和已安装的项目依赖。安装方法见[维护手册](README.md#本地开发)。自动复核需要已经登录的 Codex CLI。找不到程序时可设置 `NEIGHBORLY_CODEX_BIN` 指向 codex.exe，Python 路径可用 `NEIGHBORLY_PYTHON` 指定。原版不在相邻目录时设置 `NEIGHBORLY_CN_SOURCE`，也可以传 `--source`。
 
 双击模式在有新快照时启动 `codex exec`，在 Global 工作区内处理冲突、翻译、修改文件和验证。会按本机 Codex 配置使用模型和额度，模型会处理复核涉及的代码与文案。工具使用 workspace-write，不自动提升权限。只想查看差异或自行复核时用下列命令。
 

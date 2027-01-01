@@ -1,7 +1,7 @@
 import { shallowRef } from 'vue'
 
 /**
- * 右键 / 长按菜单。菜单是纯数据，由 LinsheContextMenu 统一渲染与执行。
+ * 右键 / 长按菜单。菜单是纯数据，由 NeighborlyContextMenu 统一渲染与执行。
  *
  * 条目字段（除 run 外，都可以写成值或 `ctx => 值`，除显示文字外，在菜单打开时求值）：
  *   label     文字

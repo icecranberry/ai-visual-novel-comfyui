@@ -1,16 +1,16 @@
 <template>
-  <linshe-modal :model-value="modelValue" :title="`${worldName || $ui('世界观')} · 语言风格`" wide :transition-ms="300" @update:model-value="requestClose">
+  <neighborly-modal :model-value="modelValue" :title="`${worldName || $ui('世界观')} · 语言风格`" wide :transition-ms="300" @update:model-value="requestClose">
     <div class="language-style-editor">
       <div class="language-style-toolbar">
-        <linshe-button variant="secondary" size="md" :loading="polishing" :disabled="saving || !draft.trim()" @click="polish">
+        <neighborly-button variant="secondary" size="md" :loading="polishing" :disabled="saving || !draft.trim()" @click="polish">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 3l1.9 5.7L19.6 10l-5.7 1.9L12 17.6l-1.9-5.7L4.4 10l5.7-1.3z" />
             <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" />
           </svg>
           一键润色
-        </linshe-button>
+        </neighborly-button>
       </div>
-      <linshe-input
+      <neighborly-input
         v-model="draft"
         type="textarea"
         :rows="14"
@@ -25,17 +25,17 @@
       </Transition>
     </div>
     <template #footer>
-      <linshe-button :disabled="saving" @click="requestClose(false)">取消</linshe-button>
-      <linshe-button variant="primary" :loading="saving" :disabled="polishing || !changed || !worldId" @click="save">保存</linshe-button>
+      <neighborly-button :disabled="saving" @click="requestClose(false)">取消</neighborly-button>
+      <neighborly-button variant="primary" :loading="saving" :disabled="polishing || !changed || !worldId" @click="save">保存</neighborly-button>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import LinsheModal from './ui/LinsheModal.vue'
-import LinsheInput from './ui/LinsheInput.vue'
-import LinsheButton from './ui/LinsheButton.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 import * as api from '../api/index.js'
 
 const props = defineProps({

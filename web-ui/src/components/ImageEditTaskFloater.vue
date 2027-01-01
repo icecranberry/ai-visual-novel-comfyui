@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal
+  <neighborly-modal
     :model-value="!!modalTask"
     :title="modalTask?.action === 'standing' ? $ui('立绘已生成') : modalTask?.action === 'upscale' ? $ui('细化完成') : $ui('图片已重新生成')"
     panel-class="iet-comparison"
@@ -14,7 +14,7 @@
   >
     <!-- Closing discards the temporary result. Keep this an explicit action. -->
     <template #close="{ close, disabled }">
-      <linshe-close-button :label="$ui('关闭并保留原图')" :disabled="disabled" @click="close()" />
+      <neighborly-close-button :label="$ui('关闭并保留原图')" :disabled="disabled" @click="close()" />
     </template>
     <Transition name="iet-pop" mode="out-in">
       <div v-if="modalTask" :key="modalTask.id" class="iet-comparison-content">
@@ -26,15 +26,15 @@
     </Transition>
     <template #footer>
       <div v-if="modalTask" class="iet-modal-actions">
-        <linshe-button variant="secondary" class="iet-btn" :disabled="busy" @click="onRerun(modalTask)">
+        <neighborly-button variant="secondary" class="iet-btn" :disabled="busy" @click="onRerun(modalTask)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="1 4 1 10 7 10"/><polyline points="23 20 23 14 17 14"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>
           重新生成
-        </linshe-button>
-        <linshe-button variant="danger" class="iet-btn" :disabled="busy" @click="onDiscard(modalTask)">保留原图</linshe-button>
-        <linshe-button variant="primary" class="iet-btn" :disabled="busy" @click="onApply(modalTask)">确认覆盖</linshe-button>
+        </neighborly-button>
+        <neighborly-button variant="danger" class="iet-btn" :disabled="busy" @click="onDiscard(modalTask)">保留原图</neighborly-button>
+        <neighborly-button variant="primary" class="iet-btn" :disabled="busy" @click="onApply(modalTask)">确认覆盖</neighborly-button>
       </div>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 
   <Teleport to="body">
     <div v-if="cornerTasks.length" class="iet-root">
@@ -94,14 +94,14 @@
                 </div>
               </div>
               <div v-if="task.action === 'moment_backfill' && task.status === 'running'" class="iet-card-actions">
-                <linshe-button size="sm" :disabled="stoppingTaskId === task.id || task.progress?.phase === 'stopping'" @click="onStopBackfill(task)">{{ task.progress?.phase === 'stopping' ? '正在停止' : '停止' }}</linshe-button>
+                <neighborly-button size="sm" :disabled="stoppingTaskId === task.id || task.progress?.phase === 'stopping'" @click="onStopBackfill(task)">{{ task.progress?.phase === 'stopping' ? '正在停止' : '停止' }}</neighborly-button>
               </div>
               <div v-if="task.status === 'failed' || task.status === 'pending_confirm' || task.status === 'ready'" class="iet-card-actions">
-                <linshe-button v-if="task.status === 'failed' && isDiary(task)" size="sm" @click="onRetryDiary(task)">重试</linshe-button>
-                <linshe-button v-else-if="task.status === 'failed' && !['moment_backfill', 'scene_outfits'].includes(task.action)" size="sm" @click="onRerun(task)">重试</linshe-button>
-                <linshe-button v-if="task.status === 'pending_confirm'" size="sm" @click="showConfirm(task)">查看</linshe-button>
-                <linshe-button v-if="task.status === 'ready' && isDiary(task)" size="sm" @click="onViewDiary(task)">翻开看看</linshe-button>
-                <linshe-button variant="secondary" size="sm" :disabled="busy" @click="onDiscard(task)">关闭</linshe-button>
+                <neighborly-button v-if="task.status === 'failed' && isDiary(task)" size="sm" @click="onRetryDiary(task)">重试</neighborly-button>
+                <neighborly-button v-else-if="task.status === 'failed' && !['moment_backfill', 'scene_outfits'].includes(task.action)" size="sm" @click="onRerun(task)">重试</neighborly-button>
+                <neighborly-button v-if="task.status === 'pending_confirm'" size="sm" @click="showConfirm(task)">查看</neighborly-button>
+                <neighborly-button v-if="task.status === 'ready' && isDiary(task)" size="sm" @click="onViewDiary(task)">翻开看看</neighborly-button>
+                <neighborly-button variant="secondary" size="sm" :disabled="busy" @click="onDiscard(task)">关闭</neighborly-button>
               </div>
             </div>
           </Transition>
@@ -112,15 +112,15 @@
 </template>
 
 <script setup>
-import LinsheModal from './ui/LinsheModal.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
 import { uiText } from '../i18n/display.js'
 import { taskStage, taskResult, diaryDate } from '../i18n/imageTasks.js'
 import { computed, inject, ref, watch } from 'vue'
 import { useImageEditTasksStore } from '../stores/imageEditTasks.js'
 import { useDiaryStore } from '../stores/diary.js'
 import BeforeAfterSlider from './BeforeAfterSlider.vue'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheCloseButton from './ui/LinsheCloseButton.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyCloseButton from './ui/NeighborlyCloseButton.vue'
 import { stopBackfillMoments } from '../api/index.js'
 
 const store = useImageEditTasksStore()

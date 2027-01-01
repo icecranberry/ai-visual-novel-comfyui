@@ -10,7 +10,7 @@ function gameDevReload() {
   const watcherUrl = new URL('../scripts/lib/gameDevWatch.mjs', import.meta.url)
   let stopWatching
   return {
-    name: 'linshe-game-reload',
+    name: 'neighborly-game-reload',
     apply: 'serve',
     // The native config loader caches imported modules across Vite restarts.
     configResolved(config) {
@@ -21,25 +21,25 @@ function gameDevReload() {
       stopWatching = watchGameFiles(changes => {
         // A backend change will refresh open games once the new process is ready.
         if (changes.some(change => change.backend)) return
-        for (const { gameId, official } of changes) server.ws.send('linshe:game-reload', { gameId, official })
+        for (const { gameId, official } of changes) server.ws.send('neighborly:game-reload', { gameId, official })
       })
     },
     closeBundle() { stopWatching?.() },
   }
 }
 
-const agentPort = Number(process.env.LINSHE_AGENT_PORT || 3099)
+const agentPort = Number(process.env.NEIGHBORLY_AGENT_PORT || process.env.LINSHE_AGENT_PORT || 3099)
 const target = `http://localhost:${agentPort}`
 const config = defineConfig({
   define: {
-    'import.meta.env.LINSHE_AGENT_PORT': JSON.stringify(agentPort),
+    'import.meta.env.NEIGHBORLY_AGENT_PORT': JSON.stringify(agentPort),
   },
   plugins: [serverBoundary(), localizeTemplates(), vue(), gameDevReload()],
   server: {
     host: '0.0.0.0',
     port: 5173,
     proxy: {
-      '^/docs/linshe_community_game_guide\\.md$': { target, changeOrigin: true },
+      '^/docs/(?:neighborly|linshe)_community_game_guide\\.md$': { target, changeOrigin: true },
       '/game-assets': { target, changeOrigin: true },
       '/game-media': { target, changeOrigin: true },
       '/game-sdk.js': { target, changeOrigin: true },
@@ -105,8 +105,8 @@ export default defineConfig(async ({ command }) => {
   if (command === 'serve' && !process.argv.includes('--port')) {
     // 单独启动 web-ui 时也避开系统排除区间。配置热重载沿用本次端口。
     const { availablePort } = await import('../scripts/lib/devPorts.mjs')
-    process.env.LINSHE_VITE_STANDALONE_PORT ||= String(await availablePort(5173))
-    config.server.port = Number(process.env.LINSHE_VITE_STANDALONE_PORT)
+    process.env.NEIGHBORLY_VITE_STANDALONE_PORT ||= process.env.LINSHE_VITE_STANDALONE_PORT || String(await availablePort(5173))
+    config.server.port = Number(process.env.NEIGHBORLY_VITE_STANDALONE_PORT)
   }
   if (command === 'serve' && process.platform === 'win32') {
     // esbuild may fail to enumerate a parent directory even when Node can

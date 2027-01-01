@@ -1,7 +1,7 @@
 /* The same item panels work on both entry points. On phones keep the
    sheet position and let the shared modal manage its safe area and focus. */
 @media (max-width: 760px), (max-height: 480px) {
-  .linshe-modal-overlay:has(> :is(.item-detail-modal, .item-recipient-modal)) {
+  .neighborly-modal-overlay:has(> :is(.item-detail-modal, .item-recipient-modal)) {
     align-items: flex-end;
   }
 }

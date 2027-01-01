@@ -1,4 +1,4 @@
-package com.linshe.shell
+package com.neighborly.shell
 
 import android.content.Context
 import android.hardware.Sensor

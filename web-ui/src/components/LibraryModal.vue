@@ -1,5 +1,5 @@
 <template>
-    <linshe-modal
+    <neighborly-modal
       :model-value="modelValue"
       :title="title"
       full
@@ -15,7 +15,7 @@
           <div class="gen-section" @paste="onScenePaste">
             <div class="gen-row">
               <div class="gen-input-wrap">
-                <linshe-input
+                <neighborly-input
                   ref="directionInput"
                   @keydown.enter.exact.prevent="onDirectionEnter"
                   v-model="direction"
@@ -32,19 +32,19 @@
                   </GenerationScanLayer>
                 </div>
               </div>
-              <linshe-button variant="primary" @click="doGenerate" :disabled="generating || saving || describingImage">
+              <neighborly-button variant="primary" @click="doGenerate" :disabled="generating || saving || describingImage">
                 {{ generating ? '幻想中…' : '开始幻想' }}
-              </linshe-button>
+              </neighborly-button>
             </div>
             <div class="image-direction-row">
               <div v-show="false" aria-hidden="true">
-                <linshe-input ref="imagePicker" type="file" tabindex="-1" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" @change="onSceneImage" />
+                <neighborly-input ref="imagePicker" type="file" tabindex="-1" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" @change="onSceneImage" />
               </div>
-              <linshe-button variant="secondary" size="sm" :loading="describingImage" :disabled="generating || saving || describingImage" @click="imagePicker?.$el?.click()">
+              <neighborly-button variant="secondary" size="sm" :loading="describingImage" :disabled="generating || saving || describingImage" @click="imagePicker?.$el?.click()">
                 {{ describingImage ? '正在识别场景…' : '上传图片还原场景' }}
-              </linshe-button>
+              </neighborly-button>
               <Transition name="scene-import">
-                <linshe-button v-if="sceneImageReady && !isEvents" variant="secondary" size="sm" :disabled="!direction.trim() || loading || generating || saving || describingImage || addingSceneDraft" @click="addSceneDraft">单独入库</linshe-button>
+                <neighborly-button v-if="sceneImageReady && !isEvents" variant="secondary" size="sm" :disabled="!direction.trim() || loading || generating || saving || describingImage || addingSceneDraft" @click="addSceneDraft">单独入库</neighborly-button>
               </Transition>
               <span class="image-direction-hint" role="status">{{ describingImage ? '识别完成后自动填入上方，可继续修改' : '也可在上方输入框直接粘贴图片（Ctrl+V），最大 6MB；可先填写补充要求' }}</span>
             </div>
@@ -54,10 +54,10 @@
               <div class="preview-header">
                 <span class="preview-title">生成预览（{{ previewItems.length }} 条）— 可逐条编辑，确认后入库</span>
                 <div class="preview-actions">
-                  <linshe-button variant="primary" @click="savePreview" :disabled="saving">
+                  <neighborly-button variant="primary" @click="savePreview" :disabled="saving">
                     {{ saving ? '保存中…' : '保存到自定义库' }}
-                  </linshe-button>
-                  <linshe-button variant="secondary" @click="discardPreview" :disabled="saving">丢弃</linshe-button>
+                  </neighborly-button>
+                  <neighborly-button variant="secondary" @click="discardPreview" :disabled="saving">丢弃</neighborly-button>
                 </div>
               </div>
               <TransitionGroup
@@ -77,15 +77,15 @@
                     <div v-if="item._editing" class="edit-form">
                       <label class="edit-field">
                         <span class="edit-label">名称</span>
-                        <linshe-input v-model.trim="item.name" class="edit-input" size="sm" placeholder="名称" />
+                        <neighborly-input v-model.trim="item.name" class="edit-input" size="sm" placeholder="名称" />
                       </label>
                       <label v-if="isEvents" class="edit-field">
                         <span class="edit-label">标签（逗号分隔）</span>
-                        <linshe-input v-model="item.funFromText" class="edit-input" size="sm" placeholder="如 小确幸, 日常感" />
+                        <neighborly-input v-model="item.funFromText" class="edit-input" size="sm" placeholder="如 小确幸, 日常感" />
                       </label>
                       <label class="edit-field">
                         <span class="edit-label">描述</span>
-                        <linshe-input v-model.trim="item.desc" class="edit-input edit-textarea" type="textarea" rows="6" />
+                        <neighborly-input v-model.trim="item.desc" class="edit-input edit-textarea" type="textarea" rows="6" />
                       </label>
                     </div>
                     <div v-else class="card-main">
@@ -99,10 +99,10 @@
                     </div>
                   </CardHeightTransition>
                   <div class="card-actions">
-                    <linshe-button v-if="!item._editing" variant="primary" size="sm" @click="savePreviewItem(i)" :disabled="saving">单独入库</linshe-button>
-                    <linshe-button size="sm" @click="togglePreviewEdit(i)">{{ item._editing ? '取消' : '编辑' }}</linshe-button>
-                    <linshe-button v-if="item._editing" variant="primary" size="sm" @click="previewItems[i]._editing = false">完成</linshe-button>
-                    <linshe-button v-else variant="danger" size="sm" @click="removePreview(i)">删除</linshe-button>
+                    <neighborly-button v-if="!item._editing" variant="primary" size="sm" @click="savePreviewItem(i)" :disabled="saving">单独入库</neighborly-button>
+                    <neighborly-button size="sm" @click="togglePreviewEdit(i)">{{ item._editing ? '取消' : '编辑' }}</neighborly-button>
+                    <neighborly-button v-if="item._editing" variant="primary" size="sm" @click="previewItems[i]._editing = false">完成</neighborly-button>
+                    <neighborly-button v-else variant="danger" size="sm" @click="removePreview(i)">删除</neighborly-button>
                   </div>
                 </div>
               </TransitionGroup>
@@ -117,8 +117,8 @@
               </svg>
               <span class="group-title">系统（{{ systemItems.length }}）</span>
               <span v-if="!isEvents" class="group-actions" @click.stop>
-                <linshe-button variant="link" size="sm" @click="setAllChecked(true)">全选</linshe-button>
-                <linshe-button variant="link" size="sm" @click="setAllChecked(false)">取消全选</linshe-button>
+                <neighborly-button variant="link" size="sm" @click="setAllChecked(true)">全选</neighborly-button>
+                <neighborly-button variant="link" size="sm" @click="setAllChecked(false)">取消全选</neighborly-button>
               </span>
               <span class="group-hint">{{ systemOpen ? '收起' : '展开' }}</span>
             </div>
@@ -128,7 +128,7 @@
                   <div class="card-main">
                     <div class="card-title-row dream-title-row">
                       <span class="card-name">做梦 / 幻想</span>
-                      <linshe-switch
+                      <neighborly-switch
                         :model-value="dreamEnabled === true"
                         :disabled="dreamModeBusy || dreamEnabled === null"
                         aria-label="做梦 / 幻想"
@@ -190,18 +190,18 @@
             </CollapseTransition>
           </div>
       </div>
-    </linshe-modal>
-    <linshe-modal v-model="publishOpen" panel-class="library-publish-panel" title="选择角色" :transition-ms="300">
+    </neighborly-modal>
+    <neighborly-modal v-model="publishOpen" panel-class="library-publish-panel" title="选择角色" :transition-ms="300">
       <div class="publish-fields">
         <p class="publish-topic">
           <span class="publish-topic-label">{{ isEvents ? '奇遇话题' : '朋友圈话题' }}</span>
           <strong class="publish-topic-name">{{ displayEntry(publishItem)?.name }}</strong>
         </p>
-        <linshe-switch v-model="participate" :disabled="publishing" aria-label="我也参与" on-text="我也参与" off-text="我也参与" />
+        <neighborly-switch v-model="participate" :disabled="publishing" aria-label="我也参与" on-text="我也参与" off-text="我也参与" />
         <p v-if="charactersLoading" class="publish-hint" role="status">正在加载角色…</p>
         <template v-else-if="charactersError">
           <p class="publish-hint" role="alert">{{ charactersError }}</p>
-          <linshe-button size="sm" @click="loadPublishCharacters">重新加载</linshe-button>
+          <neighborly-button size="sm" @click="loadPublishCharacters">重新加载</neighborly-button>
         </template>
         <p v-else-if="!publishCharacters.length" class="publish-hint">还没有角色，先去酒馆招募吧。</p>
         <div v-else class="publish-characters" role="group" aria-label="发送角色">
@@ -239,10 +239,10 @@
         <p class="publish-hint" role="status">{{ publishing ? '正在生成，完成后会出现在列表中，可关闭此窗口等待。' : (isEvents ? '角色将使用这个话题立即生成一条奇遇。' : '角色将使用这个话题立即生成一条朋友圈。') }}</p>
       </div>
       <template #footer>
-        <linshe-button @click="publishOpen = false">{{ publishing ? '关闭' : '取消' }}</linshe-button>
-        <linshe-button variant="primary" :loading="publishing" :disabled="!publishCharacterId || charactersLoading || !!charactersError || publishing" @click="publishSelected">立即发送</linshe-button>
+        <neighborly-button @click="publishOpen = false">{{ publishing ? '关闭' : '取消' }}</neighborly-button>
+        <neighborly-button variant="primary" :loading="publishing" :disabled="!publishCharacterId || charactersLoading || !!charactersError || publishing" @click="publishSelected">立即发送</neighborly-button>
       </template>
-    </linshe-modal>
+    </neighborly-modal>
 </template>
 
 <script setup>
@@ -255,10 +255,10 @@ import * as api from '../api/index.js'
 import LibraryItemCard from './LibraryItemCard.vue'
 import CollapseTransition from './CollapseTransition.vue'
 import CardHeightTransition from './CardHeightTransition.vue'
-import LinsheModal from './ui/LinsheModal.vue'
-import LinsheInput from './ui/LinsheInput.vue'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheSwitch from './ui/LinsheSwitch.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlySwitch from './ui/NeighborlySwitch.vue'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },

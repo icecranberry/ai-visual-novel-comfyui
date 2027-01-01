@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtGui import QPixmap, QColor, QPainter, QPen, QBrush, QPainterPath
 from PySide6.QtCore import Qt, Signal, QRectF
 
-from .languages import ui_text
+from .languages import APP_TITLE, ui_text
 from .network import get_local_ip
 from . import PROJECT_VERSION
 from .footer import LauncherFooter
@@ -319,7 +319,7 @@ class HomePage(QWidget):
         version = tag or self._read_version_file() or PROJECT_VERSION
         if version and version[0].isdigit():
             version = "v" + version
-        self._footer.set_version(f"Linshe Global {version}".rstrip())
+        self._footer.set_version(f"{APP_TITLE} {version}".rstrip())
 
     def _read_version_file(self) -> str:
         try:

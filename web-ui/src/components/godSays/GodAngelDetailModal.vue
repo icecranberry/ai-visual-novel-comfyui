@@ -1,7 +1,7 @@
 <template>
   <ResidentCharacterDetailModal ref="profile" :visible="visible" :character="residentCharacter" :profile-adapter="profileAdapter" @close="close" @saved="publish" @open-avatar-editor="avatarOpen = true">
     <template #footer-leading>
-      <linshe-button variant="secondary" @click="emit('resummon')">重新召唤</linshe-button>
+      <neighborly-button variant="secondary" @click="emit('resummon')">重新召唤</neighborly-button>
     </template>
   </ResidentCharacterDetailModal>
   <AvatarCropper v-if="visible && avatarOpen" allow-close-during-generation title="天使头像" character-id="god:angel" :show-generate-tab="true" :recent-images="recentImages" :recent-loading="mediaLoading" :generate-handler="generateAvatar" :save-handler="saveAvatar" @switch-to-recent="refreshMedia" @close="cancelAvatar" />
@@ -11,7 +11,7 @@
 <script setup>
 import { ref, computed, inject, watch } from 'vue'
 import ResidentCharacterDetailModal from '../ResidentCharacterDetailModal.vue'
-import LinsheButton from '../ui/LinsheButton.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
 import AvatarCropper from '../AvatarCropper.vue'
 import ImageLightbox from '../ImageLightbox.vue'
 import { updateGodAngel, getGodAngel, getGodAngelImageJobs, generateGodAngelClothingDraft } from '../../api/index.js'

@@ -1,10 +1,10 @@
 <template>
-  <linshe-modal :model-value="modelValue" title="HiresFix 细化设置" panel-class="hires-dialog" wide :transition-ms="300" @update:model-value="close">
+  <neighborly-modal :model-value="modelValue" title="HiresFix 细化设置" panel-class="hires-dialog" wide :transition-ms="300" @update:model-value="close">
     <div class="hires-main-body">
 
           <div class="hires-section hires-params-section">
             <div class="hires-section-title">HiresFix 工作流</div>
-            <linshe-tabs v-model="workflowMode" :options="workflowModeOptions" size="md" aria-label="HiresFix 工作流版本" />
+            <neighborly-tabs v-model="workflowMode" :options="workflowModeOptions" size="md" aria-label="HiresFix 工作流版本" />
             <p class="hires-hint">基础版保留原有官方节点流程，沿用现有生图模型，无需额外安装节点或放大模型。进阶版使用超分模型和分块细化，两套流程都支持全局 LoRA。</p>
             <Transition name="hires-mode" mode="out-in">
             <div v-if="advanced" key="advanced">
@@ -16,13 +16,13 @@
             </ol>
             <div class="form-group">
               <label class="fl" for="hires-upscale-model">放大模型<span class="fl-sub">填写 ComfyUI 的 upscale_models 文件名；留空使用普通插值</span></label>
-              <linshe-input id="hires-upscale-model" v-model="upscaleModel" placeholder="RealESRGAN_x4plus_anime_6B.pth" />
+              <neighborly-input id="hires-upscale-model" v-model="upscaleModel" placeholder="RealESRGAN_x4plus_anime_6B.pth" />
               <p class="hires-hint">Anime6B 适合动漫线条；其他画风可换放大模型。需安装所填模型及 Ultimate SD Upscale 节点。原图长边 1600 时，设 3200 即两倍放大。</p>
             </div>
             </div>
             <p v-else key="basic" class="hires-hint">基础版使用下方步数、CFG 和重绘幅度；进阶采样及超分设置会保留，切回进阶版可继续使用。</p>
             </Transition>
-            <linshe-tabs v-if="advanced" v-model="samplingMode" :options="samplingModeOptions" size="sm" aria-label="采样参数来源" />
+            <neighborly-tabs v-if="advanced" v-model="samplingMode" :options="samplingModeOptions" size="sm" aria-label="采样参数来源" />
             <div aria-live="polite">
             <Transition name="hires-mode" mode="out-in">
               <div :key="samplingPanelMode" class="hires-sampling-panel">
@@ -30,7 +30,7 @@
                   <div class="hires-section-title">采样参数自动跟随原图</div>
                   <p class="hires-hint">步数、CFG、采样器和调度器在细化时从对应的源工作流读取；不同原图可能使用不同参数。下方的重绘幅度和最长边仍由你设置。</p>
                   <p class="hires-hint">备用参数：{{ steps }} 步 · CFG {{ cfg }}。仅在源采样参数缺失或无法唯一确定时使用，不代表原图的实际参数。</p>
-                  <linshe-button variant="link" size="sm" :aria-expanded="showSamplingFallback" @click="showSamplingFallback = !showSamplingFallback">{{ showSamplingFallback ? '收起备用参数' : '调整备用参数' }}</linshe-button>
+                  <neighborly-button variant="link" size="sm" :aria-expanded="showSamplingFallback" @click="showSamplingFallback = !showSamplingFallback">{{ showSamplingFallback ? '收起备用参数' : '调整备用参数' }}</neighborly-button>
                 </template>
                 <template v-else>
                   <div class="hires-section-title">{{ advanced ? '使用自定义采样参数' : '采样参数' }}</div>
@@ -40,11 +40,11 @@
                 <div v-if="!followSource || showSamplingFallback" class="hires-params">
                   <div class="form-group">
                     <label class="fl" for="hires-steps">{{ followSource ? '备用步数' : '步数' }}</label>
-                    <linshe-input id="hires-steps" v-model.number="steps" type="number" min="1" max="100" step="1" />
+                    <neighborly-input id="hires-steps" v-model.number="steps" type="number" min="1" max="100" step="1" />
                   </div>
                   <div class="form-group">
                     <label class="fl" for="hires-cfg">{{ followSource ? '备用 CFG' : 'CFG' }}</label>
-                    <linshe-input id="hires-cfg" v-model.number="cfg" type="number" min="0" max="20" step="0.1" />
+                    <neighborly-input id="hires-cfg" v-model.number="cfg" type="number" min="0" max="20" step="0.1" />
                   </div>
                 </div>
                 </Transition>
@@ -54,26 +54,26 @@
             <div class="hires-params">
               <div class="form-group">
                 <label class="fl">重绘幅度<span class="fl-sub">越低越接近原图；进阶分块细化可从 0.2 开始</span></label>
-                <linshe-input v-model.number="denoise" type="number" min="0" max="1" step="0.01" class="fi" />
+                <neighborly-input v-model.number="denoise" type="number" min="0" max="1" step="0.01" class="fi" />
               </div>
               <div class="form-group">
                 <label class="fl">最长边<span class="fl-sub">（像素，默认2000）</span></label>
-                <linshe-input v-model.number="maxSize" type="number" min="256" max="8192" step="100" class="fi" />
+                <neighborly-input v-model.number="maxSize" type="number" min="256" max="8192" step="100" class="fi" />
               </div>
               <div class="form-group">
                 <label class="fl" for="hires-global-scale">全局 LoRA 权重倍率<span class="fl-sub">1 沿用，0 不加载；只影响细化，不改生图设置</span></label>
-                <linshe-input id="hires-global-scale" v-model.number="globalLoraScale" type="number" min="0" max="2" step="0.05" />
+                <neighborly-input id="hires-global-scale" v-model.number="globalLoraScale" type="number" min="0" max="2" step="0.05" />
               </div>
               <div v-show="advanced" class="form-group">
                 <label class="fl" for="hires-source-blend">原图保留比例<span class="fl-sub">建议 0；混回原图会减弱锐度，改形时可能重影</span></label>
-                <linshe-input id="hires-source-blend" v-model.number="sourceBlend" type="number" min="0" max="1" step="0.05" />
+                <neighborly-input id="hires-source-blend" v-model.number="sourceBlend" type="number" min="0" max="1" step="0.05" />
               </div>
             </div>
           </div>
 
           <div class="hires-section hires-artist-section">
             <div class="hires-section-title">画师串</div>
-            <linshe-tabs
+            <neighborly-tabs
               v-model="artistMode"
               :options="artistModeOptions"
               size="sm"
@@ -82,7 +82,7 @@
             <div class="artist-mode-hint">{{ artistModeHint }}</div>
             <Transition name="artist-block">
             <div v-if="artistMode === 'specified'" class="artist-specified-block">
-              <linshe-input v-model="artist" class="fi artist-input" placeholder="输入画师串" />
+              <neighborly-input v-model="artist" class="fi artist-input" placeholder="输入画师串" />
               <p class="artist-input-hint">用于 HiresFix 的画师风格，可覆盖原图画师串</p>
             </div>
             </Transition>
@@ -102,18 +102,18 @@
     <template #footer>
 <span class="lora-civitai-label">请使用与当前底模兼容的 LoRA</span>
       <div style="flex:1"></div>
-      <linshe-button variant="primary" @click="save" :loading="loraLoading">保存</linshe-button>
+      <neighborly-button variant="primary" @click="save" :loading="loraLoading">保存</neighborly-button>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
 import { ref, computed, watch, inject } from 'vue'
 import * as api from '../api/index.js'
-import LinsheModal from './ui/LinsheModal.vue'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheTabs from './ui/LinsheTabs.vue'
-import LinsheInput from './ui/LinsheInput.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyTabs from './ui/NeighborlyTabs.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
 import LoraSelectionList from './LoraSelectionList.vue'
 
 const props = defineProps({
@@ -233,7 +233,7 @@ async function save() {
 .hires-mode-enter-active, .hires-mode-leave-active { transition: opacity 0.3s ease; }
 .hires-mode-enter-from, .hires-mode-leave-to { opacity: 0; }
 
-/* ═══ 弹窗骨架交给 LinsheModal，本组件只保留内容样式 ═══ */
+/* ═══ 弹窗骨架交给 NeighborlyModal，本组件只保留内容样式 ═══ */
 
 .hires-hint { margin: 0 0 16px; font-size: 12px; color: var(--text-secondary); line-height: 1.6; }
 .hires-section { margin-bottom: 16px; }

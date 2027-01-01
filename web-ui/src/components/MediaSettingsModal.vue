@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal
+  <neighborly-modal
     :visible="modelValue"
     :title="isNew ? '新建媒体 · 未保存草稿' : '媒体设置'"
     wide
@@ -19,14 +19,14 @@
       <aside class="ms-sidebar" aria-label="媒体列表">
         <div class="ms-list-head">
           <span>内容源</span>
-          <linshe-button
+          <neighborly-button
             size="sm"
             variant="secondary"
             :disabled="saving || isNew"
             @click="startCreate"
           >
             ＋ 新建媒体
-          </linshe-button>
+          </neighborly-button>
         </div>
         <div class="ms-list">
           <div v-if="isNew" class="ms-item active ms-draft-item" aria-current="step">
@@ -73,7 +73,7 @@
                 </span>
                 <h3>{{ isNew ? (form.name || '给新媒体一个独特的声音') : formName }}</h3>
               </div>
-              <linshe-switch
+              <neighborly-switch
                 v-model="form.enabled"
                 on-text="已启用"
                 off-text="已停用"
@@ -85,9 +85,9 @@
               <section v-if="isNew" class="ms-assistant" aria-labelledby="media-assistant-title">
                 <div class="ms-label-row"><h4 id="media-assistant-title">✦ 栏目生成助手</h4><span>从一个想法开始</span></div>
                 <p class="ms-hint">描述主题、读者和语气，助手会结合当前世界观设计名称、介绍、编辑风格和四个板块。</p>
-                <linshe-input ref="assistantInput" v-model="assistantBrief" type="textarea" :rows="3" maxlength="2000" aria-label="栏目想法" placeholder="例如：一家面向小镇居民的深夜电台，温柔又有点幽默，聊生活烦恼、街坊故事和匿名来信。" :disabled="designing" />
-                <linshe-select v-model="assistantLayout" :options="layoutOptions" aria-label="生成的媒体类型" :disabled="designing" />
-                <div class="ms-assistant-actions"><linshe-button size="sm" :loading="designing" :disabled="!assistantBrief.trim()" @click="generateDraft">{{ designing ? '正在构思…' : assistantDraft ? '重新生成草稿' : '生成栏目草稿' }}</linshe-button><span v-if="designing" class="ms-hint" role="status">正在设计，通常需要几十秒…</span></div>
+                <neighborly-input ref="assistantInput" v-model="assistantBrief" type="textarea" :rows="3" maxlength="2000" aria-label="栏目想法" placeholder="例如：一家面向小镇居民的深夜电台，温柔又有点幽默，聊生活烦恼、街坊故事和匿名来信。" :disabled="designing" />
+                <neighborly-select v-model="assistantLayout" :options="layoutOptions" aria-label="生成的媒体类型" :disabled="designing" />
+                <div class="ms-assistant-actions"><neighborly-button size="sm" :loading="designing" :disabled="!assistantBrief.trim()" @click="generateDraft">{{ designing ? '正在构思…' : assistantDraft ? '重新生成草稿' : '生成栏目草稿' }}</neighborly-button><span v-if="designing" class="ms-hint" role="status">正在设计，通常需要几十秒…</span></div>
                 <p v-if="assistantError" class="ms-assistant-error" role="alert">{{ assistantError }}</p>
                 <Transition name="ms-fade" mode="out-in">
                   <div v-if="assistantDraft" :key="draftVersion" class="ms-draft-preview">
@@ -95,7 +95,7 @@
                     <p>{{ assistantDraft.tagline }}</p>
                     <ul><li v-for="b in assistantDraft.boards" :key="b.name"><strong>{{ b.name }}</strong> · {{ b.desc }}</li></ul>
                     <details><summary>查看编辑风格</summary><p class="ms-draft-prompt">{{ assistantDraft.prompt }}</p></details>
-                    <linshe-button size="sm" :disabled="designing" @click="applyDraft">填入新建表单</linshe-button>
+                    <neighborly-button size="sm" :disabled="designing" @click="applyDraft">填入新建表单</neighborly-button>
                     <span class="ms-hint">将替换下方表单与板块，填入后可以继续修改。</span>
                   </div>
                 </Transition>
@@ -103,7 +103,7 @@
               <div class="ms-basics">
                 <div class="ms-row">
                   <label for="media-name">媒体名称</label>
-                  <linshe-input
+                  <neighborly-input
                     id="media-name"
                     :title="formName"
                     v-model="formName"
@@ -113,7 +113,7 @@
                 </div>
                 <div class="ms-row">
                   <label for="media-icon">图标</label>
-                  <linshe-input
+                  <neighborly-input
                     id="media-icon"
                     v-model="form.icon"
                     maxlength="8"
@@ -123,12 +123,12 @@
               </div>
               <div class="ms-row">
                 <span id="media-type-label">媒体类型</span>
-                <linshe-select v-model="form.layout" :options="layoutOptions" :disabled="saving" aria-labelledby="media-type-label" />
+                <neighborly-select v-model="form.layout" :options="layoutOptions" :disabled="saving" aria-labelledby="media-type-label" />
                 <p class="ms-hint">数字报刊按期出刊，点开板块生成正文；社交平台生成完整帖子。切换后，该媒体及已有内容会移至对应分类，旧内容保留原有版式。</p>
               </div>
               <div class="ms-row">
                 <label for="media-tagline">一句话介绍</label>
-                <linshe-input
+                <neighborly-input
                   id="media-tagline"
                   type="textarea"
                   :rows="2"
@@ -142,7 +142,7 @@
                   <label for="media-prompt">编辑风格</label>
                   <span>身份 · 语气 · 写作规则</span>
                 </div>
-                <linshe-input
+                <neighborly-input
                   id="media-prompt"
                   v-model="form.prompt"
                   type="textarea"
@@ -162,7 +162,7 @@
                 <template v-if="form">
                   <div class="ms-board-list">
                     <div v-for="b in boards" :key="b.id" class="ms-board-row">
-                      <linshe-input
+                      <neighborly-input
                         :model-value="boardName(currentOutlet, b)"
                         :title="boardName(currentOutlet, b)"
                         :aria-label="$ui('板块名称：{0}', [boardName(currentOutlet, b)])"
@@ -170,7 +170,7 @@
                         maxlength="16"
                         @change="renameBoard(b, $event.target.value)"
                       />
-                      <linshe-button
+                      <neighborly-button
                         variant="icon"
                         size="sm"
                         :aria-label="$ui('删除板块：{0}', [boardName(currentOutlet, b)])"
@@ -178,14 +178,14 @@
                         @click="removeBoard(b)"
                       >
                         ×
-                      </linshe-button>
+                      </neighborly-button>
                     </div>
                   </div>
                   <p v-if="!boards.length" class="ms-hint">
                     尚未设置板块，内容将归入未分类。
                   </p>
                   <div class="ms-board-add">
-                    <linshe-input
+                    <neighborly-input
                       v-model="newBoardName"
                       size="sm"
                       maxlength="16"
@@ -193,13 +193,13 @@
                       placeholder="添加一个新板块"
                       @keydown.enter="onBoardEnter"
                     />
-                    <linshe-button
+                    <neighborly-button
                       size="sm"
                       :disabled="!newBoardName.trim() || (isNew && boards.length >= 12)"
                       @click="addBoard"
                     >
                       添加
-                    </linshe-button>
+                    </neighborly-button>
                   </div>
                 </template>
               </section>
@@ -212,7 +212,7 @@
       <div class="ms-footer">
         <div class="ms-footer-tools">
           <span v-if="isNew" class="ms-hint">新建草稿 · 尚未保存</span>
-          <linshe-button
+          <neighborly-button
             v-if="form && !isNew"
             variant="ghost"
             tone="danger"
@@ -221,13 +221,13 @@
             @click="removeOutlet"
           >
             删除媒体
-          </linshe-button>
+          </neighborly-button>
         </div>
         <div class="ms-footer-save">
-          <linshe-button size="sm" :disabled="saving" @click="close">
+          <neighborly-button size="sm" :disabled="saving" @click="close">
             取消
-          </linshe-button>
-          <linshe-button
+          </neighborly-button>
+          <neighborly-button
             size="sm"
             variant="primary"
             :loading="saving"
@@ -235,11 +235,11 @@
             @click="save"
           >
             {{ isNew ? '创建媒体' : '保存修改' }}
-          </linshe-button>
+          </neighborly-button>
         </div>
       </div>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
@@ -247,11 +247,11 @@ import { ref, computed, watch, inject, onBeforeUnmount } from 'vue'
 import { mediaError, useMediaText } from '../i18n/media.js'
 import { uiText, useDisplayMessage } from '../i18n/display.js'
 import * as api from '../api/index.js'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheInput from './ui/LinsheInput.vue'
-import LinsheModal from './ui/LinsheModal.vue'
-import LinsheSwitch from './ui/LinsheSwitch.vue'
-import LinsheSelect from './ui/LinsheSelect.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
+import NeighborlySwitch from './ui/NeighborlySwitch.vue'
+import NeighborlySelect from './ui/NeighborlySelect.vue'
 
 const layoutOptions = [{ label: '社交平台', value: 'feed' }, { label: '数字报刊', value: 'portal' }]
 
@@ -552,11 +552,11 @@ async function removeBoard(b) {
 </script>
 
 <style>
-/* 仅调整媒体设置的布局，弹窗皮肤继续由 LinsheModal 提供。 */
-.linshe-modal.ms-modal-panel {
+/* 仅调整媒体设置的布局，弹窗皮肤继续由 NeighborlyModal 提供。 */
+.neighborly-modal.ms-modal-panel {
   height: 90dvh;
 }
-.linshe-modal .modal-body.ms-modal-body {
+.neighborly-modal .modal-body.ms-modal-body {
   display: flex;
   flex-direction: column;
   overflow: hidden;

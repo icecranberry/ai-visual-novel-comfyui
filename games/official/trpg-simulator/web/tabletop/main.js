@@ -40,13 +40,15 @@ class Game {
     this.world = { id: initial.id, title: initial.title, system: initial.system, flags:{} };
     // Presentation is independent of GM authority. Gameplay still needs GM
     // operations for movement, investigations, encounters and quest commits.
-    this.linshe = {
+    this.neighborly = {
       campaign: initial.campaign, safeMode: initial.safeMode === true,
       authoring: initial.authoring === true && !initial.safeMode,
       get mapPlay() { return !this.campaign && !this.authoring && !this.safeMode; },
       get creating() { return this.authoring && game.user.isGM; },
     };
   }
+  // Existing modules and macros use this public property.
+  get linshe() { return this.neighborly; }
   get data() { return { system: this.system, world: this.world, modules: this.modules, version: this.version }; }
   async initialize(restore) {
     Hooks.callAll('init');
@@ -198,10 +200,10 @@ async function boot(initial, packages, port) {
   fields.DocumentIdField = fields.StringField;
   installDiceTray(port);
   await startPackages();
-  Hooks.on('linsheSceneTransitionStart', (_scene, _mode, curtain) => {
+  Hooks.on('neighborlySceneTransitionStart', (_scene, _mode, curtain) => {
     if (!curtain.matches('main.sidebar-collapsed .corner-title')) return;
     port.postMessage({ chapterPlaying: true });
-    Hooks.once('linsheSceneTransitionEnd', () => port.postMessage({ chapterPlaying: false }));
+    Hooks.once('neighborlySceneTransitionEnd', () => port.postMessage({ chapterPlaying: false }));
   });
   await game.initialize(restore);
 }

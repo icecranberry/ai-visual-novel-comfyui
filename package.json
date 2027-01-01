@@ -1,8 +1,8 @@
 {
-  "name": "linshe-global",
+  "name": "neighborly-global",
   "version": "0.1.0-dev",
   "private": true,
-  "description": "Linshe Global — international edition",
+  "description": "Neighborly.EXE — international edition",
   "scripts": {
     "i18n:check": "node web-ui/scripts/check-locales.mjs",
     "i18n:delta": "node web-ui/scripts/check-locales.mjs --report --upstream",

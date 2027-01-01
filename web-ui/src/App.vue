@@ -53,7 +53,7 @@
   </div>
   <ConfirmDialog ref="confirmDialog" />
   <Toast ref="toastEl" />
-  <LinsheContextMenu />
+  <NeighborlyContextMenu />
   <!-- 角色操作反馈宿主：右下角轻通知，不依赖立绘小窗是否打开 -->
   <CharacterReactionHost />
   <InstallGuideDialog ref="guideDialog" />
@@ -71,6 +71,7 @@
 </template>
 
 <script setup>
+import { browserKey } from './utils/browserKey.js'
 import { msg as tr } from './i18n/index.js'
 import { ref, computed, defineAsyncComponent, onMounted, onUnmounted, provide, watch } from 'vue'
 import { codePages, dialogRegistry } from './stores/modCode.js'
@@ -91,7 +92,7 @@ import NavBar from './components/NavBar.vue'
 import Sidebar from './components/Sidebar.vue'
 import ConfirmDialog from './components/ConfirmDialog.vue'
 import Toast from './components/Toast.vue'
-import LinsheContextMenu from './components/ui/LinsheContextMenu.vue'
+import NeighborlyContextMenu from './components/ui/NeighborlyContextMenu.vue'
 import CharacterReactionHost from './components/CharacterReactionHost.vue'
 import InstallGuideDialog from './components/InstallGuideDialog.vue'
 import ChangelogDialog from './components/ChangelogDialog.vue'
@@ -186,7 +187,7 @@ provide(dialogRegistry, Object.freeze({
 // 用户浏览器里存着上次看过的值。两者不一致 = 首次启动，或更新说明被改过 → 弹一次；
 // 关闭时把当前标志位写回去，于是同一个版本只会弹一次。
 // ══════════════════════════════════════════════════
-const CHANGELOG_SEEN_KEY = 'linshe-global.changelog-seen'
+const CHANGELOG_SEEN_KEY = browserKey('-global.changelog-seen')
 
 function readChangelogSeen() {
   try {
@@ -331,7 +332,7 @@ onMounted(async () => {
 
 // 桌面启动器有自己的提示。开发页使用主控端口，不能拿 Vite 端口代替。
 onMounted(() => {
-  const port = import.meta.env.LINSHE_AGENT_PORT
+  const port = import.meta.env.NEIGHBORLY_AGENT_PORT
   if (!import.meta.env.DEV || !port || port === 3099) return
   const key = `agent-port-notice:${port}`
   if (sessionStorage.getItem(key)) return

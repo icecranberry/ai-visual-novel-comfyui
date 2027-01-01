@@ -34,12 +34,12 @@
 <script setup>
 import { computed, ref } from 'vue'
 
-defineOptions({ name: 'LinsheInput' })
+defineOptions({ name: 'NeighborlyInput' })
 
 const props = defineProps({
   /** 原生 input 类型（text/password/number/time…），或 'textarea' 渲染为文本域 */
   type: { type: String, default: 'text' },
-  /** sm / md / lg，与 LinsheButton 尺寸对齐 */
+  /** sm / md / lg，与 NeighborlyButton 尺寸对齐 */
   size: { type: String, default: 'md' },
   placeholder: { type: String, default: '' },
   disabled: { type: Boolean, default: false },
@@ -119,7 +119,7 @@ defineExpose({
 }
 .ls-input::placeholder { color: var(--text-secondary); opacity: 1; }
 
-/* ── 尺寸（与 LinsheButton 对齐） ── */
+/* ── 尺寸（与 NeighborlyButton 对齐） ── */
 .ls-input--sm { min-height: 26px; padding: 3px 9px; font-size: 12px; border-radius: var(--radius-sm); }
 .ls-input--md { min-height: 36px; padding: 6px 12px; }
 .ls-input--lg { min-height: 42px; padding: 10px 14px; font-size: 14px; }

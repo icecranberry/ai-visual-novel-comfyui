@@ -2,8 +2,8 @@
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut android:shortcutId="server" android:shortcutShortLabel="@string/change_url">
         <intent
-            android:action="com.linshe.shell.SETUP"
-            android:targetPackage="com.linshe.shell"
-            android:targetClass="com.linshe.shell.MainActivity" />
+            android:action="com.neighborly.shell.SETUP"
+            android:targetPackage="com.linshe.global"
+            android:targetClass="com.neighborly.shell.MainActivity" />
     </shortcut>
 </shortcuts>

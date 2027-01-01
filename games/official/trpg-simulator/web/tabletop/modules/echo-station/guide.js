@@ -27,10 +27,10 @@ export function mountStationGuide(hallId, locations) {
   crew.setAttribute('aria-label', '选择行动的调查员');
   const toggle = action('', () => setEnabled(!enabled), 'station-toggle');
   const explore = action('', null, 'station-extra');
-  const story = action('试试正式剧本', () => game.linshe.finishGuide(true)
+  const story = action('试试正式剧本', () => game.neighborly.finishGuide(true)
     .catch(error => ui.notifications.warn(error.message)), 'station-extra');
   story.hidden = true;
-  const exit = () => game.linshe.finishGuide().catch(error => ui.notifications.warn(error.message));
+  const exit = () => game.neighborly.finishGuide().catch(error => ui.notifications.warn(error.message));
   copy.append(stops, text);
   dock.prepend(copy);
   acting.prepend(crew, story, explore);
@@ -48,7 +48,7 @@ export function mountStationGuide(hallId, locations) {
   }
   document.querySelector('#map').append(instant);
   refreshInstant();
-  Hooks.on('linsheWorldSync', refreshInstant);
+  Hooks.on('neighborlyWorldSync', refreshInstant);
   Hooks.on('updateSetting', refreshInstant);
   document.querySelector('#status').setAttribute('role', 'status');
   let enabled, target, currentToken, choice;

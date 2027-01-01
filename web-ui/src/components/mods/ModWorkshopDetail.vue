@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal v-model="open" title="Mod 详情" wide full-height :suspended="zooming" @after-leave="finish">
+  <neighborly-modal v-model="open" title="Mod 详情" wide full-height :suspended="zooming" @after-leave="finish">
     <template v-if="item?.stars" #header-extra>
       <span class="modal-header-stat" aria-label="GitHub 星标数">★ <b class="modal-header-stat-value">{{ item.stars }}</b></span>
     </template>
@@ -18,7 +18,7 @@
             <time v-if="updated" :datetime="item.updatedAt">{{ updated }} 更新</time>
           </div>
         </div>
-        <linshe-tabs v-model="tab" class="views" :options="tabs" size="sm" aria-label="详情内容" />
+        <neighborly-tabs v-model="tab" class="views" :options="tabs" size="sm" aria-label="详情内容" />
       </header>
     </template>
     <div v-if="item" @drop.stop.prevent>
@@ -30,9 +30,9 @@
             <h4>包含内容</h4>
             <span v-if="item.packages.length > 1">{{ item.kind }}</span>
             <mod-github-source v-if="catalog" :source="catalog.source">提交 {{ catalog.source.commit.slice(0, 8) }}</mod-github-source>
-            <linshe-button
+            <neighborly-button
               v-else variant="link" size="sm" :disabled="locked" :loading="!!reading" @click="read"
-            >{{ error ? '重新读取' : hasCode ? '查看依赖与权限' : '查看包信息' }}</linshe-button>
+            >{{ error ? '重新读取' : hasCode ? '查看依赖与权限' : '查看包信息' }}</neighborly-button>
           </div>
           <p v-if="reading" role="status" class="notice">正在核对仓库和文件摘要…</p>
           <p v-else-if="error" role="alert" class="notice warn">{{ error }}</p>
@@ -64,17 +64,17 @@
       </article>
     </div>
     <template #footer>
-      <linshe-button @click="open = false">返回市场</linshe-button>
-      <linshe-button v-if="item?.action" variant="primary" :disabled="locked || !!reading" @click="proceed">{{ item.action }}</linshe-button>
+      <neighborly-button @click="open = false">返回市场</neighborly-button>
+      <neighborly-button v-if="item?.action" variant="primary" :disabled="locked || !!reading" @click="proceed">{{ item.action }}</neighborly-button>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
-import LinsheButton from '../ui/LinsheButton.vue'
-import LinsheModal from '../ui/LinsheModal.vue'
-import LinsheTabs from '../ui/LinsheTabs.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
+import NeighborlyModal from '../ui/NeighborlyModal.vue'
+import NeighborlyTabs from '../ui/NeighborlyTabs.vue'
 import ModReadme from './ModReadme.vue'
 import ModArt from './ModArt.vue'
 import ModGithubSource from './ModGithubSource.vue'

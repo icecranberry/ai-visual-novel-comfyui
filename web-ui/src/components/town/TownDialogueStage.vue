@@ -28,9 +28,9 @@ v-if="person.side === 'left' && npcBubble && chatActive && !historyOpen" :key="n
           <span v-if="statusLine" class="td-resident-status" role="status">此刻 · {{ statusLine }}</span>
         </div>
         <div class="td-actions">
-          <linshe-button variant="ghost" size="sm" @click="$emit('open-status')">状态</linshe-button>
-          <linshe-button variant="ghost" size="sm" @click="$emit('open-activity')">动态</linshe-button>
-          <linshe-button variant="ghost" size="sm" :aria-expanded="historyOpen" @click="toggleHistory">{{ historyOpen ? '收起记录' : '历史' }}</linshe-button>
+          <neighborly-button variant="ghost" size="sm" @click="$emit('open-status')">状态</neighborly-button>
+          <neighborly-button variant="ghost" size="sm" @click="$emit('open-activity')">动态</neighborly-button>
+          <neighborly-button variant="ghost" size="sm" :aria-expanded="historyOpen" @click="toggleHistory">{{ historyOpen ? '收起记录' : '历史' }}</neighborly-button>
         </div>
       </header>
       <h2>{{ displayName }}</h2>
@@ -39,7 +39,7 @@ v-if="person.side === 'left' && npcBubble && chatActive && !historyOpen" :key="n
           <template v-if="historyOpen">
             <p v-if="loading" role="status">正在读取对话…</p>
             <template v-else>
-              <linshe-button v-if="hasMoreHistory" variant="link" size="sm" @click="$emit('load-older')">更早的记录</linshe-button>
+              <neighborly-button v-if="hasMoreHistory" variant="link" size="sm" @click="$emit('load-older')">更早的记录</neighborly-button>
               <p v-if="!messages.length" class="td-muted">这是你们在镇上的第一次交谈</p>
               <div v-else class="td-chat">
                 <article v-for="(message, index) in messages" :key="message.id ?? index" class="td-bubble" :class="message.role === 'user' ? 'is-user' : 'is-npc'">
@@ -69,15 +69,15 @@ v-if="person.side === 'left' && npcBubble && chatActive && !historyOpen" :key="n
         <p v-else-if="status" class="td-status" role="status">{{ status }}</p>
         <div v-if="error" class="td-error" role="alert">
           <span>{{ error }}</span>
-          <linshe-button v-if="retryable" variant="link" size="sm" :disabled="loading || sending" @click="$emit('retry')">重试同一条消息</linshe-button>
-          <linshe-button variant="link" size="sm" :disabled="loading || sending" @click="$emit('reload')">重新读取记录</linshe-button>
+          <neighborly-button v-if="retryable" variant="link" size="sm" :disabled="loading || sending" @click="$emit('retry')">重试同一条消息</neighborly-button>
+          <neighborly-button variant="link" size="sm" :disabled="loading || sending" @click="$emit('reload')">重新读取记录</neighborly-button>
         </div>
         <form v-if="showInput && chatActive" class="td-input" @submit.prevent="submit">
-          <linshe-input
+          <neighborly-input
 ref="input" v-model="draft" size="sm" :disabled="loading || sending || blocked" :maxlength="maxLength" aria-label="对话内容" placeholder="说点什么…"
             @compositionstart="composing = true" @compositionend="composing = false" @keydown.enter="onEnter"
 />
-          <linshe-button type="submit" variant="primary" size="sm" :loading="sending" :disabled="loading || blocked || !draft.trim()">发送</linshe-button>
+          <neighborly-button type="submit" variant="primary" size="sm" :loading="sending" :disabled="loading || blocked || !draft.trim()">发送</neighborly-button>
         </form>
       </div>
     </div>
@@ -86,9 +86,9 @@ ref="input" v-model="draft" size="sm" :disabled="loading || sending || blocked" 
 
 <script setup>
 import { computed, ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
-import LinsheButton from '../ui/LinsheButton.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
 import TownVnChoice from './TownVnChoice.vue'
-import LinsheInput from '../ui/LinsheInput.vue'
+import NeighborlyInput from '../ui/NeighborlyInput.vue'
 const props = defineProps({
   displayName: { type: String, default: '邻居' }, playerName: { type: String, default: '我' },
   portraitUrl: String, playerPortraitUrl: String,

@@ -1,19 +1,19 @@
 <template>
   <article class="book-row" :class="{ 'is-open': expanded, 'is-disabled': entry.disable }">
     <div class="book-row-head">
-      <linshe-button variant="icon" size="sm" :aria-label="`${expanded ? $ui('收起') : $ui('展开')}：${entry.comment || $ui('未命名条目')}`" :aria-expanded="expanded" :aria-controls="`book-entry-${entry.uid}`" @click="$emit('toggle')">
+      <neighborly-button variant="icon" size="sm" :aria-label="`${expanded ? $ui('收起') : $ui('展开')}：${entry.comment || $ui('未命名条目')}`" :aria-expanded="expanded" :aria-controls="`book-entry-${entry.uid}`" @click="$emit('toggle')">
         <svg class="entry-chevron" :class="{ 'is-expanded': expanded }" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
-      </linshe-button>
-      <linshe-switch size="sm" :model-value="!entry.disable" :aria-label="`启用：${entry.comment || $ui('未命名条目')}`" @update:model-value="entry.disable = !$event" />
-      <linshe-input v-model="entry.comment" class="entry-title" size="sm" aria-label="标题（备注）" placeholder="未命名条目" />
-      <label class="head-field trigger-field"><span>触发策略</span><linshe-select :model-value="strategy" size="sm" aria-label="触发策略" :options="strategies" @update:model-value="setStrategy" /></label>
-      <label class="head-field position-field"><span>插入位置</span><linshe-select :model-value="placement" size="sm" aria-label="插入位置" :options="positions" @update:model-value="setPlacement" /></label>
-      <label class="head-field depth-field"><span>深度</span><linshe-input :model-value="entry.position === 4 ? entry.depth : ''" size="sm" type="number" min="0" max="1000" :disabled="entry.position !== 4" aria-label="深度" placeholder="—" @update:model-value="entry.depth = Number($event)" /></label>
-      <label class="head-field order-field"><span>顺序</span><linshe-input v-model.number="entry.order" size="sm" type="number" aria-label="顺序" /></label>
-      <label class="head-field probability-field"><span>概率 %</span><linshe-input v-model.number="entry.probability" size="sm" type="number" min="0" max="100" :disabled="entry.useProbability === false" aria-label="触发概率" /></label>
+      </neighborly-button>
+      <neighborly-switch size="sm" :model-value="!entry.disable" :aria-label="`启用：${entry.comment || $ui('未命名条目')}`" @update:model-value="entry.disable = !$event" />
+      <neighborly-input v-model="entry.comment" class="entry-title" size="sm" aria-label="标题（备注）" placeholder="未命名条目" />
+      <label class="head-field trigger-field"><span>触发策略</span><neighborly-select :model-value="strategy" size="sm" aria-label="触发策略" :options="strategies" @update:model-value="setStrategy" /></label>
+      <label class="head-field position-field"><span>插入位置</span><neighborly-select :model-value="placement" size="sm" aria-label="插入位置" :options="positions" @update:model-value="setPlacement" /></label>
+      <label class="head-field depth-field"><span>深度</span><neighborly-input :model-value="entry.position === 4 ? entry.depth : ''" size="sm" type="number" min="0" max="1000" :disabled="entry.position !== 4" aria-label="深度" placeholder="—" @update:model-value="entry.depth = Number($event)" /></label>
+      <label class="head-field order-field"><span>顺序</span><neighborly-input v-model.number="entry.order" size="sm" type="number" aria-label="顺序" /></label>
+      <label class="head-field probability-field"><span>概率 %</span><neighborly-input v-model.number="entry.probability" size="sm" type="number" min="0" max="100" :disabled="entry.useProbability === false" aria-label="触发概率" /></label>
       <div class="row-actions">
-        <linshe-button variant="icon" size="sm" :aria-label="`复制：${entry.comment}`" title="复制条目" @click="$emit('duplicate')">⧉</linshe-button>
-        <linshe-button variant="icon" size="sm" :aria-label="`删除：${entry.comment}`" title="删除条目" @click="$emit('remove')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" /></svg></linshe-button>
+        <neighborly-button variant="icon" size="sm" :aria-label="`复制：${entry.comment}`" title="复制条目" @click="$emit('duplicate')">⧉</neighborly-button>
+        <neighborly-button variant="icon" size="sm" :aria-label="`删除：${entry.comment}`" title="删除条目" @click="$emit('remove')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" /></svg></neighborly-button>
       </div>
     </div>
     <Transition name="entry-collapse">
@@ -21,38 +21,38 @@
         <div class="entry-collapse-clip">
           <div class="book-row-body">
         <div class="keyword-grid">
-          <label>主要关键词<linshe-input :model-value="keywordText.key" size="sm" placeholder="逗号分隔，支持 /正则/flags" @update:model-value="updateKeywords('key', $event)" /></label>
-          <label>逻辑<linshe-select v-model="entry.selectiveLogic" size="sm" :options="logicOptions" :disabled="entry.selective === false" /></label>
-          <div class="entry-field"><span class="field-heading">可选过滤词<linshe-switch :model-value="entry.selective !== false" size="sm" aria-label="使用可选过滤词" @update:model-value="entry.selective = $event" /></span><linshe-input :model-value="keywordText.keysecondary" size="sm" :disabled="entry.selective === false" placeholder="逗号分隔，留空则忽略" aria-label="可选过滤词" @update:model-value="updateKeywords('keysecondary', $event)" /></div>
+          <label>主要关键词<neighborly-input :model-value="keywordText.key" size="sm" placeholder="逗号分隔，支持 /正则/flags" @update:model-value="updateKeywords('key', $event)" /></label>
+          <label>逻辑<neighborly-select v-model="entry.selectiveLogic" size="sm" :options="logicOptions" :disabled="entry.selective === false" /></label>
+          <div class="entry-field"><span class="field-heading">可选过滤词<neighborly-switch :model-value="entry.selective !== false" size="sm" aria-label="使用可选过滤词" @update:model-value="entry.selective = $event" /></span><neighborly-input :model-value="keywordText.keysecondary" size="sm" :disabled="entry.selective === false" placeholder="逗号分隔，留空则忽略" aria-label="可选过滤词" @update:model-value="updateKeywords('keysecondary', $event)" /></div>
         </div>
         <div class="match-grid">
-          <label>扫描深度<linshe-input :model-value="entry.scanDepth ?? ''" size="sm" type="number" min="0" max="1000" placeholder="使用全局设置" @update:model-value="entry.scanDepth = nullableNumber($event)" /></label>
-          <label v-for="field in nullableFlags" :key="field.key">{{ field.label }}<linshe-select :model-value="entry[field.key] ?? null" size="sm" :options="inheritOptions" @update:model-value="entry[field.key] = $event" /></label>
-          <label>自动化 ID<linshe-input v-model="entry.automationId" size="sm" placeholder="无" title="保留 ST 扩展字段，不执行插件脚本" /></label>
+          <label>扫描深度<neighborly-input :model-value="entry.scanDepth ?? ''" size="sm" type="number" min="0" max="1000" placeholder="使用全局设置" @update:model-value="entry.scanDepth = nullableNumber($event)" /></label>
+          <label v-for="field in nullableFlags" :key="field.key">{{ field.label }}<neighborly-select :model-value="entry[field.key] ?? null" size="sm" :options="inheritOptions" @update:model-value="entry[field.key] = $event" /></label>
+          <label>自动化 ID<neighborly-input v-model="entry.automationId" size="sm" placeholder="无" title="保留 ST 扩展字段，不执行插件脚本" /></label>
         </div>
         <div class="content-heading">
           <span>内容 <small>UID: {{ entry.uid }}</small></span>
           <div class="rule-switches">
-            <linshe-switch v-model="entry.excludeRecursion" size="sm" on-text="不可递归" off-text="不可递归" title="不会被其他条目激活" />
-            <linshe-switch v-model="entry.preventRecursion" size="sm" on-text="防止进一步递归" off-text="防止进一步递归" title="本条内容不会激活其他条目" />
-            <linshe-switch v-model="entry.ignoreBudget" size="sm" on-text="忽略预算" off-text="忽略预算" />
-            <linshe-switch :model-value="entry.useProbability !== false" size="sm" on-text="使用概率" off-text="使用概率" @update:model-value="entry.useProbability = $event" />
+            <neighborly-switch v-model="entry.excludeRecursion" size="sm" on-text="不可递归" off-text="不可递归" title="不会被其他条目激活" />
+            <neighborly-switch v-model="entry.preventRecursion" size="sm" on-text="防止进一步递归" off-text="防止进一步递归" title="本条内容不会激活其他条目" />
+            <neighborly-switch v-model="entry.ignoreBudget" size="sm" on-text="忽略预算" off-text="忽略预算" />
+            <neighborly-switch :model-value="entry.useProbability !== false" size="sm" on-text="使用概率" off-text="使用概率" @update:model-value="entry.useProbability = $event" />
           </div>
         </div>
-        <linshe-input v-model="entry.content" size="sm" type="textarea" :rows="9" aria-label="条目内容" placeholder="写下人物、地点或世界规则…" />
+        <neighborly-input v-model="entry.content" size="sm" type="textarea" :rows="9" aria-label="条目内容" placeholder="写下人物、地点或世界规则…" />
         <div class="timing-grid">
-          <div class="entry-field"><span class="field-heading">包含组<linshe-switch v-model="entry.groupOverride" size="sm" on-text="优先" off-text="优先" title="同组优先选择本条" /></span><linshe-input v-model="entry.group" size="sm" aria-label="包含组" placeholder="留空不分组，多个用逗号分隔" /></div>
-          <label>组权重<linshe-input :model-value="entry.groupWeight ?? ''" size="sm" type="number" min="0" placeholder="100" @update:model-value="entry.groupWeight = nullableNumber($event)" /></label>
-          <label v-for="field in timingFields" :key="field.key" :title="field.hint">{{ field.label }}<linshe-input v-model.number="entry[field.key]" size="sm" type="number" min="0" placeholder="0" /></label>
+          <div class="entry-field"><span class="field-heading">包含组<neighborly-switch v-model="entry.groupOverride" size="sm" on-text="优先" off-text="优先" title="同组优先选择本条" /></span><neighborly-input v-model="entry.group" size="sm" aria-label="包含组" placeholder="留空不分组，多个用逗号分隔" /></div>
+          <label>组权重<neighborly-input :model-value="entry.groupWeight ?? ''" size="sm" type="number" min="0" placeholder="100" @update:model-value="entry.groupWeight = nullableNumber($event)" /></label>
+          <label v-for="field in timingFields" :key="field.key" :title="field.hint">{{ field.label }}<neighborly-input v-model.number="entry[field.key]" size="sm" type="number" min="0" placeholder="0" /></label>
         </div>
         <div class="filter-grid">
-          <label>绑定角色<linshe-input :model-value="(entry.characterFilter?.names || []).join(', ')" size="sm" placeholder="逗号分隔，留空不限" @update:model-value="setFilter('names', csv($event))" /></label>
-          <div class="entry-field"><span class="field-heading">角色标签<linshe-switch :model-value="!!entry.characterFilter?.isExclude" size="sm" on-text="排除" off-text="排除" @update:model-value="setFilter('isExclude', $event)" /></span><linshe-input :model-value="(entry.characterFilter?.tags || []).join(', ')" size="sm" placeholder="逗号分隔，留空不限" aria-label="角色标签" @update:model-value="setFilter('tags', csv($event))" /></div>
-          <label>生成类型<linshe-input :model-value="(entry.triggers || []).join(', ')" size="sm" placeholder="全部类型（默认）" @update:model-value="entry.triggers = csv($event)" /></label>
-          <label>延迟到第几次递归<linshe-input v-model.number="entry.delayUntilRecursion" size="sm" type="number" min="0" placeholder="0" /></label>
+          <label>绑定角色<neighborly-input :model-value="(entry.characterFilter?.names || []).join(', ')" size="sm" placeholder="逗号分隔，留空不限" @update:model-value="setFilter('names', csv($event))" /></label>
+          <div class="entry-field"><span class="field-heading">角色标签<neighborly-switch :model-value="!!entry.characterFilter?.isExclude" size="sm" on-text="排除" off-text="排除" @update:model-value="setFilter('isExclude', $event)" /></span><neighborly-input :model-value="(entry.characterFilter?.tags || []).join(', ')" size="sm" placeholder="逗号分隔，留空不限" aria-label="角色标签" @update:model-value="setFilter('tags', csv($event))" /></div>
+          <label>生成类型<neighborly-input :model-value="(entry.triggers || []).join(', ')" size="sm" placeholder="全部类型（默认）" @update:model-value="entry.triggers = csv($event)" /></label>
+          <label>延迟到第几次递归<neighborly-input v-model.number="entry.delayUntilRecursion" size="sm" type="number" min="0" placeholder="0" /></label>
         </div>
-        <label v-if="entry.position === 7">Outlet 名称<linshe-input v-model="entry.outletName" size="sm" /></label>
-        <details><summary>额外匹配来源</summary><div class="source-grid"><linshe-switch v-for="field in sourceFlags" :key="field.key" size="sm" :model-value="!!entry[field.key]" :on-text="field.label" :off-text="field.label" @update:model-value="entry[field.key] = $event" /></div></details>
+        <label v-if="entry.position === 7">Outlet 名称<neighborly-input v-model="entry.outletName" size="sm" /></label>
+        <details><summary>额外匹配来源</summary><div class="source-grid"><neighborly-switch v-for="field in sourceFlags" :key="field.key" size="sm" :model-value="!!entry[field.key]" :on-text="field.label" :off-text="field.label" @update:model-value="entry[field.key] = $event" /></div></details>
           </div>
         </div>
       </div>
@@ -63,10 +63,10 @@
 <script setup>
 import { uiText } from '../i18n/display.js'
 import { computed, ref, watch } from 'vue'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheInput from './ui/LinsheInput.vue'
-import LinsheSelect from './ui/LinsheSelect.vue'
-import LinsheSwitch from './ui/LinsheSwitch.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
+import NeighborlySelect from './ui/NeighborlySelect.vue'
+import NeighborlySwitch from './ui/NeighborlySwitch.vue'
 const props = defineProps({ entry: { type: Object, required: true }, expanded: Boolean })
 defineEmits(['toggle', 'duplicate', 'remove'])
 // Edit the shared draft in place; collapsing and filtering must not normalize imported fields.

@@ -1,3 +1,4 @@
+import { browserKey } from './browserKey.js'
 import { UPDATE_INTERVAL_MS } from '../../../agent-core/src/shared/updateInterval.js'
 
 /**
@@ -10,8 +11,8 @@ const REPO_URL = `https://github.com/${REPO}`
 const API_BASE = '/api/github'
 const REQUEST_TIMEOUT_MS = 18000
 // 缓存键带版本号：payload 结构变了、或要丢弃旧的一份坏结果时把它 +1
-const CACHE_KEY = 'linshe-global:update-check:v3'
-const SEEN_KEY = 'linshe-global:update-seen'   // 已读版本（看过一次就不再提醒的那条）
+const CACHE_KEY = browserKey('-global:update-check:v3')
+const SEEN_KEY = browserKey('-global:update-seen')   // 已读版本（看过一次就不再提醒的那条）
 const MAX_ANNOTATIONS = 30       // 逐个 tag 取注释，封顶避免打满未认证限流
 const MAX_ANNOTATION_CHARS = 400 // 单条注释截断长度，防止长注释把弹层撑爆
 

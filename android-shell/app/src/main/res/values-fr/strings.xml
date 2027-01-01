@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="app_title">Neighborly.EXE</string>
     <string name="setup_hint">Saisissez une adresse locale ou de tunnel. Pour un tunnel HTTPS, indiquez https://</string>
     <string name="section_server">Adresse du serveur</string>
     <string name="swipe_hint">Balayez vers le haut pour ouvrir</string>
     <string name="url_empty_hint">Saisissez d’abord l’adresse du serveur.</string>
-    <string name="exit_confirm">Quitter Linshe Global ?</string>
+    <string name="exit_confirm">Quitter Neighborly.EXE ?</string>
     <string name="exit">Quitter</string>
     <string name="change_url">Modifier l’adresse</string>
     <string name="cancel">Annuler</string>
@@ -15,10 +16,10 @@
     <string name="notify_group">Messages de groupe</string>
     <string name="notify_mailbox">Courrier</string>
     <string name="notify_events">Suivi des événements</string>
-    <string name="notify_system_hint">Vous pouvez modifier chaque catégorie dans les paramètres de notification de Linshe Global sur votre appareil.</string>
+    <string name="notify_system_hint">Vous pouvez modifier chaque catégorie dans les paramètres de notification de Neighborly.EXE sur votre appareil.</string>
     <string name="hide_service_notify">Masquer la notification de connexion permanente →</string>
     <string name="battery_callout_title">Recevoir les notifications en veille</string>
-    <string name="battery_callout_text">Dans les réglages du système, autorisez Linshe Global à fonctionner en arrière-plan sans restriction. Activez le démarrage automatique si possible.</string>
+    <string name="battery_callout_text">Dans les réglages du système, autorisez Neighborly.EXE à fonctionner en arrière-plan sans restriction. Activez le démarrage automatique si possible.</string>
     <string name="battery_go">Ouvrir les paramètres de l’application →</string>
     <string name="service_channel">Connexion en arrière-plan</string>
     <string name="service_description">Maintient la connexion. Vous pouvez masquer cet avis sans bloquer les autres notifications.</string>
@@ -28,7 +29,7 @@
     <string name="group_description">Messages et création de groupes</string>
     <string name="mailbox_description">Arrivée d’une réponse</string>
     <string name="events_description">Nouveaux événements et progression</string>
-    <string name="service_running">Notifications de Linshe Global actives</string>
+    <string name="service_running">Notifications de Neighborly.EXE actives</string>
     <string name="new_message">Nouveau message</string>
     <string name="message_received">Vous avez reçu un message.</string>
     <string name="new_post">Nouvelle publication</string>
@@ -47,7 +48,7 @@
     <string name="new_event">Nouvel événement</string>
     <string name="event_end">Événement terminé</string>
     <string name="event_expired">Événement expiré</string>
-    <string name="album_saved">Image enregistrée dans l’album Linshe Global.</string>
+    <string name="album_saved">Image enregistrée dans l’album Neighborly.EXE.</string>
     <string name="save_error">Impossible d’enregistrer l’image</string>
     <string name="save_reason">Échec de l’enregistrement : %1$s</string>
     <string name="album_denied">Image non enregistrée. Autorisez l’accès aux photos dans les paramètres du système, puis réessayez.</string>

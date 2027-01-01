@@ -177,7 +177,7 @@ export class Document {
     if (this.inCompendium) return false;
     if (game.user.isGM) return true;
     const actor = this.documentName === 'Item' ? this.parent : this;
-    return !game.linshe.campaign && actor?.documentName === 'Actor' && !actor.parent &&
+    return !game.neighborly.campaign && actor?.documentName === 'Actor' && !actor.parent &&
       actor === game.user.character && !actor.getFlag('linshe', 'managed') &&
       game.user.getFlag('linshe', 'editableActor') === actor.id;
   }

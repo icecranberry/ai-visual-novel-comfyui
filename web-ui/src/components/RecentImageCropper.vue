@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal :model-value="visible" title="从最近图片挑选并截取" wide :transition-ms="300" @update:model-value="$emit('close')">
+  <neighborly-modal :model-value="visible" title="从最近图片挑选并截取" wide :transition-ms="300" @update:model-value="$emit('close')">
     <!-- 选图：该角色全部渠道的近期图片 -->
     <div v-if="!pickedSrc" class="ric-gallery">
       <div v-if="loading" class="ric-hint">加载中...</div>
@@ -34,11 +34,11 @@
     </div>
 
     <template #footer>
-      <linshe-button v-if="pickedSrc" variant="ghost" @click="backToPick">← 重新选图</linshe-button>
+      <neighborly-button v-if="pickedSrc" variant="ghost" @click="backToPick">← 重新选图</neighborly-button>
       <div style="flex:1"></div>
-      <linshe-button variant="primary" :disabled="!pickedSrc" @click="confirmCrop">截取部分</linshe-button>
+      <neighborly-button variant="primary" :disabled="!pickedSrc" @click="confirmCrop">截取部分</neighborly-button>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
@@ -46,8 +46,8 @@
 // 先选图，然后完整展示全图，用户在图上直接拖拽画选区，选哪块截哪块。
 import { ref, computed, nextTick, watch, onUnmounted } from 'vue'
 import { getRecentImages } from '../api/index.js'
-import LinsheModal from './ui/LinsheModal.vue'
-import LinsheButton from './ui/LinsheButton.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 
 const props = defineProps({
   characterId: { type: [Number, String], default: null },

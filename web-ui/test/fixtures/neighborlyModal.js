@@ -1,7 +1,8 @@
 import { createApp, h, reactive } from 'vue'
-import Modal from '../../src/components/ui/LinsheModal.vue'
-import Button from '../../src/components/ui/LinsheButton.vue'
-import CloseButton from '../../src/components/ui/LinsheCloseButton.vue'
+import { installLanguages } from '../../src/i18n/index.js'
+import Modal from '../../src/components/ui/NeighborlyModal.vue'
+import Button from '../../src/components/ui/NeighborlyButton.vue'
+import CloseButton from '../../src/components/ui/NeighborlyCloseButton.vue'
 import '../../src/styles/tokens.css'
 import '../../src/styles/base.css'
 import '../../src/styles/components.css'
@@ -12,7 +13,7 @@ window.modalFixture = state
 let resolveGuard
 window.resolveModalGuard = value => resolveGuard?.(value)
 const action = (label, onClick) => h(Button, { onClick }, () => label)
-createApp({ render: () => [
+const app = createApp({ render: () => [
   action('打开主窗口', () => { state.outer = true }),
   h(Modal, {
     modelValue: state.outer, title: '主窗口', 'onUpdate:modelValue': value => { state.outer = value },
@@ -28,4 +29,6 @@ createApp({ render: () => [
     onClose: reason => state.calls.push(reason), onCloseError: () => { state.guarded = true },
   }, { default: () => action('子窗口操作', () => {}) }),
   h(CloseButton, { label: '独立关闭按钮', disabled: true }),
-] }).mount('#app')
+] })
+await installLanguages(app)
+app.mount('#app')

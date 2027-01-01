@@ -1,23 +1,23 @@
 <template>
   <div class="mod-shortcuts">
-    <linshe-button size="sm" @click="open = true">{{ links.length === 1 ? links[0].title : (title || $ui('扩展')) + ' · ' + links.length }}</linshe-button>
-    <linshe-modal v-model="open" :title="links.length === 1 ? links[0].title : (title || $ui('扩展'))" wide :z-index="11500">
-      <linshe-select v-if="links.length > 1" v-model="path" class="mod-picker" aria-label="选择扩展" :options="options" />
+    <neighborly-button size="sm" @click="open = true">{{ links.length === 1 ? links[0].title : (title || $ui('扩展')) + ' · ' + links.length }}</neighborly-button>
+    <neighborly-modal v-model="open" :title="links.length === 1 ? links[0].title : (title || $ui('扩展'))" wide :z-index="11500">
+      <neighborly-select v-if="links.length > 1" v-model="path" class="mod-picker" aria-label="选择扩展" :options="options" />
       <transition name="mod-switch" mode="out-in">
         <!-- Extensions can render fragments or plain text. Animate a stable element owned by the host. -->
         <div v-if="selected" :key="selected.token + selected.path" class="mod-view">
           <mod-mount :view="selected.view" :owner="selected.id" :context="context" />
         </div>
       </transition>
-    </linshe-modal>
+    </neighborly-modal>
   </div>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue'
-import LinsheButton from '../ui/LinsheButton.vue'
-import LinsheModal from '../ui/LinsheModal.vue'
-import LinsheSelect from '../ui/LinsheSelect.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
+import NeighborlyModal from '../ui/NeighborlyModal.vue'
+import NeighborlySelect from '../ui/NeighborlySelect.vue'
 import ModMount from './ModMount.vue'
 
 const props = defineProps({

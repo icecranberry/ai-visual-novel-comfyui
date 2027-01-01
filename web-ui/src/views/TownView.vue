@@ -40,11 +40,11 @@
       :notices="street.notices" :activity="latestActivity" @locate="locateResident" @feed="activityPanelOpen = true"
       @story="openResidentStory" @meet="meetResident" />
     <!-- anchor：窗口相对小镇页面居中；挂到独立弹窗层，不与路由页面共用 Teleport 容器。 -->
-    <LinsheModal v-model="activityPanelOpen" title="居民动态" anchor=".page-modal-host">
+    <NeighborlyModal v-model="activityPanelOpen" title="居民动态" anchor=".page-modal-host">
       <div class="town-activity-panel">
         <div class="tap-toolbar">
           <span class="tap-hint">最近 40 条全镇行动记录</span>
-          <linshe-button variant="link" size="sm" :disabled="activityFeedLoading" @click="refreshActivityFeed">{{ activityFeedLoading ? '刷新中…' : '刷新' }}</linshe-button>
+          <neighborly-button variant="link" size="sm" :disabled="activityFeedLoading" @click="refreshActivityFeed">{{ activityFeedLoading ? '刷新中…' : '刷新' }}</neighborly-button>
         </div>
         <p v-if="!activityFeed.length && !activityFeedLoading" class="tap-empty">还没什么动静，居民们大概在忙自己的事。</p>
         <ul v-else class="tap-list">
@@ -56,7 +56,7 @@
           </li>
         </ul>
       </div>
-    </LinsheModal>
+    </NeighborlyModal>
     <!-- 顶栏 -->
     <div ref="topbarEl" class="town-topbar">
       <div class="town-title-row">
@@ -66,13 +66,13 @@
       <div class="town-chips">
         <span v-if="weatherText" class="town-chip">{{ weatherIcon }} {{ weatherText }}</span>
         <span v-if="weather?.timeDesc" class="town-chip">{{ weatherTerm(weather.timeDesc) }}</span>
-        <linshe-button variant="chip" size="sm" :disabled="uiLocked" aria-label="查看居民动态"
-          :aria-expanded="activityPanelOpen" @click="activityPanelOpen = true">{{ agents.length }} 位居民</linshe-button>
+        <neighborly-button variant="chip" size="sm" :disabled="uiLocked" aria-label="查看居民动态"
+          :aria-expanded="activityPanelOpen" @click="activityPanelOpen = true">{{ agents.length }} 位居民</neighborly-button>
         <span v-if="initialized" class="town-chip">长按居民可拎起</span>
         <span v-if="!connected" class="town-chip is-warn">连接中…</span>
       </div>
       <div v-if="initialized" class="town-topbar-actions">
-        <linshe-button
+        <neighborly-button
 variant="icon" size="sm" class="town-bgm-btn"
           :title="bgmMuted ? '播放小镇 BGM' : '静音小镇 BGM'"
           :aria-label="bgmMuted ? '播放小镇 BGM' : '静音小镇 BGM'"
@@ -83,32 +83,32 @@ variant="icon" size="sm" class="town-bgm-btn"
             <path d="M14 11V2h1v9h-1zM6 3v10H5V3h1z" />
             <path d="M5 2.905a1 1 0 0 1 .9-.995l8-.8a1 1 0 0 1 1.1.995V3L5 4V2.905z" />
           </svg>
-        </linshe-button>
-        <linshe-button :variant="town.snapshot?.behaviorSchema >= 6 ? 'ghost' : 'primary'" size="sm" :disabled="uiLocked" :aria-expanded="showBehavior" @click="showBehavior = true">{{ town.snapshot?.behaviorSchema >= 6 ? (letterCount ? '生活 · ' + letterCount : '生活') : '升级生活' }}</linshe-button>
-        <linshe-button variant="ghost" size="sm" :disabled="uiLocked" :aria-expanded="showBuildingFeatures" @click="openBuildingFeatures">建筑</linshe-button>
-        <linshe-button variant="ghost" size="sm" :disabled="uiLocked" :aria-expanded="showWalletPanel" @click="openWalletPanel">钱袋</linshe-button>
-        <linshe-button v-if="npcEncounterCount > 0" variant="ghost" size="sm" :disabled="uiLocked" @click="openTownEvents" :title="`镇上有 ${npcEncounterCount} 段进行中的奇遇`">奇遇 · {{ npcEncounterCount }}</linshe-button>
-        <linshe-button
+        </neighborly-button>
+        <neighborly-button :variant="town.snapshot?.behaviorSchema >= 6 ? 'ghost' : 'primary'" size="sm" :disabled="uiLocked" :aria-expanded="showBehavior" @click="showBehavior = true">{{ town.snapshot?.behaviorSchema >= 6 ? (letterCount ? '生活 · ' + letterCount : '生活') : '升级生活' }}</neighborly-button>
+        <neighborly-button variant="ghost" size="sm" :disabled="uiLocked" :aria-expanded="showBuildingFeatures" @click="openBuildingFeatures">建筑</neighborly-button>
+        <neighborly-button variant="ghost" size="sm" :disabled="uiLocked" :aria-expanded="showWalletPanel" @click="openWalletPanel">钱袋</neighborly-button>
+        <neighborly-button v-if="npcEncounterCount > 0" variant="ghost" size="sm" :disabled="uiLocked" @click="openTownEvents" :title="`镇上有 ${npcEncounterCount} 段进行中的奇遇`">奇遇 · {{ npcEncounterCount }}</neighborly-button>
+        <neighborly-button
 variant="ghost" size="sm" :disabled="uiLocked || !town.maps.length" :aria-expanded="showTravelPanel"
           :title="town.maps.length > 1 ? '去别的小镇看看' : '世界上只有一座小镇'" @click="openTravelPanel"
 >
 出行
-</linshe-button>
-        <linshe-switch v-if="hdActive" v-model="tiltShift" size="sm" on-text="移轴" off-text="移轴" aria-label="远景移轴" />
-        <linshe-button variant="chip" size="sm" :active="editing" @click="toggleEdit">{{ editing ? '完成编辑' : '编辑' }}</linshe-button>
-        <linshe-button variant="chip" size="sm" :active="showAdmin" @click="showAdmin = !showAdmin">管理</linshe-button>
+</neighborly-button>
+        <neighborly-switch v-if="hdActive" v-model="tiltShift" size="sm" on-text="移轴" off-text="移轴" aria-label="远景移轴" />
+        <neighborly-button variant="chip" size="sm" :active="editing" @click="toggleEdit">{{ editing ? '完成编辑' : '编辑' }}</neighborly-button>
+        <neighborly-button variant="chip" size="sm" :active="showAdmin" @click="showAdmin = !showAdmin">管理</neighborly-button>
       </div>
     </div>
 
 
     <div v-if="rendererNotice" class="town-render-notice" role="status">
       <span>{{ rendererNotice }}</span>
-      <linshe-button
+      <neighborly-button
 v-if="!hdActive" variant="ghost" size="sm"
         :loading="rendererPending" :disabled="rendererPending" @click="!rendererPending && selectRenderer()"
 >
 重试 HD2D
-</linshe-button>
+</neighborly-button>
     </div>
 
     <!-- 未开镇入口 -->
@@ -116,13 +116,13 @@ v-if="!hdActive" variant="ghost" size="sm"
       <div class="town-empty-card">
         <div class="town-empty-title">小镇还没有建成</div>
         <p class="town-empty-desc">选择世界观，一起规划街道、建筑和居民的日常生活。</p>
-        <linshe-button variant="primary" @click="openFirstTown">初始化小镇</linshe-button>
+        <neighborly-button variant="primary" @click="openFirstTown">初始化小镇</neighborly-button>
       </div>
     </div>
 
     <div v-if="loadError" class="town-loadstate">
       <p>{{ loadError }}</p>
-      <linshe-button variant="secondary" size="sm" @click="retryLoad">重试</linshe-button>
+      <neighborly-button variant="secondary" size="sm" @click="retryLoad">重试</neighborly-button>
     </div>
 
     <!-- 编辑工具条 -->
@@ -144,13 +144,13 @@ v-if="!hdActive" variant="ghost" size="sm"
       <!-- 素材库面板 -->
       <div class="town-library">
         <div class="tl-tabs">
-          <linshe-button
+          <neighborly-button
             v-for="tab in LIB_TABS" :key="tab.id"
             variant="chip" size="sm" :active="libKind === tab.id"
             @click="libKind = tab.id"
           >
 {{ tab.label }}
-</linshe-button>
+</neighborly-button>
         </div>
         <div class="tl-grid">
           <TownAssetThumb
@@ -166,9 +166,9 @@ v-if="!hdActive" variant="ghost" size="sm"
             @delete="requestDeleteAsset(asset)"
           />
           <div class="tl-generate">
-            <linshe-input v-model="genDesc" size="sm" placeholder="描述一个新素材…" @keyup.enter="generateAsset" />
+            <neighborly-input v-model="genDesc" size="sm" placeholder="描述一个新素材…" @keyup.enter="generateAsset" />
             <div class="tl-gen-row">
-              <linshe-select
+              <neighborly-select
                 v-if="libKind === 'building' || libKind === 'prop'"
                 v-model="genFootprint"
                 :options="TOWN_FOOTPRINT_OPTIONS"
@@ -177,7 +177,7 @@ v-if="!hdActive" variant="ghost" size="sm"
                 title="新素材的占地大小（占格数）"
                 aria-label="占地大小"
               />
-              <linshe-button variant="secondary" size="sm" class="tl-gen-go" :loading="generating" @click="generateAsset">生成{{ genKindLabel }}</linshe-button>
+              <neighborly-button variant="secondary" size="sm" class="tl-gen-go" :loading="generating" @click="generateAsset">生成{{ genKindLabel }}</neighborly-button>
             </div>
           </div>
         </div>
@@ -186,8 +186,8 @@ v-if="!hdActive" variant="ghost" size="sm"
       <div class="town-edit-actions" role="toolbar" aria-label="地图编辑操作">
         <div class="town-edit-card">
           <span class="town-edit-state" aria-hidden="true">地图编辑中</span>
-          <linshe-button variant="primary" size="md" :loading="savingMap" @click="saveEditor">保存地图</linshe-button>
-          <linshe-button variant="secondary" size="md" @click="cancelEdit">放弃</linshe-button>
+          <neighborly-button variant="primary" size="md" :loading="savingMap" @click="saveEditor">保存地图</neighborly-button>
+          <neighborly-button variant="secondary" size="md" @click="cancelEdit">放弃</neighborly-button>
         </div>
       </div>
 
@@ -195,13 +195,13 @@ v-if="!hdActive" variant="ghost" size="sm"
       <Transition name="town-pop">
         <div v-if="poiEdit" class="town-poi-form">
           <div class="poi-title">{{ poiEdit.objectId ? '绑定地点' : '新地点' }}</div>
-          <linshe-input v-model="poiEdit.name" size="sm" placeholder="地点名称" />
+          <neighborly-input v-model="poiEdit.name" size="sm" placeholder="地点名称" />
           <TownCapabilityPicker v-model="poiEdit.capabilities" />
-          <linshe-input v-model="poiEdit.ambient" size="sm" placeholder="环境氛围（如：咖啡香四溢）" />
-          <linshe-input v-model="poiEdit.aliasText" size="sm" placeholder="别名（逗号分隔，日程匹配用）" />
+          <neighborly-input v-model="poiEdit.ambient" size="sm" placeholder="环境氛围（如：咖啡香四溢）" />
+          <neighborly-input v-model="poiEdit.aliasText" size="sm" placeholder="别名（逗号分隔，日程匹配用）" />
           <div class="row">
-            <linshe-button variant="ghost" size="sm" @click="poiEdit = null">取消</linshe-button>
-            <linshe-button variant="primary" size="sm" @click="savePoiEdit">保存地点</linshe-button>
+            <neighborly-button variant="ghost" size="sm" @click="poiEdit = null">取消</neighborly-button>
+            <neighborly-button variant="primary" size="sm" @click="savePoiEdit">保存地点</neighborly-button>
           </div>
         </div>
       </Transition>
@@ -267,7 +267,7 @@ v-if="showTravelPanel" :open="true" hide-footer title="出行" :kicker="$ui('邻
         <section aria-label="可以前往的小镇">
           <div class="travel-list-header">
             <h3>可以前往的小镇</h3>
-            <linshe-button variant="secondary" size="sm" :disabled="traveling || renameBusy" @click="openNewTown">新建小镇</linshe-button>
+            <neighborly-button variant="secondary" size="sm" :disabled="traveling || renameBusy" @click="openNewTown">新建小镇</neighborly-button>
           </div>
           <div class="travel-list" role="radiogroup" aria-label="目的地">
             <div
@@ -279,7 +279,7 @@ v-for="m in town.maps" :key="m.id" class="travel-row"
               @click="pickTravelTarget(m)" @keydown.enter.prevent="pickTravelTarget(m)" @keydown.space.prevent="pickTravelTarget(m)"
 >
               <span v-if="renamingMapId === m.id" class="travel-row-main">
-                <linshe-input
+                <neighborly-input
 class="travel-rename-input" size="sm" :model-value="renameDraft" :maxlength="RENAME_MAX"
                   :invalid="!renameDraft.trim()" aria-label="小镇名字" @click.stop
                   @update:model-value="renameDraft = $event"
@@ -292,22 +292,22 @@ class="travel-rename-input" size="sm" :model-value="renameDraft" :maxlength="REN
                 <span>{{ m.residentCount }} 位居民 · {{ m.cols }}×{{ m.rows }}</span>
               </span>
               <span v-if="renamingMapId === m.id" class="travel-row-side">
-                <linshe-button variant="secondary" size="sm" :loading="renameBusy" @click.stop="submitRename">改好了</linshe-button>
-                <linshe-button variant="ghost" size="sm" :disabled="renameBusy" @click.stop="cancelRename">算了</linshe-button>
+                <neighborly-button variant="secondary" size="sm" :loading="renameBusy" @click.stop="submitRename">改好了</neighborly-button>
+                <neighborly-button variant="ghost" size="sm" :disabled="renameBusy" @click.stop="cancelRename">算了</neighborly-button>
               </span>
               <span v-else class="travel-row-side">
                 <span class="travel-status">{{ travelStatusLabel(m) }}</span>
-                <linshe-button
+                <neighborly-button
 variant="icon" size="sm" title="给这座小镇改个名字" :disabled="renameBusy"
                   @click.stop="startRename(m)"
->✎</linshe-button>
+>✎</neighborly-button>
               </span>
             </div>
           </div>
         </section>
         <p v-if="travelReadyCount <= 1" class="tl-muted">世界上只有一座小镇，别处还是一片空地。</p>
         <div class="travel-actions">
-          <linshe-button class="travel-go" variant="primary" :disabled="!travelCanDepart" :loading="traveling" @click="startTravel">启程</linshe-button>
+          <neighborly-button class="travel-go" variant="primary" :disabled="!travelCanDepart" :loading="traveling" @click="startTravel">启程</neighborly-button>
         </div>
       </div>
     </TownPaperPanel>
@@ -329,8 +329,8 @@ variant="icon" size="sm" title="给这座小镇改个名字" :disabled="renameBu
             <p class="town-confirm-text">{{ $ui('确定删除「{0}」？删除后无法恢复。', [pendingDeleteAsset.name || $ui('未命名素材')]) }}</p>
             <p v-if="deleteError" class="town-confirm-error">{{ deleteError }}</p>
             <div class="town-confirm-actions">
-              <linshe-button variant="ghost" size="sm" :disabled="deleting" @click="cancelDeleteAsset">取消</linshe-button>
-              <linshe-button variant="danger" size="sm" :loading="deleting" @click="confirmDeleteAsset">确认删除</linshe-button>
+              <neighborly-button variant="ghost" size="sm" :disabled="deleting" @click="cancelDeleteAsset">取消</neighborly-button>
+              <neighborly-button variant="danger" size="sm" :loading="deleting" @click="confirmDeleteAsset">确认删除</neighborly-button>
             </div>
           </div>
         </div>
@@ -360,9 +360,9 @@ import { useSettingsStore } from '../stores/settings.js'
 import { playTownBgm, pauseTownBgm, setTownBgmMuted } from '../utils/townBgm.js'
 import { formatTownTemperature } from '../utils/townWeather.js'
 import * as api from '../api/index.js'
-import LinsheButton from '../components/ui/LinsheButton.vue'
-import LinsheModal from '../components/ui/LinsheModal.vue'
-import LinsheSwitch from '../components/ui/LinsheSwitch.vue'
+import NeighborlyButton from '../components/ui/NeighborlyButton.vue'
+import NeighborlyModal from '../components/ui/NeighborlyModal.vue'
+import NeighborlySwitch from '../components/ui/NeighborlySwitch.vue'
 import { createCanvasTownRenderer, speechHeadroom } from '../town/renderers/CanvasTownRenderer.js'
 import { HW, HH, cellTopWorld, cellCenterWorld, worldToCell, objectRect, buildBlockedCells } from '../town/renderers/projection.js'
 import { canvasGroundImage } from '../town/renderers/groundTexture.js'
@@ -370,8 +370,8 @@ import { adaptAgent, assetUrl } from '../town/renderers/TownSceneAdapter.js'
 import { mergeActivityWithTrail } from '../town/wanderTrail.js'
 import { createResidentCarry } from '../town/residentCarry.js'
 import { carryGroundPoint, drawResidentCarry } from '../town/residentCarryOverlay.js'
-import LinsheInput from '../components/ui/LinsheInput.vue'
-import LinsheSelect from '../components/ui/LinsheSelect.vue'
+import NeighborlyInput from '../components/ui/NeighborlyInput.vue'
+import NeighborlySelect from '../components/ui/NeighborlySelect.vue'
 import { TOWN_FOOTPRINT_OPTIONS, parseTownFootprint } from '../utils/townFootprint.js'
 import TownAssetThumb from '../components/town/TownAssetThumb.vue'
 import TownAssetManager from '../components/town/TownAssetManager.vue'

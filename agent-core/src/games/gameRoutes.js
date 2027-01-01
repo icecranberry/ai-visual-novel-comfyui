@@ -15,7 +15,7 @@ import { exportWorld, importWorld, mediaExtensions } from './tabletopArchives.js
 import { githubTransport, normalizeGithubProxy } from '../services/githubTransport.js';
 import { MEDIA_DIR, inside, removeManaged, regularFile, validId, bad } from './gamePaths.js';
 
-const devBootId = process.env.LINSHE_GAME_DEV === '1' ? randomUUID() : null;
+const devBootId = (process.env.NEIGHBORLY_GAME_DEV ?? process.env.LINSHE_GAME_DEV) === '1' ? randomUUID() : null;
 let manager, importer;
 export function initGames() {
   if (!manager) {
@@ -173,10 +173,10 @@ export default createGameRoutes();
 export function mountGameAssets(app, getManager = initGames) {
   const resolveAsset = createRequire(import.meta.url).resolve;
   const run = fn => (req, res, next) => Promise.resolve().then(() => fn(req, res, getManager())).catch(next);
-  app.get('/docs/linshe_community_game_guide.md', (_req, res) => {
-    res.type('text/plain; charset=utf-8').sendFile(fileURLToPath(new URL('../../../docs/linshe_community_game_guide.md', import.meta.url)));
+  app.get(['/docs/neighborly_community_game_guide.md', '/docs/linshe_community_game_guide.md'], (_req, res) => {
+    res.type('text/plain; charset=utf-8').sendFile(fileURLToPath(new URL('../../../docs/neighborly_community_game_guide.md', import.meta.url)));
   });
-  app.get('/game-sdk.js', (_req, res) => res.type('application/javascript').sendFile(fileURLToPath(new URL('./linshe-game-sdk.js', import.meta.url))));
+  app.get('/game-sdk.js', (_req, res) => res.type('application/javascript').sendFile(fileURLToPath(new URL('./neighborly-game-sdk.js', import.meta.url))));
   app.get('/game-assets/:gameId/*', run(async (req, res, manager) => {
     const game = manager.get(req.params.gameId);
     const relative = req.params[0];

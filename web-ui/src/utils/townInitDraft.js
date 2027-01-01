@@ -1,8 +1,9 @@
+import { browserKey } from './browserKey.js'
 const VERSION = 1
 const STEPS = new Set(['config', 'working', 'groundList', 'tiles', 'buildingList', 'buildings', 'npcs', 'player', 'town'])
 
 export function townInitDraftKey(snapshot) {
-  return `linshe:town-init-draft:${JSON.stringify([snapshot?.worldId ?? null, snapshot?.worldEpoch ?? null])}`
+  return browserKey(`:town-init-draft:${JSON.stringify([snapshot?.worldId ?? null, snapshot?.worldEpoch ?? null])}`)
 }
 
 // 请求中的标记不能跨页面恢复，否则按钮会一直停在加载状态。

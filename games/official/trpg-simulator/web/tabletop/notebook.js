@@ -168,7 +168,7 @@ function fill() {
       revealChange(right, 'perspective(1050px) var(--page-turn)');
       revealChange(left.querySelector('figure'), 'translate(-12px,-14px) rotate(-8deg) scale(1.06)');
     }
-    if (game.linshe.mapPlay) right.querySelector('.case-stamp').classList.add('imprint');
+    if (game.neighborly.mapPlay) right.querySelector('.case-stamp').classList.add('imprint');
     selected?.scrollIntoView({block:'nearest',inline:'nearest'});
   } else right.querySelector('.case-list').scrollTop = offset || 0;
   book.key = key;
@@ -209,7 +209,7 @@ export function showNotebook(mode) {
     if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) leave();
   };
   const people = owners();
-  const selected = canvas.tokens.controlled[0]?.document.actorId || canvas.tokens.get(game.linshe.manualToken)?.document.actorId || game.user.character?.id;
+  const selected = canvas.tokens.controlled[0]?.document.actorId || canvas.tokens.get(game.neighborly.manualToken)?.document.actorId || game.user.character?.id;
   const actorId = people.find(a=>a.id === selected)?.id ?? people[0]?.id;
   book = {dialog,mode,tabs,left,right,actorId};
   document.body.append(dialog);

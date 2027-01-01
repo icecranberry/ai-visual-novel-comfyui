@@ -143,7 +143,7 @@
   /* ── 关系图（RelationshipGraph / UserRelationshipGraph）画布底：暖色沿用 v3.2 近白 ── */
   --rel-canvas-bg: #fafaf9;
 
-  /* ── 弹窗（LinsheModal / modal 家族）：暖色沿用 v3.2 人物详情卡口径
+  /* ── 弹窗（NeighborlyModal / modal 家族）：暖色沿用 v3.2 人物详情卡口径
         —— 暖纸外壳 + 白色内衬，软阴影无描边 ── */
   --modal-bg: rgba(244, 241, 238, 0.93);
   --modal-border: none;

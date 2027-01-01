@@ -84,14 +84,14 @@ Hooks.once('init', () => {
   canvas.modelMaps.set('modules/night-watch/court.webp', {src:'modules/night-watch/orrery.webp'});
 });
 
-Hooks.on('linsheSceneEffects', (scene, style) => {
+Hooks.on('neighborlySceneEffects', (scene, style) => {
   const place = scene.getFlag('night-watch','place');
   if (place) Object.assign(style, { enabled:true, color:'#8cdef0', isometric:modelProfile(scene,place) });
 });
 
 // Let the signal lead the eye until dawn lights up the berth. Read the
 // saved lamps so both directions of travel and restored saves agree.
-Hooks.on('linsheDrawBackdrop', (ctx,scene,seconds) => {
+Hooks.on('neighborlyDrawBackdrop', (ctx,scene,seconds) => {
   if (scene.getFlag('night-watch','place') !== 'river') return;
   const fx = canvas.sceneEffects;
   const dawn = scene.lights.get('sunrise')?.hidden === false;
@@ -104,7 +104,7 @@ Hooks.on('linsheDrawBackdrop', (ctx,scene,seconds) => {
   if (dawn) fx.light('signal',.26);
 });
 
-Hooks.on('linsheDrawAtmosphere', (ctx, scene, seconds) => {
+Hooks.on('neighborlyDrawAtmosphere', (ctx, scene, seconds) => {
   if (canvas.showingModel || canvas.sceneEffects.muted) return;
   const place = scene.getFlag('night-watch', 'place');
   if (!place) return;
@@ -117,15 +117,15 @@ Hooks.on('linsheDrawAtmosphere', (ctx, scene, seconds) => {
 });
 
 Hooks.once('ready', () => {
-  if (!game.linshe.authoring && canvas.scene?.getFlag('night-watch', 'place')) void canvas.playTransition(canvas.scene);
+  if (!game.neighborly.authoring && canvas.scene?.getFlag('night-watch', 'place')) void canvas.playTransition(canvas.scene);
 });
 
 Hooks.on('canvasReady', board => {
   document.body.classList.toggle('night-watch', Boolean(board.scene?.getFlag('night-watch', 'place')));
 });
 
-Hooks.on('linsheSceneTransitionStart', (scene, mode, curtain) => {
-  if (mode === 1 && game.linshe.mapPlay && scene.getFlag('night-watch', 'place')) curtain.classList.add('corner-title');
+Hooks.on('neighborlySceneTransitionStart', (scene, mode, curtain) => {
+  if (mode === 1 && game.neighborly.mapPlay && scene.getFlag('night-watch', 'place')) curtain.classList.add('corner-title');
 });
 
 // The ripple is drawn on an empty sprite. No map or fog texture is sampled.
@@ -167,7 +167,7 @@ const echoShader = `
     gl_FragColor = vec4(color, 1.0) * min(1.0, intensity);
   }`;
 
-Hooks.on('linsheQuestPulse', (scene, stageId, center) => {
+Hooks.on('neighborlyQuestPulse', (scene, stageId, center) => {
   if (canvas.sceneEffects.iso.frame) return;
   const renderer = canvas.app.renderer;
   if (renderer.type !== PIXI.RENDERER_TYPE.WEBGL || renderer.gl.isContextLost()) return;
@@ -202,7 +202,7 @@ Hooks.on('linsheQuestPulse', (scene, stageId, center) => {
   return false;
 });
 
-Hooks.on('linsheQuestEnding', (dialog, title) => {
+Hooks.on('neighborlyQuestEnding', (dialog, title) => {
   if (!canvas.scene?.getFlag('night-watch', 'place')) return;
   const image = dialog.querySelector('figure img');
   if (!image) return;

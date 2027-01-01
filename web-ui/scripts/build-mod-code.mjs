@@ -24,7 +24,7 @@ export async function buildCode(dir) {
     files['server.mjs'] = Buffer.from(result.outputFiles[0].contents);
   }
   if (exists('client.mjs')) {
-    const globals = { vue: 'Vue', '@linshe/ui': 'LinsheUI', '@linshe/host': 'Host' };
+    const globals = { vue: 'Vue', '@neighborly/ui': 'NeighborlyUI', '@neighborly/host': 'Host', '@linshe/ui': 'NeighborlyUI', '@linshe/host': 'Host' };
     const built = await bundleClient({
       root, plugins: [vue()], configFile: false, publicDir: false, envFile: false, logLevel: 'error',
       build: { target: 'es2022', write: false, minify: false, cssMinify: false,
@@ -33,7 +33,7 @@ export async function buildCode(dir) {
     });
     for (const item of [built].flat().flatMap(result => result.output)) {
       if (item.type === 'chunk' && item.isEntry && !files['client.mjs']) {
-        const source = 'export function activate(Host) {\nconst { vue: Vue, ui: LinsheUI } = Host;\n'
+        const source = 'export function activate(Host) {\nconst { vue: Vue, ui: NeighborlyUI } = Host;\n'
           + item.code + '\nreturn ExtensionEntry.activate(Host);\n}\n';
         files['client.mjs'] = Buffer.from(source);
       } else if (item.type === 'asset' && item.fileName.endsWith('.css') && !files['style.css']) {

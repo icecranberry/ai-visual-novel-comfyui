@@ -19,9 +19,9 @@
       <span v-if="isTownEffect" aria-live="polite">{{ townEffectStatus }}</span>
       <span v-else>{{ event.kind === 'world' ? event.active ? '正在影响当前世界' : '已成为过去的见闻' : '按实际执行结果记录' }}</span>
       <Transition name="town-effect-action">
-        <linshe-button v-if="isTownEffect && event.active" variant="secondary" size="sm" :loading="ending" @click="endEffect">结束效果</linshe-button>
+        <neighborly-button v-if="isTownEffect && event.active" variant="secondary" size="sm" :loading="ending" @click="endEffect">结束效果</neighborly-button>
       </Transition>
-      <linshe-button v-if="hasFailed" variant="link" size="sm" :loading="retrying" @click="retry">重试未完成的回应</linshe-button>
+      <neighborly-button v-if="hasFailed" variant="link" size="sm" :loading="retrying" @click="retry">重试未完成的回应</neighborly-button>
     </div>
     <p v-if="failure" class="work-error" role="alert">{{ failure }}</p>
     <p v-if="uncertain" class="work-note">服务中断时有工作尚未收尾，请先查看目标页面核对；不会自动重复发布。</p>
@@ -30,7 +30,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { locale } from '../../i18n/index.js'
-import LinsheButton from '../ui/LinsheButton.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
 import { endGodTownEffect, retryGodWorldEvent } from '../../api/index.js'
 const props = defineProps({ event: { type: Object, required: true }, timeZone: { type: String, default: 'Asia/Shanghai' } })
 const emit = defineEmits(['updated'])

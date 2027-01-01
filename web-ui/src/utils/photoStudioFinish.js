@@ -28,7 +28,7 @@ export async function downloadStudioFinish(blob, filename) {
     const result = bridge.saveImage(filename, data)
     if (result === 'permission_pending') return msg('image.permission', '已请求相册权限，授权后将自动保存')
     if (result !== 'ok') throw new Error(msg('image.saveError', '保存失败') + (result ? ': ' + result : ''))
-    return msg('image.album', '已保存到相册「Linshe Global」')
+    return msg('image.album', '已保存到相册「邻舍.EXE」')
   }
   const url = URL.createObjectURL(blob), link = document.createElement('a')
   link.href = url; link.download = filename; document.body.appendChild(link); link.click(); link.remove()

@@ -9,7 +9,7 @@
             <div class="topbar-row">
               <h2 @click="isMobile && toggleMobileSidebar?.()" :class="{ 'is-clickable': isMobile }">日程</h2>
               <div class="topbar-actions">
-                <linshe-input
+                <neighborly-input
                   v-model="searchQuery"
                   class="search-input"
                   placeholder="搜索..."
@@ -66,12 +66,12 @@
           <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" opacity="0.2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
           <template v-if="store.overviewState === 'error'">
             <p>{{ $ui('日程加载失败') }}</p>
-            <linshe-button variant="secondary" @click="store.fetchOverview()">{{ tr('global.retry') }}</linshe-button>
+            <neighborly-button variant="secondary" @click="store.fetchOverview()">{{ tr('global.retry') }}</neighborly-button>
           </template>
           <p v-else-if="store.overviewState === 'disabled'">{{ $ui('日程功能已关闭') }}</p>
           <template v-else>
             <p>{{ $ui('还没有角色，去酒馆招募一位角色吧。') }}</p>
-            <linshe-button variant="secondary" @click="router.push('/tavern')">{{ tr('nav.tavern') }}</linshe-button>
+            <neighborly-button variant="secondary" @click="router.push('/tavern')">{{ tr('nav.tavern') }}</neighborly-button>
           </template>
         </div>
       </div>
@@ -137,13 +137,13 @@
     />
 
     <!-- ═══ 日程设置弹窗 ═══ -->
-    <linshe-modal v-model="settingsOpen" title="日程设置" panel-class="sched-settings" :transition-ms="300">
+    <neighborly-modal v-model="settingsOpen" title="日程设置" panel-class="sched-settings" :transition-ms="300">
       <div class="sched-settings-body">
         <div class="sched-settings-slider-heading">
           <label for="schedule-refresh-days">日程刷新周期</label>
           <span class="sched-settings-value">每 {{ refreshDays }} 天刷新一次</span>
         </div>
-        <linshe-slider
+        <neighborly-slider
           id="schedule-refresh-days"
           v-model="refreshDays"
           :min="1" :max="3" :step="1"
@@ -156,7 +156,7 @@
             <span class="sched-settings-toggle-label">停止所有角色生成日程</span>
             <span class="sched-settings-hint">开启后不再调用模型编排日程，已生成的日程照常使用、内容保持不变；想单独控制某个角色，去它的详情卡「更多设置」里关。</span>
           </div>
-          <linshe-switch
+          <neighborly-switch
             :model-value="allSchedulesDisabled"
             :disabled="scheduleAllToggling"
             @change="toggleAllSchedules"
@@ -169,7 +169,7 @@
             <span class="sched-settings-toggle-label">强制关闭思考</span>
             <span class="sched-settings-hint">默认跟随 LLM 设置；开启后仅日程编排关闭思考。</span>
           </div>
-          <linshe-switch
+          <neighborly-switch
             v-model="scheduleDisableThinking"
             :disabled="savingRefreshDays"
             aria-label="日程编排强制关闭思考"
@@ -177,9 +177,9 @@
         </div>
       </div>
       <template #footer>
-        <linshe-button variant="primary" :disabled="savingRefreshDays" :loading="savingRefreshDays" @click="onConfirmSettings">确定</linshe-button>
+        <neighborly-button variant="primary" :disabled="savingRefreshDays" :loading="savingRefreshDays" @click="onConfirmSettings">确定</neighborly-button>
       </template>
-    </linshe-modal>
+    </neighborly-modal>
 
     <PeekFilm
       :visible="peekOpen" :loading="peekLoading" :progress="realPct" :busy="peekBusy"
@@ -216,16 +216,16 @@
     </Teleport>
 
     <!-- 单个角色和全部角色的输入彼此独立，进行中仍可将进度放回后台。 -->
-    <linshe-modal v-model="showRegenerateModal" panel-class="sched-plan"
+    <neighborly-modal v-model="showRegenerateModal" panel-class="sched-plan"
       :title="$ui('为 {0} 编排日程', [detailChar?.display_name || '…'])" :z-index="1200" :transition-ms="300">
       <template #header-extra>
-        <linshe-button class="reset-header-clear" variant="icon" touch-target size="sm" tone="danger" title="清空日程" aria-label="清空日程" @click="onClearFromModal">
+        <neighborly-button class="reset-header-clear" variant="icon" touch-target size="sm" tone="danger" title="清空日程" aria-label="清空日程" @click="onClearFromModal">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-        </linshe-button>
+        </neighborly-button>
       </template>
       <div class="reset-dialog-desc">
         <p>{{ $ui('定向规划{0}今天的行程。留空则正常随机规划。', [detailChar?.display_name || '…']) }}</p>
-        <linshe-input
+        <neighborly-input
           type="textarea"
           v-model="regenerateDirection"
           class="regenerate-textarea"
@@ -237,17 +237,17 @@
       </div>
       <template #footer>
         <div class="reset-dialog-actions">
-          <linshe-button class="reset-btn-bg" variant="secondary" @click="confirmRegenerateRandom">随机日程规划</linshe-button>
-          <linshe-button class="reset-btn-confirm" variant="primary" @click="confirmRegenerateWithDirection" :disabled="!regenerateDirection.trim()">按此方向生成</linshe-button>
+          <neighborly-button class="reset-btn-bg" variant="secondary" @click="confirmRegenerateRandom">随机日程规划</neighborly-button>
+          <neighborly-button class="reset-btn-confirm" variant="primary" @click="confirmRegenerateWithDirection" :disabled="!regenerateDirection.trim()">按此方向生成</neighborly-button>
         </div>
       </template>
-    </linshe-modal>
+    </neighborly-modal>
 
-    <linshe-modal v-model="showResetConfirm" panel-class="sched-plan"
+    <neighborly-modal v-model="showResetConfirm" panel-class="sched-plan"
       title="全部重置" :z-index="1200" :transition-ms="300">
       <div class="reset-dialog-desc">
         <p>{{ $ui('将重新生成全部 {0} 个角色的日程表。可输入方向来影响生成结果，留空则随机生成。', [store.characters.length]) }}</p>
-        <linshe-input
+        <neighborly-input
           type="textarea"
           v-model="resetDirection"
           class="regenerate-textarea"
@@ -259,13 +259,13 @@
       </div>
       <template #footer>
         <div class="reset-dialog-actions">
-          <linshe-button class="reset-btn-bg" variant="secondary" @click="confirmResetRandom">随机日程规划</linshe-button>
-          <linshe-button class="reset-btn-confirm" variant="primary" @click="confirmResetAll" :disabled="!resetDirection.trim()">按此方向生成</linshe-button>
+          <neighborly-button class="reset-btn-bg" variant="secondary" @click="confirmResetRandom">随机日程规划</neighborly-button>
+          <neighborly-button class="reset-btn-confirm" variant="primary" @click="confirmResetAll" :disabled="!resetDirection.trim()">按此方向生成</neighborly-button>
         </div>
       </template>
-    </linshe-modal>
+    </neighborly-modal>
 
-    <linshe-modal :visible="!!store.resetTask && !store.resetTask.backgrounded"
+    <neighborly-modal :visible="!!store.resetTask && !store.resetTask.backgrounded"
       :title="store.resetTask?.phase === 'complete' ? $ui('重置完成') : store.resetTask?.phase === 'cancelled' ? $ui('已取消') : $ui('重置世界线中...')"
       panel-class="sched-plan sched-progress" :z-index="1200" :transition-ms="300"
       :show-close="false" :close-on-backdrop="false" :close-on-escape="false">
@@ -305,16 +305,16 @@
       <template #footer>
         <div v-if="store.resetTask" class="reset-dialog-actions">
           <template v-if="store.resetTask.phase === 'running'">
-            <linshe-button class="reset-btn-cancel" variant="secondary" @click="cancelReset" :disabled="resetCancelling">{{ resetCancelling ? '取消中...' : '取消重置' }}</linshe-button>
-            <linshe-button class="reset-btn-bg" variant="secondary" @click="dismissResetProgress" :disabled="resetCancelling">后台静默生成</linshe-button>
+            <neighborly-button class="reset-btn-cancel" variant="secondary" @click="cancelReset" :disabled="resetCancelling">{{ resetCancelling ? '取消中...' : '取消重置' }}</neighborly-button>
+            <neighborly-button class="reset-btn-bg" variant="secondary" @click="dismissResetProgress" :disabled="resetCancelling">后台静默生成</neighborly-button>
           </template>
           <template v-else>
-            <linshe-button v-if="store.resetTask.errors.length" variant="secondary" @click="retryReset">继续安排</linshe-button>
-            <linshe-button class="reset-btn-confirm" variant="primary" @click="finishReset">完成</linshe-button>
+            <neighborly-button v-if="store.resetTask.errors.length" variant="secondary" @click="retryReset">继续安排</neighborly-button>
+            <neighborly-button class="reset-btn-confirm" variant="primary" @click="finishReset">完成</neighborly-button>
           </template>
         </div>
       </template>
-    </linshe-modal>
+    </neighborly-modal>
     <CharacterAvatarMenu ref="avatarMenu" :open-schedule="openAvatarSchedule" />
   </div>
 </template>
@@ -338,12 +338,12 @@ import CharacterAvatarMenu from '../components/CharacterAvatarMenu.vue'
 import ImageLightbox from '../components/ImageLightbox.vue'
 import PeekFilm from '../components/PeekFilm.vue'
 import GearIcon from '../components/GearIcon.vue'
-import LinsheButton from '../components/ui/LinsheButton.vue'
+import NeighborlyButton from '../components/ui/NeighborlyButton.vue'
 import { emitCharacterPinEnabled } from '../utils/characterReactionProducers.js'
-import LinsheInput from '../components/ui/LinsheInput.vue'
-import LinsheModal from '../components/ui/LinsheModal.vue'
-import LinsheSlider from '../components/ui/LinsheSlider.vue'
-import LinsheSwitch from '../components/ui/LinsheSwitch.vue'
+import NeighborlyInput from '../components/ui/NeighborlyInput.vue'
+import NeighborlyModal from '../components/ui/NeighborlyModal.vue'
+import NeighborlySlider from '../components/ui/NeighborlySlider.vue'
+import NeighborlySwitch from '../components/ui/NeighborlySwitch.vue'
 
 function onPlanEnter(event: KeyboardEvent, submit: () => void) {
   if (event.isComposing || event.keyCode === 229) return

@@ -6,7 +6,7 @@
     <!-- 画师串交给生图器的画师节点，位于画面描述链路最前 -->
     <div class="pp-field">
       <div class="pp-label">画师串</div>
-      <linshe-input
+      <neighborly-input
         :model-value="artistValue"
         size="sm"
         placeholder="@ebora"
@@ -22,7 +22,7 @@
         <span v-if="!modelValue.prefix" class="pp-default-tag">默认</span>
         <span v-else class="pp-default-tag is-custom">已自定义</span>
       </div>
-      <linshe-input
+      <neighborly-input
         :model-value="modelValue.prefix"
         type="textarea"
         :rows="3"
@@ -49,7 +49,7 @@
         >像素风 LoRA<span class="pp-recommend-arrow" aria-hidden="true">↗</span></a>
       </div>
       <div v-if="showPortraitLora" class="pp-portrait-lora">
-        <linshe-switch
+        <neighborly-switch
           :model-value="!!modelValue.portraitLoras"
           size="sm"
           aria-label="NPC大立绘也应用LoRA"
@@ -60,7 +60,7 @@
       <TransitionGroup name="pp-pop" tag="div" class="pp-lora-list">
         <div v-for="(lora, idx) in displayLoras" :key="idx" class="pp-lora-item">
           <div class="pp-lora-row">
-            <linshe-select
+            <neighborly-select
               :model-value="lora.path"
               :options="loraOptions"
               size="sm"
@@ -68,10 +68,10 @@
               placeholder="搜索 LoRA 文件…"
               @update:model-value="v => updateLora(idx, { path: v })"
             />
-            <linshe-button variant="icon" size="sm" aria-label="移除" @click="removeLora(idx)">✕</linshe-button>
+            <neighborly-button variant="icon" size="sm" aria-label="移除" @click="removeLora(idx)">✕</neighborly-button>
           </div>
           <div class="pp-lora-row">
-            <linshe-input
+            <neighborly-input
               :model-value="lora.triggerWord"
               size="sm"
               placeholder="触发词（可空）"
@@ -79,7 +79,7 @@
             />
             <div class="pp-weight">
               <span class="pp-weight-label">强度</span>
-              <linshe-input
+              <neighborly-input
                 :model-value="lora.weight"
                 size="sm"
                 type="number"
@@ -92,7 +92,7 @@
           </div>
         </div>
       </TransitionGroup>
-      <linshe-button variant="secondary" size="sm" @click="addLora">+ 添加 LoRA</linshe-button>
+      <neighborly-button variant="secondary" size="sm" @click="addLora">+ 添加 LoRA</neighborly-button>
     </div>
   </div>
 </template>
@@ -100,10 +100,10 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import * as api from '../../api/index.js'
-import LinsheButton from '../ui/LinsheButton.vue'
-import LinsheInput from '../ui/LinsheInput.vue'
-import LinsheSelect from '../ui/LinsheSelect.vue'
-import LinsheSwitch from '../ui/LinsheSwitch.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
+import NeighborlyInput from '../ui/NeighborlyInput.vue'
+import NeighborlySelect from '../ui/NeighborlySelect.vue'
+import NeighborlySwitch from '../ui/NeighborlySwitch.vue'
 
 const props = defineProps({
   modelValue: { type: Object, required: true }, // { prefix, loras: [{path, weight, triggerWord}] }

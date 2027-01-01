@@ -27,6 +27,7 @@ launcher/build/
 launcher/build_cache/
 launcher/*.spec
 邻舍.EXE.exe
+/_neighborly_launcher/
 /_linshe_launcher/
 launcher_config.json
 
@@ -76,6 +77,7 @@ agent-core/test/**/*.log
 
 # International packaging and local development
 /agent-core/public/
+/Neighborly.exe
 /Linshe Global.exe
 *.log
 *.keystore

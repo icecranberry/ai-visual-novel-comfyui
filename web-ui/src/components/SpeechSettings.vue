@@ -4,30 +4,30 @@
       <div class="speech-title">
         <h4>启用语音朗读</h4>
       </div>
-      <linshe-switch :model-value="speechEnabled" :disabled="busy" size="sm" aria-label="启用语音朗读" on-text="已开启" off-text="未开启" @update:model-value="toggle" />
+      <neighborly-switch :model-value="speechEnabled" :disabled="busy" size="sm" aria-label="启用语音朗读" on-text="已开启" off-text="未开启" @update:model-value="toggle" />
     </div>
     <div class="speech-heading speech-auto-play">
       <div class="speech-title">
         <h4>对话自动播放</h4>
         <p>停留在私聊或群聊页面时，自动合成并依次播放新分句。需要开启语音朗读并为角色配置声音，不补播历史消息。</p>
       </div>
-      <linshe-switch :model-value="speechAutoPlay" :disabled="busy || disabled" size="sm" aria-label="对话自动播放" on-text="已开启" off-text="未开启" @update:model-value="toggleAutoPlay" />
+      <neighborly-switch :model-value="speechAutoPlay" :disabled="busy || disabled" size="sm" aria-label="对话自动播放" on-text="已开启" off-text="未开启" @update:model-value="toggleAutoPlay" />
     </div>
     <div class="speech-mode">
-      <linshe-tabs :model-value="mode" :options="modes" :disabled="busy || disabled || localModelBusy || checking || restarting || recovering" aria-label="语音接入方式" @update:model-value="switchMode" />
+      <neighborly-tabs :model-value="mode" :options="modes" :disabled="busy || disabled || localModelBusy || checking || restarting || recovering" aria-label="语音接入方式" @update:model-value="switchMode" />
     </div>
     <Transition name="speech-maintenance" mode="out-in">
     <div v-if="mode === 'api'" key="api" class="speech-api">
       <p class="speech-feedback">使用 OpenAI 兼容的语音合成协议。连接信息由所有角色共用，每个角色独立设置音色和参数；本地录音与参数会保留。</p>
-      <label class="speech-field">完整 API 地址<linshe-input v-model="api.endpoint" :disabled="busy || disabled" placeholder="https://example.com/v1/audio/speech" /></label>
+      <label class="speech-field">完整 API 地址<neighborly-input v-model="api.endpoint" :disabled="busy || disabled" placeholder="https://example.com/v1/audio/speech" /></label>
       <div class="speech-api-grid">
-        <label class="speech-field">模型<linshe-input v-model="api.model" :disabled="busy || disabled" placeholder="tts-1" /></label>
-        <label class="speech-field">API Key<linshe-input v-model="apiKey" type="password" autocomplete="new-password" :disabled="busy || disabled" :placeholder="api.has_key ? '已保存，留空保留原 Key' : '填写 Key；无鉴权接口可留空'" /></label>
+        <label class="speech-field">模型<neighborly-input v-model="api.model" :disabled="busy || disabled" placeholder="tts-1" /></label>
+        <label class="speech-field">API Key<neighborly-input v-model="apiKey" type="password" autocomplete="new-password" :disabled="busy || disabled" :placeholder="api.has_key ? '已保存，留空保留原 Key' : '填写 Key；无鉴权接口可留空'" /></label>
       </div>
-      <label class="speech-field">音色上传地址（创建克隆音色 ID 时填写）<linshe-input v-model="api.upload_endpoint" :disabled="busy || disabled" placeholder="https://api.siliconflow.cn/v1/uploads/audio/voice" /><span class="speech-feedback">克隆按硅基流动兼容协议接入，共用上方模型与 Key。直接传 references 无需填写上传地址；服务商和模型须支持对应功能，普通 OpenAI 兼容接口不一定支持。</span></label>
+      <label class="speech-field">音色上传地址（创建克隆音色 ID 时填写）<neighborly-input v-model="api.upload_endpoint" :disabled="busy || disabled" placeholder="https://api.siliconflow.cn/v1/uploads/audio/voice" /><span class="speech-feedback">克隆按硅基流动兼容协议接入，共用上方模型与 Key。直接传 references 无需填写上传地址；服务商和模型须支持对应功能，普通 OpenAI 兼容接口不一定支持。</span></label>
       <div class="speech-api-actions">
-        <linshe-button size="sm" :loading="busy" :disabled="busy || disabled || !api.endpoint.trim() || !api.model.trim()" @click="saveApi">保存 API 连接</linshe-button>
-        <linshe-button v-if="api.has_key" variant="ghost" size="sm" :disabled="busy || disabled" @click="clearKey = !clearKey">{{ clearKey ? '取消清除 Key' : '清除已存 Key' }}</linshe-button>
+        <neighborly-button size="sm" :loading="busy" :disabled="busy || disabled || !api.endpoint.trim() || !api.model.trim()" @click="saveApi">保存 API 连接</neighborly-button>
+        <neighborly-button v-if="api.has_key" variant="ghost" size="sm" :disabled="busy || disabled" @click="clearKey = !clearKey">{{ clearKey ? '取消清除 Key' : '清除已存 Key' }}</neighborly-button>
         <span class="speech-feedback">{{ clearKey ? '保存后清除 Key' : '保存后在角色声音中生成试听，验证连接' }}</span>
       </div>
     </div>
@@ -37,7 +37,7 @@
         <h4>情感增强</h4>
         <p>结合上文、下文各一句推断朗读情绪，会增加 LLM 消耗。</p>
       </div>
-      <linshe-switch :model-value="emotionEnhancement" :disabled="busy || disabled" size="sm" aria-label="情感增强" on-text="已开启" off-text="未开启" @update:model-value="toggleEmotionEnhancement" />
+      <neighborly-switch :model-value="emotionEnhancement" :disabled="busy || disabled" size="sm" aria-label="情感增强" on-text="已开启" off-text="未开启" @update:model-value="toggleEmotionEnhancement" />
     </div>
     <LocalSpeechModels :disabled="busy || disabled || checking || restarting || recovering" @changed="applySettings" @busy="localModelBusy = $event" />
     <div class="speech-service-row">
@@ -45,12 +45,12 @@
         <i aria-hidden="true" />{{ restarting ? '正在重启声音服务…' : checking ? '正在检查服务…' : ready ? '本地服务已就绪' : error ? '服务需要检查' : '本地服务待检查' }}
       </span>
       <div class="speech-actions">
-        <linshe-button variant="link" size="sm" :loading="checking" :disabled="recovering || restarting || localModelBusy" @click="check">检查连接</linshe-button>
-        <linshe-button variant="secondary" size="sm" :loading="restarting" :disabled="checking || recovering || localModelBusy" @click="restart">重启声音服务</linshe-button>
-        <linshe-button variant="ghost" size="sm" :aria-expanded="maintenanceOpen" @click="toggleMaintenance">
+        <neighborly-button variant="link" size="sm" :loading="checking" :disabled="recovering || restarting || localModelBusy" @click="check">检查连接</neighborly-button>
+        <neighborly-button variant="secondary" size="sm" :loading="restarting" :disabled="checking || recovering || localModelBusy" @click="restart">重启声音服务</neighborly-button>
+        <neighborly-button variant="ghost" size="sm" :aria-expanded="maintenanceOpen" @click="toggleMaintenance">
           服务维护
           <svg class="speech-chevron" :class="{ 'is-open': maintenanceOpen }" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
-        </linshe-button>
+        </neighborly-button>
       </div>
     </div>
     <Transition name="speech-maintenance">
@@ -61,13 +61,13 @@
           <span class="speech-endpoint">本地服务 · 127.0.0.1:7861</span>
           <span v-if="gpuText" class="speech-endpoint">{{ gpuText }}</span>
         </div>
-        <linshe-button size="sm" :loading="recovering" :disabled="checking || restarting" @click="recover">恢复显存调度</linshe-button>
+        <neighborly-button size="sm" :loading="recovering" :disabled="checking || restarting" @click="recover">恢复显存调度</neighborly-button>
       </div>
     </Transition>
     </div>
     </Transition>
     <div class="speech-cache-row">
-      <linshe-button variant="ghost" size="sm" :loading="clearingCache" :disabled="busy || disabled" @click="clearCache">清理历史声音缓存</linshe-button>
+      <neighborly-button variant="ghost" size="sm" :loading="clearingCache" :disabled="busy || disabled" @click="clearCache">清理历史声音缓存</neighborly-button>
       <span class="speech-feedback">清理本地及 API 生成的语音，保留音色和参考录音。</span>
     </div>
     <p v-if="error" class="speech-feedback is-error" role="alert">{{ error }}</p>
@@ -76,10 +76,10 @@
 </template>
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheSwitch from './ui/LinsheSwitch.vue'
-import LinsheTabs from './ui/LinsheTabs.vue'
-import LinsheInput from './ui/LinsheInput.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlySwitch from './ui/NeighborlySwitch.vue'
+import NeighborlyTabs from './ui/NeighborlyTabs.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
 import LocalSpeechModels from './LocalSpeechModels.vue'
 import { ttsApi } from '../api/tts.js'
 import { speechEnabled, speechAutoPlay, stopSpeech, invalidateSpeechCache } from '../stores/speech.js'

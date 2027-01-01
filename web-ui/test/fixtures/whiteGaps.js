@@ -1,6 +1,6 @@
 import { createApp, h, ref } from 'vue'
 import TownImageEditor from '../../src/components/town/TownImageEditor.vue'
-import LinsheButton from '../../src/components/ui/LinsheButton.vue'
+import NeighborlyButton from '../../src/components/ui/NeighborlyButton.vue'
 import '../../src/styles/tokens.css'
 import '../../src/styles/base.css'
 import '../../src/styles/components.css'
@@ -51,11 +51,11 @@ window.fetch = async (url, options = {}) => {
 createApp({ setup() {
   return () => h('main', { style: 'padding:12px;color:var(--text-primary);background:var(--bg-primary);min-height:100vh' }, [
     h('nav', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px' }, [
-      h(LinsheButton, { size: 'sm', onClick: () => { document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'warm' : 'dark' } }, () => '切换主题'),
-      h(LinsheButton, { size: 'sm', onClick: () => { mobile.value = !mobile.value } }, () => '切换窄屏'),
-      h(LinsheButton, { size: 'sm', onClick: () => { imageSrc.value = imageSrc.value === original ? `${original}#reset` : original; saveStatus.value = '尚未保存' } }, () => '重置图片'),
-      h(LinsheButton, { size: 'sm', active: failSave.value, onClick: () => { failSave.value = !failSave.value } }, () => '模拟保存失败'),
-      h(LinsheButton, { size: 'sm', onClick: readPreview }, () => '读取预览像素'),
+      h(NeighborlyButton, { size: 'sm', onClick: () => { document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'warm' : 'dark' } }, () => '切换主题'),
+      h(NeighborlyButton, { size: 'sm', onClick: () => { mobile.value = !mobile.value } }, () => '切换窄屏'),
+      h(NeighborlyButton, { size: 'sm', onClick: () => { imageSrc.value = imageSrc.value === original ? `${original}#reset` : original; saveStatus.value = '尚未保存' } }, () => '重置图片'),
+      h(NeighborlyButton, { size: 'sm', active: failSave.value, onClick: () => { failSave.value = !failSave.value } }, () => '模拟保存失败'),
+      h(NeighborlyButton, { size: 'sm', onClick: readPreview }, () => '读取预览像素'),
     ]),
     h('output', { style: 'display:block;font-size:12px;margin-bottom:8px', 'aria-label': '保存校验' }, saveStatus.value),
     h('output', { style: 'display:block;font-size:12px;margin-bottom:8px', 'aria-label': '标记预览校验' }, previewStatus.value),

@@ -1,31 +1,31 @@
 <template>
-  <linshe-modal :model-value="modelValue && !recorderOpen" :title="`${character?.display_name || '角色'}的声音`" wide :transition-ms="300" @update:model-value="$emit('update:modelValue', $event)">
+  <neighborly-modal :model-value="modelValue && !recorderOpen" :title="`${character?.display_name || '角色'}的声音`" wide :transition-ms="300" @update:model-value="$emit('update:modelValue', $event)">
     <div class="voice-manager">
       <Transition name="voice-content" mode="out-in">
       <div v-if="!mode" key="loading" class="voice-manager">
         <p class="voice-hint" :role="error ? 'alert' : 'status'">{{ error || '正在读取全局语音模式…' }}</p>
-        <linshe-button v-if="error" variant="link" @click="loadVoice([modelValue, character?.id])">重新读取</linshe-button>
+        <neighborly-button v-if="error" variant="link" @click="loadVoice([modelValue, character?.id])">重新读取</neighborly-button>
       </div>
       <VoiceApiEditor v-else-if="mode === 'api' && character" :key="`api-${character.id}`" :character-id="character.id" :connection-key="connectionKey" @saved="$emit('saved')" />
       <div v-else key="local" class="voice-manager">
       <div class="voice-intro"><div><span>角色当前使用</span><strong>{{ voicesLoading ? '正在读取…' : binding?.name || '尚未设置声音' }}</strong></div><span>{{ binding ? '新声音保存后自动使用' : '试听满意后，保存给这个角色' }}</span></div>
       <div class="voice-section-heading"><h4>选择声音素材</h4><span>参考对白建议 6～12 秒</span></div>
-      <linshe-tabs v-if="voices.length" v-model="sourceMode" :options="sourceModes" :disabled="busy" aria-label="声音素材来源" />
+      <neighborly-tabs v-if="voices.length" v-model="sourceMode" :options="sourceModes" :disabled="busy" aria-label="声音素材来源" />
       <Transition name="voice-content" mode="out-in">
         <p v-if="voicesLoading" key="loading" class="voice-hint" role="status">正在读取角色声音…</p>
         <div v-else-if="!selected" key="new" class="voice-fields">
-          <linshe-tabs v-model="materialMode" :options="materialModes" :disabled="busy" size="sm" aria-label="新声音来源" />
+          <neighborly-tabs v-model="materialMode" :options="materialModes" :disabled="busy" size="sm" aria-label="新声音来源" />
           <Transition name="voice-content" mode="out-in">
           <div v-if="materialMode === 'base'" key="base" class="voice-reference">
-            <label class="voice-field">基础声音<linshe-select v-model="baseVoiceId" :options="baseVoiceOptions" :disabled="busy || !baseVoices.length" aria-label="基础声音" /></label>
+            <label class="voice-field">基础声音<neighborly-select v-model="baseVoiceId" :options="baseVoiceOptions" :disabled="busy || !baseVoices.length" aria-label="基础声音" /></label>
             <p v-if="activeBaseVoice?.description" class="voice-hint">{{ activeBaseVoice.description }}</p>
           </div>
           <div v-else key="upload" class="voice-reference">
           <div class="voice-source-actions">
-            <div><linshe-button :disabled="busy" @click="openRecorder">录制系统声音</linshe-button><p>打开置顶小窗，录下正在播放的对白</p></div>
-            <div><linshe-button :loading="busy && operation === 'upload'" :disabled="busy" @click="chooseFile">{{ original ? '更换音频文件' : '上传音频文件' }}</linshe-button><p>音频文件 · 25MB / 120 秒以内</p></div>
+            <div><neighborly-button :disabled="busy" @click="openRecorder">录制系统声音</neighborly-button><p>打开置顶小窗，录下正在播放的对白</p></div>
+            <div><neighborly-button :loading="busy && operation === 'upload'" :disabled="busy" @click="chooseFile">{{ original ? '更换音频文件' : '上传音频文件' }}</neighborly-button><p>音频文件 · 25MB / 120 秒以内</p></div>
           </div>
-          <div ref="uploadPicker" hidden><linshe-input type="file" accept="audio/*" :disabled="busy" tabindex="-1" @change="upload" /></div>
+          <div ref="uploadPicker" hidden><neighborly-input type="file" accept="audio/*" :disabled="busy" tabindex="-1" @change="upload" /></div>
           <template v-if="original">
             <div class="voice-section-heading"><div><h4>新素材 · 尚未保存</h4><p class="voice-hint">{{ sourceName }}</p></div><span>原音 {{ original.duration.toFixed(1) }} 秒</span></div>
             <VoiceAudioPlayer ref="sourceAudio" :src="original.preview_url" preload="metadata" label="原音试听" @play="playOriginal" @timeupdate="loopOriginal" @ended="restartOriginal" />
@@ -40,7 +40,7 @@ v-for="edge in ['start', 'end']" :key="edge" :x="(edge === 'start' ? start : end
 />
             </svg>
             <p class="fd" role="status">{{ validRange ? `已选择 ${(end - start).toFixed(1)} 秒` : '请选择原音范围内 1～15 秒的片段' }}</p>
-            <div class="voice-inline-action"><linshe-button size="sm" :loading="busy && operation === 'crop'" :disabled="busy || !validRange" @click="crop">试听处理后的片段</linshe-button><span class="voice-hint">保存或合成试听时会自动处理选段</span></div>
+            <div class="voice-inline-action"><neighborly-button size="sm" :loading="busy && operation === 'crop'" :disabled="busy || !validRange" @click="crop">试听处理后的片段</neighborly-button><span class="voice-hint">保存或合成试听时会自动处理选段</span></div>
           </template>
           <section v-if="sample" class="voice-reference" aria-label="处理后的参考音">
             <div class="voice-section-heading"><h4>处理后的参考音</h4><span>{{ sample.duration.toFixed(1) }} 秒</span></div>
@@ -49,33 +49,33 @@ v-for="edge in ['start', 'end']" :key="edge" :x="(edge === 'start' ? start : end
           </section>
           </div>
           </Transition>
-          <label class="voice-field">音色名称<linshe-input v-model="name" maxlength="80" :disabled="busy" /></label>
+          <label class="voice-field">音色名称<neighborly-input v-model="name" maxlength="80" :disabled="busy" /></label>
         </div>
         <div v-else key="existing" class="voice-fields">
-          <label class="voice-field">已存音色<linshe-select :model-value="selected" :disabled="busy" :options="voiceOptions" @update:model-value="selectVoice" /></label>
+          <label class="voice-field">已存音色<neighborly-select :model-value="selected" :disabled="busy" :options="voiceOptions" @update:model-value="selectVoice" /></label>
           <div class="voice-section-heading"><h4>{{ selectedVoice?.name }}</h4><span>{{ selected === binding?.voice_id ? '当前角色正在使用' : '选择后立即使用' }}</span></div>
           <div class="voice-inline-action">
             <template v-if="selectedVoice?.source === 'upload'">
               <span v-if="isSelectedVoiceShared" class="voice-hint">已加入基础声音</span>
-              <linshe-button v-else size="sm" :disabled="busy" :loading="busy && operation === 'share'" @click="shareSelectedVoice">加入基础声音</linshe-button>
+              <neighborly-button v-else size="sm" :disabled="busy" :loading="busy && operation === 'share'" @click="shareSelectedVoice">加入基础声音</neighborly-button>
             </template>
-            <linshe-button variant="danger" size="sm" :disabled="busy" :loading="busy && operation === 'delete'" @click="deleteSelectedVoice">删除音色</linshe-button>
+            <neighborly-button variant="danger" size="sm" :disabled="busy" :loading="busy && operation === 'delete'" @click="deleteSelectedVoice">删除音色</neighborly-button>
           </div>
         </div>
       </Transition>
       <Transition name="voice-design">
       <section v-if="designEnabled" class="voice-design" aria-label="调节声音">
-        <div class="voice-section-heading"><h4>调节声音</h4><div class="voice-inline-action"><linshe-button size="sm" :disabled="busy || voicesLoading" @click="randomizeVoice">随机一组</linshe-button><linshe-button variant="ghost" size="sm" :disabled="busy || voicesLoading || isDefaultVoiceControls" @click="resetVoiceControls">恢复原声</linshe-button></div></div>
+        <div class="voice-section-heading"><h4>调节声音</h4><div class="voice-inline-action"><neighborly-button size="sm" :disabled="busy || voicesLoading" @click="randomizeVoice">随机一组</neighborly-button><neighborly-button variant="ghost" size="sm" :disabled="busy || voicesLoading || isDefaultVoiceControls" @click="resetVoiceControls">恢复原声</neighborly-button></div></div>
         <p class="voice-hint">播放下方样音，边听边调出喜欢的声音。随机只改变当前调节，保存后角色会固定使用。</p>
         <VoiceSamplePreview v-if="modelValue && !recorderOpen" :src="liveSource.src" :saved-src="liveSource.saved" :start="liveSource.start" :end="liveSource.end" :parameters="previewControls" />
         <div class="voice-parameter-grid">
           <label v-for="field in voiceControlFields" :key="field.key" class="voice-field">
             <span class="voice-parameter-label"><span>{{ field.label }}</span><output :for="`voice-control-${field.key}`" class="voice-parameter-value">{{ formatVoiceControl(field.key) }}</output></span>
-            <linshe-slider :id="`voice-control-${field.key}`" v-model="voiceControls[field.key]" :min="field.min" :max="field.max" :step="field.step" :disabled="busy || voicesLoading" :aria-label="field.label" />
+            <neighborly-slider :id="`voice-control-${field.key}`" v-model="voiceControls[field.key]" :min="field.min" :max="field.max" :step="field.step" :disabled="busy || voicesLoading" :aria-label="field.label" />
             <span class="voice-hint">{{ field.hint }}</span>
           </label>
         </div>
-        <div v-if="selected" class="voice-inline-action"><linshe-button size="sm" :disabled="busy || !parametersDirty || !parametersValid" :loading="busy && operation === 'parameters'" @click="saveParameters">保存声音调节</linshe-button><span class="voice-hint" role="status">{{ parametersDirty ? '调节尚未保存' : '已使用保存的参数' }}</span></div>
+        <div v-if="selected" class="voice-inline-action"><neighborly-button size="sm" :disabled="busy || !parametersDirty || !parametersValid" :loading="busy && operation === 'parameters'" @click="saveParameters">保存声音调节</neighborly-button><span class="voice-hint" role="status">{{ parametersDirty ? '调节尚未保存' : '已使用保存的参数' }}</span></div>
       </section>
       </Transition>
       <section class="voice-advanced" :class="{ 'is-open': advancedOpen }" aria-label="音色高级参数">
@@ -91,14 +91,14 @@ v-for="edge in ['start', 'end']" :key="edge" :x="(edge === 'start' ? start : end
             <div class="voice-parameter-grid">
               <label v-for="field in parameterFields" :key="field.key" class="voice-field">
                 <span class="voice-parameter-label"><span>{{ field.label }} <span class="voice-parameter-key">{{ field.key }}</span></span><output :for="`voice-param-${field.key}`" class="voice-parameter-value">{{ field.step === 1 ? generationParams[field.key] : generationParams[field.key].toFixed(2) }}</output></span>
-                <linshe-slider :id="`voice-param-${field.key}`" v-model="generationParams[field.key]" :min="field.min" :max="field.max" :step="field.step" :disabled="busy || voicesLoading" :aria-label="field.label + ' ' + field.key" />
+                <neighborly-slider :id="`voice-param-${field.key}`" v-model="generationParams[field.key]" :min="field.min" :max="field.max" :step="field.step" :disabled="busy || voicesLoading" :aria-label="field.label + ' ' + field.key" />
                 <span class="voice-hint">{{ field.hint }}</span>
               </label>
             </div>
             <p v-if="!parametersValid" class="voice-hint voice-parameter-error" role="alert">请按提示范围填写参数，候选数量和搜索束数必须为整数。</p>
             <div class="voice-inline-action">
-              <linshe-button variant="ghost" size="sm" :disabled="busy || voicesLoading || isDefaultParameters" @click="resetParameters">恢复默认</linshe-button>
-              <linshe-button v-if="selected" size="sm" :disabled="busy || voicesLoading || !parametersDirty || !parametersValid" :loading="busy && operation === 'parameters'" @click="saveParameters">保存音色参数</linshe-button>
+              <neighborly-button variant="ghost" size="sm" :disabled="busy || voicesLoading || isDefaultParameters" @click="resetParameters">恢复默认</neighborly-button>
+              <neighborly-button v-if="selected" size="sm" :disabled="busy || voicesLoading || !parametersDirty || !parametersValid" :loading="busy && operation === 'parameters'" @click="saveParameters">保存音色参数</neighborly-button>
               <span v-else class="voice-hint">参数将随新音色一起保存</span>
             </div>
           </div>
@@ -114,9 +114,9 @@ v-for="edge in ['start', 'end']" :key="edge" :x="(edge === 'start' ? start : end
         </div>
       </Transition>
       <p class="voice-preview-source" role="status">本次试听：<strong>{{ auditionSource }}</strong></p>
-      <div class="voice-presets"><linshe-button v-for="(line, index) in testLines" :key="index" variant="chip" size="sm" :active="text === line[previewLanguage]" :disabled="busy" @click="chooseLine(index)">{{ line.label }}</linshe-button></div>
-      <linshe-input v-model="text" type="textarea" :rows="3" maxlength="1000" :disabled="busy" aria-label="自定义试听台词" />
-      <div class="voice-inline-action"><linshe-button :loading="busy && operation === 'preview'" :disabled="busy || !canPreview" @click="preview">{{ previewJob?.status === 'completed' ? '重新生成试听' : '生成试听' }}</linshe-button><linshe-button v-if="busy && operation === 'preview'" variant="ghost" size="sm" @click="cancelPreview">取消试听</linshe-button><span class="voice-hint" role="status">{{ previewJob ? statusLabels[previewJob.status] : previewHint }}</span></div>
+      <div class="voice-presets"><neighborly-button v-for="(line, index) in testLines" :key="index" variant="chip" size="sm" :active="text === line[previewLanguage]" :disabled="busy" @click="chooseLine(index)">{{ line.label }}</neighborly-button></div>
+      <neighborly-input v-model="text" type="textarea" :rows="3" maxlength="1000" :disabled="busy" aria-label="自定义试听台词" />
+      <div class="voice-inline-action"><neighborly-button :loading="busy && operation === 'preview'" :disabled="busy || !canPreview" @click="preview">{{ previewJob?.status === 'completed' ? '重新生成试听' : '生成试听' }}</neighborly-button><neighborly-button v-if="busy && operation === 'preview'" variant="ghost" size="sm" @click="cancelPreview">取消试听</neighborly-button><span class="voice-hint" role="status">{{ previewJob ? statusLabels[previewJob.status] : previewHint }}</span></div>
       </section>
       <Transition name="voice-content" mode="out-in">
         <p v-if="error" key="error" class="voice-feedback voice-error" role="alert">{{ error }}</p>
@@ -128,12 +128,12 @@ v-for="edge in ['start', 'end']" :key="edge" :x="(edge === 'start' ? start : end
     <template v-if="mode === 'local'" #footer>
       <div class="voice-footer">
 <span class="voice-hint">{{ selected ? '选择音色后立即用于聊天朗读' : designEnabled ? '调好声音即可保存，保存后自动使用' : '选好参考片段即可保存，保存后自动使用' }}</span><div class="voice-footer-actions">
-      <linshe-button v-if="selected" :disabled="busy" @click="$emit('update:modelValue', false)">完成</linshe-button>
-      <linshe-button v-else variant="primary" :disabled="busy || !canSave" :loading="busy && operation === 'save'" @click="save">保存音色</linshe-button>
+      <neighborly-button v-if="selected" :disabled="busy" @click="$emit('update:modelValue', false)">完成</neighborly-button>
+      <neighborly-button v-else variant="primary" :disabled="busy || !canSave" :loading="busy && operation === 'save'" @click="save">保存音色</neighborly-button>
       </div>
 </div>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
   <SystemAudioRecorder ref="recorderPanel" v-model="recorderOpen" @recorded="importRecording" @error="error = $event" />
 </template>
 
@@ -141,12 +141,12 @@ v-for="edge in ['start', 'end']" :key="edge" :x="(edge === 'start' ? start : end
 import { computed, inject, ref, watch, nextTick, onBeforeUnmount } from 'vue'
 import { uiText } from '../i18n/display.js'
 import { locale } from '../i18n/index.js'
-import LinsheModal from './ui/LinsheModal.vue'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheInput from './ui/LinsheInput.vue'
-import LinsheSlider from './ui/LinsheSlider.vue'
-import LinsheSelect from './ui/LinsheSelect.vue'
-import LinsheTabs from './ui/LinsheTabs.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
+import NeighborlySlider from './ui/NeighborlySlider.vue'
+import NeighborlySelect from './ui/NeighborlySelect.vue'
+import NeighborlyTabs from './ui/NeighborlyTabs.vue'
 import SystemAudioRecorder from './SystemAudioRecorder.vue'
 import VoiceAudioPlayer from './VoiceAudioPlayer.vue'
 import VoiceSamplePreview from './VoiceSamplePreview.vue'

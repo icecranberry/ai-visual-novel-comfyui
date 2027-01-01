@@ -13,7 +13,7 @@ export function createGithubUpdateRoutes(transport = githubTransport) {
   async function read(path) {
     try {
       const response = await transport.fetch(`${REPO}/git/${path}`, {
-        headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Linshe-Updates' },
+        headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Neighborly-Updates' },
         redirect: 'error',
         signal: AbortSignal.timeout(14_000),
       });

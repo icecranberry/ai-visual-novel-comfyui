@@ -11,7 +11,7 @@ _TEXT = {
     "images": ("生成图片", "Images", "生成画像", "생성 이미지", "Bilder", "Images", "Изображения"),
     "workflow": ("工作流", "Workflows", "ワークフロー", "워크플로", "Workflows", "Workflows", "Сценарии"),
     "start_comfy": ("启动 ComfyUI", "Start ComfyUI", "ComfyUI を起動", "ComfyUI 시작", "ComfyUI starten", "Ouvrir ComfyUI", "Запуск ComfyUI"),
-    "start": ("启动邻舍", "Start Linshe", "起動", "시작", "Linshe starten", "Lancer Linshe", "Запустить"),
+    "start": ("启动邻舍", "Start Neighborly", "起動", "시작", "Neighborly starten", "Lancer Neighborly", "Запустить"),
     "running": ("运行中", "Running", "起動中", "실행 중", "Aktiv", "En cours", "Работает"),
     "building": ("构建中…", "Building…", "ビルド中…", "빌드 중…", "Erstelle…", "Compilation…", "Сборка…"),
     "starting": ("启动中…", "Starting…", "起動処理中…", "시작 중…", "Starte…", "Démarrage…", "Запуск…"),
@@ -165,13 +165,13 @@ _TEXT = {
     "exe_files": ("可执行文件", "Applications", "実行ファイル", "실행 파일", "Programme", "Applications", "Программы"),
     "all_files": ("所有文件", "All files", "すべてのファイル", "모든 파일", "Alle Dateien", "Tous les fichiers", "Все файлы"),
     "guide": (
-        "启动 ComfyUI 后可关闭工作台网页，Linshe Global 会自动连接服务。",
-        "Keep ComfyUI running. Linshe Global connects automatically, so you can close the editor tab.",
-        "ComfyUI を起動すると Linshe Global が自動で接続します。エディターのタブは閉じてもかまいません。",
-        "ComfyUI가 실행되면 Linshe Global이 자동으로 연결돼요. 편집기 탭은 닫아도 돼요.",
-        "Lass ComfyUI laufen. Linshe Global verbindet sich automatisch. Den Editor-Tab kannst du schließen.",
-        "Laissez ComfyUI en marche. Linshe Global se connecte automatiquement. Vous pouvez fermer l’onglet de l’éditeur.",
-        "Оставьте ComfyUI запущенным. Linshe Global подключится автоматически. Вкладку редактора можно закрыть.",
+        "启动 ComfyUI 后可关闭工作台网页，邻舍.EXE 会自动连接服务。",
+        "Keep ComfyUI running. Neighborly.EXE connects automatically, so you can close the editor tab.",
+        "ComfyUI を起動すると Neighborly.EXE が自動で接続します。エディターのタブは閉じてもかまいません。",
+        "ComfyUI가 실행되면 Neighborly.EXE가 자동으로 연결돼요. 편집기 탭은 닫아도 돼요.",
+        "Lass ComfyUI laufen. Neighborly.EXE verbindet sich automatisch. Den Editor-Tab kannst du schließen.",
+        "Laissez ComfyUI en marche. Neighborly.EXE se connecte automatiquement. Vous pouvez fermer l’onglet de l’éditeur.",
+        "Оставьте ComfyUI запущенным. Neighborly.EXE подключится автоматически. Вкладку редактора можно закрыть.",
     ),
     "anima": (
         "默认工作流需要 ComfyUI {version} 或更高版本，以及下列 Anima 模型文件。",
@@ -243,7 +243,7 @@ _TEXT = {
     "migration_select": ("选择旧版本文件夹", "Select old folder", "旧フォルダーを選択", "이전 폴더 선택", "Alten Ordner wählen", "Ancien dossier", "Старая папка"),
     "migration_none": ("未选择", "None selected", "未選択", "선택 안 함", "Nicht gewählt", "Aucun dossier", "Не выбрано"),
     "migration_start": ("开始迁移", "Migrate", "移行開始", "이전 시작", "Übertragen", "Transférer", "Перенести"),
-    "migration_root": ("选择旧版本的邻舍根目录", "Select the previous Linshe installation folder", "以前のLinsheのインストール先を選択", "이전 Linshe 설치 폴더 선택", "Bisherigen Linshe-Installationsordner wählen", "Choisir le dossier de l’ancienne installation de Linshe", "Выберите папку прежней версии Linshe"),
+    "migration_root": ("选择旧版本的邻舍根目录", "Select the previous Neighborly installation folder", "以前のNeighborlyのインストール先を選択", "이전 Neighborly 설치 폴더 선택", "Bisherigen Neighborly-Installationsordner wählen", "Choisir le dossier de l’ancienne installation de Neighborly", "Выберите папку прежней версии Neighborly"),
     "migration_empty": ("❌ 未找到有效数据", "❌ No valid data found", "❌ 有効なデータがありません", "❌ 유효한 데이터가 없습니다", "❌ Keine gültigen Daten", "❌ Aucune donnée valide", "❌ Данные не найдены"),
     "migration_no_files": ("未找到任何可迁移的文件", "No files to transfer", "移行するファイルがありません", "이전할 파일이 없습니다", "Keine Dateien zum Übertragen", "Aucun fichier à transférer", "Нет файлов для переноса"),
     "migration_stop": ("请先停止服务并等待构建结束", "Stop the services and wait for the build to finish.", "サービスを停止し、ビルド完了までお待ちください。", "서비스를 중지하고 빌드가 끝날 때까지 기다리세요.", "Dienste beenden und auf das Build-Ende warten.", "Arrêtez les services et attendez la fin de la compilation.", "Остановите службы и дождитесь завершения сборки."),
@@ -274,6 +274,7 @@ def _language_index() -> int:
 
 
 _LANGUAGE = _language_index()
+APP_TITLE = "邻舍.EXE" if _LANGUAGES[_LANGUAGE] == "zh" else "Neighborly.EXE"
 
 
 def ui_text(key: str, **values: str) -> str:

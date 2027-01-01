@@ -46,7 +46,7 @@ export async function fetchAkashaReference(name, ip, signal) {
     fetch: (url, init) => fetch(url, { ...init, dispatcher,
       signal: init?.signal ? AbortSignal.any([init.signal, deadline]) : deadline }),
   });
-  const client = new Client({ name: 'linshe-character-cards', version: '1.0.0' });
+  const client = new Client({ name: 'neighborly-character-cards', version: '1.0.0' });
   async function lookup(tool, args) {
     const result = await client.callTool({ name: tool, arguments: { world, ...args } }, undefined, { signal: deadline });
     if (result.isError) throw new Error(tool + ' 返回错误');

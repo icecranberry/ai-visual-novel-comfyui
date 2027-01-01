@@ -1,28 +1,28 @@
 /* Keep the quiet-hours switch beside its label even when a description takes several lines. */
 @media (max-width: 620px) {
-  .linshe-modal .disturb-dialog-toggles .disturb-option-row {
+  .neighborly-modal .disturb-dialog-toggles .disturb-option-row {
     display: grid;
     grid-template-columns: minmax(0,1fr) auto;
     gap: 4px 12px;
   }
-  .linshe-modal .disturb-option-label { grid-column: 1; grid-row: 1; }
-  .linshe-modal .disturb-option-hint { min-width: 0; grid-column: 1 / -1; grid-row: 2; }
-  .linshe-modal .disturb-option-row > :last-child { grid-column: 2; grid-row: 1; }
-  .linshe-modal .wf-mode-footer-actions { margin-inline-start: auto; }
-  .linshe-modal .wf-mode-downloads:not(:lang(zh)) .wf-dl-item {
+  .neighborly-modal .disturb-option-label { grid-column: 1; grid-row: 1; }
+  .neighborly-modal .disturb-option-hint { min-width: 0; grid-column: 1 / -1; grid-row: 2; }
+  .neighborly-modal .disturb-option-row > :last-child { grid-column: 2; grid-row: 1; }
+  .neighborly-modal .wf-mode-footer-actions { margin-inline-start: auto; }
+  .neighborly-modal .wf-mode-downloads:not(:lang(zh)) .wf-dl-item {
     display: grid;
     grid-template-columns: minmax(0,1fr) minmax(0,1fr);
     gap: 0 10px;
   }
-  .linshe-modal .wf-dl-item:not(:lang(zh)) .wf-dl-label { grid-column: 1 / -1; }
-  .linshe-modal .wf-dl-item:not(:lang(zh)) .wf-dl-sep { display: none; }
+  .neighborly-modal .wf-dl-item:not(:lang(zh)) .wf-dl-label { grid-column: 1 / -1; }
+  .neighborly-modal .wf-dl-item:not(:lang(zh)) .wf-dl-sep { display: none; }
 }
-.linshe-modal .wf-mo-desc,
-.linshe-modal .wf-inject-tip,
-.linshe-modal .wf-scene-name,
-.linshe-modal .deployment-guide { hyphens: auto; overflow-wrap: anywhere; }
+.neighborly-modal .wf-mo-desc,
+.neighborly-modal .wf-inject-tip,
+.neighborly-modal .wf-scene-name,
+.neighborly-modal .deployment-guide { hyphens: auto; overflow-wrap: anywhere; }
 @media (max-width: 370px) {
-  .linshe-modal .wf-mode-options:not(:lang(zh)) .wf-mode-option {
+  .neighborly-modal .wf-mode-options:not(:lang(zh)) .wf-mode-option {
     flex-basis: 100%;
     text-align: start;
     padding: 9px 12px;

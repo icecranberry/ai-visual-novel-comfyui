@@ -314,7 +314,7 @@
   "当前请求没有角色标签来源；标签筛选按空标签集合处理，不猜测 ST 标签": "Cette requête ne fournit aucun tag de personnage. Le filtre utilise un ensemble vide sans déduire de tags ST.",
   "条目 {0} 格式错误": "Format de l’entrée {0} incorrect",
   "条目 UID 重复：{0}": "UID d’entrée en double : {0}",
-  "{0}: 自动化 ID 已保留；ST Quick Reply 脚本不在邻舍执行": "{0} : ID conservé. Linshe n’exécute pas les scripts ST Quick Reply.",
+  "{0}: 自动化 ID 已保留；ST Quick Reply 脚本不在邻舍执行": "{0} : ID conservé. Neighborly n’exécute pas les scripts ST Quick Reply.",
   "{0}: Outlet 名称为空，不会自动注入": "{0} : Un Outlet sans nom n’est pas inséré automatiquement.",
   "全局变量宏 {0} 依赖 ST 用户变量，已原样保留": "La macro {0} utilise les variables utilisateur ST et reste inchangée.",
   "未支持的宏 {0} 已原样保留": "Macro {0} non prise en charge, conservée telle quelle.",

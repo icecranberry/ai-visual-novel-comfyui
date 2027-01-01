@@ -184,7 +184,7 @@
 6. **前台聊天流覆盖**：群聊 SSE（`/:id/chat`）与冷场续聊（`/:id/nudge`）登记进 `chatActivity`——原先只有 1v1 聊天让路，群聊期间 daemon 照常发 LLM。
 7. **内置第三方服务可控**：新增 `embedding.useBuiltin` / `reranker.useBuiltin`（默认 true，行为不变；关闭后彻底不碰随包内置服务，改走本地模型）；失败计数改为内存缓存（原先每次嵌入/重排都读一次 `system_settings`，每轮至少 2 次额外 DB 往返）。
 8. **画像去重批量嵌入**：一次提取只做一次 `embedBatch`（全部待写入特征 + 相关维度全部已有画像），字面重复直接丢弃；原先每条新特征都重新嵌入全部已有画像（O(N) 次重复调用）。同时删除从未被调用的死代码 `deduplicatePortraits`。
-9. **UI 合规与可观测**：MemorySettingsView 剩余裸 `input[type=checkbox]` / 裸 number input 全部改为 `linshe-switch` / `linshe-input`；新增最小间隔与每日总量字段并实时显示"最坏每天调用次数"；手动触发失败原因分档提示。
+9. **UI 合规与可观测**：MemorySettingsView 剩余裸 `input[type=checkbox]` / 裸 number input 全部改为 `neighborly-switch` / `neighborly-input`；新增最小间隔与每日总量字段并实时显示"最坏每天调用次数"；手动触发失败原因分档提示。
 
 **验证**：新增 15 个回归用例（`test/consolidation.test.js` 9 例：T1 连续 5 轮只花 1 次 LLM、TTL 到期可重新整理、LLM 失败不记账、T2 null 不重问、T4 不重问、T5 留空不写库不回环、迁移幂等、保留期清理不碰 pending、强度未变不写库；`test/consolidationScheduler.test.js` 6 例：放行/min-interval/not-idle 与 22h 兜底/空转锚点不刷兜底/空扫退避/跨日额度归零），本机 `node --test` 全量 **81/81** 通过。
 （受限沙箱下 `node --test` 默认按文件 spawn 子进程会报 `spawn EPERM`，用 `--test-isolation=none` 可同进程运行。）

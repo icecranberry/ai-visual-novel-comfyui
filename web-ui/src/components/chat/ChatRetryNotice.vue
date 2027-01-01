@@ -2,7 +2,7 @@
   <Transition name="chat-retry">
     <div v-if="chat.failedTurn && !chat.streaming" class="chat-retry-notice" role="status">
       <span>{{ chatFailureText(chat.failedTurn.error) }}</span>
-      <linshe-button variant="link" size="sm" @click="chat.retryFailedMessage">重试回应</linshe-button>
+      <neighborly-button variant="link" size="sm" @click="chat.retryFailedMessage">重试回应</neighborly-button>
     </div>
   </Transition>
 </template>
@@ -10,7 +10,7 @@
 <script setup>
 import { chatFailureText } from '../../i18n/chat.js'
 import { useChatStore } from '../../stores/chat.js'
-import LinsheButton from '../ui/LinsheButton.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
 const chat = useChatStore()
 </script>
 

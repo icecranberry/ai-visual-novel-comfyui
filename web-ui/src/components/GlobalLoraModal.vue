@@ -1,8 +1,8 @@
 <template>
-  <linshe-modal :model-value="modelValue" title="LoRA 设置（全局画风）" panel-class="global-lora-dialog" wide :transition-ms="300" :close-disabled="Boolean(pendingAction)" @update:model-value="close">
+  <neighborly-modal :model-value="modelValue" title="LoRA 设置（全局画风）" panel-class="global-lora-dialog" wide :transition-ms="300" :close-disabled="Boolean(pendingAction)" @update:model-value="close">
     <template #body-header>
       <div v-if="ready" class="lora-preset-toolbar" :aria-busy="pendingAction === 'switch'">
-        <linshe-tabs
+        <neighborly-tabs
           v-if="presets.length"
           ref="presetTabs"
           class="lora-preset-tabs"
@@ -17,8 +17,8 @@
           <template #option="{ option }">
             <span class="lora-preset-label">{{ option.label }}</span>
           </template>
-        </linshe-tabs>
-        <linshe-button
+        </neighborly-tabs>
+        <neighborly-button
           ref="addPresetButton"
           class="lora-preset-action"
           variant="link"
@@ -30,15 +30,15 @@
         >
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
           <span v-if="!presets.length">新增预设</span>
-        </linshe-button>
+        </neighborly-button>
       </div>
     </template>
     <p v-if="ready" class="lora-tab-hint">全局 LoRA 按所选范围生效，可与画师串同时使用。</p>
     <div v-if="ready" class="lora-add-actions">
-      <linshe-button block :aria-expanded="pickerOpen" :disabled="Boolean(pendingAction)" @click="pickerOpen = true">
+      <neighborly-button block :aria-expanded="pickerOpen" :disabled="Boolean(pendingAction)" @click="pickerOpen = true">
         <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
         添加 LoRA
-      </linshe-button>
+      </neighborly-button>
     </div>
     <TransitionGroup
       v-if="ready"
@@ -59,7 +59,7 @@
             <div class="lora-parameters">
               <div class="lora-parameter-row">
                 <label :for="`${cardId}-trigger-${idx}`" class="lora-field-label">触发词</label>
-                <linshe-input
+                <neighborly-input
                   :id="`${cardId}-trigger-${idx}`"
                   v-model="item.triggerWord"
                   size="sm"
@@ -70,7 +70,7 @@
               </div>
               <div class="lora-parameter-row">
                 <label :for="`${cardId}-weight-${idx}`" class="lora-field-label">模型权重</label>
-                <linshe-input
+                <neighborly-input
                   :id="`${cardId}-weight-${idx}`"
                   v-model.number="item.weight"
                   type="number"
@@ -86,7 +86,7 @@
             <div class="lora-scenes" role="group" :aria-labelledby="`${cardId}-scenes-${idx}`">
               <span :id="`${cardId}-scenes-${idx}`" class="lora-field-label">适用范围</span>
               <div class="lora-scenes-chips">
-                <linshe-button
+                <neighborly-button
                   v-for="s in sceneOptions"
                   :key="s.value"
                   variant="chip"
@@ -97,7 +97,7 @@
                 >
                   <span v-if="isSceneSelected(item, s.value)" class="scene-check" aria-hidden="true">✓</span>
                   {{ s.label }}
-                </linshe-button>
+                </neighborly-button>
               </div>
             </div>
           </div>
@@ -111,13 +111,13 @@
 
     <div v-if="!ready && loadError" class="lora-load-error">
       <p class="lora-message" role="alert">{{ loadError }}</p>
-      <linshe-button size="sm" @click="loadSettings">重试</linshe-button>
+      <neighborly-button size="sm" @click="loadSettings">重试</neighborly-button>
     </div>
     <p v-else-if="!ready" class="lora-message" role="status">正在载入全局 LoRA…</p>
     <template #footer>
-      <linshe-button class="lora-footer-action" variant="primary" size="md" :loading="pendingAction === 'save'" :disabled="!ready || Boolean(pendingAction)" @click="save">保存</linshe-button>
+      <neighborly-button class="lora-footer-action" variant="primary" size="md" :loading="pendingAction === 'save'" :disabled="!ready || Boolean(pendingAction)" @click="save">保存</neighborly-button>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 
   <LoraPickerModal
     v-model="pickerOpen"
@@ -127,10 +127,10 @@
     @update:catalog="loraCatalog = $event"
   />
 
-  <linshe-modal v-model="addPresetVisible" title="新增 LoRA 预设" :transition-ms="300" :close-disabled="pendingAction === 'addPreset'">
+  <neighborly-modal v-model="addPresetVisible" title="新增 LoRA 预设" :transition-ms="300" :close-disabled="pendingAction === 'addPreset'">
     <form id="global-lora-preset-form" class="lora-preset-form" @submit.prevent="addPreset">
       <label class="fl" for="global-lora-preset-name">预设名称</label>
-      <linshe-input
+      <neighborly-input
         id="global-lora-preset-name"
         v-model="presetName"
         maxlength="50"
@@ -142,37 +142,37 @@
       <p v-if="presetNameError" class="lora-message lora-name-error" role="alert">{{ presetNameError }}</p>
     </form>
     <template #footer>
-      <linshe-button :disabled="pendingAction === 'addPreset'" @click="addPresetVisible = false">取消</linshe-button>
-      <linshe-button type="submit" form="global-lora-preset-form" variant="primary" :loading="pendingAction === 'addPreset'" :disabled="!presetName.trim()">新增预设</linshe-button>
+      <neighborly-button :disabled="pendingAction === 'addPreset'" @click="addPresetVisible = false">取消</neighborly-button>
+      <neighborly-button type="submit" form="global-lora-preset-form" variant="primary" :loading="pendingAction === 'addPreset'" :disabled="!presetName.trim()">新增预设</neighborly-button>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 
-  <linshe-modal v-model="deletePresetVisible" title="删除 LoRA 预设" :transition-ms="300" :close-disabled="pendingAction === 'delete'" @after-leave="restorePresetFocus">
+  <neighborly-modal v-model="deletePresetVisible" title="删除 LoRA 预设" :transition-ms="300" :close-disabled="pendingAction === 'delete'" @after-leave="restorePresetFocus">
     <p class="lora-message">删除「{{ deleteTarget?.name }}」？当前生效的 LoRA 配置会保留。</p>
     <template #footer>
-      <linshe-button :disabled="pendingAction === 'delete'" @click="deletePresetVisible = false">取消</linshe-button>
-      <linshe-button variant="danger" :loading="pendingAction === 'delete'" @click="deletePreset">删除预设</linshe-button>
+      <neighborly-button :disabled="pendingAction === 'delete'" @click="deletePresetVisible = false">取消</neighborly-button>
+      <neighborly-button variant="danger" :loading="pendingAction === 'delete'" @click="deletePreset">删除预设</neighborly-button>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 
-  <linshe-modal v-model="switchDialogVisible" title="有未保存的修改" :transition-ms="300">
+  <neighborly-modal v-model="switchDialogVisible" title="有未保存的修改" :transition-ms="300">
     <p class="lora-message">切换到「{{ switchTarget?.name }}」会放弃本次修改。</p>
     <template #footer>
-      <linshe-button @click="switchDialogVisible = false">取消</linshe-button>
-      <linshe-button variant="danger" @click="applyPreset">放弃并切换</linshe-button>
+      <neighborly-button @click="switchDialogVisible = false">取消</neighborly-button>
+      <neighborly-button variant="danger" @click="applyPreset">放弃并切换</neighborly-button>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
 import { uiText, useDisplayMessage } from '../i18n/display.js'
 import { ref, computed, watch, inject, onBeforeUnmount, useId } from 'vue'
 import * as api from '../api/index.js'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheInput from './ui/LinsheInput.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
 import LoraCardActions from './LoraCardActions.vue'
-import LinsheTabs from './ui/LinsheTabs.vue'
-import LinsheModal from './ui/LinsheModal.vue'
+import NeighborlyTabs from './ui/NeighborlyTabs.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
 import LoraPickerModal from './LoraPickerModal.vue'
 import { normalizeLoraKey, useLoraCatalog } from '../composables/useLoraCatalog.js'
 import LoraMetaHeader from './LoraMetaHeader.vue'

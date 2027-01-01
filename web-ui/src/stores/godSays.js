@@ -1,3 +1,4 @@
+import { browserKey } from '../utils/browserKey.js'
 import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
 import * as api from '../api/index.js'
@@ -22,6 +23,9 @@ export function applyGodStreamEvent(state, event) {
   }
 }
 
+const draftKey = browserKey('.god.draft')
+const pendingKey = browserKey('.god.pending')
+
 function readLocal(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) || fallback } catch { return fallback } }
 function saveLocal(key, value) { try { localStorage.setItem(key, JSON.stringify(value)) } catch { /* 存储不可用时仍可聊天 */ } }
 
@@ -34,7 +38,7 @@ export const useGodSaysStore = defineStore('god-says', () => {
   const creating = ref(false)
   const reconnecting = ref(false)
   const error = ref('')
-  const draft = ref(readLocal('linshe.god.draft', ''))
+  const draft = ref(readLocal(draftKey, ''))
   const archiveId = ref(null)
   let source
   let epoch = 0
@@ -81,7 +85,7 @@ export const useGodSaysStore = defineStore('god-says', () => {
     } catch (err) { if (generation === epoch) error.value = err.message }
     finally { if (generation === epoch) loading.value = false }
   }
-  function setDraft(text) { draft.value = text; saveLocal('linshe.god.draft', text) }
+  function setDraft(text) { draft.value = text; saveLocal(draftKey, text) }
   async function newConversation() {
     if (busy.value || loading.value || deleting.value || !state.value) return false
     // 已在唯一的空白会话中时，连请求都不重复；文字和附图草稿原样保留。
@@ -89,7 +93,7 @@ export const useGodSaysStore = defineStore('god-says', () => {
     creating.value = true; error.value = ''
     try {
       await api.createGodSaysSession()
-      saveLocal('linshe.god.pending', null)
+      saveLocal(pendingKey, null)
       await load()
       return !error.value
     } catch (err) { error.value = err.message; return false }
@@ -103,12 +107,12 @@ export const useGodSaysStore = defineStore('god-says', () => {
     const generation = epoch
     const sessionId = state.value?.session?.id ?? null
     try {
-      const previous = readLocal('linshe.god.pending', null)
+      const previous = readLocal(pendingKey, null)
       const samePending = previous?.text === text && (previous.session_id ?? null) === sessionId && JSON.stringify(previous?.images || []) === JSON.stringify(attachments)
       const pending = samePending ? previous : { client_id: createClientRequestId(), text, images: attachments, session_id: sessionId }
-      saveLocal('linshe.god.pending', pending)
+      saveLocal(pendingKey, pending)
       const { run } = await api.sendGodSaysMessage(pending.client_id, text, attachments, sessionId)
-      saveLocal('linshe.god.pending', null)
+      saveLocal(pendingKey, null)
       if (generation !== epoch) return
       if (draft.value.trim() === text) setDraft('')
       // 始终读回受理消息所属会话，继续历史会话时不能跳到最新会话。
@@ -138,7 +142,7 @@ export const useGodSaysStore = defineStore('god-says', () => {
       if (state.value?.session.id === id) {
         // 清除已删除的内容，即使后续刷新失败也不再展示旧对话。
         ++epoch; detach(); state.value = null; archiveId.value = null
-        saveLocal('linshe.god.pending', null)
+        saveLocal(pendingKey, null)
         await load()
       }
       return true

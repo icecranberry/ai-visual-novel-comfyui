@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal :visible="visible" title="背包" full :suspended="!!detailItem || showCharPicker" @close="close" panel-class="backpack-workspace" body-class="modal-workspace-body">
+  <neighborly-modal :visible="visible" title="背包" full :suspended="!!detailItem || showCharPicker" @close="close" panel-class="backpack-workspace" body-class="modal-workspace-body">
     <template #title>
       <div class="modal-heading-content">
             <div class="header-left">
@@ -42,11 +42,11 @@
                 <template v-if="store.chest.canOpen && !chestProcessActive">每日宝箱已就绪</template>
               </div>
 
-              <linshe-button
+              <neighborly-button
                 variant="primary" size="lg" block
                 :disabled="!store.chest.canOpen || chestProcessActive"
                 @click="onOpenChest"
-              >{{ chestButtonLabel }}</linshe-button>
+              >{{ chestButtonLabel }}</neighborly-button>
               <p class="chest-hint">{{ $ui('每 {0} 小时可开启一次', [store.chest.cooldownHours || 16]) }}</p>
               <BackpackRecoveryCard class="chest-recovery" workspace />
             </div>
@@ -93,7 +93,7 @@
                           </span>
                         </div>
                       </div>
-                      <linshe-button
+                      <neighborly-button
                         class="effect-remove"
                         variant="ghost" tone="danger" size="sm"
                         :loading="removingEffectId === ef.id"
@@ -106,7 +106,7 @@
                           <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>
                         </svg>
                         <span>移除</span>
-                      </linshe-button>
+                      </neighborly-button>
                     </article>
                   </TransitionGroup>
 
@@ -141,8 +141,8 @@
 
               <TransitionGroup v-else name="item-list" tag="div" class="items-grid">
                 <BackpackItemCard v-for="item in store.items" :key="item.id" :item="item" workspace @activate="openDetail(item)">
-                  <linshe-button size="sm" variant="ghost" tone="danger" @click.stop="onDiscard(item)">丢弃</linshe-button>
-                  <linshe-button size="sm" variant="primary" :disabled="item.status !== 'ready'" @click.stop="startUse(item)">使用</linshe-button>
+                  <neighborly-button size="sm" variant="ghost" tone="danger" @click.stop="onDiscard(item)">丢弃</neighborly-button>
+                  <neighborly-button size="sm" variant="primary" :disabled="item.status !== 'ready'" @click.stop="startUse(item)">使用</neighborly-button>
                 </BackpackItemCard>
               </TransitionGroup>
             </div>
@@ -156,7 +156,7 @@
 
     <ConfirmDialog ref="confirmRef"/>
 
-  </linshe-modal>
+  </neighborly-modal>
 
   <!-- ── 全屏开箱演出（蓄力 → 图片生成完毕 → 开盖揭示） ── -->
   <!-- 礼物叙事：把小镇货摊买来的道具送给角色，图片 + 描述沿用小镇服务/打工的胶片样式 -->
@@ -175,10 +175,10 @@
 
 <script setup>
 import { recipients } from '../composables/useBackpackActions.js'
-import LinsheModal from './ui/LinsheModal.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
 
 import { ref, watch, onUnmounted, inject } from 'vue'
-import LinsheButton from './ui/LinsheButton.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 import ChestSvg from './ChestSvg.vue'
 import BackpackItemCard from './BackpackItemCard.vue'
@@ -621,6 +621,6 @@ function close() {
   .effect-time.urgent .effect-time-dot,
   .effect-remove { animation: none; transition: none; }
 }
-:global(.linshe-modal.backpack-workspace) { --modal-full-width: min(1280px, 96vw); }
+:global(.neighborly-modal.backpack-workspace) { --modal-full-width: min(1280px, 96vw); }
 .backpack-body { margin: 0; border-radius: 0; background: transparent; }
 </style>

@@ -83,7 +83,7 @@ async function downloadRelease(release, signal) {
   for (let attempt = 1; ; attempt++) {
     try {
       const response = await githubTransport.fetch(release.download, {
-        headers: { 'User-Agent': 'LinShe tabletop package installer' }, signal,
+        headers: { 'User-Agent': 'Neighborly tabletop package installer' }, signal,
       });
       return await readArchive(response);
     } catch (error) {

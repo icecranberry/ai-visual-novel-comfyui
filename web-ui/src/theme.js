@@ -1,8 +1,9 @@
+import { browserKey } from './utils/browserKey.js'
 // 主题定义与应用。主题变量组在 styles/tokens.css 的 :root / [data-theme] 中。
 // 本模块保持无依赖（不引 pinia），供 main.js 在挂载前同步应用主题，避免首帧闪烁。
-export const THEME_MODE_STORAGE_KEY = 'linshe_theme_mode'
+export const THEME_MODE_STORAGE_KEY = browserKey('_theme_mode')
 // 旧版主题键保留兼容：新的选择统一走 THEME_MODE_STORAGE_KEY。
-export const THEME_STORAGE_KEY = 'linshe_theme'
+export const THEME_STORAGE_KEY = browserKey('_theme')
 
 export const THEME_MODES = [
   { id: 'warm', name: '暖色' },

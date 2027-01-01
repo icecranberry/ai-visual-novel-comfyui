@@ -2,7 +2,7 @@ import { deepClone } from './core.js';
 
 // This namespace lives in the local keeper's private world preferences.
 const key='linshe.npcHistory';
-const enabled=()=>game.userId==='local' && !game.linshe.campaign && !game.linshe.safeMode;
+const enabled=()=>game.userId==='local' && !game.neighborly.campaign && !game.neighborly.safeMode;
 const linked=token=>token?.isLinked && token.actorId && token.baseActor;
 const identity=token=>'actor:'+token.actorId;
 
@@ -12,7 +12,7 @@ export function history(token) {
 }
 
 export function startingPolicy(token) {
-  const guest = game.linshe.performer?.(token.actorId);
+  const guest = game.neighborly.performer?.(token.actorId);
   if (guest?.kind === 'player') return;
   const record=history(token);
   if (record?.ai) return {mode:'ai',steps:record.steps,personality:record.personality,target:''};

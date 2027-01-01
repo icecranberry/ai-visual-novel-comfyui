@@ -70,7 +70,7 @@ export function commitShape(scene, { tool, start, points }, end) {
 }
 
 export function drawRegions(context, scene, scale) {
-  if (!game.linshe.creating || canvas.visibility.preview) return;
+  if (!game.neighborly.creating || canvas.visibility.preview) return;
   context.save();
   context.strokeStyle = '#8fd5c0';
   context.lineWidth = 2 / scale;

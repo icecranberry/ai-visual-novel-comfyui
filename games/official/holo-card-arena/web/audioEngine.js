@@ -56,9 +56,9 @@
   }
 
   function createDefaultLoader(requests) {
-    if (root.LinSheGameSDK?.holoAudio?.load) {
+    if (root.NeighborlyGameSDK?.holoAudio?.load) {
       // The host cancels outstanding requests on navigation or timeout.
-      return file => root.LinSheGameSDK.holoAudio.load(file)
+      return file => root.NeighborlyGameSDK.holoAudio.load(file)
     }
     if (typeof fetch === 'function') {
       return async file => {

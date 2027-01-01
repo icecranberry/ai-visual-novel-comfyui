@@ -120,7 +120,7 @@ export function worldData(initial) {
 }
 
 async function saveIllustration({title,caption,src}) {
-  if (!game.ready || !game.linshe.creating || game.userId!=='local' || game.linshe.campaign ||
+  if (!game.ready || !game.neighborly.creating || game.userId!=='local' || game.neighborly.campaign ||
       !src.startsWith('/game-media/trpg-simulator/'+game.world.id+'/assets/')) throw Error('此桌面暂时无法保存插画');
   const note=document.createElement('p');
   note.textContent=caption;
@@ -139,7 +139,7 @@ export function createTransport(port) {
   const pending = new Map();
   port.onmessage = ({ data,ports }) => {
     if (typeof data.tableCovered === 'boolean') {
-      game.linshe.tableCovered = data.tableCovered;
+      game.neighborly.tableCovered = data.tableCovered;
       return;
     }
     if (data.illustration && ports[0]) {
@@ -147,8 +147,8 @@ export function createTransport(port) {
       return;
     }
     if (typeof data.npcEnabled === 'boolean') {
-      game.linshe.npcEnabled = data.npcEnabled;
-      Hooks.callAll('linsheNpcToggle', data.npcEnabled);
+      game.neighborly.npcEnabled = data.npcEnabled;
+      Hooks.callAll('neighborlyNpcToggle', data.npcEnabled);
       return;
     }
     if (data.keeperCommand) {
@@ -251,13 +251,13 @@ function dispatchChanges(previous, author) {
 import { seedNpcHistory } from './npc-memory.js';
 export function bindWorld(initial, request) {
   if (!initial.campaign && initial.system==='dnd5e' && !initial.safeMode && initial.userId==='local') {
-    game.linshe.describeSpell = messageId => request('describeSpell',{messageId});
+    game.neighborly.describeSpell = messageId => request('describeSpell',{messageId});
   }
   if (!initial.campaign && initial.system === 'CoC7' && !initial.safeMode && (initial.userId || 'local') === 'local') {
-    game.linshe.inspectSet = name => request('inspectSet',{ sceneId:canvas.scene.id, url:canvas.weather.keeperSet?.url, name });
+    game.neighborly.inspectSet = name => request('inspectSet',{ sceneId:canvas.scene.id, url:canvas.weather.keeperSet?.url, name });
   }
-  if (initial.campaign) game.linshe.draftSite = site => request('draftSite', {
-    site, scene: game.linshe.campaign.scene.id, frame: game.linshe.campaign.frameId,
+  if (initial.campaign) game.neighborly.draftSite = site => request('draftSite', {
+    site, scene: game.neighborly.campaign.scene.id, frame: game.neighborly.campaign.frameId,
   });
   game.socket = new PackageSocket(request);
   game.time = {
@@ -300,28 +300,28 @@ export function bindWorld(initial, request) {
   };
   let revision = initial.revision;
   let performers = initial.performers || [];
-  game.linshe.performer = actorId => {
-    if (game.linshe.campaign) {
+  game.neighborly.performer = actorId => {
+    if (game.neighborly.campaign) {
       const key = game.actors.get(actorId)?.getFlag('linshe', 'managed');
-      return game.linshe.campaign.investigators.find(card => 'investigator:' + card.name === key);
+      return game.neighborly.campaign.investigators.find(card => 'investigator:' + card.name === key);
     }
     return performers.find(p => p.actorId === actorId);
   };
-  const guided = initial.guide === 'echo-station' && !initial.safeMode && !game.linshe.authoring && initial.userId === 'local';
-  if (guided) game.linshe.finishGuide = (story = false) => request('finishGuide', { story });
+  const guided = initial.guide === 'echo-station' && !initial.safeMode && !game.neighborly.authoring && initial.userId === 'local';
+  if (guided) game.neighborly.finishGuide = (story = false) => request('finishGuide', { story });
   const canHost=!initial.campaign && !initial.safeMode && initial.userId==='local' && !initial.guide;
-  document.body.classList.toggle('has-illustration',canHost && game.linshe.authoring);
+  document.body.classList.toggle('has-illustration',canHost && game.neighborly.authoring);
   if (canHost) {
-    document.body.classList.toggle('has-npc-toggle', !game.linshe.authoring);
-    if (!game.linshe.authoring) game.linshe.discuss = async actorId => {
-      if (await game.linshe.pauseForCompanion?.() === false) return;
-      await game.linshe.afterTurnWrites();
+    document.body.classList.toggle('has-npc-toggle', !game.neighborly.authoring);
+    if (!game.neighborly.authoring) game.neighborly.discuss = async actorId => {
+      if (await game.neighborly.pauseForCompanion?.() === false) return;
+      await game.neighborly.afterTurnWrites();
       try { await request('discuss', { actorId, sceneId: canvas.scene.id, revision }); }
       catch (error) { ui.notifications.warn(error.message); }
     };
-    if (game.linshe.authoring) game.linshe.castActor = async actorId => {
-      if (await game.linshe.pauseForCompanion?.() === false) return;
-      await game.linshe.afterTurnWrites();
+    if (game.neighborly.authoring) game.neighborly.castActor = async actorId => {
+      if (await game.neighborly.pauseForCompanion?.() === false) return;
+      await game.neighborly.afterTurnWrites();
       const types = (game.documentTypes.Actor || []).map(id => {
         const key = 'TYPES.Actor.' + id;
         return { id, label: game.i18n.has(key) ? game.i18n.localize(key) : id };
@@ -338,7 +338,7 @@ export function bindWorld(initial, request) {
         await game.onChange('check');
       }
     };
-    game.linshe.npcDecision=async (entryId,signal)=>{
+    game.neighborly.npcDecision=async (entryId,signal)=>{
       signal?.throwIfAborted();
       const decisionId=randomID();
       const cancel=()=>request('cancelNpcDecision',{decisionId}).catch(error=>Hooks.onError('取消 AI 行动',error));
@@ -346,7 +346,7 @@ export function bindWorld(initial, request) {
       try { return await request('npcDecision',{entryId,revision,decisionId}); }
       finally { signal?.removeEventListener('abort',cancel); }
     };
-    game.linshe.worldRevision=()=>revision;
+    game.neighborly.worldRevision=()=>revision;
   }
   // Module scripts can enqueue writes before the system registers its document classes.
   // Keep those writes behind hydration so they cannot replace an existing world with empty collections.
@@ -354,7 +354,7 @@ export function bindWorld(initial, request) {
   let queue = new Promise(resolve => { hydrated = resolve; });
   // Turn-change listeners can enqueue chat and time updates synchronously.
   // Capture their writes after all listeners have been called.
-  game.linshe.afterTurnWrites = async () => {
+  game.neighborly.afterTurnWrites = async () => {
     await Promise.resolve();
     await queue;
   };
@@ -505,7 +505,7 @@ export function bindWorld(initial, request) {
   game.onChange = next => enqueue(async () => {
     if (revision >= next) return;
     const latest = await request('read');
-    const storyChanged = latest.campaign && JSON.stringify(latest.campaign) !== JSON.stringify(game.linshe.campaign);
+    const storyChanged = latest.campaign && JSON.stringify(latest.campaign) !== JSON.stringify(game.neighborly.campaign);
     if (latest.revision < revision || latest.revision === revision && !storyChanged) return;
     const previous = documentIndex();
     const regions = captureRegions();
@@ -516,7 +516,7 @@ export function bindWorld(initial, request) {
     restore(worldData(latest));
     syncPause(latest.author);
     const motion = latest.revision === revision + 1 ? latest.world?.motion : null;
-    game.linshe.campaign = latest.campaign;
+    game.neighborly.campaign = latest.campaign;
     if (storyChanged) game.viewedScene = game.scenes.active?.id;
     revision = latest.revision;
     game.refresh?.();
@@ -530,7 +530,7 @@ export function bindWorld(initial, request) {
     }
     status.classList.remove('error');
     status.textContent = '已同步';
-    Hooks.callAll('linsheWorldSync', revision);
+    Hooks.callAll('neighborlyWorldSync', revision);
   });
   game.settings = {
     get storage() {

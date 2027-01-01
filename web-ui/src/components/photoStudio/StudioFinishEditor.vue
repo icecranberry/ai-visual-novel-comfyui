@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal :model-value="modelValue" title="相片装裱" variant="film" full panel-class="studio-finish-panel" body-class="modal-workspace-body" :transition-ms="300" :close-disabled="busy" :suspended="lightboxOpen" @update:model-value="$emit('update:modelValue', $event)" @after-leave="releasePreview">
+  <neighborly-modal :model-value="modelValue" title="相片装裱" variant="film" full panel-class="studio-finish-panel" body-class="modal-workspace-body" :transition-ms="300" :close-disabled="busy" :suspended="lightboxOpen" @update:model-value="$emit('update:modelValue', $event)" @after-leave="releasePreview">
     <template #title><div class="finish-heading"><h3 class="finish-title"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 3h26v26H3zM8 8h16v13H8zM7 25h10M21 25h4" /></svg>暗房装裱</h3><span class="finish-status" role="status">{{ loading ? '正在读取原片…' : busy ? '正在处理…' : dirty ? '未保存' : finish ? '已保存成品' : '原片保留' }}</span></div></template>
     <template #close="{ close, disabled }"><studio-button variant="icon-plain" :disabled="disabled" aria-label="关闭装裱" @click="close()"><svg class="finish-close-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19" /></svg></studio-button></template>
     <div class="finish-workspace">
@@ -66,14 +66,14 @@
       <studio-button variant="primary" :disabled="!rendered || loading || rendering || busy" :loading="action === 'save'" @click="save">应用特效</studio-button>
       </div>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
   <Teleport to="body"><div style="--vel-z-index: 16000"><ImageLightbox :visible="lightboxOpen" :imgs="lightboxImages" :prompt-editable="false" :show-download="true" :show-regenerate="false" :show-upscale="false" :show-delete="false" @hide="closeLightbox" /></div></Teleport>
 </template>
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { uiText, useDisplayMessage } from '../../i18n/display.js'
-import LinsheModal from '../ui/LinsheModal.vue'
+import NeighborlyModal from '../ui/NeighborlyModal.vue'
 import StudioButton from './StudioButton.vue'
 import StudioFilterOptions from './StudioFilterOptions.vue'
 import StudioInput from './StudioInput.vue'

@@ -8,14 +8,14 @@
           @choose="choose" />
       </div>
       <div v-if="hasPrevious" class="flip previous">
-        <linshe-button variant="icon" size="sm" tone="surface" aria-label="上一组角色" @click="slide(-1)">
+        <neighborly-button variant="icon" size="sm" tone="surface" aria-label="上一组角色" @click="slide(-1)">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>
-        </linshe-button>
+        </neighborly-button>
       </div>
       <div v-if="hasNext" class="flip next">
-        <linshe-button variant="icon" size="sm" tone="surface" aria-label="下一组角色" @click="slide(1)">
+        <neighborly-button variant="icon" size="sm" tone="surface" aria-label="下一组角色" @click="slide(1)">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg>
-        </linshe-button>
+        </neighborly-button>
       </div>
     </div>
     <div class="find" role="button" tabindex="0" aria-label="找角色" aria-haspopup="dialog"
@@ -29,14 +29,14 @@
       找角色
     </div>
   </nav>
-  <linshe-modal v-model="open" title="选择角色" wide :transition-ms="300" @after-leave="query = ''">
+  <neighborly-modal v-model="open" title="选择角色" wide :transition-ms="300" @after-leave="query = ''">
     <template #header-extra>
       <span class="modal-header-stat">共 <b class="modal-header-stat-value">{{ matches.length }}</b></span>
     </template>
     <template #body-header>
       <div class="search">
-        <linshe-input v-model="query" placeholder="搜索角色名字" aria-label="搜索角色名字" @keydown.enter="pickFirst" />
-        <linshe-button v-if="query" size="sm" variant="link" @click="query = ''">清空</linshe-button>
+        <neighborly-input v-model="query" placeholder="搜索角色名字" aria-label="搜索角色名字" @keydown.enter="pickFirst" />
+        <neighborly-button v-if="query" size="sm" variant="link" @click="query = ''">清空</neighborly-button>
       </div>
     </template>
     <div ref="directory" class="directory">
@@ -44,15 +44,15 @@
       <LifeJournalAvatar v-for="actor in matches" :key="actor.id" :actor="actor" :active="selected === actor.id" @choose="choose" />
       <p v-if="keyword && !matches.length" class="no-match" role="status">没找到这位角色，换个名字试试。</p>
     </div>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { pageOnWheel } from '../utils/horizontalScroll.js'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheInput from './ui/LinsheInput.vue'
-import LinsheModal from './ui/LinsheModal.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
 import LifeJournalAvatar from './LifeJournalAvatar.vue'
 
 const props = defineProps({ actors: { type: Array, required: true }, selected: Number })

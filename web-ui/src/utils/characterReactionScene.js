@@ -13,7 +13,7 @@
  * 角色通知卡片自身用 data-ct-card 标记并排除。
  */
 const OVERLAY_SELECTORS = [
-  '.linshe-modal-overlay',             // 统一弹窗
+  '.neighborly-modal-overlay',             // 统一弹窗
   '.modal-overlay',                    // 页面自有遮罩面板
   '.iet-modal',                        // 图片编辑任务全屏对比
   '.vel-modal',                        // 图片灯箱（右侧操作栏与通知卡片同侧）

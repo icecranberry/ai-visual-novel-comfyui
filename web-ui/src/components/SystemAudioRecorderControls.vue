@@ -6,16 +6,16 @@
     <p v-if="state.error" role="alert">{{ state.error }}</p>
     <VoiceAudioPlayer v-if="audioUrl" :src="audioUrl" label="录制原音试听" @play="$emit('play', $event.target)" />
     <div class="recorder-actions">
-      <linshe-button v-if="!active" variant="primary" :disabled="!supported" @click="$emit('start')">{{ audioUrl ? '重新录制' : '开始录制' }}</linshe-button>
-      <linshe-button v-else variant="danger" :disabled="state.phase === 'stopping'" @click="$emit('stop')">{{ state.phase === 'requesting' ? '取消等待' : '停止录制' }}</linshe-button>
-      <linshe-button v-if="audioUrl && !active" @click="$emit('use')">使用这段录音</linshe-button>
+      <neighborly-button v-if="!active" variant="primary" :disabled="!supported" @click="$emit('start')">{{ audioUrl ? '重新录制' : '开始录制' }}</neighborly-button>
+      <neighborly-button v-else variant="danger" :disabled="state.phase === 'stopping'" @click="$emit('stop')">{{ state.phase === 'requesting' ? '取消等待' : '停止录制' }}</neighborly-button>
+      <neighborly-button v-if="audioUrl && !active" @click="$emit('use')">使用这段录音</neighborly-button>
     </div>
     <p class="recorder-hint">最长录制 119 秒后自动停止。关闭录音窗即停止采集；录好后可继续裁剪，建议保留 6～12 秒单人对白，无需填写参考台词。</p>
   </div>
 </template>
 <script setup>
 import { computed } from 'vue'
-import LinsheButton from './ui/LinsheButton.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 import VoiceAudioPlayer from './VoiceAudioPlayer.vue'
 const props = defineProps({ state: Object, audioUrl: String, supported: Boolean })
 defineEmits(['start', 'stop', 'use', 'play'])

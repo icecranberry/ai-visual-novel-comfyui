@@ -43,7 +43,7 @@ galgame-with-comfyUI/
     └── src/
         └── views/
             ├── GameCenter.vue        # 游戏中心（官方库、社区工坊、Zip 导入）
-            └── GamePlayer.vue        # 独立游戏宿主容器（iframe + LinSheGameSDK 桥接）
+            └── GamePlayer.vue        # 独立游戏宿主容器（iframe + NeighborlyGameSDK 桥接）
 
 ```
 
@@ -201,7 +201,7 @@ galgame-with-comfyUI/
 | `GET/POST/DELETE` | `/api/games/:gameId/sessions/*` | 游戏存档的读取、保存与删除 | 
 | `ALL` | `/api/games/:gameId/ext/*` | 转发至游戏自带 `serverEntry` 注册的扩展路由 | 
 
-## 五、 前端宿主与 `LinSheGameSDK`（`web-ui`）
+## 五、 前端宿主与 `NeighborlyGameSDK`（`web-ui`）
 
 1. **宿主容器（`GamePlayer.vue`）**：
 
@@ -209,9 +209,9 @@ galgame-with-comfyUI/
 
    * 使用 `<iframe :src="gameEntryUrl" />` 挂载游戏独立前端，**主站 CSS 与 `linshe-` 组件样式不会渗透进 `iframe`**，游戏可完全自由发挥 UI 风格。
 
-2. **`LinSheGameSDK` 通信协议**：
+2. **`NeighborlyGameSDK` 通信协议**：
 
-   * 宿主通过 `window.addEventListener('message', ...)` 监听来自 `iframe` 的 RPC 请求，游戏包内只需引入宿主注入或随 SDK 提供的轻量 `linshe-game-sdk.js`：
+   * 宿主通过 `window.addEventListener('message', ...)` 监听来自 `iframe` 的 RPC 请求，游戏包内只需引入宿主注入或随 SDK 提供的轻量 `neighborly-game-sdk.js`：
 
      * `sdk.bridge.call(toolName, args)`
 
@@ -243,7 +243,7 @@ galgame-with-comfyUI/
 
 ### 6.2 轻量化 CoC 数据模型
 
-角色关联遵循开发指南的[角色姓名匹配](linshe_community_game_guide.md#34-角色姓名匹配)。调查员卡、主持人、NPC、游戏请求、工具回执和存档统一使用本局内唯一的姓名。场景、线索和道具继续保留各自的编号。
+角色关联遵循开发指南的[角色姓名匹配](neighborly_community_game_guide.md#34-角色姓名匹配)。调查员卡、主持人、NPC、游戏请求、工具回执和存档统一使用本局内唯一的姓名。场景、线索和道具继续保留各自的编号。
 
 1. **调查员卡（`Investigator`）**：
 
@@ -348,7 +348,7 @@ galgame-with-comfyUI/
 
 1. **Stage 1（后端底座）**：实现 `installed_games` / `game_sessions` SQLite 表、`gameManager.js`（扫描、校验、插件加载与错误隔离）、`gameBridge.js`（复用神说只读工具并过滤密钥），以及生图服务的 `outputScope: 'game'` 落盘改造。
 
-2. **Stage 2（导入与前端宿主）**：实现 `gameImporter.js`（GitHub Topic `linshe-game` 抓取与 TTL 缓存、GitHub 默认分支浅克隆、本地 ZIP 导入）、`GameCenter.vue`、`GamePlayer.vue` 与 `LinSheGameSDK`。
+2. **Stage 2（导入与前端宿主）**：实现 `gameImporter.js`（GitHub Topic `linshe-game` 抓取与 TTL 缓存、GitHub 默认分支浅克隆、本地 ZIP 导入）、`GameCenter.vue`、`GamePlayer.vue` 与 `NeighborlyGameSDK`。
 
 3. **Stage 3（跑团后端插件）**：编写 `games/official/trpg-simulator/server/index.mjs`（D100 规则引擎、三层上下文、分段批处理、KP Agent Tools、外部剧本解析器、幕间摘要、异步生图触发）。
 

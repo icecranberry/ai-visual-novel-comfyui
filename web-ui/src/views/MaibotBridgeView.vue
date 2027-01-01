@@ -14,7 +14,7 @@
         <h3>连接设置</h3>
         <label class="fl" for="webui-token">MaiBot WebUI Token</label>
         <div class="token-field">
-          <linshe-input
+          <neighborly-input
             id="webui-token"
             v-model.trim="webuiToken"
             :type="showWebuiToken ? 'text' : 'password'"
@@ -23,7 +23,7 @@
             @change="saveSettings"
             @keyup.enter="saveSettings"
           />
-          <linshe-button
+          <neighborly-button
             variant="icon"
             size="sm"
             class="token-toggle"
@@ -33,7 +33,7 @@
           >
             <svg v-if="showWebuiToken" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
             <svg v-else viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
-          </linshe-button>
+          </neighborly-button>
         </div>
         <div class="admin-links">
           <span class="admin-links-title">后台入口</span>
@@ -74,7 +74,7 @@
       <section class="card plugin-config-card">
         <h3>插件配置</h3>
         <div class="memory-check">
-          <linshe-switch id="maibot-memoryCuration" v-model="memoryCuration" @change="savePluginConfig" />
+          <neighborly-switch id="maibot-memoryCuration" v-model="memoryCuration" @change="savePluginConfig" />
           <label for="maibot-memoryCuration" class="memory-check-copy">
             <span class="memory-check-title">启用对话记忆摘要（同步回邻舍）</span>
             <span class="memory-check-desc">每 40 句真实聊天内容整理一份摘要，注入 MaiBot 主聊天流历史，并同步回邻舍；关闭后不再整理，并删除已保存的记忆摘要。</span>
@@ -82,7 +82,7 @@
         </div>
 
         <div class="memory-check">
-          <linshe-switch id="maibot-permanentConfigWrite" v-model="permanentConfigWrite" @change="savePluginConfig" />
+          <neighborly-switch id="maibot-permanentConfigWrite" v-model="permanentConfigWrite" @change="savePluginConfig" />
           <label for="maibot-permanentConfigWrite" class="memory-check-copy">
             <span class="memory-check-title">永久写入MaiBot配置代替临时覆盖</span>
             <span class="memory-check-desc">不再只是临时桥接配置，而是直接写入 MaiBot 的 bot_config.toml（含机器人昵称）；勾选后 MaiBot 单独启动也能使用邻舍人物卡。</span>
@@ -90,7 +90,7 @@
         </div>
 
         <label class="fl" for="character-select">注入角色</label>
-        <linshe-select
+        <neighborly-select
           id="character-select"
           v-model="characterName"
           class="mb-select"
@@ -107,9 +107,9 @@
           <div class="advanced-body">
 
             <label class="fl" for="poll-interval">生图任务轮询间隔（秒）</label>
-            <linshe-input id="poll-interval" v-model.number="pollInterval" type="number" class="fi" min="0.5" step="0.5" @change="savePluginConfig" />
+            <neighborly-input id="poll-interval" v-model.number="pollInterval" type="number" class="fi" min="0.5" step="0.5" @change="savePluginConfig" />
             <label class="fl" for="poll-timeout">生图任务轮询超时（秒）</label>
-            <linshe-input id="poll-timeout" v-model.number="pollTimeout" type="number" class="fi" min="10" step="10" @change="savePluginConfig" />
+            <neighborly-input id="poll-timeout" v-model.number="pollTimeout" type="number" class="fi" min="10" step="10" @change="savePluginConfig" />
           </div>
         </details>
       </section>
@@ -126,19 +126,19 @@
       <div class="persona-grid">
         <div class="persona-main">
           <label class="fl" for="base-prompt-input">人格卡片</label>
-          <linshe-input id="base-prompt-input" type="textarea" v-model="basePromptInput" class="fi persona-textarea" rows="22" />
+          <neighborly-input id="base-prompt-input" type="textarea" v-model="basePromptInput" class="fi persona-textarea" rows="22" />
         </div>
         <div class="persona-side">
           <label class="fl" for="reply-style-input">表达风格</label>
-          <linshe-input id="reply-style-input" type="textarea" :model-value="autoDeriving ? $ui('正在自动提炼表达风格…') : deriving ? $ui('正在提炼表达风格…') : replyStyleInput" :readonly="autoDeriving || deriving" @update:model-value="replyStyleInput = $event" class="fi persona-textarea-sm" rows="6" />
+          <neighborly-input id="reply-style-input" type="textarea" :model-value="autoDeriving ? $ui('正在自动提炼表达风格…') : deriving ? $ui('正在提炼表达风格…') : replyStyleInput" :readonly="autoDeriving || deriving" @update:model-value="replyStyleInput = $event" class="fi persona-textarea-sm" rows="6" />
           <label class="fl" for="behavior-style-input">行为风格</label>
-          <linshe-input id="behavior-style-input" type="textarea" :model-value="autoDeriving ? $ui('正在自动提炼行为风格…') : deriving ? $ui('正在提炼行为风格…') : behaviorStyleInput" :readonly="autoDeriving || deriving" @update:model-value="behaviorStyleInput = $event" class="fi persona-textarea-sm" rows="6" />
+          <neighborly-input id="behavior-style-input" type="textarea" :model-value="autoDeriving ? $ui('正在自动提炼行为风格…') : deriving ? $ui('正在提炼行为风格…') : behaviorStyleInput" :readonly="autoDeriving || deriving" @update:model-value="behaviorStyleInput = $event" class="fi persona-textarea-sm" rows="6" />
         </div>
       </div>
       <div class="card-actions">
-        <linshe-button variant="secondary" :disabled="refreshingPersona || autoDeriving || deriving" @click="refreshPersona">{{ refreshingPersona ? '更新中…' : '更新人格' }}</linshe-button>
-        <linshe-button variant="secondary" :disabled="deriving || autoDeriving || savingPersona || refreshingPersona" @click="derive">{{ deriving ? '提炼中…' : '重新提炼风格' }}</linshe-button>
-        <linshe-button variant="primary" :disabled="savingPersona || autoDeriving || deriving" @click="savePersona">{{ savingPersona ? '保存中…' : '保存' }}</linshe-button>
+        <neighborly-button variant="secondary" :disabled="refreshingPersona || autoDeriving || deriving" @click="refreshPersona">{{ refreshingPersona ? '更新中…' : '更新人格' }}</neighborly-button>
+        <neighborly-button variant="secondary" :disabled="deriving || autoDeriving || savingPersona || refreshingPersona" @click="derive">{{ deriving ? '提炼中…' : '重新提炼风格' }}</neighborly-button>
+        <neighborly-button variant="primary" :disabled="savingPersona || autoDeriving || deriving" @click="savePersona">{{ savingPersona ? '保存中…' : '保存' }}</neighborly-button>
       </div>
       </section>
 
@@ -148,7 +148,7 @@
       <p class="fd hint-line">只保留一份最新记忆，插件注入时也只带回去这一条；这里直接展示最近更新的一份，无需手动查询。</p>
       <div class="memory-box" :class="{ empty: !memoryContent }">{{ memoryContent || '（暂无记忆整理）' }}<div v-if="memoryContent && memoryUpdatedAt" class="fd">{{ $ui('更新于 {0}', [memoryDate]) }}</div></div>
       <div class="card-actions">
-        <linshe-button variant="danger" :disabled="!latestMemorySessionId || deletingMemory" @click="deleteMemory">{{ deletingMemory ? '删除中…' : '删除该记忆摘要' }}</linshe-button>
+        <neighborly-button variant="danger" :disabled="!latestMemorySessionId || deletingMemory" @click="deleteMemory">{{ deletingMemory ? '删除中…' : '删除该记忆摘要' }}</neighborly-button>
       </div>
       </section>
     </div>
@@ -160,10 +160,10 @@ import { uiText } from '../i18n/display.js'
 import { locale } from '../i18n/index.js'
 import { computed, inject, onMounted, reactive, ref } from 'vue'
 import SettingsBackButton from '../components/SettingsBackButton.vue'
-import LinsheSwitch from '../components/ui/LinsheSwitch.vue'
-import LinsheSelect from '../components/ui/LinsheSelect.vue'
-import LinsheButton from '../components/ui/LinsheButton.vue'
-import LinsheInput from '../components/ui/LinsheInput.vue'
+import NeighborlySwitch from '../components/ui/NeighborlySwitch.vue'
+import NeighborlySelect from '../components/ui/NeighborlySelect.vue'
+import NeighborlyButton from '../components/ui/NeighborlyButton.vue'
+import NeighborlyInput from '../components/ui/NeighborlyInput.vue'
 import {
   maibotDeleteLatestMemory,
   maibotDeriveStyle,

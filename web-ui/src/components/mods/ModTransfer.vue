@@ -1,9 +1,9 @@
 <template>
-  <linshe-button variant="primary" :size="isMobile ? 'sm' : 'md'" :disabled="disabled || busy" title="也可以把文件直接拖到管理页" @click="start(true)">
+  <neighborly-button variant="primary" :size="isMobile ? 'sm' : 'md'" :disabled="disabled || busy" title="也可以把文件直接拖到管理页" @click="start(true)">
     <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-5 5 5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>
     导入 Mod
-  </linshe-button>
-  <linshe-modal v-model="open" :title="title" wide :close-disabled="busy && !reading" @after-leave="reset">
+  </neighborly-button>
+  <neighborly-modal v-model="open" :title="title" wide :close-disabled="busy && !reading" @after-leave="reset">
     <div class="transfer" @dragover.prevent @drop.stop.prevent="drop">
       <p v-if="local && !catalog && busy" role="status">正在核对本地文件…</p>
       <template v-else-if="repository">
@@ -18,20 +18,20 @@
         </template>
       </template>
       <div v-else-if="incoming && !local" class="line">
-        <linshe-button :disabled="busy" @click="choose">选择文件</linshe-button>
+        <neighborly-button :disabled="busy" @click="choose">选择文件</neighborly-button>
         <span>{{ files.length ? $ui('已选 {0} 个文件', [files.length]) : '拖入内容包、扩展或组合 ZIP，可多选。' }}</span>
-        <linshe-button v-if="!files.length" :disabled="busy" size="sm" variant="link" @click="legacy">逐项查看内容补丁</linshe-button>
+        <neighborly-button v-if="!files.length" :disabled="busy" size="sm" variant="link" @click="legacy">逐项查看内容补丁</neighborly-button>
       </div>
-      <linshe-tabs v-else-if="!incoming && rows.length" v-model="mode" size="sm" :stack-below="356" :options="modes" aria-label="导出用途" :disabled="busy" />
+      <neighborly-tabs v-else-if="!incoming && rows.length" v-model="mode" size="sm" :stack-below="356" :options="modes" aria-label="导出用途" :disabled="busy" />
       <form v-if="incoming && !files.length && !repository && !local" class="repository" @submit.prevent="readRepo">
-        <linshe-input ref="repoInput" v-model.trim="repo" :disabled="busy" aria-label="GitHub 仓库地址" placeholder="GitHub 仓库链接或 owner/repo" autocomplete="off" :maxlength="240" />
-        <linshe-button type="submit" :disabled="disabled || busy || !repo">读取仓库</linshe-button>
+        <neighborly-input ref="repoInput" v-model.trim="repo" :disabled="busy" aria-label="GitHub 仓库地址" placeholder="GitHub 仓库链接或 owner/repo" autocomplete="off" :maxlength="240" />
+        <neighborly-button type="submit" :disabled="disabled || busy || !repo">读取仓库</neighborly-button>
       </form>
       <template v-if="githubExport">
-        <linshe-input v-model.trim="releaseName" :disabled="busy" :maxlength="80" aria-label="工坊名称" placeholder="工坊名称（选填，默认取自所选 Mod）" />
-        <linshe-input v-model.trim="description" :disabled="busy" :maxlength="400" aria-label="工坊简介" placeholder="工坊简介（选填）" />
+        <neighborly-input v-model.trim="releaseName" :disabled="busy" :maxlength="80" aria-label="工坊名称" placeholder="工坊名称（选填，默认取自所选 Mod）" />
+        <neighborly-input v-model.trim="description" :disabled="busy" :maxlength="400" aria-label="工坊简介" placeholder="工坊简介（选填）" />
         <label class="line">
-          <linshe-switch aria-label="包含 NSFW 内容" :disabled="busy" :model-value="nsfw" @change="nsfw = $event" />
+          <neighborly-switch aria-label="包含 NSFW 内容" :disabled="busy" :model-value="nsfw" @change="nsfw = $event" />
           包含 NSFW 内容
         </label>
         <p class="hint">解压 ZIP 可得到 linshe-mod.json 和 mod.zip。仅生成文件，不会上传。</p>
@@ -44,28 +44,28 @@
       <template v-if="rows.length">
         <template v-if="incoming && !local && !personal && upgrades.length && !repository?.target">
           <label class="line">
-            <linshe-switch aria-label="仅更新已安装的 Mod" :model-value="updateOnly" :disabled="busy" @change="selectUpdates" />
+            <neighborly-switch aria-label="仅更新已安装的 Mod" :model-value="updateOnly" :disabled="busy" @change="selectUpdates" />
             {{ $ui('仅更新已安装、内容有变化的 Mod（{0}）', [upgrades.length]) }}
           </label>
           <p v-if="updateOnly" class="hint">保留原顺序、开关和仍可用的字段选择。也会列出同版本不同内容或较旧的包，请核对版本和摘要。</p>
           <p v-if="updateOnly && entries.length > upgrades.length" class="hint">{{ $ui('关闭「仅更新」可查看同一包中的其余 {0} 项。', [entries.length - upgrades.length]) }}</p>
         </template>
         <p v-else-if="repository?.target && updateOnly" class="hint">仅更新此项，保留本机顺序、开关与字段选择。请核对版本和摘要。</p>
-        <linshe-input
+        <neighborly-input
           v-if="rows.length > 5" v-model="search" aria-label="搜索待选 Mod" type="search"
           placeholder="搜索名称、功能、类型或 ID"
         />
         <div v-if="!local" class="line">
           <strong>已选 {{ selected.length }} / {{ rows.length }}</strong>
-          <linshe-button variant="link" size="sm" :disabled="busy" @click="all(true)">全选</linshe-button>
-          <linshe-button variant="link" size="sm" :disabled="busy" @click="all(false)">清空</linshe-button>
-          <linshe-button v-if="!incoming" variant="link" size="sm" :disabled="busy" @click="running">仅运行中</linshe-button>
-          <linshe-button v-if="search.trim()" variant="link" size="sm" :disabled="busy || !matched.length" @click="onlyMatches">只选匹配项（{{ matched.length }}）</linshe-button>
+          <neighborly-button variant="link" size="sm" :disabled="busy" @click="all(true)">全选</neighborly-button>
+          <neighborly-button variant="link" size="sm" :disabled="busy" @click="all(false)">清空</neighborly-button>
+          <neighborly-button v-if="!incoming" variant="link" size="sm" :disabled="busy" @click="running">仅运行中</neighborly-button>
+          <neighborly-button v-if="search.trim()" variant="link" size="sm" :disabled="busy || !matched.length" @click="onlyMatches">只选匹配项（{{ matched.length }}）</neighborly-button>
         </div>
         <div class="list">
           <p v-if="hidden" class="warn">
             {{ $ui('已选中 {0} 个搜索结果以外的 Mod。', [hidden]) }}
-            <linshe-button variant="link" size="sm" @click="search = ''">查看全部</linshe-button>
+            <neighborly-button variant="link" size="sm" @click="search = ''">查看全部</neighborly-button>
           </p>
           <p v-if="!matched.length" class="hint">没有匹配的 Mod。搜索不会清除已有选择。</p>
           <article v-for="row in matched" :key="key(row)" :class="{ dim: !selected.includes(key(row)) }">
@@ -76,7 +76,7 @@
               <small v-else>{{ row.active ? '运行中' : '未运行' }}</small>
               <small v-if="row.conflict" class="warn">{{ modReason(row.conflict) }}</small>
             </div>
-            <linshe-switch v-if="!local" :aria-label="$ui('选择{0}', [row.name])" :disabled="busy || !selectable(row)" :model-value="selected.includes(key(row))" @change="pick(row, $event)" />
+            <neighborly-switch v-if="!local" :aria-label="$ui('选择{0}', [row.name])" :disabled="busy || !selectable(row)" :model-value="selected.includes(key(row))" @change="pick(row, $event)" />
             <details>
               <summary>{{ row.id }}{{ required(row) }}</summary>
               <p v-if="row.description">{{ row.description }}</p>
@@ -88,23 +88,23 @@
         <p v-if="missing.length" class="warn">{{ $ui('未包含的前置 {0}。依赖包需在目标端启用。', [modList(missing)]) }}</p>
         <template v-if="incoming">
           <label v-if="personal && picked.some(row => row.hasLore)" class="line">
-            <linshe-switch aria-label="恢复世界观绑定和词条选择" :model-value="restoreWorld" :disabled="busy" @change="restoreWorld = $event" />
+            <neighborly-switch aria-label="恢复世界观绑定和词条选择" :model-value="restoreWorld" :disabled="busy" @change="restoreWorld = $event" />
             恢复世界观绑定和词条选择，覆盖所选内容包的本机设置
           </label>
           <label v-if="hasSettings" class="line">
-            <linshe-switch aria-label="恢复个人偏好" :model-value="restore" :disabled="busy" @change="restore = $event" />
+            <neighborly-switch aria-label="恢复个人偏好" :model-value="restore" :disabled="busy" @change="restore = $event" />
             恢复个人偏好
           </label>
           <template v-if="hasSettings && restore">
-            <linshe-tabs v-model="settingsMode" size="sm" :stack-below="368" :options="strategies" aria-label="扩展偏好合并方式" :disabled="busy" />
+            <neighborly-tabs v-model="settingsMode" size="sm" :stack-below="368" :options="strategies" aria-label="扩展偏好合并方式" :disabled="busy" />
             <p :class="settingsMode === 'replace' ? 'warn' : 'hint'">{{ strategies.find(s => s.value === settingsMode).note }}</p>
           </template>
           <label v-if="!local && !updateOnly && selected.length" class="line">
-            <linshe-switch aria-label="仅安装" :model-value="installOnly" :disabled="busy" @change="installOnly = $event" />
+            <neighborly-switch aria-label="仅安装" :model-value="installOnly" :disabled="busy" @change="installOnly = $event" />
             仅安装，保持这些内容和新扩展停用
           </label>
           <label v-if="!local && !updateOnly && selected.some(id => id.startsWith('content:'))" class="line">
-            <linshe-switch aria-label="停用未选中的内容包" :model-value="suspendOthers" :disabled="busy" @change="suspendOthers = $event" />
+            <neighborly-switch aria-label="停用未选中的内容包" :model-value="suspendOthers" :disabled="busy" @change="suspendOthers = $event" />
             停用本机其他内容包
           </label>
           <div v-if="plan" ref="previewBox" class="result" aria-live="polite" tabindex="-1">
@@ -144,35 +144,35 @@
           </div>
         </template>
         <label v-else-if="!personal && !githubExport && selected.length === 1" class="line">
-          <linshe-switch aria-label="导出独立包" :model-value="single" :disabled="busy" @change="single = $event" />
+          <neighborly-switch aria-label="导出独立包" :model-value="single" :disabled="busy" @change="single = $event" />
           导出独立 ZIP，不带当前组合开关与字段选择
         </label>
       </template>
       <p v-if="error" ref="errorBox" class="warn" role="alert">{{ error }}</p>
     </div>
     <template #footer>
-      <linshe-button :disabled="busy && !reading" @click="open = false">{{ repository && !busy && !selected.length ? '关闭' : '取消' }}</linshe-button>
-      <linshe-button v-if="!incoming" variant="primary" :disabled="busy || !selected.length" :loading="busy" @click="download">{{ githubExport ? '下载仓库文件' : '下载 ZIP' }}</linshe-button>
-      <linshe-button v-else-if="!plan && (!repository || rows.some(selectable))" variant="primary" :disabled="busy || !selected.length" :loading="busy" @click="preview">预览导入</linshe-button>
-      <linshe-button v-else-if="plan?.stops.length" variant="primary" :disabled="busy" :loading="busy" @click="pauseAndPreview">
+      <neighborly-button :disabled="busy && !reading" @click="open = false">{{ repository && !busy && !selected.length ? '关闭' : '取消' }}</neighborly-button>
+      <neighborly-button v-if="!incoming" variant="primary" :disabled="busy || !selected.length" :loading="busy" @click="download">{{ githubExport ? '下载仓库文件' : '下载 ZIP' }}</neighborly-button>
+      <neighborly-button v-else-if="!plan && (!repository || rows.some(selectable))" variant="primary" :disabled="busy || !selected.length" :loading="busy" @click="preview">预览导入</neighborly-button>
+      <neighborly-button v-else-if="plan?.stops.length" variant="primary" :disabled="busy" :loading="busy" @click="pauseAndPreview">
         停用 {{ plan.stops.length }} 个并重新预览
-      </linshe-button>
-      <linshe-button v-else-if="plan" variant="primary" :disabled="busy || !changed" :loading="busy" @click="apply">
+      </neighborly-button>
+      <neighborly-button v-else-if="plan" variant="primary" :disabled="busy || !changed" :loading="busy" @click="apply">
         {{ installLabel }}
-      </linshe-button>
+      </neighborly-button>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
 import { uiText } from '../../i18n/display.js'
 import { modList, modReason } from '../../i18n/mods.js'
 import { computed, inject, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
-import LinsheButton from '../ui/LinsheButton.vue'
-import LinsheModal from '../ui/LinsheModal.vue'
-import LinsheSwitch from '../ui/LinsheSwitch.vue'
-import LinsheTabs from '../ui/LinsheTabs.vue'
-import LinsheInput from '../ui/LinsheInput.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
+import NeighborlyModal from '../ui/NeighborlyModal.vue'
+import NeighborlySwitch from '../ui/NeighborlySwitch.vue'
+import NeighborlyTabs from '../ui/NeighborlyTabs.vue'
+import NeighborlyInput from '../ui/NeighborlyInput.vue'
 import { useModSearch } from './modSearch.js'
 import { extensionPermissions, extensionParts } from './extensionInfo.js'
 import ModGithubSource from './ModGithubSource.vue'
@@ -439,7 +439,7 @@ function download() {
     const { revision, codeRevision } = catalog.value
     const individual = !personal.value && single.value && selected.value.length === 1
     const release = githubExport.value ? { github: true, name: releaseName.value, description: description.value, nsfw: nsfw.value } : {}
-    const name = githubExport.value ? 'linshe-github' : individual ? picked.value[0].id : personal.value ? 'linshe-private-mods' : 'linshe-mods'
+    const name = githubExport.value ? 'neighborly-github' : individual ? picked.value[0].id : personal.value ? 'neighborly-private-mods' : 'neighborly-mods'
     await api.downloadTransfer({ ...release, personal: personal.value, single: individual, revision, codeRevision,
       content: ids('content'), code: ids('code') }, name + '.zip')
     open.value = false

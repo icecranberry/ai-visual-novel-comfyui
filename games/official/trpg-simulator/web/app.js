@@ -1,6 +1,6 @@
 /* Independent game frontend. Campaign state lives in SDK saves. */
 (() => {
-  const sdk = window.LinSheGameSDK, root = document.getElementById('app'), dialog = document.getElementById('drawer');
+  const sdk = window.NeighborlyGameSDK, root = document.getElementById('app'), dialog = document.getElementById('drawer');
   let pictureTriggerId = '';
   const audio = new window.TrpgAudioManager(sdk?.trpgAudio);
   let closeAudioControls;

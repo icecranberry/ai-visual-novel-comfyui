@@ -57,7 +57,7 @@ export function useGodAngelMedia(props, publish, { dirty = ref(false), confirm =
   }
   watch(() => props.visible, visible => { if (visible) { error.value = ''; standingSceneIndex.value = 0; void refreshMedia() } else { ++mediaRequest; avatarOpen.value = false; peekOpen.value = false; lightboxVisible.value = false } }, { immediate: true })
   watch(() => props.visible && jobs.value.some(j => j.status === 'running'), (running, _, onCleanup) => { if (!running) return; const timer = setInterval(refreshMedia, 1500); onCleanup(() => clearInterval(timer)) })
-  // The picker and film close through LinsheModal. Only the standalone lightbox
+  // The picker and film close through NeighborlyModal. Only the standalone lightbox
   // needs to keep this Escape out of the underlying profile or schedule drawer.
   function nestedEscape(event) {
     if (event.key !== 'Escape' || event.isComposing || !props.visible || !lightboxVisible.value) return

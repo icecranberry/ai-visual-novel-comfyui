@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_title" translatable="false">Linshe Global</string>
+    <string name="app_title">Neighborly.EXE</string>
     <string name="welcome_title" translatable="false">@string/app_title</string>
     <string name="url_hint" translatable="false">http://192.168.x.x:3099</string>
 
@@ -8,7 +8,7 @@
     <string name="section_server">Server address</string>
     <string name="swipe_hint">Swipe up to open</string>
     <string name="url_empty_hint">Enter a server address first.</string>
-    <string name="exit_confirm">Exit Linshe Global?</string>
+    <string name="exit_confirm">Exit Neighborly.EXE?</string>
     <string name="exit">Exit</string>
     <string name="change_url">Change address</string>
     <string name="cancel">Cancel</string>
@@ -19,10 +19,10 @@
     <string name="notify_group">Group messages</string>
     <string name="notify_mailbox">Letters</string>
     <string name="notify_events">Event updates</string>
-    <string name="notify_system_hint">You can change each category later in the system notification settings for Linshe Global.</string>
+    <string name="notify_system_hint">You can change each category later in the system notification settings for Neighborly.EXE.</string>
     <string name="hide_service_notify">Hide the ongoing connection notification →</string>
     <string name="battery_callout_title">Keep notifications on when locked</string>
-    <string name="battery_callout_text">Allow unrestricted background use for Linshe Global in system settings. Enable auto-start if your phone offers it.</string>
+    <string name="battery_callout_text">Allow unrestricted background use for Neighborly.EXE in system settings. Enable auto-start if your phone offers it.</string>
     <string name="battery_go">Open app settings →</string>
     <string name="service_channel">Background connection</string>
     <string name="service_description">Keeps notifications connected. You can hide this alert and still receive messages.</string>
@@ -32,7 +32,7 @@
     <string name="group_description">Group messages and new groups</string>
     <string name="mailbox_description">New replies by mail</string>
     <string name="events_description">New events and progress</string>
-    <string name="service_running">Linshe Global notifications are active</string>
+    <string name="service_running">Neighborly.EXE notifications are active</string>
     <string name="new_message">New message</string>
     <string name="message_received">You received a message.</string>
     <string name="new_post">New post</string>
@@ -51,7 +51,7 @@
     <string name="new_event">New event</string>
     <string name="event_end">Event ended</string>
     <string name="event_expired">Event expired</string>
-    <string name="album_saved">Saved to the Linshe Global album.</string>
+    <string name="album_saved">Saved to the Neighborly.EXE album.</string>
     <string name="save_error">Could not save the image</string>
     <string name="save_reason">Could not save the image: %1$s</string>
     <string name="album_denied">Image not saved. Allow access to photos in system settings and try again.</string>

@@ -1,7 +1,7 @@
 <template>
-  <linshe-modal :model-value="modelValue" :title="title ?? $ui('背景取景')" wide :transition-ms="300" @update:model-value="close">
+  <neighborly-modal :model-value="modelValue" :title="title ?? $ui('背景取景')" wide :transition-ms="300" @update:model-value="close">
     <div class="bg-crop-editor">
-      <linshe-tabs v-model="ratio" size="sm" :disabled="saving" :options="ratios" aria-label="背景裁剪比例" />
+      <neighborly-tabs v-model="ratio" size="sm" :disabled="saving" :options="ratios" aria-label="背景裁剪比例" />
       <p class="bg-crop-tip">拖动图片调整取景，滚轮或双指缩放。框内就是保存后的画面。</p>
       <div class="bg-crop-stage">
         <div ref="frame" class="bg-crop-frame" :class="{ 'is-saving': saving }" :style="{ aspectRatio: aspect, width: `min(100%, ${aspect * 420}px, ${aspect * 48}dvh)` }" tabindex="0" role="group" aria-label="背景取景，方向键移动，加减键缩放" @pointerdown="pointerDown" @pointermove="pointerMove" @pointerup="pointerEnd" @pointercancel="pointerEnd" @lostpointercapture="pointerEnd" @wheel.prevent="wheel" @keydown="keyMove">
@@ -11,26 +11,26 @@
         </div>
       </div>
       <div class="bg-crop-tools">
-        <linshe-button size="sm" variant="secondary" :disabled="!ready || saving || zoom <= 1" aria-label="缩小" @click="setZoom(zoom / 1.15)">−</linshe-button>
+        <neighborly-button size="sm" variant="secondary" :disabled="!ready || saving || zoom <= 1" aria-label="缩小" @click="setZoom(zoom / 1.15)">−</neighborly-button>
         <span>{{ Math.round(zoom * 100) }}%</span>
-        <linshe-button size="sm" variant="secondary" :disabled="!ready || saving || zoom >= 5" aria-label="放大" @click="setZoom(zoom * 1.15)">＋</linshe-button>
-        <linshe-button size="sm" variant="ghost" :disabled="saving" @click="reset">重置取景</linshe-button>
+        <neighborly-button size="sm" variant="secondary" :disabled="!ready || saving || zoom >= 5" aria-label="放大" @click="setZoom(zoom * 1.15)">＋</neighborly-button>
+        <neighborly-button size="sm" variant="ghost" :disabled="saving" @click="reset">重置取景</neighborly-button>
       </div>
       <p class="bg-crop-tip">默认匹配当前聊天窗口；其他屏幕比例可能会裁去部分边缘。</p>
       <p v-if="error && ready" class="bg-crop-error" role="alert">{{ $ui(error) }}</p>
     </div>
     <template #footer>
-      <linshe-button variant="ghost" :disabled="saving" @click="close">取消</linshe-button>
-      <linshe-button variant="primary" :disabled="!ready || saving" :loading="saving" @click="confirm">保存取景</linshe-button>
+      <neighborly-button variant="ghost" :disabled="saving" @click="close">取消</neighborly-button>
+      <neighborly-button variant="primary" :disabled="!ready || saving" :loading="saving" @click="confirm">保存取景</neighborly-button>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue'
-import LinsheModal from './ui/LinsheModal.vue'
-import LinsheTabs from './ui/LinsheTabs.vue'
-import LinsheButton from './ui/LinsheButton.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
+import NeighborlyTabs from './ui/NeighborlyTabs.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 import { backgroundCrop } from '../utils/backgroundCrop.js'
 
 const props = defineProps({ modelValue: Boolean, src: { type: String, default: '' }, title: String, aspectRatio: { type: Number, default: 16 / 9 }, saving: Boolean })

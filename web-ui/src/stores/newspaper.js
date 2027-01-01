@@ -1,3 +1,4 @@
+import { browserKey } from '../utils/browserKey.js'
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import * as api from '../api/index.js'
@@ -11,7 +12,7 @@ import * as api from '../api/index.js'
  */
 
 /** 已读期号日期（YYYY-MM-DD）：与历史版本同键，不要改 */
-const READ_KEY = 'linshe.newspaper.last_read'
+const READ_KEY = browserKey('.newspaper.last_read')
 /** 报纸一天一期，60s 一次足以在印出后亮起点（与 mailbox store 同频） */
 const POLL_INTERVAL_MS = 60000
 

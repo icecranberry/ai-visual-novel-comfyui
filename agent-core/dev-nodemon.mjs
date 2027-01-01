@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 import nodemon from 'nodemon';
 import { watchGameFiles } from '../scripts/lib/gameDevWatch.mjs';
 
-process.env.LINSHE_GAME_DEV = '1';
+process.env.NEIGHBORLY_GAME_DEV = '1';
 nodemon({ script: fileURLToPath(new URL('./app.js', import.meta.url)), watch: ['src', './app.js'], ext: 'js,mjs,json' });
 
 const stopWatching = watchGameFiles(changes => {

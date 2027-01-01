@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal :visible="modelValue" title="头像设置" wide :suspended="!!zoomSrc" :transition-ms="300" @close="close">
+  <neighborly-modal :visible="modelValue" title="头像设置" wide :suspended="!!zoomSrc" :transition-ms="300" @close="close">
     <div class="avatar-settings">
       <div class="avatar-intro">
         <div><h2>给路人一个独特的标记</h2><p>路人会随机选用库内头像，同一媒体里的同名路人保持一致。已有角色使用自己的头像。</p></div>
@@ -7,22 +7,22 @@
       </div>
       <section class="avatar-create" aria-labelledby="avatar-direction-label">
         <label id="avatar-direction-label" for="avatar-direction">生成方向 <span>· 可选</span></label>
-        <linshe-input id="avatar-direction" v-model="direction" type="textarea" :rows="3" maxlength="2000" placeholder="留空让灵感自由发挥；也可以写：复古像素、可爱小动物、风景、抽象图案……" :disabled="submitting || library.busy" />
+        <neighborly-input id="avatar-direction" v-model="direction" type="textarea" :rows="3" maxlength="2000" placeholder="留空让灵感自由发挥；也可以写：复古像素、可爱小动物、风景、抽象图案……" :disabled="submitting || library.busy" />
         <label for="avatar-artist">画师串</label>
-        <linshe-input id="avatar-artist" v-model="artist" maxlength="2000" placeholder="例如：@ebora；留空则不使用画师串" :disabled="submitting || library.busy" />
+        <neighborly-input id="avatar-artist" v-model="artist" maxlength="2000" placeholder="例如：@ebora；留空则不使用画师串" :disabled="submitting || library.busy" />
         <p class="avatar-hint">用于本批头像，生成后记住此设置；每套画面仍会探索不同的艺术风格。</p>
         <label for="avatar-count">{{ $ui('本次生成 {0} 张', [count]) }}</label>
-        <linshe-slider id="avatar-count" v-model="count" :min="10" :max="50" :step="10" :disabled="submitting || library.busy" :aria-valuetext="$ui('{0} 张', [count])" />
+        <neighborly-slider id="avatar-count" v-model="count" :min="10" :max="50" :step="10" :disabled="submitting || library.busy" :aria-valuetext="$ui('{0} 张', [count])" />
         <div class="avatar-count-range"><span>10 张</span><span>50 张</span></div>
         <div class="avatar-create-actions">
-          <linshe-button variant="primary" :loading="submitting || library.busy" :disabled="!loaded || !!loadError" @click="generate">
+          <neighborly-button variant="primary" :loading="submitting || library.busy" :disabled="!loaded || !!loadError" @click="generate">
             {{ library.busy ? '正在生成头像…' : '生成一批头像' }}
-          </linshe-button>
+          </neighborly-button>
           <span>共 {{ count }} 张，每套画面生成 1 张。关闭窗口后继续生成。</span>
         </div>
       </section>
       <p v-if="actionError" class="avatar-error" role="alert">{{ actionError }}</p>
-      <div v-if="loadError" class="avatar-error" role="alert">{{ loadError }} <linshe-button size="sm" @click="refresh">重新加载</linshe-button></div>
+      <div v-if="loadError" class="avatar-error" role="alert">{{ loadError }} <neighborly-button size="sm" @click="refresh">重新加载</neighborly-button></div>
       <p v-if="!loaded && !loadError" class="avatar-hint" role="status">正在读取头像库…</p>
       <Transition name="avatar-progress">
         <section v-if="library.progress" class="avatar-progress" aria-label="当前生成进度">
@@ -39,14 +39,14 @@
             <img :src="avatar.image" alt="路人头像" loading="lazy" />
           </div>
           <div class="avatar-remove" :class="{ 'is-removing': removingId === avatar.id }">
-            <linshe-button variant="icon" size="sm" title="移出头像库" aria-label="移出头像库" :loading="removingId === avatar.id" :disabled="submitting || removingId !== null" @click.stop="remove(avatar)">✕</linshe-button>
+            <neighborly-button variant="icon" size="sm" title="移出头像库" aria-label="移出头像库" :loading="removingId === avatar.id" :disabled="submitting || removingId !== null" @click.stop="remove(avatar)">✕</neighborly-button>
           </div>
         </article>
       </div>
       <p class="avatar-hint">多个路人可以共用同一头像。移出头像后，会清空所有使用它的路人头像绑定，待路人下次出现时重新随机分配。</p>
     </div>
-    <template #footer><linshe-button @click="close">完成</linshe-button></template>
-  </linshe-modal>
+    <template #footer><neighborly-button @click="close">完成</neighborly-button></template>
+  </neighborly-modal>
   <Teleport to="body">
     <div style="--vel-z-index: 14000">
       <ImageLightbox :visible="!!zoomSrc" :imgs="zoomSrc ? [zoomSrc] : []" :index="0" :regenerate-handler="regenerate" :regenerate-busy="submitting || library.busy" :show-upscale="false" :show-delete="false" @hide="zoomId = null" />
@@ -56,10 +56,10 @@
 
 <script setup>
 import { computed, inject, onUnmounted, ref, watch } from 'vue'
-import LinsheModal from './ui/LinsheModal.vue'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheInput from './ui/LinsheInput.vue'
-import LinsheSlider from './ui/LinsheSlider.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
+import NeighborlySlider from './ui/NeighborlySlider.vue'
 import ImageLightbox from './ImageLightbox.vue'
 import { mediaError } from '../i18n/media.js'
 import { uiText, useDisplayMessage } from '../i18n/display.js'

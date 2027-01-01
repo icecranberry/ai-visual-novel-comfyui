@@ -127,7 +127,7 @@ test('路由：有工作流不查数据库；缺少工作流回退数据库；�
   const routeSource = fs.readFileSync(new URL('../src/routes/images.js', import.meta.url), 'utf8');
   const start = routeSource.indexOf('async function startImageEditTask(');
   const end = routeSource.indexOf('\nfunction sendTaskError', start);
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'linshe-regen-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'neighborly-regen-'));
   const file = path.join(dir, 'source.png'); fs.writeFileSync(file, 'test');
   try {
     let snapshot = { prompt: { '1': { class_type: 'KSampler', inputs: { seed: 12 } } } };
@@ -153,7 +153,7 @@ test('路由：有工作流不查数据库；缺少工作流回退数据库；�
     await assert.rejects(fn('regenerate', '/images/chat/source.png'), e => e.status === 404);
   } finally {
     assert.equal(path.dirname(dir), path.resolve(os.tmpdir()));
-    assert.ok(path.basename(dir).startsWith('linshe-regen-'));
+    assert.ok(path.basename(dir).startsWith('neighborly-regen-'));
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });

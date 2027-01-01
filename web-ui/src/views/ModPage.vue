@@ -1,15 +1,15 @@
 <template>
   <main class="extension-page" :class="{ 'is-module': root }">
     <header class="page-header">
-      <linshe-button v-if="isMobile" size="sm" variant="icon" aria-label="打开侧栏" @click="toggleSidebar">
+      <neighborly-button v-if="isMobile" size="sm" variant="icon" aria-label="打开侧栏" @click="toggleSidebar">
         <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
-      </linshe-button>
+      </neighborly-button>
       <nav-icon v-if="root" :item="root" />
       <h2>{{ root?.title || page?.title || (loading ? '扩展加载中…' : '扩展页面未加载') }}</h2>
-      <linshe-button variant="link" size="sm" @click="router.push('/settings/mods')">Mod 管理</linshe-button>
+      <neighborly-button variant="link" size="sm" @click="router.push('/settings/mods')">Mod 管理</neighborly-button>
     </header>
     <div v-if="tabs.length" ref="tabWrap" class="section-strip">
-      <linshe-tabs
+      <neighborly-tabs
         class="sections" :model-value="page.path" :options="tabs" :aria-label="$ui('{0}子页', [root.title])"
         @update:model-value="path => router.push(path)"
       />
@@ -23,8 +23,8 @@ import { computed, inject, ref, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ModSlot from '../components/mods/ModSlot.vue'
 import NavIcon from '../components/NavIcon.vue'
-import LinsheButton from '../components/ui/LinsheButton.vue'
-import LinsheTabs from '../components/ui/LinsheTabs.vue'
+import NeighborlyButton from '../components/ui/NeighborlyButton.vue'
+import NeighborlyTabs from '../components/ui/NeighborlyTabs.vue'
 import { codePages, codeReady, codeSyncing } from '../stores/modCode.js'
 import { canManageMods } from '../stores/mods.js'
 import { navGroups, navRoots } from '../stores/modNavigation.js'

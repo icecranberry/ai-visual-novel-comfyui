@@ -2,17 +2,17 @@
   <div class="mailbox-view">
     <!-- ══ Top Bar ══ -->
     <div class="mailbox-topbar" :class="{ 'topbar-hidden': isMobile && !headerVisible }">
-      <linshe-button variant="icon" class="topbar-btn" @click="onBack">
+      <neighborly-button variant="icon" class="topbar-btn" @click="onBack">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="15 18 9 12 15 6"/>
         </svg>
-      </linshe-button>
+      </neighborly-button>
       <span class="topbar-title">信箱</span>
-      <linshe-button variant="icon" class="topbar-btn" @click="startWrite">
+      <neighborly-button variant="icon" class="topbar-btn" @click="startWrite">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
         </svg>
-      </linshe-button>
+      </neighborly-button>
     </div>
 
     <!-- ══ Sliding Panels ══ -->
@@ -30,7 +30,7 @@
           </svg>
           <p class="empty-title">还没有任何通信</p>
           <p class="empty-hint">写下第一封信吧</p>
-          <linshe-button variant="primary" class="btn-compose-empty" @click="startWrite">开始写信</linshe-button>
+          <neighborly-button variant="primary" class="btn-compose-empty" @click="startWrite">开始写信</neighborly-button>
         </div>
 
         <div v-else class="letter-list">
@@ -80,7 +80,7 @@
                 <div class="detail-header-meta" :class="statusTimeClass(activeLetter)">{{ statusTimeText(activeLetter) }}</div>
               </div>
             </div>
-            <linshe-button variant="danger" class="btn-delete" @click="onDeleteLetter(activeLetter.id)">删除信件</linshe-button>
+            <neighborly-button variant="danger" class="btn-delete" @click="onDeleteLetter(activeLetter.id)">删除信件</neighborly-button>
           </div>
 
           <!-- Content -->
@@ -132,7 +132,7 @@
         <div class="picker-dialog">
           <div class="picker-header">
             <span>选择收信人</span>
-            <linshe-button variant="icon" class="picker-close" @click="showCharPicker = false">&times;</linshe-button>
+            <neighborly-button variant="icon" class="picker-close" @click="showCharPicker = false">&times;</neighborly-button>
           </div>
           <div class="picker-grid">
             <div
@@ -155,12 +155,12 @@
       <Transition name="compose-slide">
         <div v-if="writing && selectedChar" class="compose-panel" :style="composePanelStyle">
           <div class="compose-header">
-            <linshe-button variant="ghost" class="compose-back" @click="cancelWrite">
+            <neighborly-button variant="ghost" class="compose-back" @click="cancelWrite">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="15 18 9 12 15 6"/>
               </svg>
               返回
-            </linshe-button>
+            </neighborly-button>
             <span class="compose-title">致 {{ selectedChar.display_name || selectedChar.name }}</span>
             <div class="compose-spacer"></div>
           </div>
@@ -181,7 +181,7 @@
             </div>
           </div>
           <div class="compose-actions">
-            <linshe-switch
+            <neighborly-switch
               v-if="ttsEnabled"
               v-model="autoRead"
               size="sm"
@@ -189,10 +189,10 @@
               class="compose-auto-read"
             />
             <div class="compose-actions-btns">
-              <linshe-button variant="secondary" @click="cancelWrite">取消</linshe-button>
-              <linshe-button variant="primary" :disabled="!composeContent.trim() || sending" :loading="sending" @click="doSend">
+              <neighborly-button variant="secondary" @click="cancelWrite">取消</neighborly-button>
+              <neighborly-button variant="primary" :disabled="!composeContent.trim() || sending" :loading="sending" @click="doSend">
                 {{ sending ? '寄送中...' : '寄出' }}
-              </linshe-button>
+              </neighborly-button>
             </div>
           </div>
         </div>
@@ -231,8 +231,8 @@ import { getFontFamily, loadFont, getPageDefaultFontFamily, getWriteFontFamily }
 import LetterViewer from '../components/LetterViewer.vue'
 import ImageLightbox from '../components/ImageLightbox.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
-import LinsheButton from '../components/ui/LinsheButton.vue'
-import LinsheSwitch from '../components/ui/LinsheSwitch.vue'
+import NeighborlyButton from '../components/ui/NeighborlyButton.vue'
+import NeighborlySwitch from '../components/ui/NeighborlySwitch.vue'
 import { ttsApi } from '../api/tts.js'
 import { emitLetterReopened } from '../utils/characterReactionProducers.js'
 

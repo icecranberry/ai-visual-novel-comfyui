@@ -10,28 +10,28 @@
           <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l8-8M4 4h8v8"/></svg>
         </a>
         <mod-transfer ref="transfer" :state="state" :disabled="locked" @legacy="selectPackage" @imported="afterImport" />
-        <linshe-button
+        <neighborly-button
           variant="icon" tone="surface" size="lg" title="更多操作" aria-label="更多操作" aria-haspopup="menu"
           :disabled="!state || busy || !!state.startupError" @click="showMore"
         >
           <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
-        </linshe-button>
+        </neighborly-button>
       </header>
-      <linshe-context-menu v-if="sandbox" />
+      <neighborly-context-menu v-if="sandbox" />
       <mod-publish-guide v-model="publishOpen" :project="publishProject" />
       <div v-if="error && !open && !toolsOpen" class="notice" role="alert">
         <span>{{ error }}</span>
-        <linshe-button size="sm" :disabled="busy" @click="load">刷新清单</linshe-button>
+        <neighborly-button size="sm" :disabled="busy" @click="load">刷新清单</neighborly-button>
       </div>
       <div v-if="state?.safeMode" class="notice" role="status">安全模式已暂停所有 Mod。退出安全模式并重启后可管理。</div>
       <div v-if="state?.startupError" class="notice" role="alert">
         {{ state.startupError }}
-        <linshe-button v-if="state.canUndo" :disabled="busy || state.safeMode" size="sm" @click="review({ action: 'undo' })">恢复上次配置</linshe-button>
-        <linshe-button :disabled="busy || state.safeMode" size="sm" @click="review({ action: 'reset' })">重置清单</linshe-button>
+        <neighborly-button v-if="state.canUndo" :disabled="busy || state.safeMode" size="sm" @click="review({ action: 'undo' })">恢复上次配置</neighborly-button>
+        <neighborly-button :disabled="busy || state.safeMode" size="sm" @click="review({ action: 'reset' })">重置清单</neighborly-button>
       </div>
       <div v-if="state && !state.startupError" class="mods-panel">
         <div class="mods-toolbar">
-          <linshe-tabs v-model="tab" :options="tabs" class="mods-tabs" aria-label="Mod 管理页签">
+          <neighborly-tabs v-model="tab" :options="tabs" class="mods-tabs" aria-label="Mod 管理页签">
             <template #option="{ option }">
               <span class="tab-label">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -42,17 +42,17 @@
                 <span v-if="option.count" class="count">{{ option.count }}</span>
               </span>
             </template>
-          </linshe-tabs>
+          </neighborly-tabs>
           <Transition name="mods-swap" mode="out-in">
             <div :key="tab" class="mods-filters" :class="{ 'list-filters': tab === 'list' }">
               <div class="mods-search">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
                   <circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" />
                 </svg>
-                <linshe-input v-if="tab === 'list'" v-model="search" type="search" aria-label="搜索已安装的 Mod" placeholder="搜索名称、简介或作者" />
-                <linshe-input v-else v-model="marketSearch" type="search" aria-label="搜索本页 Mod" placeholder="搜索本页 Mod、仓库或 ID" />
+                <neighborly-input v-if="tab === 'list'" v-model="search" type="search" aria-label="搜索已安装的 Mod" placeholder="搜索名称、简介或作者" />
+                <neighborly-input v-else v-model="marketSearch" type="search" aria-label="搜索本页 Mod" placeholder="搜索本页 Mod、仓库或 ID" />
               </div>
-              <linshe-button
+              <neighborly-button
                 v-if="tab === 'list' && (development.entries.length || development.issues.length || installedRows.some(row => row.localSource))"
                 variant="link" tone="muted" touch-target :disabled="busy" title="刷新本地 Mod" aria-label="刷新本地 Mod" @click="load"
               >
@@ -60,15 +60,15 @@
                   <path d="M20 10a8 8 0 0 0-14-3L3 10m0-6v6h6m-5 4a8 8 0 0 0 14 3l3-3m0 6v-6h-6" />
                 </svg>
                 <span class="refresh-label">刷新本地 Mod</span>
-              </linshe-button>
+              </neighborly-button>
               <div v-if="tab === 'workshop'" class="market-actions">
-                <linshe-switch v-model="showNsfw" size="sm" on-text="显示 NSFW" off-text="显示 NSFW" aria-label="显示 NSFW" />
-                <linshe-button variant="link" tone="muted" :loading="workshop?.loading" :disabled="!workshop" @click="workshop.refresh()">
+                <neighborly-switch v-model="showNsfw" size="sm" on-text="显示 NSFW" off-text="显示 NSFW" aria-label="显示 NSFW" />
+                <neighborly-button variant="link" tone="muted" :loading="workshop?.loading" :disabled="!workshop" @click="workshop.refresh()">
                   <svg v-if="!workshop?.loading" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M20 10a8 8 0 0 0-14-3L3 10m0-6v6h6m-5 4a8 8 0 0 0 14 3l3-3m0 6v-6h-6" />
                   </svg>
                   {{ workshop?.error ? '重试' : $ui('刷新市场') }}
-                </linshe-button>
+                </neighborly-button>
               </div>
             </div>
           </Transition>
@@ -85,19 +85,19 @@
               <div v-for="issue in development.issues" :key="issue">{{ issue }}</div>
             </details>
             <div v-if="unresolved.length || codeState.refused.length" class="list-tools">
-              <linshe-button v-if="unresolved.length" size="sm" variant="link" @click="showConflicts()">
+              <neighborly-button v-if="unresolved.length" size="sm" variant="link" @click="showConflicts()">
                 查看 {{ unresolved.length }} 处冲突
-              </linshe-button>
+              </neighborly-button>
               <span v-if="codeState.refused.length" role="alert" class="paused">{{ $ui('第 {0} 项未通过校验，请核对启动日志。', [modList(codeState.refused)]) }}</span>
             </div>
             <mod-empty-state v-if="!rows.length" title="还没有安装 Mod">
-              <linshe-button @click="tab = 'workshop'">
+              <neighborly-button @click="tab = 'workshop'">
                 浏览市场
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
-              </linshe-button>
+              </neighborly-button>
             </mod-empty-state>
             <mod-empty-state v-else-if="!matched.length" title="没有匹配的 Mod" filtered>
-              <linshe-button variant="link" @click="search = ''">清除搜索</linshe-button>
+              <neighborly-button variant="link" @click="search = ''">清除搜索</neighborly-button>
             </mod-empty-state>
             <div v-else class="mod-grid">
               <mod-card
@@ -115,19 +115,19 @@
                   <span v-else-if="mod.type === 'content' && hasConflict(mod, unresolved)" class="paused">有冲突</span>
                 </template>
                 <template #toggle>
-                  <linshe-switch
+                  <neighborly-switch
                     v-if="mod.type === 'content' || mod.approved || mod.localOnly"
                     :key="switches" :model-value="mod.enabled" :aria-label="$ui('启用{0}', [mod.name])"
                     :disabled="locked" @change="toggleMod(mod, $event)"
                   />
-                  <linshe-button v-if="mod.candidate" variant="link" size="sm" :disabled="locked" @click="transfer?.acceptLocal(mod.candidate.local)">使用本地版</linshe-button>
-                  <linshe-button
+                  <neighborly-button v-if="mod.candidate" variant="link" size="sm" :disabled="locked" @click="transfer?.acceptLocal(mod.candidate.local)">使用本地版</neighborly-button>
+                  <neighborly-button
                     variant="link" size="sm" :aria-label="$ui('导出 {0} ZIP', [mod.name])" :title="$ui('导出 {0}.zip · v{1}', [mod.id, mod.version])"
                     :disabled="locked" @click="transfer?.share(mod)"
                   >
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
                     导出
-                  </linshe-button>
+                  </neighborly-button>
                 </template>
               </mod-card>
             </div>
@@ -137,7 +137,7 @@
       <p v-else-if="!error && busy" role="status" class="intro">正在读取清单…</p>
     </div>
 
-    <linshe-modal v-model="toolsOpen" :title="$ui(panelTitles[panel] || '')" wide :close-disabled="busy" @after-leave="afterPanelLeave">
+    <neighborly-modal v-model="toolsOpen" :title="$ui(panelTitles[panel] || '')" wide :close-disabled="busy" @after-leave="afterPanelLeave">
       <template v-if="state">
         <mod-code-panel
           v-if="panel === 'extension'" :selected-id="selectedCode" :project="localProject('code', selectedCode)"
@@ -160,13 +160,13 @@
           <div v-for="(mod, index) in state.mods" :key="mod.id" class="order-row">
             <span class="rank">{{ mod.active && !state.safeMode ? String(state.order.indexOf(mod.id) + 1).padStart(2, '0') : '—' }}</span>
             <strong>{{ mod.name }}</strong>
-            <linshe-button
+            <neighborly-button
               v-for="step in [-1, 1]" :key="step" variant="icon" size="sm" touch-target
               :aria-label="$ui(step === -1 ? '上移{0}' : '下移{0}', [mod.name])" :disabled="locked || !state.mods[index + step]"
               @click="commit({ action: 'move', id: mod.id, to: index + step })"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="step === -1 ? 'M5 15l7-7 7 7' : 'M5 9l7 7 7-7'" /></svg>
-            </linshe-button>
+            </neighborly-button>
           </div>
         </div>
         <div v-else-if="panel === 'conflicts'" class="mod-body">
@@ -177,15 +177,15 @@
             <div v-for="write in edit.writes" :key="write.id" class="write" :class="{ winner: write.id === edit.winner }">
               <span>{{ nameOf(write.id) }}</span>
               <span><i v-if="themes[edit.target]" class="swatch" :style="{ backgroundColor: write.value }" /> {{ write.value }} <strong v-if="write.id === edit.winner">· 生效</strong></span>
-              <linshe-button size="sm" variant="link" :disabled="locked" @click="prefer(edit, write.id === edit.pinned ? null : write.id)">{{ write.id === edit.pinned ? '取消指定' : '指定此项' }}</linshe-button>
+              <neighborly-button size="sm" variant="link" :disabled="locked" @click="prefer(edit, write.id === edit.pinned ? null : write.id)">{{ write.id === edit.pinned ? '取消指定' : '指定此项' }}</neighborly-button>
             </div>
             <p v-if="edit.pinned && edit.winner !== edit.pinned" class="intro">{{ $ui('指定的「{0}」已暂停。', [nameOf(edit.pinned)]) }}</p>
           </article>
         </div>
         <p v-if="error" role="alert" class="intro paused">{{ error }}</p>
       </template>
-    </linshe-modal>
-    <linshe-modal v-model="open" :title="dialogTitle" :close-disabled="busy" wide>
+    </neighborly-modal>
+    <neighborly-modal v-model="open" :title="dialogTitle" :close-disabled="busy" wide>
       <div v-if="pending" class="mod-body">
         <template v-if="pending.manifest">
           <h3>{{ pending.manifest.name }} · v{{ pending.manifest.version }}</h3>
@@ -208,10 +208,10 @@
             <p v-if="currentMod?.blocked" class="paused">{{ $ui('已暂停，{0}', [modReason(currentMod.blocked)]) }}</p>
             <mod-github-source :source="currentOrigin" />
             <div class="ops">
-              <linshe-button variant="link" size="sm" :disabled="locked" @click="shareInstalled('content', pending.manifest.id)">导出 ZIP</linshe-button>
-              <linshe-button v-if="currentProject" variant="link" size="sm" :disabled="scopeChanged" @click="showPublish(currentProject)">{{ currentProject.published ? '发布更新' : '发布 Mod' }}</linshe-button>
-              <linshe-button v-if="currentOrigin" variant="link" size="sm" :disabled="locked || scopeChanged" @click="inspectInstalled(pending.manifest.id)">检查更新</linshe-button>
-              <linshe-button v-if="currentMod && hasConflict(currentMod)" variant="link" size="sm" :disabled="scopeChanged" @click="showConflicts(currentMod.id)">查看冲突</linshe-button>
+              <neighborly-button variant="link" size="sm" :disabled="locked" @click="shareInstalled('content', pending.manifest.id)">导出 ZIP</neighborly-button>
+              <neighborly-button v-if="currentProject" variant="link" size="sm" :disabled="scopeChanged" @click="showPublish(currentProject)">{{ currentProject.published ? '发布更新' : '发布 Mod' }}</neighborly-button>
+              <neighborly-button v-if="currentOrigin" variant="link" size="sm" :disabled="locked || scopeChanged" @click="inspectInstalled(pending.manifest.id)">检查更新</neighborly-button>
+              <neighborly-button v-if="currentMod && hasConflict(currentMod)" variant="link" size="sm" :disabled="scopeChanged" @click="showConflicts(currentMod.id)">查看冲突</neighborly-button>
             </div>
           </template>
           <details v-if="pending.manifest.licenseText"><summary>来源和许可</summary><pre>{{ pending.manifest.licenseText }}</pre></details>
@@ -228,7 +228,7 @@
           </details>
           <div v-if="pending.action === 'details' && pending.manifest.contributes?.['lorebook.entries']">
             <label class="scope">世界书生效范围
-              <linshe-select :model-value="scope" :options="worldOptions" :disabled="locked" aria-label="世界书生效范围" @update:model-value="scope = $event" />
+              <neighborly-select :model-value="scope" :options="worldOptions" :disabled="locked" aria-label="世界书生效范围" @update:model-value="scope = $event" />
             </label>
             <p>其他内容对整台主机生效。世界书设为关闭或世界观被隐藏时，不加入相关词条。</p>
             <details class="entry-settings">
@@ -239,7 +239,7 @@
                   <p class="entry-keys">{{ modList(item.key) }}</p>
                   <p>{{ item.content }}</p>
                 </div>
-                <linshe-switch
+                <neighborly-switch
                   :model-value="!muted.includes(item.id)" :aria-label="$ui('启用词条{0}', [item.comment || item.id])"
                   :disabled="locked" @change="enabled => setEntry(item.id, enabled)"
                 />
@@ -250,8 +250,8 @@
           <details v-if="!pending.sources" class="content-section">
             <summary>查看完整内容</summary>
             <div v-if="pending.action === 'details'" class="ops">
-              <linshe-button v-if="state.mods.length > 1" variant="link" size="sm" :disabled="scopeChanged" @click="showPanel('order')">加载顺序</linshe-button>
-              <linshe-button variant="link" size="sm" @click="api.downloadJson(pending.manifest.id + '.json', pending.manifest)">导出 JSON</linshe-button>
+              <neighborly-button v-if="state.mods.length > 1" variant="link" size="sm" :disabled="scopeChanged" @click="showPanel('order')">加载顺序</neighborly-button>
+              <neighborly-button variant="link" size="sm" @click="api.downloadJson(pending.manifest.id + '.json', pending.manifest)">导出 JSON</neighborly-button>
             </div>
             <pre>{{ JSON.stringify(pending.manifest, null, 2) }}</pre>
           </details>
@@ -285,44 +285,45 @@
       </div>
       <template #footer>
         <div v-if="pending?.action === 'development'" class="ops">
-          <linshe-button variant="link" @click="showPublish(pending.mod)">{{ pending.mod.published ? '发布更新' : '发布 Mod' }}</linshe-button>
-          <linshe-button :disabled="locked" @click="transfer?.share(pending.mod)">导出 ZIP</linshe-button>
-          <linshe-button variant="primary" :disabled="locked" @click="toggleMod(pending.mod, true)">启用</linshe-button>
+          <neighborly-button variant="link" @click="showPublish(pending.mod)">{{ pending.mod.published ? '发布更新' : '发布 Mod' }}</neighborly-button>
+          <neighborly-button :disabled="locked" @click="transfer?.share(pending.mod)">导出 ZIP</neighborly-button>
+          <neighborly-button variant="primary" :disabled="locked" @click="toggleMod(pending.mod, true)">启用</neighborly-button>
         </div>
         <div v-else-if="pending?.action === 'details'" class="ops">
-          <linshe-button variant="danger" :disabled="locked" @click="review({ action: 'remove', id: pending.manifest.id })">卸载</linshe-button>
-          <linshe-button v-if="scopeChanged" variant="primary" :disabled="locked" @click="saveScope">保存设置</linshe-button>
-          <linshe-button v-else @click="open = false">关闭</linshe-button>
+          <neighborly-button variant="danger" :disabled="locked" @click="review({ action: 'remove', id: pending.manifest.id })">卸载</neighborly-button>
+          <neighborly-button v-if="scopeChanged" variant="primary" :disabled="locked" @click="saveScope">保存设置</neighborly-button>
+          <neighborly-button v-else @click="open = false">关闭</neighborly-button>
         </div>
         <div v-else class="ops">
-          <linshe-button :disabled="busy" @click="open = false">取消</linshe-button>
-          <linshe-button v-if="isInstall && !pending.replace && pending.enabled !== false" :disabled="!preview || busy" @click="commit({ ...pending, enabled: false })">仅安装</linshe-button>
-          <linshe-button :variant="pending?.action === 'remove' ? 'danger' : 'primary'" :loading="busy" :disabled="!preview || busy" @click="commit(pending)">{{ actionLabel }}</linshe-button>
+          <neighborly-button :disabled="busy" @click="open = false">取消</neighborly-button>
+          <neighborly-button v-if="isInstall && !pending.replace && pending.enabled !== false" :disabled="!preview || busy" @click="commit({ ...pending, enabled: false })">仅安装</neighborly-button>
+          <neighborly-button :variant="pending?.action === 'remove' ? 'danger' : 'primary'" :loading="busy" :disabled="!preview || busy" @click="commit(pending)">{{ actionLabel }}</neighborly-button>
         </div>
       </template>
-    </linshe-modal>
+    </neighborly-modal>
   </main>
 </template>
 
 <script setup>
+import { browserKey } from '../utils/browserKey.js'
 import { uiText, useDisplayMessage } from '../i18n/display.js'
 import { locale, msg } from '../i18n/index.js'
 import { modList, modReason } from '../i18n/mods.js'
 import { computed, inject, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import SettingsBackButton from '../components/SettingsBackButton.vue'
-import LinsheButton from '../components/ui/LinsheButton.vue'
-import LinsheInput from '../components/ui/LinsheInput.vue'
-import LinsheContextMenu from '../components/ui/LinsheContextMenu.vue'
+import NeighborlyButton from '../components/ui/NeighborlyButton.vue'
+import NeighborlyInput from '../components/ui/NeighborlyInput.vue'
+import NeighborlyContextMenu from '../components/ui/NeighborlyContextMenu.vue'
 import { openContextMenu } from '../composables/useContextMenu.js'
 import ModCard from '../components/mods/ModCard.vue'
 import { extensionParts, extensionPermissions } from '../components/mods/extensionInfo.js'
 import ModEmptyState from '../components/mods/ModEmptyState.vue'
 import { useModSearch } from '../components/mods/modSearch.js'
-import LinsheModal from '../components/ui/LinsheModal.vue'
-import LinsheSelect from '../components/ui/LinsheSelect.vue'
-import LinsheSwitch from '../components/ui/LinsheSwitch.vue'
-import LinsheTabs from '../components/ui/LinsheTabs.vue'
+import NeighborlyModal from '../components/ui/NeighborlyModal.vue'
+import NeighborlySelect from '../components/ui/NeighborlySelect.vue'
+import NeighborlySwitch from '../components/ui/NeighborlySwitch.vue'
+import NeighborlyTabs from '../components/ui/NeighborlyTabs.vue'
 import ModCodePanel from '../components/mods/ModCodePanel.vue'
 import ModTransfer from '../components/mods/ModTransfer.vue'
 import ModPublishGuide from '../components/mods/ModPublishGuide.vue'
@@ -395,7 +396,7 @@ function shareInstalled(type, id) {
 const { search, matched } = useModSearch(rows)
 const workshop = ref(null)
 const marketSearch = ref('')
-const nsfwKey = 'linshe:mods:show-nsfw'
+const nsfwKey = browserKey(':mods:show-nsfw')
 const showNsfw = ref(false)
 try { showNsfw.value = localStorage.getItem(nsfwKey) === '1' } catch { /* 无存储权限时默认隐藏 */ }
 watch(showNsfw, value => {

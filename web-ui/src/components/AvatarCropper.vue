@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal
+  <neighborly-modal
     :visible="modalVisible"
     :title="cropImage ? $ui('裁剪头像') : title ?? $ui('选择头像')"
     :close-disabled="closeDisabled"
@@ -13,7 +13,7 @@
   >
   <Transition name="av-content" mode="out-in" :duration="300">
     <div v-if="!cropImage" key="picker" class="avpicker-panel">
-        <linshe-tabs
+        <neighborly-tabs
           v-if="showRecentTab || showGenerateTab"
           :model-value="avTab"
           :options="tabOptions"
@@ -68,16 +68,16 @@
         <div v-if="genError" class="gen-error">
           <div class="gen-error-icon">⚠️</div>
           <div class="gen-error-text">{{ genError }}</div>
-          <linshe-button variant="secondary" class="gen-retry-btn" @click="startGenerate">重新生成</linshe-button>
+          <neighborly-button variant="secondary" class="gen-retry-btn" @click="startGenerate">重新生成</neighborly-button>
         </div>
 
         <div v-else-if="genStatus === 'idle'" class="gen-idle">
           <div class="gen-label">{{ characterId === 'user' ? '生成我的头像' : '生成角色头像' }}</div>
           <div v-if="characterId !== 'user'" class="gen-desc">给角色拍个大头贴⭐~</div>
           <div class="gen-meta">尺寸 {{ characterId === 'user' ? '768×768' : '1024×1024' }} · 约需等待30秒</div>
-          <linshe-button variant="primary" class="gen-start-btn" @click="startGenerate" :disabled="!characterId">
+          <neighborly-button variant="primary" class="gen-start-btn" @click="startGenerate" :disabled="!characterId">
             {{ characterId ? '开始生成' : '缺少角色数据' }}
-          </linshe-button>
+          </neighborly-button>
         </div>
 
         <div v-else-if="genStatus === 'generating'" class="gen-running">
@@ -119,29 +119,29 @@ ref="cropCanvas" class="crop-canvas"
     <template v-if="cropImage" #footer>
       <div class="crop-actions">
         <!-- 无角色（群头像 / 用户头像）时没有可重新生成的对象，不摆这个死按钮 -->
-        <linshe-button
+        <neighborly-button
           v-if="characterId"
           variant="secondary"
           :disabled="isGenerating || cropSaving"
           @click="regenerateAvatar"
         >
 重新生成
-</linshe-button>
+</neighborly-button>
         <div v-else></div>
-        <linshe-button variant="primary" @click="saveCrop" :disabled="cropSaving">{{ cropSaving ? '保存中...' : '保存头像' }}</linshe-button>
+        <neighborly-button variant="primary" @click="saveCrop" :disabled="cropSaving">{{ cropSaving ? '保存中...' : '保存头像' }}</neighborly-button>
       </div>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
 import { uiText, useDisplayMessage } from '../i18n/display.js'
-import LinsheModal from './ui/LinsheModal.vue'
-import LinsheTabs from './ui/LinsheTabs.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
+import NeighborlyTabs from './ui/NeighborlyTabs.vue'
 
 import { ref, shallowRef, reactive, computed, nextTick, watch, onMounted, onBeforeUnmount, onUnmounted } from 'vue'
 import { generateAvatar } from '../api/index.js'
-import LinsheButton from './ui/LinsheButton.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 
 const props = defineProps({
   title: String,
@@ -572,7 +572,7 @@ async function saveCrop() {
 <style scoped>
 .av-content-enter-active,.av-content-leave-active { transition:opacity .3s,transform .3s; }
 .av-content-enter-from,.av-content-leave-to { opacity:0; transform:scale(.95); }
-/* 窗体皮肤与移动端边距由 LinsheModal 统一维护。 */
+/* 窗体皮肤与移动端边距由 NeighborlyModal 统一维护。 */
 .crop-save-error { margin:0; padding:10px 20px; color:var(--danger); font-size:var(--fs-sm); line-height:1.7; }
 
 .avtab-stage { display:grid; margin-top:16px; }

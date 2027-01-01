@@ -21,7 +21,7 @@ async function adjudicate(combat, turn, round, targets, type, formula, test, kin
   const intent = type;
   try {
     await game.commit(async () => {
-      if (!game.user.isGM || game.system.id !== 'linshe' || game.linshe.campaign || game.combat !== combat ||
+      if (!game.user.isGM || game.system.id !== 'linshe' || game.neighborly.campaign || game.combat !== combat ||
           game.paused || combat.round !== round || combat.combatant !== turn || turn.isDefeated ||
           !Object.hasOwn(labels,type)) throw new Error('当前不能结算，请检查行动者和暂停状态');
       for (const { target,token,actor } of batch) {
@@ -104,7 +104,7 @@ async function adjudicate(combat, turn, round, targets, type, formula, test, kin
     }
     message._onCreate(options,user);
     Hooks.callAll('createChatMessage',message,options,user);
-    if (check) Hooks.callAll('linsheSkillCheck',turn.actor,check,checkRoll);
+    if (check) Hooks.callAll('neighborlySkillCheck',turn.actor,check,checkRoll);
     canvas.encounter.show(batch.map(item => item.record));
   } finally { busy.delete(combat); }
 }
@@ -265,7 +265,7 @@ export function encounterControls(panel, combat) {
   box.append(title);
   if (current.token?.object?.visible) box.append(action('定位', () => canvas.focusPoint(current.token.object.center)));
   panel.append(box);
-  if (game.linshe.campaign || !game.user.isGM) return;
+  if (game.neighborly.campaign || !game.user.isGM) return;
   if (usesCoC7()) {
     if (!current.isDefeated && !game.paused) cocControls(box,combat,current,round);
     return renderHistory(box,combat);
@@ -413,7 +413,7 @@ export class EncounterAnimation {
     for (const receipt of Array.isArray(receipts) ? receipts : [receipts]) {
       if (receipt.scene !== canvas.scene.id || !Object.hasOwn(labels,receipt.type)) continue;
       this.events.push({ ...receipt, start });
-      if (!replay) Hooks.callAll('linsheCombatResolution', receipt);
+      if (!replay) Hooks.callAll('neighborlyCombatResolution', receipt);
     }
     canvas.paint();
   }

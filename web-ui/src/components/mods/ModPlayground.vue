@@ -3,18 +3,18 @@
     <p class="info">试试同一句话在私聊和群聊里的效果。只预览内容包，不读取聊天或调用模型。</p>
     <form class="card setup" @submit.prevent="run">
       <label class="phrase">试说一句
-        <linshe-input v-model="params.text" maxlength="500" placeholder="输入可能触发世界书的关键词" />
+        <neighborly-input v-model="params.text" maxlength="500" placeholder="输入可能触发世界书的关键词" />
       </label>
       <label>世界书范围
-        <linshe-select v-model="world" :options="worlds" aria-label="世界书范围" />
+        <neighborly-select v-model="world" :options="worlds" aria-label="世界书范围" />
       </label>
       <label>会话
-        <linshe-select v-model="params.channel" :options="channels" aria-label="会话类型" />
+        <neighborly-select v-model="params.channel" :options="channels" aria-label="会话类型" />
       </label>
       <label>整点（0–23）
-        <linshe-input v-model.number="params.hour" type="number" min="0" max="23" required />
+        <neighborly-input v-model.number="params.hour" type="number" min="0" max="23" required />
       </label>
-      <linshe-button type="submit" variant="primary" :loading="busy" :disabled="busy">运行一次</linshe-button>
+      <neighborly-button type="submit" variant="primary" :loading="busy" :disabled="busy">运行一次</neighborly-button>
     </form>
     <p v-if="error" class="info warn" role="alert">{{ error }}</p>
     <p v-else-if="busy" class="info" role="status">正在试运行…</p>
@@ -73,9 +73,9 @@
 <script setup>
 import { modList } from '../../i18n/mods.js'
 import { computed, reactive, ref, shallowRef, watch } from 'vue'
-import LinsheButton from '../ui/LinsheButton.vue'
-import LinsheInput from '../ui/LinsheInput.vue'
-import LinsheSelect from '../ui/LinsheSelect.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
+import NeighborlyInput from '../ui/NeighborlyInput.vue'
+import NeighborlySelect from '../ui/NeighborlySelect.vue'
 import { probe } from '../../api/mods.js'
 
 const props = defineProps({ state: { type: Object, required: true } })

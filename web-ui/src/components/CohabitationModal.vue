@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal :model-value="modelValue" title="宿舍安排" :before-close="beforeClose" full :transition-ms="300" body-class="cohabitation-body" @update:model-value="emit('update:modelValue', $event)">
+  <neighborly-modal :model-value="modelValue" title="宿舍安排" :before-close="beforeClose" full :transition-ms="300" body-class="cohabitation-body" @update:model-value="emit('update:modelValue', $event)">
     <template #header-extra><span class="residence-count">房间 <b>{{ rooms.length }}</b></span></template>
     <div class="residence-content">
       <CollapseTransition :show="pendingChanges">
@@ -13,7 +13,7 @@
     <div class="residence-layout" :class="{ 'with-building': showBuilding, 'is-inside': inside }" :aria-busy="busy || loading">
       <section class="residence-main" aria-label="房间">
         <div class="residence-toolbar">
-          <linshe-tabs v-model="view" class="residence-views" :options="viewOptions" size="sm" aria-label="房间视图">
+          <neighborly-tabs v-model="view" class="residence-views" :options="viewOptions" size="sm" aria-label="房间视图">
             <template #option="{ option }">
               <span class="residence-view-label">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -22,13 +22,13 @@
                 {{ option.label }}
               </span>
             </template>
-          </linshe-tabs>
+          </neighborly-tabs>
           <div v-if="selected && !inside" class="selection-status" role="status">
             <span>{{ selected.display_name }} · {{ showBuilding ? '点窗户或房间入住' : '选择房间' }}</span>
-            <linshe-button variant="link" tone="muted" size="sm" @click="selectedId = null">取消</linshe-button>
+            <neighborly-button variant="link" tone="muted" size="sm" @click="selectedId = null">取消</neighborly-button>
           </div>
-          <linshe-switch v-if="inside && currentRoom?.userHome" v-model="joinShot" on-text="我也入镜" off-text="我也入镜" aria-label="我也入镜" />
-          <linshe-button
+          <neighborly-switch v-if="inside && currentRoom?.userHome" v-model="joinShot" on-text="我也入镜" off-text="我也入镜" aria-label="我也入镜" />
+          <neighborly-button
             v-if="inside && currentRoom" variant="primary" size="sm" touch-target :disabled="busy"
             aria-label="拍照" title="拍照" @click="camera.open(currentRoom.id, currentRoom.name, !!currentRoom.userHome && joinShot)"
           >
@@ -37,8 +37,8 @@
               <circle cx="12" cy="13" r="4" />
             </svg>
             <span class="residence-create-label">拍照</span>
-          </linshe-button>
-          <linshe-button
+          </neighborly-button>
+          <neighborly-button
             v-if="showBuilding && !inside" variant="primary" size="sm" touch-target :disabled="busy"
             aria-label="新建房间" title="新建房间" @click="create(selectedId)"
             @dragover.prevent="over($event, 'new')" @dragleave="leave" @drop.prevent="drop($event, 'new')"
@@ -47,11 +47,11 @@
               <path d="M8 2v12M2 8h12" />
             </svg>
             <span class="residence-create-label">{{ dragTarget === 'new' ? '松开入住' : '新建房间' }}</span>
-          </linshe-button>
+          </neighborly-button>
         </div>
         <div v-if="loading" class="residence-empty" role="status">正在加载房间…</div>
         <div v-else-if="loadError" class="residence-empty" role="alert">
-          <span>{{ roomError(loadError) }}</span><linshe-button size="sm" @click="load">重试</linshe-button>
+          <span>{{ roomError(loadError) }}</span><neighborly-button size="sm" @click="load">重试</neighborly-button>
         </div>
         <div v-else class="residence-workspace">
           <Transition name="residence-title" @before-leave="keepViewSize">
@@ -83,7 +83,7 @@
                   <div class="residence-name-area">
                     <Transition name="residence-title" mode="out-in" @after-enter="focusName">
                       <div v-if="editingId === room.id" key="editing" class="residence-name-editor" @click.stop>
-                        <linshe-input
+                        <neighborly-input
                           :ref="el => { if (el) nameEditor = el }" v-model="draftNames[room.id]" size="sm" maxlength="60"
                           :aria-label="`${room.name}的名称`" :disabled="busy" :invalid="Boolean(nameErrors[room.id])"
                           :aria-describedby="nameErrors[room.id] ? `residence-error-${room.id}` : undefined"
@@ -103,9 +103,9 @@
                     </Transition>
                   </div>
                   <span class="residence-delete-action" @click.stop>
-                  <linshe-button variant="link" tone="muted" size="sm" touch-target :hover-motion="false" :disabled="busy" :aria-label="`删除${room.name}，成员移回未安排`" title="删除房间" @click="remove(room)">
+                  <neighborly-button variant="link" tone="muted" size="sm" touch-target :hover-motion="false" :disabled="busy" :aria-label="`删除${room.name}，成员移回未安排`" title="删除房间" @click="remove(room)">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5" /></svg>
-                  </linshe-button>
+                  </neighborly-button>
                   </span>
                 </header>
                 <div
@@ -136,7 +136,7 @@
                       <span class="room-light" :class="lives.get(room.id)?.light"></span>
                       {{ status === 'live' || room.userHome != null ? lives.get(room.id)?.summary : $ui(statusLabel[status]) }}
                     </span>
-                    <linshe-button
+                    <neighborly-button
                       size="sm" variant="chip" :active="room.id === activeRoomId" :disabled="busy"
                       :aria-label="$ui('进入{0}', [room.name])" @click.stop="toggleInside(room.id)"
                     >
@@ -144,7 +144,7 @@
                       <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="m6 3 5 5-5 5" />
                       </svg>
-                    </linshe-button>
+                    </neighborly-button>
                   </template>
                 </footer>
               </section>
@@ -173,7 +173,7 @@
         <div class="residence-pool-heading">
           <h4 class="residence-section-title">未安排 <span class="residence-pool-count">{{ unassigned.length }}</span></h4>
           <p class="residence-description"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7h.01" /></svg><span>我的入住即时生效，角色的分房安排随下次全体日程更新生效。</span></p>
-          <linshe-button v-if="selected && assignedIds.has(selectedId)" variant="link" tone="muted" size="sm" :disabled="busy" @click="moveSelected(null)">移出房间</linshe-button>
+          <neighborly-button v-if="selected && assignedIds.has(selectedId)" variant="link" tone="muted" size="sm" :disabled="busy" @click="moveSelected(null)">移出房间</neighborly-button>
         </div>
         <p class="residence-guide"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" /></svg><span>拖动头像到房间，也可点选安排</span></p>
         <div class="residence-pool-avatars">
@@ -191,21 +191,21 @@
       </aside>
     </div>
     </div>
-  </linshe-modal>
+  </neighborly-modal>
   <ResidencePhoto ref="camera" />
 </template>
 
 <script setup>
 import { userAvatar } from '../userConfig.js'
-import LinsheSwitch from './ui/LinsheSwitch.vue'
+import NeighborlySwitch from './ui/NeighborlySwitch.vue'
 import { computed, inject, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { locale } from '../i18n/index.js'
 import { uiText } from '../i18n/display.js'
 import CollapseTransition from './CollapseTransition.vue'
-import LinsheModal from './ui/LinsheModal.vue'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheInput from './ui/LinsheInput.vue'
-import LinsheTabs from './ui/LinsheTabs.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
+import NeighborlyTabs from './ui/NeighborlyTabs.vue'
 import RoomNow from './residence/RoomNow.vue'
 import ResidencePhoto from './residence/ResidencePhoto.vue'
 import { useResidenceActivity } from './residence/useResidenceActivity.js'
@@ -367,10 +367,10 @@ function select(id) { if (!busy.value) selectedId.value = selectedId.value === i
 function startDrag(event, id) {
   if (busy.value) { event.preventDefault(); return }
   selectedId.value = id
-  event.dataTransfer.setData('application/x-linshe-character', String(id)); event.dataTransfer.effectAllowed = 'move'
+  event.dataTransfer.setData('application/x-neighborly-character', String(id)); event.dataTransfer.effectAllowed = 'move'
 }
 function over(event, target) {
-  if (!busy.value && [...event.dataTransfer.types].includes('application/x-linshe-character')) dragTarget.value = target
+  if (!busy.value && [...event.dataTransfer.types].includes('application/x-neighborly-character')) dragTarget.value = target
 }
 function leave(event) { if (!event.currentTarget.contains(event.relatedTarget)) dragTarget.value = null }
 async function mutate(action, { clearSelection = false } = {}) {
@@ -397,7 +397,7 @@ async function moveSelected(roomId) {
 }
 async function drop(event, roomId) {
   dragTarget.value = null
-  const rawId = event.dataTransfer.getData('application/x-linshe-character')
+  const rawId = event.dataTransfer.getData('application/x-neighborly-character')
   const id = rawId === 'user' ? rawId : Number(rawId)
   if (!characters.value.some(c => c.id === id) || busy.value) return
   selectedId.value = id

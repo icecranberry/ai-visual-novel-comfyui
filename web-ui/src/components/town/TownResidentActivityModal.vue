@@ -1,7 +1,7 @@
 <template>
   <!-- 与全镇动态面板共用页面弹窗层，保持相对小镇页面居中。 -->
-  <LinsheModal :model-value="modelValue" :title="`${name || '居民'} · 动态`" anchor=".page-modal-host" @update:model-value="$emit('update:modelValue', $event)">
-    <linshe-tabs v-if="tabs.length > 1" v-model="tab" class="tra-tabs" size="sm" :options="tabs" />
+  <NeighborlyModal :model-value="modelValue" :title="`${name || '居民'} · 动态`" anchor=".page-modal-host" @update:model-value="$emit('update:modelValue', $event)">
+    <neighborly-tabs v-if="tabs.length > 1" v-model="tab" class="tra-tabs" size="sm" :options="tabs" />
     <Transition name="tra-page" mode="out-in">
       <div :key="tab">
         <p v-if="loading && !rows.length" class="tra-muted" role="status">正在读取行动记录…</p>
@@ -20,7 +20,7 @@
         <p v-if="tab === 'recent' && activity.some(item => item.local)" class="tra-hint">足迹是本次游玩时看到的移动记录，刷新后不再保留。</p>
       </div>
     </Transition>
-  </LinsheModal>
+  </NeighborlyModal>
 </template>
 
 <script setup>
@@ -28,8 +28,8 @@
 // 从对话框头部按钮打开，不再挤占暖纸对话框的正文空间。
 import { locale } from '../../i18n/index.js'
 import { computed, ref, watch } from 'vue'
-import LinsheModal from '../ui/LinsheModal.vue'
-import LinsheTabs from '../ui/LinsheTabs.vue'
+import NeighborlyModal from '../ui/NeighborlyModal.vue'
+import NeighborlyTabs from '../ui/NeighborlyTabs.vue'
 
 const props = defineProps({
   modelValue: Boolean,

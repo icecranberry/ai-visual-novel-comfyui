@@ -27,7 +27,7 @@
         </svg>
       </span>
 
-      <linshe-button
+      <neighborly-button
         v-if="state === 'ready' && editable && interactive"
         class="tat-edit"
         variant="icon"
@@ -35,19 +35,19 @@
         title="打开图片管理"
         :aria-label="`打开 ${asset?.name || '图片'} 管理`"
         @click.stop="emit('edit', asset)"
-      >✎</linshe-button>
+      >✎</neighborly-button>
     </div>
 
     <div v-if="showName" class="tat-info">
       <span v-if="showName" class="tat-name">{{ asset?.name }}</span>
     </div>
-    <linshe-button v-if="deletable && state === 'ready'" variant="ghost" size="sm" class="tat-delete" title="删除" @click.stop="emit('delete', asset)">删除</linshe-button>
+    <neighborly-button v-if="deletable && state === 'ready'" variant="ghost" size="sm" class="tat-delete" title="删除" @click.stop="emit('delete', asset)">删除</neighborly-button>
   </div>
 </template>
 
 <script setup>
 import { computed } from 'vue'
-import LinsheButton from '../ui/LinsheButton.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
 
 const props = defineProps({
   asset: { type: Object, default: null },

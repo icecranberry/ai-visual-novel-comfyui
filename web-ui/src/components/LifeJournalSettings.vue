@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal v-model="open" title="轨迹设置" :transition-ms="300" :close-disabled="saving">
+  <neighborly-modal v-model="open" title="轨迹设置" :transition-ms="300" :close-disabled="saving">
     <div class="preferences">
       <div class="master">
         <svg class="book" viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -15,7 +15,7 @@
           <h4>记录大家的生活</h4>
           <p>{{ running ? '越久没记录，越容易被抽中。每人每天最多一条。' : '暂停期间，仍能翻看以前的经历和照片。' }}</p>
         </div>
-        <linshe-switch v-model="running" aria-label="记录大家的生活" :disabled="saving" />
+        <neighborly-switch v-model="running" aria-label="记录大家的生活" :disabled="saving" />
       </div>
       <Transition name="detail" mode="out-in">
         <section v-if="running" key="active" class="limit">
@@ -23,7 +23,7 @@
             <h4>每日记录上限</h4>
             <span>今天已安排 <strong>{{ budget.used }}</strong></span>
           </div>
-          <linshe-tabs v-model="limit" size="sm" :options="limits" :disabled="saving" aria-label="全员每日记录上限" />
+          <neighborly-tabs v-model="limit" size="sm" :options="limits" :disabled="saving" aria-label="全员每日记录上限" />
           <Transition name="detail">
             <p v-if="limit < budget.used" class="notice">只撤回还没开始的安排，已有记录会保留。</p>
           </Transition>
@@ -32,18 +32,18 @@
       </Transition>
     </div>
     <template #footer>
-      <linshe-button :variant="!running && original ? 'danger' : 'primary'" :loading="saving" :disabled="unchanged"
-        @click="emit('save', nextLimit)">{{ !running && original ? '暂停记录' : running && !original ? '恢复记录' : '保存' }}</linshe-button>
+      <neighborly-button :variant="!running && original ? 'danger' : 'primary'" :loading="saving" :disabled="unchanged"
+        @click="emit('save', nextLimit)">{{ !running && original ? '暂停记录' : running && !original ? '恢复记录' : '保存' }}</neighborly-button>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheModal from './ui/LinsheModal.vue'
-import LinsheSwitch from './ui/LinsheSwitch.vue'
-import LinsheTabs from './ui/LinsheTabs.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
+import NeighborlySwitch from './ui/NeighborlySwitch.vue'
+import NeighborlyTabs from './ui/NeighborlyTabs.vue'
 
 const props = defineProps({ budget: { type: Object, required: true }, saving: Boolean })
 const emit = defineEmits(['save'])

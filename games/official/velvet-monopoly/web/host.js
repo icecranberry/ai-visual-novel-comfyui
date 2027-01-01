@@ -1,8 +1,8 @@
-/* The host injects LinSheGameSDK before this classic script. Direct previews
+/* The host injects NeighborlyGameSDK before this classic script. Direct previews
    keep a separate, browser-local game and never spend model or image credits. */
 ;(() => {
   'use strict'
-  const sdk = window.LinSheGameSDK
+  const sdk = window.NeighborlyGameSDK
   sdk?.on('velvet-insets', (values) => {
     const sides = ['top', 'right', 'bottom', 'left']
     if (!Array.isArray(values) || values.length !== sides.length ||

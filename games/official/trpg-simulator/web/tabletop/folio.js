@@ -78,7 +78,7 @@ export function story(panel) {
   const journal = journalPages().find(({entry}) => entry.id === canvas.modelMaps.get(scene.background?.src)?.journal);
   const opening = !current && !canvas.visibility.active && !route()?.requireArrival && journal?.page?.text?.content;
   const title = current?.name || current?.label || (opening && journal.page.name) || scene.name;
-  const note = (opening && richText(opening,{secrets:game.linshe.creating}).textContent) || publicNote(current);
+  const note = (opening && richText(opening,{secrets:game.neighborly.creating}).textContent) || publicNote(current);
   log.append(element('div', current ? '行程 · ' + scene.name : '序章 · ' + scene.name, 'folio-chapter'),
     element('h2', title));
   if (note) {
@@ -87,10 +87,10 @@ export function story(panel) {
   } else if (journal) {
     log.append(action(journal.entry.name, () => journal.entry.sheet.render(true), 'folio-link'));
   } else {
-    const empty = game.linshe.creating ? '从队伍中创建角色，或从资料中导入冒险。' : '队伍中暂无角色。';
+    const empty = game.neighborly.creating ? '从队伍中创建角色，或从资料中导入冒险。' : '队伍中暂无角色。';
     log.append(element('p', game.actors.size ? '队伍已经抵达。' : empty));
-    if (game.actors.size || game.linshe.creating) log.append(action(game.actors.size ? '查看队伍' : '创建角色', () => ui.sidebar.changeTab('actors'), 'folio-link'));
-    if (game.linshe.castActor && !game.actors.size) log.append(action('邀请酒馆角色', () => game.linshe.castActor(), 'folio-link'));
+    if (game.actors.size || game.neighborly.creating) log.append(action(game.actors.size ? '查看队伍' : '创建角色', () => ui.sidebar.changeTab('actors'), 'folio-link'));
+    if (game.neighborly.castActor && !game.actors.size) log.append(action('邀请酒馆角色', () => game.neighborly.castActor(), 'folio-link'));
   }
   if (current?.choice?.label) log.append(element('p', '队伍选择 · ' + current.choice.label, 'folio-decision'));
   if (current?.check) log.append(element('small', [current.actor, current.displaySkill, current.check].filter(Boolean).join(' · '), 'folio-result'));
@@ -116,7 +116,7 @@ function publicNote(latest = records().at(-1)) {
   const q = route();
   return latest?.choice?.epilogue || latest?.clue ||
     (!canvas.visibility.active && !q?.requireArrival && q?.intro) ||
-    game.linshe.campaign?.scene?.publicDesc || canvas.scene?.getFlag('linshe','caption') || '';
+    game.neighborly.campaign?.scene?.publicDesc || canvas.scene?.getFlag('linshe','caption') || '';
 }
 
 function members() {
@@ -126,7 +126,7 @@ function members() {
 
 function renderCompanions(strip) {
   const visible = members();
-  const selected = visible.find(token => token.id === game.linshe.manualToken) ||
+  const selected = visible.find(token => token.id === game.neighborly.manualToken) ||
     visible.find(token => token.controlled) || visible[0];
   const leader = document.querySelector('#leader');
   const actor = selected?.actor;
@@ -137,14 +137,14 @@ function renderCompanions(strip) {
     return Number.isFinite(number) ? key.toUpperCase() + ' ' + number : '';
   }).filter(Boolean).join(' · ');
   const face = selected?.document.texture?.src || actor?.img;
-  const performer = game.linshe.performer(actor?.id);
+  const performer = game.neighborly.performer(actor?.id);
   const discuss = document.querySelector('#discuss');
   if (discuss) {
-    const guests = visible.filter(token => game.linshe.performer(token.document.actorId)?.kind === 'character');
+    const guests = visible.filter(token => game.neighborly.performer(token.document.actorId)?.kind === 'character');
     discuss.hidden = !guests.length || canvas.visibility.active;
-    discuss.onclick = () => game.linshe.discuss((guests.includes(selected) ? selected : guests[0]).document.actorId);
+    discuss.onclick = () => game.neighborly.discuss((guests.includes(selected) ? selected : guests[0]).document.actorId);
   }
-  const invite = !game.actors.size && game.linshe.castActor;
+  const invite = !game.actors.size && game.neighborly.castActor;
   const signature = JSON.stringify([name,stats,face,!!performer,!!invite]);
   if (signature !== leader.dataset.stamp) {
     leader.dataset.stamp = signature;
@@ -153,7 +153,7 @@ function renderCompanions(strip) {
     text.append(element('strong', name || (invite ? '邀请酒馆角色' : '队伍')));
     if (stats) text.append(element('small', stats));
     leader.replaceChildren(actor ? portrait(face,name) : icon('party'), text);
-    if (game.linshe.mapPlay && leader.dataset.actor && leader.dataset.actor !== actor?.id) {
+    if (game.neighborly.mapPlay && leader.dataset.actor && leader.dataset.actor !== actor?.id) {
       revealChange(leader.firstElementChild, 'rotate(-16deg) scale(.7)');
     }
     leader.dataset.actor = actor?.id ?? '';
@@ -165,7 +165,7 @@ function renderCompanions(strip) {
     const hp = actor.system.hp ?? actor.system.attributes?.hp ?? actor.system.attribs?.hp;
     const value = typeof hp === 'number' ? hp : hp?.value;
     const text = Number.isFinite(value) ? value + (Number.isFinite(hp?.max) ? ' / ' + hp.max : '') : '';
-    const guest = game.linshe.performer(token.document.actorId);
+    const guest = game.neighborly.performer(token.document.actorId);
     const img = guest?.standing || token.document.texture?.src || actor.img;
     let button = [...strip.children].find(node => node.dataset.id === token.id);
     if (!button) {
@@ -213,7 +213,7 @@ function renderCompanions(strip) {
 }
 
 export function mountFolio() {
-  document.body.classList.toggle('map-play', game.linshe.mapPlay);
+  document.body.classList.toggle('map-play', game.neighborly.mapPlay);
   const {nav, directories, toggle} = ui.sidebar;
   const mapActions = document.querySelector('#map-actions');
   const strip = document.querySelector('#companions');
@@ -231,7 +231,7 @@ export function mountFolio() {
   bag.append('物品');
   clues.append('线索');
   mapActions.prepend(bag, clues);
-  if (game.linshe.discuss) {
+  if (game.neighborly.discuss) {
     const discuss = iconButton('chat', '和队友商量');
     discuss.append('商量');
     discuss.id = 'discuss';
@@ -241,7 +241,7 @@ export function mountFolio() {
   toggle.classList.add('folio-tool');
 
   const tools = iconButton('tools','地图工具');
-  const fit = iconButton('fit',game.linshe.mapPlay ? '复位视角' : '全图', () => canvas.fit({animate:true}));
+  const fit = iconButton('fit',game.neighborly.mapPlay ? '复位视角' : '全图', () => canvas.fit({animate:true}));
   fit.id = 'map-fit';
   const model = iconButton('model','切换地图', () => {
     const {id} = canvas.scene;
@@ -273,14 +273,14 @@ export function mountFolio() {
     quick.title = on ? '关闭快捷行动' : '快捷行动 · 直显骰点，Alt + Enter 执行当前行动';
   }
   // The guided table has its own investigation-only preference.
-  if (game.linshe.finishGuide) quick.hidden = true;
+  if (game.neighborly.finishGuide) quick.hidden = true;
   document.querySelector('#rail').append(fit,model,quick,tools);
   updateQuick();
   const leader = document.querySelector('#leader');
   drawer(leader, strip);
   const openRoster = leader.onclick;
   leader.onclick = () => {
-    if (strip.hidden && !game.actors.size && game.linshe.castActor) return game.linshe.castActor();
+    if (strip.hidden && !game.actors.size && game.neighborly.castActor) return game.neighborly.castActor();
     return strip.hidden ? ui.sidebar.changeTab('actors') : openRoster();
   };
   const roll = action('掷骰', () => {
@@ -306,7 +306,7 @@ export function mountFolio() {
     const line = brief.querySelector('span');
     const next = note || scene?.name || game.world.title;
     if (line.textContent !== next) {
-      if (line.textContent && game.linshe.mapPlay) revealChange(line, 'translateX(-16px)');
+      if (line.textContent && game.neighborly.mapPlay) revealChange(line, 'translateX(-16px)');
       line.textContent = next;
     }
   };
@@ -316,10 +316,10 @@ export function mountFolio() {
   Hooks.on('updateSetting', setting => {
     if (setting.key === 'linshe.quickPlay') { updateQuick(); refreshAction(); }
   });
-  Hooks.on('linsheWorldSync', updateQuick);
+  Hooks.on('neighborlyWorldSync', updateQuick);
   document.addEventListener('keydown', event => {
     if (!event.altKey || event.key !== 'Enter' || event.repeat || event.isComposing || event.defaultPrevented ||
-        event.ctrlKey || event.metaKey || event.shiftKey || game.paused || game.linshe.finishGuide ||
+        event.ctrlKey || event.metaKey || event.shiftKey || game.paused || game.neighborly.finishGuide ||
         !game.settings.get('linshe','quickPlay') || document.querySelector('dialog[open], .application') ||
         event.target.closest('input,textarea,select,[contenteditable=true]')) return;
     const current = document.querySelector('.exploration:not([hidden]) button[data-manual]') || primary;
@@ -340,8 +340,8 @@ export function mountFolio() {
     renderCompanions(strip);
     refreshNotebook();
   };
-  if (!game.linshe.safeMode && !game.linshe.authoring) ui.sidebar.collapse();
-  for (const hook of ['sightRefresh','linsheNpcToggle','controlToken']) {
+  if (!game.neighborly.safeMode && !game.neighborly.authoring) ui.sidebar.collapse();
+  for (const hook of ['sightRefresh','neighborlyNpcToggle','controlToken']) {
     Hooks.on(hook, () => renderCompanions(strip));
   }
   return {refresh};

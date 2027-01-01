@@ -653,7 +653,7 @@ selection 按模板校验：不需要的字段必须为空，不能混入别的�
 
 ### 11.3 统一视觉与可访问性
 
-- 表单使用 LinsheButton/Input/Select/Switch/Tabs；弹窗使用 LinsheModal，镇内生活外壳复用 TownPaperPanel。
+- 表单使用 NeighborlyButton/Input/Select/Switch/Tabs；弹窗使用 NeighborlyModal，镇内生活外壳复用 TownPaperPanel。
 - TownVnChoice 等既有视觉小说选项按白名单复用；新增常规按钮不得写裸 button。
 - token、纸张、描边、字号和反馈遵循设计系统；不新增后台式卡片堆叠或另一套主题。
 - 页面/内容切换与窗口开关均为 0.3 秒过渡；关闭动画后再隐藏或卸载。
@@ -684,7 +684,7 @@ selection 按模板校验：不需要的字段必须为空，不能混入别的�
 
 预期调整现有入口：`townInitService.js`、`townMapService.js`、地图对象保存/重排、`townInteractionTarget.js`、`townInteractionRuntime.js`、`routes/town.js`、`routes/events.js`、`stores/events.js`、`EventsView.vue`、`EventCard.vue`、`TownResidentActions.vue`、`TownAdminPanel.vue`。
 
-实际修改范围以接入验证为准。避免让 `TownView.vue` 承担所有模板逻辑，也不要把新模板实现混入通用 Linshe 组件皮肤。
+实际修改范围以接入验证为准。避免让 `TownView.vue` 承担所有模板逻辑，也不要把新模板实现混入通用 Neighborly 组件皮肤。
 
 正式角色人格仍通过 `buildCharacterPersona`、`buildCharacterAppearanceSection`、`buildImageCrossRefInfo`；禁止再次内联截取“你的外观”。如需改变外观冲突/注入口径，只在原权威服务中修改并维护既有回归。
 

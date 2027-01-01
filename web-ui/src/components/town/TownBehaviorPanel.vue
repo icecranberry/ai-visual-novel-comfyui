@@ -13,7 +13,7 @@
         <p v-else-if="view.upgrade" class="book-note">保留原有地图、美术和居民进度，在本地补齐人生规则和邀约，找回有记录的往来。</p>
         <p v-else-if="view.stale" class="book-note">小镇有了变化。新地点已按用途补齐，保存后生效。</p>
 
-        <linshe-tabs v-model="tab" class="book-tabs" :options="tabs" size="sm" />
+        <neighborly-tabs v-model="tab" class="book-tabs" :options="tabs" size="sm" />
         <Transition name="life-page" mode="out-in">
           <div :key="tab" class="book-page">
             <template v-if="tab === 'customs'">
@@ -25,7 +25,7 @@
                     <span>{{ note.scene }}</span>
                     <small>{{ note.label }} · {{ note.place }}</small>
                   </div>
-                  <linshe-button size="sm" @click="$emit('story', note.eventId)">读口信</linshe-button>
+                  <neighborly-button size="sm" @click="$emit('story', note.eventId)">读口信</neighborly-button>
                 </div>
                 <div v-for="person in appointments" :key="person.agentKey" class="book-entry">
                   <img v-if="portrait(person)" :src="portrait(person)" class="book-face" alt="">
@@ -34,7 +34,7 @@
                     <span>{{ person.life.appointment.name }} · {{ person.life.appointment.label }}</span>
                     <small>{{ person.life.appointment.delayed ? '稍后再约 · ' + person.life.appointment.delayed : person.life.appointment.ready ? '正在等你' : person.activityText }}</small>
                   </div>
-                  <linshe-button size="sm" :disabled="!!person.life.appointment.delayed" @click="$emit('meet', person.life.appointment.eventId)">赴约</linshe-button>
+                  <neighborly-button size="sm" :disabled="!!person.life.appointment.delayed" @click="$emit('meet', person.life.appointment.eventId)">赴约</neighborly-button>
                 </div>
               </template>
               <template v-if="live && moments.length && !urgent.length">
@@ -43,7 +43,7 @@
                   <img v-if="portrait(agent)" :src="portrait(agent)" alt="" class="book-face">
                   <div class="book-copy"><strong>{{ agent.displayName }}</strong><span>{{ agent.activityText }}</span></div>
                   <span class="book-reason">{{ agent.life.reason }}</span>
-                  <linshe-button v-if="!dirty" variant="link" size="sm" @click="$emit('locate', agent.agentKey)">去看看</linshe-button>
+                  <neighborly-button v-if="!dirty" variant="link" size="sm" @click="$emit('locate', agent.agentKey)">去看看</neighborly-button>
                 </div>
               </template>
               <template v-if="live && urgent.length">
@@ -53,7 +53,7 @@
                   <div class="book-copy"><strong>{{ item.person.displayName }} · {{ item.need.name }} {{ item.need.value }}</strong>
                     <span>{{ item.need.wait ? item.need.wait + ' · ' : '' }}{{ item.need.place }} · {{ item.need.label }}</span>
                   </div>
-                  <linshe-button size="sm" variant="link" @click="$emit('locate', item.person.agentKey)">去看看</linshe-button>
+                  <neighborly-button size="sm" variant="link" @click="$emit('locate', item.person.agentKey)">去看看</neighborly-button>
                 </div>
               </template>
               <h3 v-if="view.worldNeeds.length">在这里生活</h3>
@@ -88,7 +88,7 @@
               <template v-if="wishes.length">
                 <div class="book-line">
                   <h3>人生愿望</h3>
-                  <linshe-button v-if="wishes.length > 3" size="sm" variant="link" @click="tab = 'people'">全部居民</linshe-button>
+                  <neighborly-button v-if="wishes.length > 3" size="sm" variant="link" @click="tab = 'people'">全部居民</neighborly-button>
                 </div>
                 <div v-for="{ person, wish } in wishes.slice(0, 3)" :key="person.key" class="book-entry">
                   <img v-if="portrait(person)" :src="portrait(person)" class="book-face" alt="">
@@ -98,7 +98,7 @@
                     <span v-else-if="wish.fallback && wish.kind !== wish.fallback">遇阻后 · {{ view.choices.wishes[wish.fallback] }}</span>
                     <small v-if="wish.memory">{{ wish.memory.success ? '如愿' : '搁下' }} · {{ wish.memory.name }}</small>
                   </div>
-                  <linshe-button v-if="live && agentFor(person)" variant="link" size="sm" @click="$emit('locate', person.agentKey)">去看看</linshe-button>
+                  <neighborly-button v-if="live && agentFor(person)" variant="link" size="sm" @click="$emit('locate', person.agentKey)">去看看</neighborly-button>
                 </div>
               </template>
               <template v-if="chapters.length">
@@ -108,13 +108,13 @@
                     <img v-for="person in faces(item)" :key="person.agentKey" :src="portrait(person)" class="book-face" alt="">
                   </div>
                   <div class="book-copy"><strong>{{ item.text }}</strong><span>{{ when(item.at) }}</span></div>
-                  <linshe-button v-if="item.agentKey" variant="link" size="sm" @click="$emit('locate', item.agentKey)">去看看</linshe-button>
+                  <neighborly-button v-if="item.agentKey" variant="link" size="sm" @click="$emit('locate', item.agentKey)">去看看</neighborly-button>
                 </div>
               </template>
               <div v-if="view.invitations" class="book-line">
                 <h3>居民邀约</h3>
-                <linshe-button variant="link" size="sm" :disabled="!!busy" :aria-expanded="editingInvites"
-                  @click="editingInvites = !editingInvites">{{ editingInvites ? '收起调整' : '调整习俗' }}</linshe-button>
+                <neighborly-button variant="link" size="sm" :disabled="!!busy" :aria-expanded="editingInvites"
+                  @click="editingInvites = !editingInvites">{{ editingInvites ? '收起调整' : '调整习俗' }}</neighborly-button>
               </div>
               <template v-for="(rule, key) in view.invitations" :key="key">
                 <div class="book-entry">
@@ -125,24 +125,24 @@
                     <span v-else-if="!rule.enabled">暂不相邀</span>
                     <span v-else-if="!editingInvites">{{ invitationPeriods[rule.when] }}<template v-if="rule.placeKey"> · {{ siteName(rule.placeKey) }}</template> · 优先{{ view.choices.invitations[key].options[rule.prefer] }}</span>
                   </div>
-                  <linshe-switch :model-value="rule.enabled" :disabled="rule.blocked || !!busy" :aria-label="view.choices.invitations[key].label"
+                  <neighborly-switch :model-value="rule.enabled" :disabled="rule.blocked || !!busy" :aria-label="view.choices.invitations[key].label"
                     @update:model-value="editCustomRule(rule, { enabled: $event })" />
                 </div>
                 <Transition name="life-page">
                   <div v-if="editingInvites && rule.enabled" class="book-edit">
-                    <linshe-select size="sm" :model-value="rule.when" :options="options(invitationPeriods)" :disabled="!!busy || rule.timeFixed"
+                    <neighborly-select size="sm" :model-value="rule.when" :options="options(invitationPeriods)" :disabled="!!busy || rule.timeFixed"
                       :aria-label="rule.name + '的邀请时段'" @update:model-value="editCustomRule(rule, { when: $event })" />
-                    <linshe-select size="sm" :model-value="rule.prefer" :options="options(view.choices.invitations[key].options)" :disabled="!!busy"
+                    <neighborly-select size="sm" :model-value="rule.prefer" :options="options(view.choices.invitations[key].options)" :disabled="!!busy"
                       :aria-label="rule.name + '优先帮法'" @update:model-value="editCustomRule(rule, { prefer: $event })" />
-                    <linshe-select class="book-whole" size="sm" :model-value="rule.placeKey" :options="meetingPlaces" :disabled="!!busy || rule.siteFixed"
+                    <neighborly-select class="book-whole" size="sm" :model-value="rule.placeKey" :options="meetingPlaces" :disabled="!!busy || rule.siteFixed"
                       :aria-label="rule.name + '会面地点'" @update:model-value="editCustomRule(rule, { placeKey: $event })" />
                   </div>
                 </Transition>
               </template>
               <div class="book-line">
                 <h3>同一屋檐下</h3>
-                <linshe-button variant="link" size="sm" :disabled="!!busy" :aria-expanded="editingPaths"
-                  @click="editingPaths = !editingPaths">{{ editingPaths ? '收起调整' : '调整规则' }}</linshe-button>
+                <neighborly-button variant="link" size="sm" :disabled="!!busy" :aria-expanded="editingPaths"
+                  @click="editingPaths = !editingPaths">{{ editingPaths ? '收起调整' : '调整规则' }}</neighborly-button>
               </div>
               <div class="book-entry">
                 <img v-if="homeRule.bond !== 'private' && homeArt" :src="homeArt" class="book-art" alt="">
@@ -158,25 +158,25 @@
               </div>
               <Transition name="life-page">
                 <div v-if="editingPaths" class="book-edit">
-                  <linshe-select :model-value="homeRule.bond" :options="options(view.choices.bonds)" aria-label="同住条件"
+                  <neighborly-select :model-value="homeRule.bond" :options="options(view.choices.bonds)" aria-label="同住条件"
                     :disabled="!!busy || paths.locks?.bond" size="sm" @update:model-value="editPath(homeRule, { bond: $event })" />
                   <template v-if="homeRule.bond !== 'private'">
-                    <linshe-select :model-value="homeRule.homeKey" :options="homeOptions" aria-label="共同住处"
+                    <neighborly-select :model-value="homeRule.homeKey" :options="homeOptions" aria-label="共同住处"
                       :disabled="!!busy" size="sm" @update:model-value="editPath(homeRule, { homeKey: $event })" />
-                    <linshe-select :model-value="homeRule.time" :options="options(view.choices.homeTimes)" aria-label="相聚时段"
+                    <neighborly-select :model-value="homeRule.time" :options="options(view.choices.homeTimes)" aria-label="相聚时段"
                       :disabled="!!busy || paths.locks?.time" size="sm" @update:model-value="editPath(homeRule, { time: $event })" />
-                    <linshe-select :model-value="homeRule.action" :options="options(view.choices.atHome)" aria-label="共同活动"
+                    <neighborly-select :model-value="homeRule.action" :options="options(view.choices.atHome)" aria-label="共同活动"
                       :disabled="!!busy" size="sm" @update:model-value="editPath(homeRule, { action: $event, label: view.choices.atHome[$event] })" />
-                    <linshe-input class="book-whole" size="sm" :model-value="homeRule.label" :disabled="!!busy" :maxlength="20"
+                    <neighborly-input class="book-whole" size="sm" :model-value="homeRule.label" :disabled="!!busy" :maxlength="20"
                       aria-label="活动名称" @update:model-value="editPath(homeRule, { label: $event })" />
                     <template v-if="familyRule">
-                      <linshe-select size="sm" :model-value="familyRule.sharing" :options="options(view.choices.sharing)" aria-label="家庭开支"
+                      <neighborly-select size="sm" :model-value="familyRule.sharing" :options="options(view.choices.sharing)" aria-label="家庭开支"
                         :disabled="!!busy || rules.locks.sharing" @update:model-value="editRule(familyRule, { sharing: $event })" />
-                      <linshe-select size="sm" :model-value="familyRule.chores" :options="options(view.choices.duties)" aria-label="家务分工"
+                      <neighborly-select size="sm" :model-value="familyRule.chores" :options="options(view.choices.duties)" aria-label="家务分工"
                         :disabled="!!busy || rules.locks.chores" @update:model-value="editRule(familyRule, { chores: $event })" />
-                      <linshe-input v-for="field in ['duty', 'other', 'project']" :key="field" size="sm" :maxlength="16" :model-value="familyRule[field]"
+                      <neighborly-input v-for="field in ['duty', 'other', 'project']" :key="field" size="sm" :maxlength="16" :model-value="familyRule[field]"
                         :disabled="!!busy" :aria-label="field === 'project' ? '住宅改善' : '家务内容'" @update:model-value="editRule(familyRule, { [field]: $event })" />
-                      <linshe-select size="sm" :model-value="familyRule.benefit" :options="options(view.choices.pressure)" aria-label="改善住宅的效果"
+                      <neighborly-select size="sm" :model-value="familyRule.benefit" :options="options(view.choices.pressure)" aria-label="改善住宅的效果"
                         :disabled="!!busy" @update:model-value="editRule(familyRule, { benefit: $event })" />
                     </template>
                   </template>
@@ -195,7 +195,7 @@
                     <small v-if="a.life.household.family.welcomed">暖房祝福 · 相聚时更放松</small>
                   </template>
                 </div>
-                <linshe-button variant="link" size="sm" @click="$emit('locate', a.agentKey)">去看看</linshe-button>
+                <neighborly-button variant="link" size="sm" @click="$emit('locate', a.agentKey)">去看看</neighborly-button>
               </div>
 
               <h3>日常花销 · {{ view.choices.reserves[living.reserve] }}</h3>
@@ -207,12 +207,12 @@
               </div>
               <Transition name="life-page">
                 <div v-if="editingPaths" class="book-edit">
-                  <linshe-select size="sm" class="book-whole" :options="options(view.choices.reserves)" :model-value="living.reserve"
+                  <neighborly-select size="sm" class="book-whole" :options="options(view.choices.reserves)" :model-value="living.reserve"
                     :disabled="!!busy || paths.locks?.reserve" aria-label="储备习惯" @update:model-value="editPath(living, { reserve: $event })" />
                   <template v-for="row in habits" :key="row.mode">
-                    <linshe-input size="sm" :model-value="row.label" :disabled="!!busy" :maxlength="16" :aria-label="row.title + '时的习惯'"
+                    <neighborly-input size="sm" :model-value="row.label" :disabled="!!busy" :maxlength="16" :aria-label="row.title + '时的习惯'"
                       @update:model-value="editPath(living, { [row.mode + 'Name']: $event })" />
-                    <linshe-select size="sm" :model-value="living[row.mode + 'Action']" :options="activityOptions"
+                    <neighborly-select size="sm" :model-value="living[row.mode + 'Action']" :options="activityOptions"
                       :disabled="!!busy || !activityOptions.length" :aria-label="row.title + '时的去处'" @update:model-value="editHabit(row, $event)" />
                   </template>
                 </div>
@@ -228,21 +228,21 @@
                     <span>{{ c.entry }} → {{ c.skilled }} → {{ c.master }}</span>
                     <small>{{ c.group ? '只传给' + c.group : view.choices.access[c.access] }}</small>
                     <div v-if="live" class="book-workers">
-                      <linshe-button v-for="p in workers(c)" :key="p.agentKey" variant="link" size="sm"
-                        @click="$emit('locate', p.agentKey)">{{ p.displayName }} · {{ p.life.career.title }} · {{ p.life.career.days }} 天</linshe-button>
+                      <neighborly-button v-for="p in workers(c)" :key="p.agentKey" variant="link" size="sm"
+                        @click="$emit('locate', p.agentKey)">{{ p.displayName }} · {{ p.life.career.title }} · {{ p.life.career.days }} 天</neighborly-button>
                     </div>
                   </div>
                 </div>
                 <Transition name="life-page">
                   <div v-if="editingPaths" class="book-edit">
-                    <linshe-select size="sm" :model-value="c.skill" :options="options(view.choices.skills)" :disabled="!!busy"
+                    <neighborly-select size="sm" :model-value="c.skill" :options="options(view.choices.skills)" :disabled="!!busy"
                       :aria-label="siteName(c.key) + '的本领'" @update:model-value="editPath(c, { skill: $event })" />
-                    <linshe-select size="sm" :model-value="c.access" :options="accessOptions" :disabled="!!busy || paths.locks?.careers.includes(c.key)"
+                    <neighborly-select size="sm" :model-value="c.access" :options="accessOptions" :disabled="!!busy || paths.locks?.careers.includes(c.key)"
                       :aria-label="siteName(c.key) + '的入行条件'" @update:model-value="editAccess(c, $event)" />
-                    <linshe-select v-if="c.access === 'group'" size="sm" class="book-whole" :model-value="c.group" :options="groupOptions.slice(1)"
+                    <neighborly-select v-if="c.access === 'group'" size="sm" class="book-whole" :model-value="c.group" :options="groupOptions.slice(1)"
                       :disabled="!!busy || paths.locks?.careers.includes(c.key)" :aria-label="siteName(c.key) + '的传艺群体'" @update:model-value="editPath(c, { group: $event })" />
                     <div class="book-titles book-whole">
-                      <linshe-input v-for="(label, key) in titles" :key="key" size="sm" :aria-label="siteName(c.key) + label" :model-value="c[key]"
+                      <neighborly-input v-for="(label, key) in titles" :key="key" size="sm" :aria-label="siteName(c.key) + label" :model-value="c[key]"
                         :disabled="!!busy || paths.locks?.titles.includes(c.key)" :maxlength="16" @update:model-value="editPath(c, { [key]: $event })" />
                     </div>
                   </div>
@@ -254,12 +254,12 @@
               <template v-if="memoryRule">
                 <div class="book-line">
                   <h3>{{ memoryRule.name }}</h3>
-                  <linshe-button variant="link" size="sm" :disabled="!!busy" :aria-expanded="editingMemory"
-                    @click="editingMemory = !editingMemory">{{ editingMemory ? '收起调整' : '调整人情规矩' }}</linshe-button>
+                  <neighborly-button variant="link" size="sm" :disabled="!!busy" :aria-expanded="editingMemory"
+                    @click="editingMemory = !editingMemory">{{ editingMemory ? '收起调整' : '调整人情规矩' }}</neighborly-button>
                 </div>
                 <Transition name="life-page" mode="out-in">
                   <div v-if="editingMemory" class="book-edit">
-                    <linshe-select v-for="field in memoryFields" :key="field.key" size="sm"
+                    <neighborly-select v-for="field in memoryFields" :key="field.key" size="sm"
                       :class="{ 'book-whole': field.key === 'sharing' }" :aria-label="field.label"
                       :disabled="!!busy || memoryRule.locks[field.key]" :model-value="memoryRule[field.key]"
                       :options="options(view.choices[field.source])" @update:model-value="editCustomRule(memoryRule, { [field.key]: $event })" />
@@ -279,7 +279,7 @@
                     <strong>{{ person.displayName }} · {{ person.life.memory.attitude }}</strong>
                     <span>「{{ person.life.memory.text }}」</span>
                   </div>
-                  <linshe-button size="sm" variant="link" @click="$emit('locate', person.agentKey)">去看看</linshe-button>
+                  <neighborly-button size="sm" variant="link" @click="$emit('locate', person.agentKey)">去看看</neighborly-button>
                 </div>
                 <h3 v-if="socialNews.length">街头见闻</h3>
                 <div v-for="item in socialNews" :key="item.source" class="book-entry">
@@ -296,7 +296,7 @@
                     <strong>{{ person.displayName }}</strong>
                     <span v-for="tie in person.life.ties.slice(0, 3)" :key="tie.actorId">{{ tie.name }} · {{ tie.label }}</span>
                   </div>
-                  <linshe-button size="sm" variant="link" @click="$emit('locate', person.agentKey)">去看看</linshe-button>
+                  <neighborly-button size="sm" variant="link" @click="$emit('locate', person.agentKey)">去看看</neighborly-button>
                 </div>
               </template>
               <p v-else class="book-note">居民相遇后会慢慢熟络。结伴、传艺或切磋，都能改变彼此的关系。</p>
@@ -311,8 +311,8 @@
               <template v-if="townRule">
                 <div class="book-line">
                   <h3>{{ market?.label || townRule.charter }}</h3>
-                  <linshe-button size="sm" variant="link" :aria-expanded="editingTrade" :disabled="!!busy"
-                    @click="editingTrade = !editingTrade">{{ editingTrade ? '收起调整' : '调整行规' }}</linshe-button>
+                  <neighborly-button size="sm" variant="link" :aria-expanded="editingTrade" :disabled="!!busy"
+                    @click="editingTrade = !editingTrade">{{ editingTrade ? '收起调整' : '调整行规' }}</neighborly-button>
                 </div>
                 <div v-if="market" class="book-line">
                   <strong>{{ market.sector ? market.sector + '最活跃' : townRule.charter }}</strong>
@@ -322,11 +322,11 @@
                 <p class="book-note">{{ market?.sector ? townRule.charter + ' · ' : '' }}{{ view.choices.growth[townRule.growth] }} · {{ view.choices.succession[townRule.succession] }}</p>
                 <Transition name="life-page">
                   <div v-if="editingTrade" class="book-edit">
-                    <linshe-input class="book-whole" size="sm" :model-value="townRule.charter" :maxlength="16" aria-label="行规名称"
+                    <neighborly-input class="book-whole" size="sm" :model-value="townRule.charter" :maxlength="16" aria-label="行规名称"
                       :disabled="!!busy" @update:model-value="editRule(townRule, { charter: $event })" />
-                    <linshe-select size="sm" :options="options(view.choices.growth)" :model-value="townRule.growth" aria-label="扩张条件"
+                    <neighborly-select size="sm" :options="options(view.choices.growth)" :model-value="townRule.growth" aria-label="扩张条件"
                       :disabled="!!busy || rules.locks.growth" @update:model-value="editRule(townRule, { growth: $event })" />
-                    <linshe-select size="sm" :options="options(view.choices.succession)" :model-value="townRule.succession" aria-label="接班条件"
+                    <neighborly-select size="sm" :options="options(view.choices.succession)" :model-value="townRule.succession" aria-label="接班条件"
                       :disabled="!!busy || rules.locks.succession" @update:model-value="editRule(townRule, { succession: $event })" />
                   </div>
                 </Transition>
@@ -360,8 +360,8 @@
                     </template>
                     <span v-if="industry">{{ v.kind === 'supplier' ? view.industry.material + ' × ' + v.raw : view.industry.product + ' × ' + v.goods }}<template v-if="v.available != null"> · {{ v.available }} 金币</template></span>
                     <div v-if="live" class="book-workers">
-                      <linshe-button v-for="person in workers(v)" :key="person.agentKey" variant="link" size="sm"
-                        @click="$emit('locate', person.agentKey)">找{{ person.displayName }} · {{ person.life.career.title }}</linshe-button>
+                      <neighborly-button v-for="person in workers(v)" :key="person.agentKey" variant="link" size="sm"
+                        @click="$emit('locate', person.agentKey)">找{{ person.displayName }} · {{ person.life.career.title }}</neighborly-button>
                     </div>
                   </div>
                   <div v-if="v.state" class="book-store">
@@ -385,7 +385,7 @@
                   <span v-if="s.feature">店内特色 · {{ s.feature }}</span>
                   <small v-if="s.changed || s.manual">{{ s.manual ? '手动指定' : '新建议' }}</small>
                 </div>
-                <linshe-select v-if="!s.isHome" class="book-select" size="sm" :disabled="!!busy"
+                <neighborly-select v-if="!s.isHome" class="book-select" size="sm" :disabled="!!busy"
                   :aria-label="s.name + '的活动'" :model-value="s.rule.action"
                   :options="s.canLive ? placeOptions : publicOptions" @update:model-value="changeSite(s, $event)" />
               </div>
@@ -397,8 +397,8 @@
                 <img v-if="portrait(p)" :src="portrait(p)" alt="" class="book-face" loading="lazy">
                 <div class="book-copy">
                   <strong>{{ p.name }}<small v-if="p.job || currentLife(p)?.career"> · {{ currentLife(p)?.career?.title || p.job }}</small>
-                    <linshe-button v-if="view.revision && !view.preview && !dirty && agentFor(p)" variant="link" size="sm"
-                      :aria-label="'在地图上找到' + p.name" @click="$emit('locate', agentFor(p).agentKey)">定位</linshe-button>
+                    <neighborly-button v-if="view.revision && !view.preview && !dirty && agentFor(p)" variant="link" size="sm"
+                      :aria-label="'在地图上找到' + p.name" @click="$emit('locate', agentFor(p).agentKey)">定位</neighborly-button>
                   </strong>
                   <span>{{ [p.profile.group, view.choices.motives[p.profile.motive], currentLife(p)?.home || p.home || '未分配住宅'].filter(Boolean).join(' · ') }}</span>
                   <span v-if="p.workplace || currentLife(p)?.career">在{{ currentLife(p)?.career?.workplace || p.workplace }}工作</span>
@@ -410,9 +410,9 @@
                   <small v-if="p.changed || p.manual">{{ p.manual ? '手动指定' : '新建议' }}</small>
                 </div>
                 <div class="book-select book-person">
-                  <linshe-select v-if="view.groups.length" size="sm" :disabled="!!busy" :aria-label="p.name + '的群体'"
+                  <neighborly-select v-if="view.groups.length" size="sm" :disabled="!!busy" :aria-label="p.name + '的群体'"
                     :model-value="p.profile.group" :options="groupOptions" @update:model-value="changeGroup(p, $event)" />
-                  <linshe-select :disabled="!!busy" size="sm" :aria-label="p.name + '的爱好'"
+                  <neighborly-select :disabled="!!busy" size="sm" :aria-label="p.name + '的爱好'"
                     :model-value="p.profile.favorite" :options="favoriteOptions" @update:model-value="changeFavorite(p, $event)" />
                 </div>
               </div>
@@ -424,14 +424,14 @@
     </div>
     <template #footer>
       <div class="book-actions" data-theme="warm">
-        <linshe-button v-if="!view || error" variant="secondary" size="sm" :disabled="!!busy" @click="load">重新读取</linshe-button>
-        <linshe-button v-if="view?.preview" variant="secondary" size="sm" :disabled="!!busy" @click="discard">放弃建议</linshe-button>
-        <linshe-button v-else-if="view?.hasWorld && aiEnabled" size="sm" variant="secondary" :disabled="!!busy || dirty" :loading="busy === 'suggest'"
-          @click="suggest">AI 细化 · 1 次</linshe-button>
-        <linshe-button v-else-if="view?.hasWorld && canEnable" variant="link" size="sm" :disabled="!!busy" @click="$emit('settings')">AI 设置</linshe-button>
-        <linshe-button v-if="view && (view.upgrade || dirty || view.preview || view.stale)" size="sm" variant="primary"
-          :disabled="!!busy" :loading="busy === 'save'" @click="apply">{{ view.preview ? '采用建议' : view.upgrade ? '直接升级' : '保存规则' }}</linshe-button>
-        <linshe-button v-else-if="view" size="sm" variant="primary" :disabled="!!busy" @click="close">回到小镇</linshe-button>
+        <neighborly-button v-if="!view || error" variant="secondary" size="sm" :disabled="!!busy" @click="load">重新读取</neighborly-button>
+        <neighborly-button v-if="view?.preview" variant="secondary" size="sm" :disabled="!!busy" @click="discard">放弃建议</neighborly-button>
+        <neighborly-button v-else-if="view?.hasWorld && aiEnabled" size="sm" variant="secondary" :disabled="!!busy || dirty" :loading="busy === 'suggest'"
+          @click="suggest">AI 细化 · 1 次</neighborly-button>
+        <neighborly-button v-else-if="view?.hasWorld && canEnable" variant="link" size="sm" :disabled="!!busy" @click="$emit('settings')">AI 设置</neighborly-button>
+        <neighborly-button v-if="view && (view.upgrade || dirty || view.preview || view.stale)" size="sm" variant="primary"
+          :disabled="!!busy" :loading="busy === 'save'" @click="apply">{{ view.preview ? '采用建议' : view.upgrade ? '直接升级' : '保存规则' }}</neighborly-button>
+        <neighborly-button v-else-if="view" size="sm" variant="primary" :disabled="!!busy" @click="close">回到小镇</neighborly-button>
       </div>
     </template>
   </TownPaperPanel>
@@ -441,11 +441,11 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import TownPaperPanel from './TownPaperPanel.vue'
 import TownWorldNeeds from './TownWorldNeeds.vue'
-import LinsheSwitch from '../ui/LinsheSwitch.vue'
-import LinsheTabs from '../ui/LinsheTabs.vue'
-import LinsheButton from '../ui/LinsheButton.vue'
-import LinsheSelect from '../ui/LinsheSelect.vue'
-import LinsheInput from '../ui/LinsheInput.vue'
+import NeighborlySwitch from '../ui/NeighborlySwitch.vue'
+import NeighborlyTabs from '../ui/NeighborlyTabs.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
+import NeighborlySelect from '../ui/NeighborlySelect.vue'
+import NeighborlyInput from '../ui/NeighborlyInput.vue'
 import { getTownBehavior, fetchTownSettings, saveTownBehavior, suggestTownBehavior } from '../../api/index.js'
 import { assetUrl } from '../../town/renderers/TownSceneAdapter.js'
 

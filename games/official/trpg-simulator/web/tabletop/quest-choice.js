@@ -69,7 +69,7 @@ export function showEnding(choice) {
   dialog.onclose=()=>dialog.remove();
   document.body.append(dialog);
   dialog.showModal();
-  Hooks.callAll('linsheQuestEnding',dialog,choice.ending);
+  Hooks.callAll('neighborlyQuestEnding',dialog,choice.ending);
 }
 
 const presented=new WeakSet();
@@ -116,7 +116,7 @@ export function showChoices(route,automatic=false) {
           if (choice.scene && !game.scenes.has(choice.scene)) throw Error('目的地已移除，可返回重新选择');
           selectBranch(q,row,i);
         },{questAction:true});
-        Hooks.callAll('linsheQuestChoice',scene,row.id,{...choice});
+        Hooks.callAll('neighborlyQuestChoice',scene,row.id,{...choice});
         if (choice.ending) dialog.addEventListener('close',()=>{
           if (route()===q && last(q)===row) showEnding(choice);
         });

@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="app_title">Neighborly.EXE</string>
     <string name="setup_hint">LAN またはトンネルのアドレスを入力してください。HTTPS の場合は https:// から入力します。</string>
     <string name="section_server">サーバーアドレス</string>
     <string name="swipe_hint">上にスワイプして開く</string>
     <string name="url_empty_hint">サーバーアドレスを入力してください。</string>
-    <string name="exit_confirm">Linshe Global を終了しますか？</string>
+    <string name="exit_confirm">Neighborly.EXE を終了しますか？</string>
     <string name="exit">終了</string>
     <string name="change_url">アドレスを変更</string>
     <string name="cancel">キャンセル</string>
@@ -15,10 +16,10 @@
     <string name="notify_group">グループメッセージ</string>
     <string name="notify_mailbox">手紙の返事</string>
     <string name="notify_events">イベントの進捗</string>
-    <string name="notify_system_hint">各種類の通知は、端末の設定で Linshe Global の通知を開くといつでも変更できます。</string>
+    <string name="notify_system_hint">各種類の通知は、端末の設定で Neighborly.EXE の通知を開くといつでも変更できます。</string>
     <string name="hide_service_notify">接続中の常駐通知を非表示にする →</string>
     <string name="battery_callout_title">画面ロック中も通知を受け取る</string>
-    <string name="battery_callout_text">端末の設定で Linshe Global のバックグラウンド動作を「制限なし」にしてください。自動起動の設定があればオンにしてください。</string>
+    <string name="battery_callout_text">端末の設定で Neighborly.EXE のバックグラウンド動作を「制限なし」にしてください。自動起動の設定があればオンにしてください。</string>
     <string name="battery_go">アプリ設定を開く →</string>
     <string name="service_channel">バックグラウンド接続</string>
     <string name="service_description">通知用の接続を維持します。この通知を非表示にしてもほかの通知は届きます。</string>
@@ -28,7 +29,7 @@
     <string name="group_description">グループのメッセージと新規作成</string>
     <string name="mailbox_description">手紙の返事が届いたとき</string>
     <string name="events_description">イベントの発生と進行</string>
-    <string name="service_running">Linshe Global の通知サービスが動作中です</string>
+    <string name="service_running">Neighborly.EXE の通知サービスが動作中です</string>
     <string name="new_message">新着メッセージ</string>
     <string name="message_received">メッセージが届きました。</string>
     <string name="new_post">新しい投稿</string>
@@ -47,7 +48,7 @@
     <string name="new_event">イベントが発生しました</string>
     <string name="event_end">イベントが終了しました</string>
     <string name="event_expired">イベントの期限が切れました</string>
-    <string name="album_saved">アルバム「Linshe Global」に保存しました。</string>
+    <string name="album_saved">アルバム「Neighborly.EXE」に保存しました。</string>
     <string name="save_error">画像を保存できませんでした</string>
     <string name="save_reason">画像を保存できませんでした：%1$s</string>
     <string name="album_denied">画像を保存できませんでした。端末の設定で写真へのアクセスを許可してから、もう一度お試しください。</string>

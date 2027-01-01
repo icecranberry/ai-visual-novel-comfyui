@@ -5,12 +5,12 @@ import { parse, compileScript } from '@vue/compiler-sfc'
 import * as Vue from 'vue'
 
 // Compile the real modal. BaseTransition keeps this renderer independent of CSS/DOM APIs.
-const descriptor = parse(readFileSync(new URL('../src/components/ui/LinsheModal.vue', import.meta.url), 'utf8')).descriptor
+const descriptor = parse(readFileSync(new URL('../src/components/ui/NeighborlyModal.vue', import.meta.url), 'utf8')).descriptor
 const code = compileScript(descriptor, { id: 'modal-mount-test', inlineTemplate: true }).content
   .replace(/import\s*\{([^}]+)\}\s*from\s*['"]vue['"]/g, (_, names) => `const { ${names.replace(/\bas\b/g, ':')} } = Vue`)
   .replace(/^import .*from.*$/gm, '')
   .replace('export default', 'return')
-const Modal = new Function('Vue', 'LinsheCloseButton', 'registerModal', 'nextModalLayer', code)(
+const Modal = new Function('Vue', 'NeighborlyCloseButton', 'registerModal', 'nextModalLayer', code)(
   { ...Vue, Transition: Vue.BaseTransition },
   () => Vue.h('span'),
   () => () => {},
@@ -59,7 +59,7 @@ function fixture(t, { anchor = '.page-modal-host', existingHost = false, initial
   const open = Vue.ref(initiallyOpen), title = Vue.ref('居民动态')
   const zIndex = Vue.ref(11000)
   const FloatingTool = { setup() {
-    const layer = Vue.inject('linsheModalLayer')
+    const layer = Vue.inject('neighborlyModalLayer')
     return () => Vue.h(Vue.Teleport, { to: 'body' }, Vue.h('aside', {
       class: 'floating-tool', style: { zIndex: layer.value + 1 },
     }))

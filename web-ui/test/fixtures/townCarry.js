@@ -3,7 +3,7 @@ import { createApp, h, reactive } from 'vue'
 import { createPinia } from 'pinia'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import TownView from '../../src/views/TownView.vue'
-import LinsheButton from '../../src/components/ui/LinsheButton.vue'
+import NeighborlyButton from '../../src/components/ui/NeighborlyButton.vue'
 import { useSettingsStore } from '../../src/stores/settings.js'
 import '../../src/styles/tokens.css'
 import '../../src/styles/base.css'
@@ -82,11 +82,11 @@ function demoCarry() {
 }
 createApp({ render: () => h('main', [
   h('div', { class: 'fixture-controls' }, [
-    h(LinsheButton, { onClick: demoCarry }, () => '触控长按回归（8秒）'),
-    h(LinsheButton, { onClick: () => { metrics.dark = !metrics.dark; document.documentElement.dataset.theme = metrics.dark ? 'dark' : 'warm' } }, () => '暖色 / 暗夜'),
-    h(LinsheButton, { onClick: () => { metrics.mobile = !metrics.mobile } }, () => '桌面 / 手机宽度'),
-    h(LinsheButton, { onClick: () => { metrics.delay = !metrics.delay } }, () => `延迟响应：${metrics.delay}`),
-    h(LinsheButton, { onClick: () => { metrics.error = !metrics.error } }, () => `拒绝拎起：${metrics.error}`),
+    h(NeighborlyButton, { onClick: demoCarry }, () => '触控长按回归（8秒）'),
+    h(NeighborlyButton, { onClick: () => { metrics.dark = !metrics.dark; document.documentElement.dataset.theme = metrics.dark ? 'dark' : 'warm' } }, () => '暖色 / 暗夜'),
+    h(NeighborlyButton, { onClick: () => { metrics.mobile = !metrics.mobile } }, () => '桌面 / 手机宽度'),
+    h(NeighborlyButton, { onClick: () => { metrics.delay = !metrics.delay } }, () => `延迟响应：${metrics.delay}`),
+    h(NeighborlyButton, { onClick: () => { metrics.error = !metrics.error } }, () => `拒绝拎起：${metrics.error}`),
   ]),
   h('p', { style: 'padding:0 12px' }, metrics.status),
   h('div', { class: ['fixture-host', metrics.mobile && 'mobile'] }, [h(TownView)]),

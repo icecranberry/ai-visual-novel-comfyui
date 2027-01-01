@@ -1,4 +1,4 @@
-const SEEN_KEY = 'linshe.pageZoomHint.seen'
+const SEEN_KEY = 'neighborly.pageZoomHint.seen'
 
 /**
  * 保守估算桌面页面缩放，不把 DPR 当成缩放比例（它也包含系统缩放 / 高分屏）。

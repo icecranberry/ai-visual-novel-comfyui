@@ -1,32 +1,32 @@
 <template>
-  <linshe-modal v-model="open" title="配置自动打码模型" @after-leave="feedback = ''">
+  <neighborly-modal v-model="open" title="配置自动打码模型" @after-leave="feedback = ''">
     <div class="model-guide">
       <p role="status" :class="{ issue }">
         {{ issue || $msg('exporter.unavailable', '', { size: (spec.bytes / 1e6).toFixed(1) }) }}
       </p>
       <p>在运行邻舍.EXE 的电脑上，把下方提示词发给能下载和保存文件的 AI 编程助手。配置完成后，点击「重新检查」。</p>
-      <linshe-input
+      <neighborly-input
         ref="promptField" type="textarea" :model-value="prompt" readonly :rows="9"
         aria-label="自动打码模型配置提示词" :spellcheck="false"
       />
       <p v-if="feedback === 'error'" role="status" class="issue">浏览器未允许复制，请手动复制已选中的提示词。</p>
     </div>
     <template #footer>
-      <linshe-button :loading="checking" @click="$emit('recheck')">重新检查</linshe-button>
-      <linshe-button variant="primary" :loading="copying" aria-live="polite" @click="copyPrompt">
+      <neighborly-button :loading="checking" @click="$emit('recheck')">重新检查</neighborly-button>
+      <neighborly-button variant="primary" :loading="copying" aria-live="polite" @click="copyPrompt">
         {{ $msg(feedback === 'success' ? 'exporter.copied' : 'exporter.copyPrompt') }}
-      </linshe-button>
+      </neighborly-button>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
 import { ref } from 'vue'
 import { MOMENT_CENSOR_MODEL as spec } from '../../../agent-core/src/shared/momentCensorModel.js'
 import { copyTextToClipboard } from '../utils/clipboard.js'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheInput from './ui/LinsheInput.vue'
-import LinsheModal from './ui/LinsheModal.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
 
 const open = defineModel({ type: Boolean, default: false })
 defineProps({ checking: Boolean, issue: String })

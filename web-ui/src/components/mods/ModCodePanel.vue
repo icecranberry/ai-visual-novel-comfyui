@@ -17,7 +17,7 @@
     <p v-if="row.approved && (row.blocked || codeErrors[row.id])" class="problem">{{ modReason(row.blocked || codeErrors[row.id]) }}</p>
     <p v-if="row.errors" class="problem">运行出错 {{ row.errors }} 次，最近一次在 {{ row.lastError }}。</p>
     <div v-if="row.token && pages.length" class="links">
-      <linshe-button v-for="page in pages" :key="page.slug" size="sm" @click="$emit('navigate', page.path)">打开{{ page.title }}</linshe-button>
+      <neighborly-button v-for="page in pages" :key="page.slug" size="sm" @click="$emit('navigate', page.path)">打开{{ page.title }}</neighborly-button>
     </div>
     <mod-slot v-if="row.token" name="workspace" :owner="row.id" :context="{ sandbox }" />
     <mod-services v-if="row.server && !sandbox" :key="row.sha256" :row="row" :disabled="busy || locked" />
@@ -45,29 +45,29 @@
       <div class="links">
         <nav-order v-if="client?.pages.some(page => page.nav)" />
         <code-layouts v-if="row.library && state.entries.filter(item => item.library).length > 1" :disabled="locked || busy" />
-        <linshe-button v-if="row.library && row.approved" variant="link" size="sm" :disabled="locked || busy" @click="confirm('revoke')">撤销授权</linshe-button>
-        <linshe-button v-if="!row.enabled" variant="link" size="sm" :disabled="locked || busy" @click="confirm('clear')">清除存储</linshe-button>
+        <neighborly-button v-if="row.library && row.approved" variant="link" size="sm" :disabled="locked || busy" @click="confirm('revoke')">撤销授权</neighborly-button>
+        <neighborly-button v-if="!row.enabled" variant="link" size="sm" :disabled="locked || busy" @click="confirm('clear')">清除存储</neighborly-button>
       </div>
     </details>
     <div class="links">
-      <linshe-button v-if="row.origin" size="sm" variant="link" :disabled="busy || locked" @click="$emit('repository', { ...row.origin, target: 'code:' + row.id })">检查更新</linshe-button>
-      <linshe-button size="sm" variant="link" :disabled="busy || locked" :aria-label="$ui('导出 {0} ZIP', [row.name])" @click="$emit('share', row.id)">导出 ZIP</linshe-button>
-      <linshe-button v-if="project" size="sm" variant="link" :disabled="busy" @click="$emit('publish', project)">{{ project.published ? '发布更新' : '发布 Mod' }}</linshe-button>
-      <linshe-button v-if="row.library && !row.approved" variant="primary" size="sm" :disabled="busy || locked" @click="confirm('approve')">允许运行</linshe-button>
-      <linshe-button v-if="row.library" variant="danger" size="sm" class="uninstall" :disabled="busy || locked" @click="confirm('remove')">卸载</linshe-button>
+      <neighborly-button v-if="row.origin" size="sm" variant="link" :disabled="busy || locked" @click="$emit('repository', { ...row.origin, target: 'code:' + row.id })">检查更新</neighborly-button>
+      <neighborly-button size="sm" variant="link" :disabled="busy || locked" :aria-label="$ui('导出 {0} ZIP', [row.name])" @click="$emit('share', row.id)">导出 ZIP</neighborly-button>
+      <neighborly-button v-if="project" size="sm" variant="link" :disabled="busy" @click="$emit('publish', project)">{{ project.published ? '发布更新' : '发布 Mod' }}</neighborly-button>
+      <neighborly-button v-if="row.library && !row.approved" variant="primary" size="sm" :disabled="busy || locked" @click="confirm('approve')">允许运行</neighborly-button>
+      <neighborly-button v-if="row.library" variant="danger" size="sm" class="uninstall" :disabled="busy || locked" @click="confirm('remove')">卸载</neighborly-button>
     </div>
   </article>
   <p v-else class="message">此 Mod 已移除。</p>
-  <linshe-modal v-model="confirming" :title="pending?.title" :close-disabled="busy" @after-leave="finish">
+  <neighborly-modal v-model="confirming" :title="pending?.title" :close-disabled="busy" @after-leave="finish">
     <template v-if="pending">
       <p class="message">{{ pending.message }}</p>
       <p v-if="error" role="alert" class="message problem">{{ error }}</p>
     </template>
     <template #footer>
-      <linshe-button :disabled="busy" @click="confirming = false">取消</linshe-button>
-      <linshe-button :variant="pending?.action === 'approve' ? 'primary' : 'danger'" :disabled="locked" :loading="busy" @click="submit">{{ pending?.title }}</linshe-button>
+      <neighborly-button :disabled="busy" @click="confirming = false">取消</neighborly-button>
+      <neighborly-button :variant="pending?.action === 'approve' ? 'primary' : 'danger'" :disabled="locked" :loading="busy" @click="submit">{{ pending?.title }}</neighborly-button>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
@@ -83,8 +83,8 @@ import ModServices from './ModServices.vue'
 import ModGithubSource from './ModGithubSource.vue'
 import NavOrder from './NavOrder.vue'
 import CodeLayouts from './CodeLayouts.vue'
-import LinsheButton from '../ui/LinsheButton.vue'
-import LinsheModal from '../ui/LinsheModal.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
+import NeighborlyModal from '../ui/NeighborlyModal.vue'
 
 const props = defineProps({ sandbox: Boolean, locked: Boolean, selectedId: { type: String, required: true }, project: Object })
 const emit = defineEmits(['share', 'publish', 'repository', 'navigate', 'removed'])

@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import Qt, QTimer, QPropertyAnimation, QEasingCurve, Signal, QRect, QPoint
 from PySide6.QtGui import QFontMetrics, QColor, QPixmap, QPainterPath, QRegion
 
-from .languages import ui_text
+from .languages import APP_TITLE, ui_text
 from .button_styles import title_btn_style
 from .close_dialog import CloseDialog
 from .config_manager import ConfigManager
@@ -180,7 +180,7 @@ class _EdgeGrip(QWidget):
 
 
 class MainWindow(LauncherWindow):
-    """Linshe Global 启动器主窗口。"""
+    """Neighborly.EXE 启动器主窗口。"""
 
     PAGE_HOME = 0
     PAGE_LOG = 1
@@ -254,7 +254,7 @@ class MainWindow(LauncherWindow):
     # ==================================================================
 
     def _setup_window(self):
-        self.setWindowTitle("Linshe Global")
+        self.setWindowTitle(APP_TITLE)
         self.setMinimumSize(700, 500)
         self.resize(WINDOW_W + SHADOW_MARGIN * 2, WINDOW_H + SHADOW_MARGIN * 2)
         # FramelessWindowHint 去掉边框；WindowMinimizeButtonHint 告诉
@@ -762,7 +762,9 @@ class MainWindow(LauncherWindow):
 
     def _on_ports_selected(self, agent: int, vector: int):
         self._log_page.set_ports(agent, vector)
-        self._port_notice_pending = agent != 3099 and "LINSHE_AGENT_PORT" not in os.environ
+        self._port_notice_pending = agent != 3099 and not any(
+            key in os.environ for key in ("NEIGHBORLY_AGENT_PORT", "LINSHE_AGENT_PORT")
+        )
 
     def _on_service_status(self, v_status: str, a_status: str, overall: str):
         self._log_page.update_service_status(
@@ -1143,7 +1145,7 @@ class MainWindow(LauncherWindow):
         # 托盘驻留时可以没有可见窗口，只有确认退出并清理完服务后才结束进程。
         QApplication.setQuitOnLastWindowClosed(False)
         self._tray = QSystemTrayIcon(self.windowIcon(), self)
-        self._tray.setToolTip("Linshe Global")
+        self._tray.setToolTip(APP_TITLE)
         self._tray_menu = QMenu()
         self._tray_menu.addAction(ui_text("restore"), self.show_main_window)
         self._tray_menu.addSeparator()

@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal :visible="visible" :title="title" :z-index="90000" @close="close" panel-class="install-guide-modal">
+  <neighborly-modal :visible="visible" :title="title" :z-index="90000" @close="close" panel-class="install-guide-modal">
     <template #title>
       <div class="modal-heading-content">
             <div class="guide-mark" aria-hidden="true">
@@ -36,17 +36,17 @@
           </div>
 
     <template #footer>
-            <linshe-button variant="primary" class="guide-ok" @click="close">我已了解</linshe-button>
+            <neighborly-button variant="primary" class="guide-ok" @click="close">我已了解</neighborly-button>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
-import LinsheModal from './ui/LinsheModal.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
 
 import { computed, ref, shallowRef } from 'vue'
 import { uiText } from '../i18n/display.js'
-import LinsheButton from './ui/LinsheButton.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 
 const visible = ref(false)
 const source = shallowRef({})
@@ -101,7 +101,7 @@ defineExpose({ show, close })
   color: var(--text-secondary);
 }
 
-/* 皮肤交给 LinsheButton，仅保留布局与图标尺寸 */
+/* 皮肤交给 NeighborlyButton，仅保留布局与图标尺寸 */
 
 .guide-body {
   flex: 1;
@@ -180,7 +180,7 @@ defineExpose({ show, close })
   padding: 12px 22px 18px;
   border-top: 1px solid rgba(var(--accent-rgb), 0.14);
 }
-/* 皮肤交给 LinsheButton，仅保留尺寸 */
+/* 皮肤交给 NeighborlyButton，仅保留尺寸 */
 .guide-ok {
   min-width: 112px;
   min-height: 38px;
@@ -227,6 +227,6 @@ defineExpose({ show, close })
     padding: 10px 16px 14px;
   }
 }
-:global(.linshe-modal.install-guide-modal) { width: min(680px, 94vw); }
+:global(.neighborly-modal.install-guide-modal) { width: min(680px, 94vw); }
 .guide-intro { font-size: var(--fs-sm); line-height: 1.6; margin: 4px 0 0; color: var(--text-secondary); }
 </style>

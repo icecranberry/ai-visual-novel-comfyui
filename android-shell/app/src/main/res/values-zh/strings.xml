@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="app_title">邻舍.EXE</string>
     <string name="setup_hint">输入局域网地址或穿透地址，自动 HTTPS 隧道请填写 https://</string>
     <string name="section_server">服务器地址</string>
     <string name="swipe_hint">向上滑动打开</string>
     <string name="url_empty_hint">请先输入服务器地址</string>
-    <string name="exit_confirm">要退出 Linshe Global 吗？</string>
+    <string name="exit_confirm">要退出 邻舍.EXE 吗？</string>
     <string name="exit">退出</string>
     <string name="change_url">修改地址</string>
     <string name="cancel">取消</string>
@@ -15,10 +16,10 @@
     <string name="notify_group">群聊消息</string>
     <string name="notify_mailbox">信箱回信</string>
     <string name="notify_events">事件动态</string>
-    <string name="notify_system_hint">你可以随时在系统设置中打开 Linshe Global 的通知设置，单独开关每类通知。</string>
+    <string name="notify_system_hint">你可以随时在系统设置中打开 邻舍.EXE 的通知设置，单独开关每类通知。</string>
     <string name="hide_service_notify">隐藏常驻的连接通知 →</string>
     <string name="battery_callout_title">锁屏后保持通知畅通</string>
-    <string name="battery_callout_text">请在系统设置中允许 Linshe Global 在后台无限制运行。如果设备提供自启动选项，请一并开启。</string>
+    <string name="battery_callout_text">请在系统设置中允许 邻舍.EXE 在后台无限制运行。如果设备提供自启动选项，请一并开启。</string>
     <string name="battery_go">打开应用设置 →</string>
     <string name="service_channel">后台连接</string>
     <string name="service_description">维持通知连接。隐藏此通知不影响其他推送。</string>
@@ -28,7 +29,7 @@
     <string name="group_description">群聊消息和新群邀请</string>
     <string name="mailbox_description">回信送达</string>
     <string name="events_description">事件发生与进展</string>
-    <string name="service_running">Linshe Global 通知服务运行中</string>
+    <string name="service_running">邻舍.EXE 通知服务运行中</string>
     <string name="new_message">新消息</string>
     <string name="message_received">收到一条消息</string>
     <string name="new_post">朋友圈新帖</string>
@@ -47,7 +48,7 @@
     <string name="new_event">新事件发生</string>
     <string name="event_end">事件已结束</string>
     <string name="event_expired">事件已过期</string>
-    <string name="album_saved">已保存到相册「Linshe Global」</string>
+    <string name="album_saved">已保存到相册「邻舍.EXE」</string>
     <string name="save_error">保存失败</string>
     <string name="save_reason">保存失败：%1$s</string>
     <string name="album_denied">图片未保存。请在系统设置中允许访问相册后重试。</string>

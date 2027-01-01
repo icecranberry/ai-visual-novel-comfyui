@@ -124,8 +124,8 @@ button.btn-sm.btn-primary:active:not(:disabled) { transform: translateY(2px); bo
 }
 
 /* 移动端（<768px）尺寸与留白不在这里覆盖：
-   LinsheModal 的 scoped 样式统一处理遮罩留白 + 安全区 + 面板贴边问题，
-   见 components/ui/LinsheModal.vue 的移动端段落（历史上此处用 100vw/100dvh +
+   NeighborlyModal 的 scoped 样式统一处理遮罩留白 + 安全区 + 面板贴边问题，
+   见 components/ui/NeighborlyModal.vue 的移动端段落（历史上此处用 100vw/100dvh +
    border-radius: 0 做「全屏面板」，会让面板被遮罩内边距推向一侧并丢掉圆角）。 */
 
 /* ══ Chip 贴纸标签 ══ */

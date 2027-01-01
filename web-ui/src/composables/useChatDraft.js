@@ -1,6 +1,8 @@
+import { browserKey } from '../utils/browserKey.js'
 import { reactive, watch } from 'vue'
 
-const PREFIX = 'linshe:chat-draft:'
+const SUFFIX = ':chat-draft:'
+const prefixes = ['linshe' + SUFFIX, 'neighborly' + SUFFIX]
 
 function loadDrafts() {
   const found = {}
@@ -8,7 +10,10 @@ function loadDrafts() {
     const storage = globalThis.localStorage
     for (let i = 0; i < (storage?.length || 0); i++) {
       const name = storage.key(i)
-      if (name?.startsWith(PREFIX)) found[name.slice(PREFIX.length)] = storage.getItem(name)
+      const prefix = prefixes.find(value => name?.startsWith(value))
+      if (!prefix) continue
+      const id = name.slice(prefix.length)
+      found[id] = storage.getItem(browserKey(SUFFIX + id))
     }
   } catch { /* 存储不可用时输入框照常使用，只是不留草稿。 */ }
   return found
@@ -25,8 +30,10 @@ function writeDraft(key, text) {
   if (keep) drafts[key] = text
   else delete drafts[key]
   try {
-    if (keep) globalThis.localStorage?.setItem(PREFIX + key, text)
-    else globalThis.localStorage?.removeItem(PREFIX + key)
+    if (keep) globalThis.localStorage?.setItem(browserKey(SUFFIX + key), text)
+    else {
+      for (const prefix of prefixes) globalThis.localStorage?.removeItem(prefix + key)
+    }
   } catch { /* 同上，草稿只留在当前页面。 */ }
 }
 

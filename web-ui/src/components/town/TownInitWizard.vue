@@ -1,11 +1,11 @@
 <template>
   <Teleport to="body">
-<linshe-modal :visible="modalVisible" :title="addingTown ? '再建一座小镇' : '小镇初始化'" wide :suspended="manager.open || restartVisible" @close="tryClose" @after-leave="finishClose" panel-class="town-init-modal" body-class="modal-workspace-body">
+<neighborly-modal :visible="modalVisible" :title="addingTown ? '再建一座小镇' : '小镇初始化'" wide :suspended="manager.open || restartVisible" @close="tryClose" @after-leave="finishClose" panel-class="town-init-modal" body-class="modal-workspace-body">
   <template #title>
     <div class="modal-heading-content">
           <span class="wiz-title">{{ addingTown ? '再建一座小镇' : '小镇初始化' }}</span>
           <span class="wiz-step-hint">{{ stepHint }}</span>
-          <linshe-button
+          <neighborly-button
             v-if="localStep !== 'done'"
             variant="secondary" size="sm" class="wiz-auto-btn"
             :running="autoRun"
@@ -13,14 +13,14 @@
             @click="toggleAuto"
           >
             {{ autoRun ? '暂停自动' : '自动推进' }}
-          </linshe-button>
-          <linshe-button
+          </neighborly-button>
+          <neighborly-button
             v-if="localStep !== 'done'" variant="ghost" size="sm"
             :disabled="!draftReady || autoBusy() || editorAssetBusy || editorHiresBusy || ['blueprint', 'applying'].includes(initState?.status)"
             @click="stopAuto(); restartVisible = true"
           >
             重新开始
-          </linshe-button>
+          </neighborly-button>
 
         </div>
   </template>
@@ -55,7 +55,7 @@
               <p class="wiz-desc">蓝图会按世界观一起规划建筑、居民、专属需求、习俗和本地特产。建镇后用本地规则运行。</p>
               <div class="wiz-field">
                 <span class="wiz-label">世界观</span>
-                <linshe-select v-model="form.worldSettingId" :options="worldOptions" size="md" />
+                <neighborly-select v-model="form.worldSettingId" :options="worldOptions" size="md" />
               </div>
               <div class="wiz-field">
                 <span class="wiz-label">居民数量（后续还能调整）</span>
@@ -73,11 +73,11 @@
               </div>
               <div v-if="generationLoaded && !creationReady" class="wiz-field">
                 <span class="wiz-label">{{ creationAvailable ? '建镇需要文字生成与配图' : '当前环境未开放小镇 AI' }}</span>
-                <linshe-button v-if="creationAvailable" size="sm" :loading="enablingCreation" @click="enableCreation">开启小镇 AI 与配图</linshe-button>
+                <neighborly-button v-if="creationAvailable" size="sm" :loading="enablingCreation" @click="enableCreation">开启小镇 AI 与配图</neighborly-button>
               </div>
               <div v-if="creationError" class="wiz-error" role="alert">{{ creationError }}</div>
               <div class="wiz-error" v-if="initState?.error && localStep === 'config'">{{ initState.error }}</div>
-              <linshe-button variant="primary" class="wiz-go" :loading="busy" :disabled="!creationReady" @click="start">生成小镇与生活蓝图</linshe-button>
+              <neighborly-button variant="primary" class="wiz-go" :loading="busy" :disabled="!creationReady" @click="start">生成小镇与生活蓝图</neighborly-button>
             </div>
 
             <!-- ── 2/4. 素材清单（地皮 / 建筑分别确认） ── -->
@@ -95,20 +95,20 @@
                   <span class="wiz-label">🎨 自定义生成偏好</span>
                   <span class="wiz-style-tag" :class="{ 'is-now': styleTagsScope.when === 'now' }">{{ styleTagsScope.badge }}</span>
                 </div>
-                <linshe-input v-model="styleDraft" size="sm" placeholder="可留空；填写后会作为额外生成偏好" />
+                <neighborly-input v-model="styleDraft" size="sm" placeholder="可留空；填写后会作为额外生成偏好" />
                 <p class="wiz-style-hint">{{ styleTagsScope.hint }}</p>
               </div>
               <div v-for="(group, gi) in listGroups" :key="'l' + gi" class="wiz-section">
                 <div class="wiz-section-title">
                   {{ group.label }}
-                  <linshe-button variant="ghost" size="sm" @click="addAssetItem(group.kind)">+ 添加</linshe-button>
+                  <neighborly-button variant="ghost" size="sm" @click="addAssetItem(group.kind)">+ 添加</neighborly-button>
                 </div>
                 <div v-for="item in group.items" :key="item.uid" class="wiz-list-row">
-                  <linshe-input v-model="item.name" size="sm" class="wiz-list-name" placeholder="名称" />
-                  <linshe-button v-if="group.kind === 'building'" variant="chip" size="sm" :active="!item.special" @click="item.special = false; item.reusable = true">通用</linshe-button>
-                  <linshe-button v-if="group.kind === 'building'" variant="chip" size="sm" :active="item.special" @click="item.special = true; item.reusable = false">特殊</linshe-button>
-                  <linshe-input v-if="group.kind === 'building' && item.special" v-model="item.featureDescription" type="textarea" :rows="2" size="sm" class="wiz-list-purpose" aria-label="特殊建筑用途描述" placeholder="提供什么服务、玩家可以在这里做什么" />
-                  <linshe-select
+                  <neighborly-input v-model="item.name" size="sm" class="wiz-list-name" placeholder="名称" />
+                  <neighborly-button v-if="group.kind === 'building'" variant="chip" size="sm" :active="!item.special" @click="item.special = false; item.reusable = true">通用</neighborly-button>
+                  <neighborly-button v-if="group.kind === 'building'" variant="chip" size="sm" :active="item.special" @click="item.special = true; item.reusable = false">特殊</neighborly-button>
+                  <neighborly-input v-if="group.kind === 'building' && item.special" v-model="item.featureDescription" type="textarea" :rows="2" size="sm" class="wiz-list-purpose" aria-label="特殊建筑用途描述" placeholder="提供什么服务、玩家可以在这里做什么" />
+                  <neighborly-select
                     v-if="group.kind === 'prop'"
                     class="wiz-list-size"
                     :model-value="footprintKey(item.footprint)"
@@ -117,16 +117,16 @@
                     aria-label="道具占格尺寸"
                     @update:model-value="value => setPropFootprint(item, value)"
                   />
-                  <linshe-button variant="icon" size="sm" aria-label="删除" @click="removeAssetItem(group.kind, item)">✕</linshe-button>
+                  <neighborly-button variant="icon" size="sm" aria-label="删除" @click="removeAssetItem(group.kind, item)">✕</neighborly-button>
                 </div>
               </div>
               <div class="wiz-error" v-if="stepError">{{ stepError }}</div>
               <div class="wiz-actions">
                 <template v-if="listCanSkip">
-                  <linshe-button variant="secondary" :loading="promptBusy" @click="confirmAssetList">重新生成提示词</linshe-button>
-                  <linshe-button variant="primary" :disabled="promptBusy" @click="goNextFromList">下一步 →</linshe-button>
+                  <neighborly-button variant="secondary" :loading="promptBusy" @click="confirmAssetList">重新生成提示词</neighborly-button>
+                  <neighborly-button variant="primary" :disabled="promptBusy" @click="goNextFromList">下一步 →</neighborly-button>
                 </template>
-                <linshe-button v-else variant="primary" :loading="promptBusy" @click="confirmAssetList">确认清单，生成提示词 →</linshe-button>
+                <neighborly-button v-else variant="primary" :loading="promptBusy" @click="confirmAssetList">确认清单，生成提示词 →</neighborly-button>
               </div>
             </div>
             <!-- ── 3/4. 素材步（地皮 / 建筑+道具 共用模板） ── -->
@@ -150,7 +150,7 @@
                     <span class="wiz-label">🎨 自定义生成偏好</span>
                     <span class="wiz-style-tag" :class="{ 'is-now': styleTagsScope.when === 'now' }">{{ styleTagsScope.badge }}</span>
                   </div>
-                  <linshe-input v-model="styleDraft" size="sm" placeholder="可留空；填写后会作为额外生成偏好" />
+                  <neighborly-input v-model="styleDraft" size="sm" placeholder="可留空；填写后会作为额外生成偏好" />
                   <p class="wiz-style-hint">{{ styleTagsScope.hint }}</p>
                 </div>
 
@@ -177,24 +177,24 @@
                           {{ item.name }}
                           <span v-if="item.badge" class="wiz-badge" :class="'is-' + item.badge">{{ $ui(item.badgeText) }}</span>
                         </div>
-                        <linshe-input v-model="item.desc" size="sm" class="wiz-asset-desc" placeholder="生成提示词…" />
+                        <neighborly-input v-model="item.desc" size="sm" class="wiz-asset-desc" placeholder="生成提示词…" />
                       </div>
                       <div class="wiz-asset-ops">
                         <div class="wiz-asset-ops-column">
-                          <linshe-button
+                          <neighborly-button
                             variant="ghost" size="sm"
                             :loading="item.promptBusy"
                             @click="regenAssetPrompt(item)"
                           >
 重出提示词
-</linshe-button>
-                          <linshe-button
+</neighborly-button>
+                          <neighborly-button
                             variant="secondary" size="sm"
                             :loading="item.busy"
                             @click="genAssetItem(item, true)"
                           >
 {{ assetOf(item)?.status === 'ready' ? '重生成' : '生成' }}
-</linshe-button>
+</neighborly-button>
                         </div>
                       </div>
                     </div>
@@ -208,10 +208,10 @@
                 <div class="wiz-error" v-if="stepError">{{ stepError }}</div>
 
                 <div class="wiz-actions">
-                  <linshe-button variant="secondary" :loading="stepGenerating" @click="generateAllStep">{{ $ui('一键生成全部（{0} 张）', [stepTotal]) }}</linshe-button>
-                  <linshe-button variant="primary" :disabled="stepReadyCount < stepTotal" @click="nextFromAssetStep">
+                  <neighborly-button variant="secondary" :loading="stepGenerating" @click="generateAllStep">{{ $ui('一键生成全部（{0} 张）', [stepTotal]) }}</neighborly-button>
+                  <neighborly-button variant="primary" :disabled="stepReadyCount < stepTotal" @click="nextFromAssetStep">
                     {{ stepReadyCount < stepTotal ? `还差 ${stepTotal - stepReadyCount} 张` : '确认，下一步 →' }}
-                  </linshe-button>
+                  </neighborly-button>
                 </div>
               </div>
             </div>
@@ -232,7 +232,7 @@
                   <span class="wiz-label">🎨 自定义生成偏好</span>
                   <span class="wiz-style-tag" :class="{ 'is-now': styleTagsScope.when === 'now' }">{{ styleTagsScope.badge }}</span>
                 </div>
-                <linshe-input v-model="styleDraft" size="sm" placeholder="可留空；填写后会作为额外生成偏好" />
+                <neighborly-input v-model="styleDraft" size="sm" placeholder="可留空；填写后会作为额外生成偏好" />
                 <p class="wiz-style-hint">{{ styleTagsScope.hint }}</p>
               </div>
 
@@ -243,14 +243,14 @@
                   <span class="wiz-slider-num">{{ $ui('{0} 人', [npcSlider]) }}</span>
                 </div>
               </div>
-              <linshe-button
+              <neighborly-button
                 variant="secondary" size="sm"
                 :loading="rosterBusy"
                 :disabled="npcSlider === (bpForm.npcs.length || 0)"
                 @click="regenRoster"
               >
 {{ $ui('按 {0} 人重新生成名单', [npcSlider]) }}
-</linshe-button>
+</neighborly-button>
 
               <TransitionGroup name="wiz-pop" tag="div" class="wiz-npc-grid">
                 <div
@@ -272,15 +272,15 @@
                   </div>
                   <div class="wiz-npc-form">
                     <div class="wiz-npc-line">
-                      <linshe-input v-model="n.displayName" size="sm" class="is-name" placeholder="名字" />
-                      <linshe-input v-model="n.job" size="sm" class="is-job" placeholder="职业" />
+                      <neighborly-input v-model="n.displayName" size="sm" class="is-name" placeholder="名字" />
+                      <neighborly-input v-model="n.job" size="sm" class="is-job" placeholder="职业" />
                     </div>
                     <div class="wiz-persona-block">
                       <span v-if="n.workplaceKey" class="wiz-duty">工作地点：{{ bpForm.buildings.find(b => b.key === n.workplaceKey)?.name || (n.workplaceKey === 'central_plaza' ? '中央广场公告站' : n.workplaceKey) }}</span>
                       <span v-if="wishNames.get(n.key)" class="wiz-duty">心愿 · {{ wishNames.get(n.key) }}</span>
                       <TownCapabilityPicker v-model="n.capabilities" />
                       <span class="wiz-label">一句话人设</span>
-                      <linshe-input
+                      <neighborly-input
                         v-model="n.brief"
                         size="sm"
                         maxlength="300"
@@ -289,7 +289,7 @@
                     </div>
                     <div class="wiz-persona-block">
                       <span class="wiz-label">人格卡</span>
-                      <linshe-input v-model="n.persona" type="textarea" :rows="personaRows(n.persona)" size="sm" placeholder="按「一句话人设」生成，可手动修改" />
+                      <neighborly-input v-model="n.persona" type="textarea" :rows="personaRows(n.persona)" size="sm" placeholder="按「一句话人设」生成，可手动修改" />
                     </div>
 
                     <div class="wiz-npc-sprites">
@@ -312,45 +312,45 @@
                     </div>
                   </div>
                   <div class="wiz-npc-footer">
-                    <linshe-button
+                    <neighborly-button
                       variant="secondary" size="sm"
                       :loading="n.genBusy"
                       :disabled="n.personaBusy"
                       @click.stop="genNpcAssets(n)"
                     >
 重新生成所有图片
-</linshe-button>
-                    <linshe-button
+</neighborly-button>
+                    <neighborly-button
                       variant="primary" size="sm"
                       :loading="n.personaBusy"
                       :disabled="n.genBusy"
                       @click.stop="regenNpcPersonaCard(n)"
                     >
 重新生成人格卡
-</linshe-button>
+</neighborly-button>
                   </div>
                 </div>
               </TransitionGroup>
 
               <div class="wiz-actions is-column">
-                <linshe-button variant="secondary" :loading="commitBusy" @click="commitNpcs">
+                <neighborly-button variant="secondary" :loading="commitBusy" @click="commitNpcs">
                   {{ bpForm.npcs.every(n => npcAssetOf(n, 'portrait')) ? '已建档 · 同步我的修改' : '1、为NPC创建人格卡' }}
-                </linshe-button>
-                <linshe-button
+                </neighborly-button>
+                <neighborly-button
                   variant="primary"
                   :loading="assetsBusy"
                   :disabled="!allPersonaReady"
                   @click="genAllNpcAssets"
                 >
 {{ allPersonaReady ? '2、一键生成全员素材（立绘 + 正/背小人）' : `2、一键生成全员素材（待人格卡 ${personaReadyCount}/${bpForm.npcs.length}）` }}
-</linshe-button>
-                <linshe-button
+</neighborly-button>
+                <neighborly-button
                   variant="primary"
                   :disabled="!allNpcReady"
                   @click="localStep = 'player'"
                 >
 {{ allNpcReady ? '3️⃣ 确认居民，确认「我」的形象 →' : `素材齐了才能继续（${npcReadyCount}/${bpForm.npcs.length}）` }}
-</linshe-button>
+</neighborly-button>
               </div>
               </div>
             </div>
@@ -365,9 +365,9 @@
                 <p class="wiz-desc">小镇布局已生成，随时可以进入。</p>
                 <div class="wiz-error" v-if="initState?.error">{{ initState.error }}</div>
                 <div class="wiz-actions">
-                  <linshe-button variant="secondary" :loading="busy" :disabled="initState?.status !== 'confirm'" @click="reroll">重掷布局</linshe-button>
-                  <linshe-button v-if="initState?.status === 'confirm'" variant="primary" :loading="busy" @click="confirmInit">进入小镇</linshe-button>
-                  <linshe-button v-else variant="primary" :loading="busy" @click="genLayout">重试规划</linshe-button>
+                  <neighborly-button variant="secondary" :loading="busy" :disabled="initState?.status !== 'confirm'" @click="reroll">重掷布局</neighborly-button>
+                  <neighborly-button v-if="initState?.status === 'confirm'" variant="primary" :loading="busy" @click="confirmInit">进入小镇</neighborly-button>
+                  <neighborly-button v-else variant="primary" :loading="busy" @click="genLayout">重试规划</neighborly-button>
                 </div>
               </template>
             </div>
@@ -394,7 +394,7 @@
                     @edit="openPlayerManager('portrait')"
                   />
                   <div v-else class="wiz-player-empty">
-                    <linshe-button variant="secondary" :loading="playerBusy" @click="genPlayerKit">生成「我」的立绘（900×1600）</linshe-button>
+                    <neighborly-button variant="secondary" :loading="playerBusy" @click="genPlayerKit">生成「我」的立绘（900×1600）</neighborly-button>
                   </div>
                 </div>
                 <div class="wiz-player-sprites">
@@ -414,16 +414,16 @@
                     :show-name="false"
                     @edit="openPlayerManager('up')"
                   />
-                  <linshe-button v-if="!playerKit.down" variant="secondary" :loading="playerBusy" @click="genPlayerKit">
+                  <neighborly-button v-if="!playerKit.down" variant="secondary" :loading="playerBusy" @click="genPlayerKit">
                     生成「我」的像素小人（正/背）
-                  </linshe-button>
-                  <linshe-button v-else variant="ghost" size="sm" :loading="playerBusy" @click="genPlayerKit">重新生成整套</linshe-button>
+                  </neighborly-button>
+                  <neighborly-button v-else variant="ghost" size="sm" :loading="playerBusy" @click="genPlayerKit">重新生成整套</neighborly-button>
                 </div>
               </div>
 
               <div class="wiz-actions">
-                <linshe-button variant="secondary" @click="localStep = 'npcs'">← 上一步</linshe-button>
-                <linshe-button variant="primary" :loading="layoutBusy" @click="startTownPlanning">确认形象，规划小镇</linshe-button>
+                <neighborly-button variant="secondary" @click="localStep = 'npcs'">← 上一步</neighborly-button>
+                <neighborly-button variant="primary" :loading="layoutBusy" @click="startTownPlanning">确认形象，规划小镇</neighborly-button>
               </div>
               </div>
             </div>
@@ -440,22 +440,22 @@
             <!-- 完成 -->
             <div v-else-if="localStep === 'done'" key="done">
               <p class="wiz-desc">居民已经入住。点居民可以邀请同行，在「生活」里看他们学手艺、换工作、一起过日子。</p>
-              <linshe-button variant="primary" class="wiz-go" @click="finish">进入小镇</linshe-button>
+              <neighborly-button variant="primary" class="wiz-go" @click="finish">进入小镇</neighborly-button>
             </div>
           </Transition>
         </div>
         </div>
 
-</linshe-modal>
+</neighborly-modal>
 
     <!-- 图片管理弹窗 -->
-    <linshe-modal v-model="restartVisible" title="重新开始创建小镇？" :transition-ms="300">
+    <neighborly-modal v-model="restartVisible" title="重新开始创建小镇？" :transition-ms="300">
       <p class="wizard-restart-description">这会清除本次创建的暂存进度，回到配置步骤。已有的小镇不受影响。</p>
       <template #footer>
-        <linshe-button @click="restartVisible = false">继续当前进度</linshe-button>
-        <linshe-button variant="danger" @click="restartWizard">确认重新开始</linshe-button>
+        <neighborly-button @click="restartVisible = false">继续当前进度</neighborly-button>
+        <neighborly-button variant="danger" @click="restartWizard">确认重新开始</neighborly-button>
       </template>
-    </linshe-modal>
+    </neighborly-modal>
     <TownAssetManager
       :open="manager.open"
       :asset="manager.asset"
@@ -475,11 +475,11 @@ import * as api from '../../api/index.js'
 import { useTownStore } from '../../stores/town.js'
 import { AUTO_ACTION, resolveAutoAction } from '../../utils/townInitAuto.js'
 import { townInitDraftKey, encodeTownInitDraft, readTownInitDraft } from '../../utils/townInitDraft.js'
-import LinsheButton from '../ui/LinsheButton.vue'
-import LinsheModal from '../ui/LinsheModal.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
+import NeighborlyModal from '../ui/NeighborlyModal.vue'
 import TownCapabilityPicker from './TownCapabilityPicker.vue'
-import LinsheInput from '../ui/LinsheInput.vue'
-import LinsheSelect from '../ui/LinsheSelect.vue'
+import NeighborlyInput from '../ui/NeighborlyInput.vue'
+import NeighborlySelect from '../ui/NeighborlySelect.vue'
 import TownAssetThumb from './TownAssetThumb.vue'
 import TownAssetManager from './TownAssetManager.vue'
 import TownPromptPanel from './TownPromptPanel.vue'
@@ -2361,9 +2361,9 @@ onBeforeUnmount(() => {
 .wiz-confirm-body { display: flex; flex-direction: column; gap: 10px; }
 .wiz-step-tag { font-size: 12px; font-weight: 700; color: var(--text-bright); }
 .wiz-confirm-actions { display: flex; gap: 10px; }
-:global(.linshe-modal.town-init-modal) { width: min(620px, 96vw); }
-:global(.linshe-modal.town-init-modal:has(.wiz-split.is-npcs)),
-:global(.linshe-modal.town-init-modal:has(.wiz-split.is-player)) { width: min(1020px, 96vw); }
+:global(.neighborly-modal.town-init-modal) { width: min(620px, 96vw); }
+:global(.neighborly-modal.town-init-modal:has(.wiz-split.is-npcs)),
+:global(.neighborly-modal.town-init-modal:has(.wiz-split.is-player)) { width: min(1020px, 96vw); }
 
 .wizard-restart-description { font-size: var(--fs-base); line-height: 1.7; color: var(--text-primary); margin: 0; }
 </style>

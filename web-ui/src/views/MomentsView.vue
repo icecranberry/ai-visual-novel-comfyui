@@ -4,14 +4,14 @@
     <div class="moments-header" :class="{ 'header-hidden': isMobile && !headerVisible }">
       <span class="moments-title" @click="isMobile && toggleMobileSidebar()" :class="{ 'is-clickable': isMobile }">朋友圈</span>
       <div class="topbar-actions">
-        <linshe-button
+        <neighborly-button
           variant="icon" tone="surface" size="sm" :title="$msg(resumeExport ? 'exporter.back' : 'exporter.title')"
           :aria-label="$msg(resumeExport ? 'exporter.back' : 'exporter.title')" :disabled="moments.loading" @click="openExport"
         >
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
           </svg>
-        </linshe-button>
+        </neighborly-button>
         <div class="lib-gear" role="button" tabindex="0" @keydown.enter.prevent="libraryOpen = true" @keydown.space.prevent="libraryOpen = true" @click="libraryOpen = true" title="话题库管理"><gear-icon :size="18" /></div>
         <div class="btn-post" role="button" tabindex="0" :class="{ 'is-disabled': backfillRunning || backfillSubmitting }" :aria-disabled="backfillRunning || backfillSubmitting" @click.stop="startBackfill" @keydown.enter.prevent.stop="startBackfill" @keydown.space.prevent.stop="startBackfill">{{ backfillRunning || backfillSubmitting ? '补发中' : '补发动态' }}</div>
         <div class="btn-post" role="button" tabindex="0" :class="{ 'is-disabled': genPending }" :aria-disabled="genPending" @click.stop="!genPending && (showPicker = !showPicker)" @keydown.enter.prevent.stop="!genPending && (showPicker = !showPicker)" @keydown.space.prevent.stop="!genPending && (showPicker = !showPicker)">
@@ -24,7 +24,7 @@
     <Transition name="picker-fade">
       <div v-if="showPicker" ref="pickerRef" class="picker-dropdown" @click.stop>
         <div class="picker-title">选择发朋友圈的角色：</div>
-        <linshe-switch v-model="participate" aria-label="我也参与" on-text="我也参与" off-text="我也参与" />
+        <neighborly-switch v-model="participate" aria-label="我也参与" on-text="我也参与" off-text="我也参与" />
         <div v-if="!characters.length" class="picker-empty">
           还没有角色，先去酒馆招募吧。
         </div>
@@ -120,7 +120,7 @@
       <div v-else-if="moments.filteredPosts.length" class="load-more">— 没有更多了 —</div>
     </div>
     <div v-if="moments.loadError || failed" class="feed-retry">
-      <linshe-button size="sm" @click="moments.loadError ? moments.loadPosts() : retry()">重新加载动态</linshe-button>
+      <neighborly-button size="sm" @click="moments.loadError ? moments.loadPosts() : retry()">重新加载动态</neighborly-button>
     </div>
 
     <!-- 图片预览 -->
@@ -139,7 +139,7 @@
       :visible="true"
       @close="onShareClose"
     />
-    <linshe-button v-if="resumeExport && !exportOpen" class="return-export" size="sm" @click="openExport">返回投稿导出</linshe-button>
+    <neighborly-button v-if="resumeExport && !exportOpen" class="return-export" size="sm" @click="openExport">返回投稿导出</neighborly-button>
     <MomentExportModal
       v-if="exportMounted" ref="exportDialog" :visible="exportOpen"
       @close="exportOpen = false" @locate="locatePost" @after-leave="afterExportLeave"
@@ -150,7 +150,7 @@
 
 <script setup>
 import { characterLabel, locale } from '../i18n/index.js'
-import LinsheSwitch from '../components/ui/LinsheSwitch.vue'
+import NeighborlySwitch from '../components/ui/NeighborlySwitch.vue'
 const participate = ref(false)
 import { ref, computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, inject, watch } from 'vue'
 import { msg } from '../i18n/index.js'
@@ -160,7 +160,7 @@ import { useRoute } from 'vue-router'
 import { loadUserConfig, loadUserAvatar, userAvatar } from '../userConfig.js'
 import MomentCard from '../components/MomentCard.vue'
 import MomentTimeline from '../components/MomentTimeline.vue'
-import LinsheButton from '../components/ui/LinsheButton.vue'
+import NeighborlyButton from '../components/ui/NeighborlyButton.vue'
 import { useMomentWindow } from '../composables/useMomentWindow.js'
 import CharacterAvatarMenu from '../components/CharacterAvatarMenu.vue'
 import UserMomentComposer from '../components/UserMomentComposer.vue'

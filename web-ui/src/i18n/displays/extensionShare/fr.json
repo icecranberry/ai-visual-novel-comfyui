@@ -116,7 +116,7 @@
   "已导出「{0}」，请另附前置 Mod": "« {0} » exporté. Joignez séparément ses dépendances.",
   "已导出「{0}」，不含个人设置": "« {0} » exporté sans préférences personnelles.",
   "发布到 GitHub 公开仓库，添加 linshe-mod 主题。": "Publiez dans un dépôt public GitHub et ajoutez le sujet linshe-mod.",
-  "请按 docs/mod-development.md 的「发布到 GitHub」章节，帮我把当前 Mod 发布到邻舍.EXE 市场。": "Aidez-moi à publier mon mod sur le marché Linshe.EXE en suivant la section « Publier sur GitHub » de docs/mod-development.md.",
+  "请按 docs/mod-development.md 的「发布到 GitHub」章节，帮我把当前 Mod 发布到邻舍.EXE 市场。": "Aidez-moi à publier mon mod sur le marché Neighborly.EXE en suivant la section « Publier sur GitHub » de docs/mod-development.md.",
   "请在 mods/local/ 下找到{0} {1}，当前版本为 {2}。": "Recherchez {0} {1} dans mods/local/. La version actuelle est {2}.",
   "上次发布到 {0}，请先核对仓库 ID {1} 和线上版本。": "La dernière publication est dans {0}. Vérifiez d’abord l’ID du dépôt {1} et la version en ligne.",
   "检查版本、依赖和分发许可，排除密钥、私人数据和备份。用项目的 agent-core/scripts/mod.mjs 生成并校验发布文件。更新时递增版本，沿用原仓库、包 ID 和发布格式，保留同仓库的其他包。": "Vérifiez la version, les dépendances et les droits de distribution. Excluez les clés, données privées et sauvegardes. Générez et validez les fichiers avec agent-core/scripts/mod.mjs du projet. Pour une mise à jour, incrémentez la version et gardez le dépôt, l’ID, le format de publication et les autres paquets du dépôt.",

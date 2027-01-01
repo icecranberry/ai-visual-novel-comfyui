@@ -28,13 +28,13 @@
 
     <!-- 筛选胶囊 -->
     <div class="panel-chips">
-      <linshe-button
+      <neighborly-button
         v-for="f in filters"
         :key="f.key"
         variant="chip"
         :active="activeFilter === f.key"
         @click="$emit('filter', f.key)"
-      >{{ f.label }}</linshe-button>
+      >{{ f.label }}</neighborly-button>
     </div>
 
     <!-- 角色状态列表 -->
@@ -72,7 +72,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { locale } from '../i18n/index.js'
-import LinsheButton from './ui/LinsheButton.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 
 const props = defineProps<{
   characters: any[]

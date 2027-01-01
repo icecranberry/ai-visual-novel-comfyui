@@ -27,13 +27,13 @@ export function releaseSource(project, tag) {
 }
 
 export function createWorkspace(project) {
-  const base = resolve(process.env.LINSHE_RELEASE_TEMP || tmpdir());
+  const base = resolve(process.env.NEIGHBORLY_RELEASE_TEMP || process.env.LINSHE_RELEASE_TEMP || tmpdir());
   mkdirSync(base, { recursive: true });
   const outside = relative(realpathSync(project), realpathSync(base));
   if (!isAbsolute(outside) && outside !== ".." && !outside.startsWith(".." + sep)) {
-    throw new Error("请将 LINSHE_RELEASE_TEMP 指向项目外的普通临时目录");
+    throw new Error("请将 NEIGHBORLY_RELEASE_TEMP 指向项目外的普通临时目录");
   }
-  return mkdtempSync(resolve(base, "linshe-release-"));
+  return mkdtempSync(resolve(base, "neighborly-release-"));
 }
 
 // 构建和交付读取同一提交。不要将原仓库 .git、工作树里的配置或旧的 public 带入快照。
@@ -75,10 +75,10 @@ export function initReleaseRepository(dest, version) {
   git("config", "core.autocrlf", "false");
   git("remote", "add", "origin", ORIGIN);
   git("add", "-f", "--", ".");
-  git("-c", "user.name=Linshe Release", "-c", "user.email=release@localhost",
+  git("-c", "user.name=Neighborly Release", "-c", "user.email=release@localhost",
     "-c", "core.hooksPath=.git/hooks", "commit", "-q", "--no-gpg-sign", "-m", "发布快照 v" + version);
-  git("config", "linshe.snapshot", git("rev-parse", "HEAD"));
-  git("config", "linshe.version", "v" + version);
+  git("config", "neighborly.snapshot", git("rev-parse", "HEAD"));
+  git("config", "neighborly.version", "v" + version);
 }
 
 export function publishRelease(project, zip, name) {

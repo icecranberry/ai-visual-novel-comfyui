@@ -1,6 +1,6 @@
 ;(function () {
   const element = id => document.getElementById(id)
-  window.LinSheGameSDK?.on('holo-insets', values => {
+  window.NeighborlyGameSDK?.on('holo-insets', values => {
     const style = document.documentElement.style
     const sides = ['top', 'right', 'bottom', 'left']
     if (!Array.isArray(values) || values.length !== sides.length ||
@@ -44,6 +44,6 @@
   document.addEventListener('DOMContentLoaded', () => {
     if (failure) fail(failure)
     element('boot-retry').addEventListener('click', () => location.reload())
-    element('boot-exit').addEventListener('click', () => window.LinSheGameSDK?.ui.exit())
+    element('boot-exit').addEventListener('click', () => window.NeighborlyGameSDK?.ui.exit())
   })
 })()

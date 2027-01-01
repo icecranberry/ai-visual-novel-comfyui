@@ -170,7 +170,7 @@ def prepare_index_text_normalizer():
 
 def prepare_sentencepiece_paths():
     cls = importlib.import_module('sentencepiece').SentencePieceProcessor
-    if getattr(cls, '_linshe_unicode_paths', False):
+    if getattr(cls, '_neighborly_unicode_paths', False):
         return
     original = cls.LoadFromFile
     def load_file(processor, file):
@@ -179,7 +179,7 @@ def prepare_sentencepiece_paths():
             return processor.LoadFromSerializedProto(Path(filename).read_bytes())
         return original(processor, file)
     cls.LoadFromFile = load_file
-    cls._linshe_unicode_paths = True
+    cls._neighborly_unicode_paths = True
 
 
 def worker(pipe):

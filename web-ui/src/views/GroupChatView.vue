@@ -2,9 +2,9 @@
   <div class="chat-view" @pointerdown.capture="onSpeechPointerDown" @pointermove.capture="onSpeechPointerMove" @pointercancel="clearSpeechBubble">
     <!-- 头部（与私聊 chat-header 同款） -->
     <div class="chat-header">
-      <linshe-button v-if="isMobile" variant="icon" class="btn-mobile-back" @click="toggleMobileSidebar" title="角色列表">
+      <neighborly-button v-if="isMobile" variant="icon" class="btn-mobile-back" @click="toggleMobileSidebar" title="角色列表">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 18l-6-6 6-6" /></svg>
-      </linshe-button>
+      </neighborly-button>
       <!-- 有自定义群头像时整块展示，点击即进入更换；未设置时保留成员拼图 -->
       <div
         v-if="groupAvatarUrl"
@@ -254,17 +254,17 @@
         <div class="gc-drawer" role="dialog" aria-modal="true" aria-label="群设置">
           <div class="gc-drawer-head">
             <h3>群设置</h3>
-            <linshe-close-button class="gc-drawer-close" label="关闭群设置" @click="showSettings = false" />
+            <neighborly-close-button class="gc-drawer-close" label="关闭群设置" @click="showSettings = false" />
           </div>
 
           <div class="gc-drawer-body">
             <label class="gc-field">
               <span>群名称</span>
-              <linshe-input v-model="editName" type="text" maxlength="24" />
+              <neighborly-input v-model="editName" type="text" maxlength="24" />
             </label>
             <label class="gc-field">
               <span>群主题</span>
-              <linshe-input v-model="editTopic" type="text" maxlength="60" placeholder="（可选）大家围绕什么话题聊" />
+              <neighborly-input v-model="editTopic" type="text" maxlength="60" placeholder="（可选）大家围绕什么话题聊" />
             </label>
             <div class="gc-field">
               <div class="gc-member-title"><span>群头像</span></div>
@@ -273,8 +273,8 @@
                   <img v-if="groupAvatarUrl" :src="groupAvatarUrl" alt="" />
                   <span v-else>{{ (store.activeGroup?.name || tr('group.letter', '群')).charAt(0) }}</span>
                 </div>
-                <linshe-button size="sm" @click="openGroupAvatarPicker">设置群头像</linshe-button>
-                <linshe-button
+                <neighborly-button size="sm" @click="openGroupAvatarPicker">设置群头像</neighborly-button>
+                <neighborly-button
                   v-if="groupAvatarUrl"
                   variant="ghost"
                   size="sm"
@@ -282,7 +282,7 @@
                   @click="clearGroupAvatar"
                 >
                   恢复默认
-                </linshe-button>
+                </neighborly-button>
               </div>
               <span class="gc-member-hint">上传图片、直接粘贴，或从相册最近图片中选取；不设置就显示成员拼图。</span>
             </div>
@@ -292,7 +292,7 @@
                 <span class="gc-temp-val">{{ groupImageCount }} {{ tr('group.imageUnit', '张', { count: groupImageCount }) }}</span>
               </div>
               <div class="gc-avatar-row">
-                <linshe-button size="sm" @click="showGroupAlbum = true">查看群相册</linshe-button>
+                <neighborly-button size="sm" @click="showGroupAlbum = true">查看群相册</neighborly-button>
               </div>
               <span class="gc-member-hint">汇总本群里出现过的图片，可点开大图，或按成员筛选。</span>
             </div>
@@ -301,7 +301,7 @@
                 <span>温度设置</span>
                 <span class="gc-temp-val">{{ Number(editTemperature).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }}</span>
               </div>
-              <linshe-slider
+              <neighborly-slider
                 aria-label="温度设置"
                 :min="0.5" :max="1" :step="0.1"
                 v-model="editTemperature"
@@ -314,7 +314,7 @@
                 <span>携带上下文消息记忆轮数</span>
                 <span class="gc-temp-val">{{ editSummaryInterval }} {{ tr('group.turnUnit', '轮', { count: editSummaryInterval }) }}</span>
               </div>
-              <linshe-slider
+              <neighborly-slider
                 aria-label="携带上下文消息记忆轮数"
                 :min="2" :max="GROUP_SUMMARY_MAX_ROUNDS" :step="1"
                 v-model="editSummaryInterval"
@@ -327,7 +327,7 @@
                 <label for="group-activity">群聊活跃度</label>
                 <span class="gc-temp-val">{{ editActivity }}</span>
               </div>
-              <linshe-slider
+              <neighborly-slider
                 id="group-activity" v-model="editActivity"
                 :min="1" :max="5" :step="1" :disabled="activitySaving"
                 @change="onActivityChange"
@@ -365,18 +365,18 @@
 
           <div class="gc-drawer-foot">
             <div class="gc-record-actions">
-              <linshe-button
+              <neighborly-button
                 class="gc-btn gc-btn-undo"
                 variant="secondary"
                 :disabled="!canUndo"
                 @click="requestUndoLastRound"
               >
                 撤回上一轮对话
-              </linshe-button>
+              </neighborly-button>
             </div>
             <div class="gc-drawer-actions">
-              <linshe-button class="gc-btn" variant="danger" @click="onDissolve">解散群聊</linshe-button>
-              <linshe-button class="gc-btn" variant="primary" :disabled="editMemberIds.length < 2" @click="onSaveSettings">保存</linshe-button>
+              <neighborly-button class="gc-btn" variant="danger" @click="onDissolve">解散群聊</neighborly-button>
+              <neighborly-button class="gc-btn" variant="primary" :disabled="editMemberIds.length < 2" @click="onSaveSettings">保存</neighborly-button>
             </div>
           </div>
         </div>
@@ -400,7 +400,7 @@
 import { msg as tr, locale, chatDividerTime, characterLabel } from '../i18n/index.js'
 import UserStickers from '../components/UserStickers.vue'
 import ModSlot from '../components/mods/ModSlot.vue'
-import LinsheCloseButton from "../components/ui/LinsheCloseButton.vue"
+import NeighborlyCloseButton from "../components/ui/NeighborlyCloseButton.vue"
 
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount, onUnmounted, inject } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -413,9 +413,9 @@ import ImageGenBubble from '../components/ImageGenBubble.vue'
 import GroupAlbumModal from '../components/GroupAlbumModal.vue'
 import CharacterAvatarMenu from '../components/CharacterAvatarMenu.vue'
 import AvatarCropper from '../components/AvatarCropper.vue'
-import LinsheButton from '../components/ui/LinsheButton.vue'
-import LinsheSlider from '../components/ui/LinsheSlider.vue'
-import LinsheInput from '../components/ui/LinsheInput.vue'
+import NeighborlyButton from '../components/ui/NeighborlyButton.vue'
+import NeighborlySlider from '../components/ui/NeighborlySlider.vue'
+import NeighborlyInput from '../components/ui/NeighborlyInput.vue'
 import { collectGroupImages } from '../utils/groupAlbum.js'
 import { applyMention, useMentionPicker } from '../composables/useMentionPicker.js'
 import SpeechButton from '../components/SpeechButton.vue'

@@ -1,13 +1,13 @@
 <template>
   <div class="upgrade-tools">
-    <linshe-button
+    <neighborly-button
       size="sm" :variant="isNew ? 'ghost' : 'secondary'" :disabled="disabled || open"
       :title="disabled ? '请先保存当前修改' : '重新生成人设，保留已有外观与记忆'" @click="start"
     >
 重新生成新版人设卡
-</linshe-button>
+</neighborly-button>
   </div>
-  <linshe-modal
+  <neighborly-modal
 v-model="open" :title="$ui('{0} · 重新生成人设', [character.display_name])" wide :z-index="11000"
     :close-disabled="saving" @after-leave="clearDraft"
 >
@@ -22,18 +22,18 @@ v-model="open" :title="$ui('{0} · 重新生成人设', [character.display_name]
     </div>
     <p v-if="error" class="generation-error" role="alert">{{ error }}</p>
     <template #footer>
-      <linshe-button v-if="source || error" class="reorganize-button" variant="secondary" :disabled="generating || saving" @click="generate(!!source)">
+      <neighborly-button v-if="source || error" class="reorganize-button" variant="secondary" :disabled="generating || saving" @click="generate(!!source)">
         {{ source ? '重新整理' : '重试' }}
-      </linshe-button>
-      <linshe-button variant="primary" :loading="saving" :disabled="!draft || saving || generating" @click="confirmReplacement">确认替换</linshe-button>
+      </neighborly-button>
+      <neighborly-button variant="primary" :loading="saving" :disabled="!draft || saving || generating" @click="confirmReplacement">确认替换</neighborly-button>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheModal from './ui/LinsheModal.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
 import RecruitScanOverlay from './RecruitScanOverlay.vue'
 import PersonaSourceStatus from './PersonaSourceStatus.vue'
 import { generatePersonaDraft, applyCharacterPersona } from '../api/index.js'

@@ -42,7 +42,7 @@
         <span v-if="variant === 'filter' && option.count != null" class="ls-tabs__count">{{ option.count }}</span>
         <span v-if="option.badge" class="ls-tabs__badge">{{ option.badge }}</span>
       </div>
-      <linshe-button
+      <neighborly-button
         v-if="variant === 'folder' && option.closeLabel"
         class="ls-tabs__close"
         variant="link"
@@ -53,22 +53,22 @@
         @click="emit('close', option.value)"
       >
         <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18" /></svg>
-      </linshe-button>
+      </neighborly-button>
     </div>
   </div>
 </template>
 
 <script setup>
 import { computed, ref, watchPostEffect } from 'vue'
-import LinsheButton from './LinsheButton.vue'
+import NeighborlyButton from './NeighborlyButton.vue'
 
-defineOptions({ name: 'LinsheTabs' })
+defineOptions({ name: 'NeighborlyTabs' })
 
 const props = defineProps({
   variant: { type: String, default: 'default' },
   modelValue: { type: [String, Number], default: '' },
   options: { type: Array, default: () => [] },
-  /** sm / md，与 LinsheButton 尺寸对齐 */
+  /** sm / md，与 NeighborlyButton 尺寸对齐 */
   size: { type: String, default: 'md' },
   stackBelow: { type: Number, default: 0 },
   disabled: { type: Boolean, default: false }

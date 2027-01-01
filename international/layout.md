@@ -1,13 +1,13 @@
 # 界面适配与检查记录
 
-首批改造的重点是让同一个操作在换语言后仍能看清、点到，并尽量把改动留在国际版独有的文件里。布局沿用[项目设计系统](../docs/design-system.md)和现有 Linshe 控件。涉及游戏馆或单个游戏时，继续按各自的界面规则单独验收。
+首批改造的重点是让同一个操作在换语言后仍能看清、点到，并尽量把改动留在国际版独有的文件里。布局沿用[项目设计系统](../docs/design-system.md)和现有 Neighborly 控件。涉及游戏馆或单个游戏时，继续按各自的界面规则单独验收。
 
 ## 复现长文案
 
 在国际版仓库根目录运行。先启动本仓库的后端，再把示例端口改成该后端实际监听的端口。
 
 ```powershell
-$env:LINSHE_AGENT_PORT = '3099'
+$env:NEIGHBORLY_AGENT_PORT = '3099'
 npm.cmd --prefix web-ui run dev -- --mode i18n-layout
 ```
 

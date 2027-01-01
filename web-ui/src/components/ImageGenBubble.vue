@@ -51,7 +51,7 @@
       <div class="igb-placeholder igb-error">
         <div style="font-size:36px">&#x26A0;&#xFE0F;</div>
         <div class="igb-error-text">{{ errorText }}</div>
-        <linshe-button v-if="retryable" class="igb-retry" :disabled="!imageService.available" @click="$emit('retry')">重试</linshe-button>
+        <neighborly-button v-if="retryable" class="igb-retry" :disabled="!imageService.available" @click="$emit('retry')">重试</neighborly-button>
       </div>
     </div>
   </div>
@@ -61,7 +61,7 @@
 import { vScanForeground } from '../composables/scanSnapshot.js'
 import { ref, reactive, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useSettingsStore } from '../stores/settings.js'
-import LinsheButton from './ui/LinsheButton.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 import { useImageServiceStatus } from '../stores/imageService.js'
 
 const settings = useSettingsStore()

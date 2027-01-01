@@ -97,7 +97,7 @@ function transform(items, command, db, summary) {
   return next;
 }
 
-export function createModManager(db, { safeMode = process.env.LINSHE_DISABLE_MODS === '1', publish = publishMods } = {}) {
+export function createModManager(db, { safeMode = (process.env.NEIGHBORLY_DISABLE_MODS === '1' || process.env.LINSHE_DISABLE_MODS === '1'), publish = publishMods } = {}) {
   // Store data-only packages and the last known loadout in one atomic row. A
   // crash cannot leave a half-installed package or a dangling path on disk.
   db.exec(`CREATE TABLE IF NOT EXISTS mod_loadout (

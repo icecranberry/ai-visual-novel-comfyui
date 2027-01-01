@@ -53,7 +53,7 @@ function onClick(event) {
 
 <style scoped>
 /* ═══ 圣所按钮：神说页的页面级按钮语言 ═══
-   细金描线 + 柔光内衬 + 刻字字距，替代软糖质感的通用 LinsheButton。
+   细金描线 + 柔光内衬 + 刻字字距，替代软糖质感的通用 NeighborlyButton。
    色值全部从 --fun-gold / 既有主题 token 派生，不引入硬编码主题色。 */
 .gsb {
   position: relative;

@@ -32,7 +32,7 @@
         <p v-if="error" role="alert">{{ error }}</p>
         <p v-if="busy && (invitation?.kind === 'story' || invitation?.kind === 'service')" role="status">正在展开故事，需要一点时间。可以先关闭对话，稍后回来继续。</p>
         <div v-if="error || invitation?.status === 'generating'" class="resident-options">
-          <linshe-button variant="link" size="sm" :disabled="busy || loading" @click="refresh">重新读取邀请</linshe-button>
+          <neighborly-button variant="link" size="sm" :disabled="busy || loading" @click="refresh">重新读取邀请</neighborly-button>
         </div>
       </template>
       <template v-else-if="menu === 'recent'">
@@ -67,7 +67,7 @@ v-if="tradeOpen" :npc-id="data?.npcId" :actor-key="actorKey" :display-name="data
 <script setup>
 import { useDisplayMessage } from '../../i18n/display.js'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import LinsheButton from '../ui/LinsheButton.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
 import TownVnChoice from './TownVnChoice.vue'
 import TownNpcTradePanel from './TownNpcTradePanel.vue'
 import TownServiceStage from './TownServiceStage.vue'

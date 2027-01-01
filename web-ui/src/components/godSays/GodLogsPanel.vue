@@ -1,11 +1,11 @@
 <template>
-  <linshe-modal v-model="visible" title="运行日志" full panel-class="god-logs-modal" body-class="god-logs-body" :transition-ms="300">
+  <neighborly-modal v-model="visible" title="运行日志" full panel-class="god-logs-modal" body-class="god-logs-body" :transition-ms="300">
     <div class="logs-panel">
       <div class="logs-toolbar">
         <span class="logs-status">记录中 · 占用 {{ usedMB }}/{{ capMB }} MB · {{ entries.length }} 条</span>
         <div class="logs-toolbar-actions">
-          <linshe-button variant="ghost" size="sm" :loading="refreshing" @click="manualRefresh">刷新</linshe-button>
-          <linshe-button variant="ghost" size="sm" :tone="clearArmed ? 'danger' : 'muted'" :loading="clearing" @click="onClear">{{ clearArmed ? '确认清空' : '清空' }}</linshe-button>
+          <neighborly-button variant="ghost" size="sm" :loading="refreshing" @click="manualRefresh">刷新</neighborly-button>
+          <neighborly-button variant="ghost" size="sm" :tone="clearArmed ? 'danger' : 'muted'" :loading="clearing" @click="onClear">{{ clearArmed ? '确认清空' : '清空' }}</neighborly-button>
         </div>
       </div>
 
@@ -86,7 +86,7 @@
         <div class="logs-spacer" :style="{ height: `${windowRange.after}px` }" aria-hidden="true"></div>
       </div>
     </div>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
@@ -94,8 +94,8 @@ import { ref, shallowRef, reactive, computed, watch, onBeforeUnmount } from 'vue
 import { locale } from '../../i18n/index.js'
 import { uiText } from '../../i18n/display.js'
 import { getLogs, clearLogs } from '../../api/index.js'
-import LinsheModal from '../ui/LinsheModal.vue'
-import LinsheButton from '../ui/LinsheButton.vue'
+import NeighborlyModal from '../ui/NeighborlyModal.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
 import CollapseTransition from '../CollapseTransition.vue'
 import GodLogText from './GodLogText.vue'
 import { useLogVirtualList } from '../../composables/useLogVirtualList.js'

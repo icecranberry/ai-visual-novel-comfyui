@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal
+  <neighborly-modal
     v-model="visible" title="借你一天相机" panel-class="studio-camera-panel" wide variant="film" :transition-ms="300"
     :suspended="preview" :close-disabled="!!busy" @after-leave="afterLeave"
   >
@@ -7,7 +7,7 @@
       <studio-button variant="icon-plain" aria-label="关闭相机" :disabled="disabled" @click="close()">×</studio-button>
     </template>
     <section class="camera">
-      <linshe-tabs v-model="tab" variant="film" :options="tabs" :disabled="!!busy" aria-label="相机与胶卷" />
+      <neighborly-tabs v-model="tab" variant="film" :options="tabs" :disabled="!!busy" aria-label="相机与胶卷" />
       <div v-if="error" role="alert" class="line warning">
         {{ cameraMessage(error) }}
         <studio-button size="sm" :disabled="!!busy" @click="refresh()">刷新</studio-button>
@@ -146,7 +146,7 @@
         </article>
       </Transition>
     </section>
-  </linshe-modal>
+  </neighborly-modal>
   <Teleport to="body">
     <div style="--vel-z-index: 14000">
       <ImageLightbox
@@ -163,8 +163,8 @@ import { uiText } from '../../i18n/display.js'
 import { locale } from '../../i18n/index.js'
 import { useRouter } from 'vue-router'
 import { borrowCamera, cameraAction, getCameraFilms } from '../../api/borrowedCamera.js'
-import LinsheModal from '../ui/LinsheModal.vue'
-import LinsheTabs from '../ui/LinsheTabs.vue'
+import NeighborlyModal from '../ui/NeighborlyModal.vue'
+import NeighborlyTabs from '../ui/NeighborlyTabs.vue'
 import ImageLightbox from '../ImageLightbox.vue'
 import StudioButton from './StudioButton.vue'
 import StudioInput from './StudioInput.vue'

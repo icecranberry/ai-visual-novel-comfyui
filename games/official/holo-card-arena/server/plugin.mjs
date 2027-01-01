@@ -3577,7 +3577,7 @@ var init_inspectionWarmup = __esm({
         const limit = this.budget - this.bytes;
         if (limit <= 0) return null;
         try {
-          const load = globalThis.LinSheGameSDK?.catalogPrints?.artwork;
+          const load = globalThis.NeighborlyGameSDK?.catalogPrints?.artwork;
           if (!load) return null;
           const blob = await load(url, { signal: entry.controller.signal, maxBytes: limit });
           return !entry.controller.signal.aborted && blob instanceof Blob && blob.size <= limit ? blob : null;
@@ -10522,5 +10522,5 @@ export {
   register2 as default
 };
 
-const thumbnailPrintRevision = "e8c39806ff96106f20e7ec4731a63bc9e08e604e5e8859ad2707dff04a2f04ad";
+const thumbnailPrintRevision = "d9e29e643ff1180e699363b34437fdec92480390093124d0287caa8848978cd6";
 const thumbnailAssetVersions = {"./assets/street/saber.png":"98eada8ced4a3c2b2b3930c92d219d4fe0ddbe08112da0924906b25dbe417818","./assets/street/caster.png":"aca617766b221c837fa700fd13a68ebf0067e87df1a10c3c8f6886825435c69d","./assets/street/shielder.png":"82602226092704cd8880c7e5b468bd8e5fdb0586134d59e8e05e1516af96e012","./assets/street/ranger.png":"5b8632aa31567f05824b2fcf6565114e42c6109959df64d08805840fa24d4a77","./assets/street/ex.png":"734f73ac5ce5c7171ea16f2894a89702bb7868628e810371da77eb9ff567d701","./assets/series-1.webp":"1c0ccce5c0b9196db5d14ff860926052a2f7907ab0cd6934fcd0f053700e6e69","./assets/series-2.webp":"d4cd89ade72dc4355cf3cbc468214db1c74d54c6f56bf3a391dfb4f24671ad9b","./assets/series-3.webp":"77c9bd537ecb12e021ee62b2b7169322ca90b07eea606fd415cb302df91607ed","./assets/series-4.webp":"1954026a78bc64fb3e55e6e45e674817e15e72251cd8b68c631d972bc1dd5fd5"};

@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.linshe.shell"
+    namespace = "com.neighborly.shell"
     compileSdk = 34
 
     defaultConfig {
@@ -15,13 +15,15 @@ android {
         versionName = "0.1.0"
     }
 
-    val signingPath = System.getenv("LINSHE_ANDROID_KEYSTORE")
+    val signingPrefix = if (System.getenv().keys.any { it.startsWith("NEIGHBORLY_ANDROID_") })
+        "NEIGHBORLY_ANDROID_" else "LINSHE_ANDROID_"
+    val signingPath = System.getenv(signingPrefix + "KEYSTORE")
     if (!signingPath.isNullOrBlank()) {
         signingConfigs.create("release") {
             storeFile = rootProject.file(signingPath)
-            storePassword = System.getenv("LINSHE_ANDROID_STORE_PASSWORD")
-            keyAlias = System.getenv("LINSHE_ANDROID_KEY_ALIAS")
-            keyPassword = System.getenv("LINSHE_ANDROID_KEY_PASSWORD")
+            storePassword = System.getenv(signingPrefix + "STORE_PASSWORD")
+            keyAlias = System.getenv(signingPrefix + "KEY_ALIAS")
+            keyPassword = System.getenv(signingPrefix + "KEY_PASSWORD")
         }
     }
     buildTypes {

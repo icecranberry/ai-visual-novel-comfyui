@@ -303,7 +303,7 @@ export function createCanvas(view, mode = 'auto') {
   const camera = { x: 0, y: 0, scale: 1 };
   const previews = new TokenDragLayer(app, camera, drawPreview);
   const actions = new MapActions(view);
-  const bounded = game.linshe.mapPlay;
+  const bounded = game.neighborly.mapPlay;
   const holdScenery = bounded ? trackMapWindows() : () => false;
   function minScale(width, height) {
     const scene = board.scene;
@@ -596,7 +596,7 @@ export function createCanvas(view, mode = 'auto') {
   function drawToken(context, token, center, preview = false) {
     const radius = Math.min(token.w, token.h) * .43;
     const image = bitmap(token.document.texture?.src || token.actor?.img);
-    const acting = token.controlled || game.linshe.manualToken === token.id;
+    const acting = token.controlled || game.neighborly.manualToken === token.id;
     const selected = acting || token.isTargeted;
     const focus = game.system.id==='dnd5e' && game.user.isGM && !board.visibility.active && token.actor?.getFlag('linshe','focusSpell');
     const cast = token.document.getFlag('linshe', 'cast') || focus;
@@ -797,7 +797,7 @@ export function createCanvas(view, mode = 'auto') {
     const swapping = model && (plate?.src === model || plate?.src === original);
     // Only blend the public background layer, before walls, vision and fog.
     // Never retain pixels across scenes or manual background removal.
-    const auto = swapping || board.weather.keeperSet || board.weather.pinned || src && game.linshe.campaign?.background === src;
+    const auto = swapping || board.weather.keeperSet || board.weather.pinned || src && game.neighborly.campaign?.background === src;
     if (plate && (plate.scene !== scene.id || (!auto && plate.src !== src))) plate = dissolve = null;
     if (background && plate?.src !== src) {
       dissolve = auto && plate && board.environment.cycle ? { image: plate.image, start: performance.now(), duration: swapping ? 300 : 1100 } : null;
@@ -825,7 +825,7 @@ export function createCanvas(view, mode = 'auto') {
       context.beginPath();
       context.rect(0, 0, width, height);
       context.clip();
-      Hooks.callAll('linsheDrawBackdrop', context, scene, board.environment.seconds);
+      Hooks.callAll('neighborlyDrawBackdrop', context, scene, board.environment.seconds);
       context.restore();
     }
     for (const tile of scene.tiles) {
@@ -1066,7 +1066,7 @@ export function createCanvas(view, mode = 'auto') {
     }
   };
   function beginPointer(event, start, click) {
-    if (!game.linshe.creating && !['select', 'pan', 'target', 'measure'].includes(board.tool)) return;
+    if (!game.neighborly.creating && !['select', 'pan', 'target', 'measure'].includes(board.tool)) return;
     if (!click && (board.spells.aim || board.investigation.placing || board.tool === 'target')) return;
     if (board.spells.aim) return board.spells.select(start,event.button!==0);
     if (board.investigation.placing) {
@@ -1197,7 +1197,7 @@ export function createCanvas(view, mode = 'auto') {
     }
     if (token) return dropToken(operation, end);
     paint();
-    if (!game.linshe.creating) return;
+    if (!game.neighborly.creating) return;
     if (operation.points) {
       await commitShape(scene, operation, end);
     } else if (Object.hasOwn(templateTypes, tool)) {

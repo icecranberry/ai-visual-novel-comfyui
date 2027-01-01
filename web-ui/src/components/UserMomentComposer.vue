@@ -1,6 +1,6 @@
 <template>
   <div class="user-composer" @paste.capture="onPaste">
-    <linshe-input
+    <neighborly-input
       ref="composerInput"
       :model-value="text"
       type="textarea"
@@ -51,7 +51,7 @@
     <div class="composer-actions">
       <div class="composer-hint">今天~有什么想要分享？</div>
       <div class="composer-btns">
-        <linshe-button
+        <neighborly-button
           variant="icon"
           size="sm"
           aria-label="点名角色"
@@ -63,8 +63,8 @@
           @click="onMentionButton"
         >
           @
-        </linshe-button>
-        <linshe-button
+        </neighborly-button>
+        <neighborly-button
           variant="chip"
           size="sm"
           :active="hasAutoImagePrompt"
@@ -73,7 +73,7 @@
           @click="showAutoImageModal = true"
         >
 自动配图
-        </linshe-button>
+        </neighborly-button>
         <div
           v-if="images.length < MAX_IMAGES"
           class="composer-attach"
@@ -87,7 +87,7 @@
         >
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg>
         </div>
-        <linshe-button
+        <neighborly-button
           variant="primary"
           size="sm"
           :disabled="!canSend"
@@ -95,7 +95,7 @@
           @click="send"
         >
 发布
-</linshe-button>
+</neighborly-button>
       </div>
     </div>
 
@@ -108,10 +108,10 @@
       @select="applyMentionOption"
     />
 
-    <linshe-modal v-model="showAutoImageModal" title="自动配图">
-      <linshe-switch v-model="includeUser" :disabled="sending" on-text="我入镜" off-text="我入镜" aria-label="自动配图中我入镜" />
+    <neighborly-modal v-model="showAutoImageModal" title="自动配图">
+      <neighborly-switch v-model="includeUser" :disabled="sending" on-text="我入镜" off-text="我入镜" aria-label="自动配图中我入镜" />
       <label class="auto-image-label" for="auto-image-prompt">图片需求</label>
-      <linshe-input
+      <neighborly-input
         id="auto-image-prompt"
         v-model="autoImagePrompt"
         type="textarea"
@@ -121,17 +121,17 @@
         :disabled="sending"
       />
       <template #footer>
-        <linshe-button
+        <neighborly-button
           variant="ghost"
           tone="danger"
           :disabled="!hasAutoImagePrompt || sending"
           @click="clearAutoImagePrompt"
         >
           清除
-        </linshe-button>
-        <linshe-button variant="primary" @click="showAutoImageModal = false">完成</linshe-button>
+        </neighborly-button>
+        <neighborly-button variant="primary" @click="showAutoImageModal = false">完成</neighborly-button>
       </template>
-    </linshe-modal>
+    </neighborly-modal>
 
     <input
       ref="fileInput"
@@ -145,15 +145,15 @@
 </template>
 
 <script setup>
-import LinsheSwitch from './ui/LinsheSwitch.vue'
+import NeighborlySwitch from './ui/NeighborlySwitch.vue'
 import { ref, computed, inject, nextTick, onMounted, onUnmounted, useId } from 'vue'
 import { useChatStore } from '../stores/chat.js'
 import { useMomentsStore } from '../stores/moments.js'
 import { onEvent } from '../stores/unifiedStream.js'
 import { applyMention, MENTION_QUERY_RE, useMentionPicker } from '../composables/useMentionPicker.js'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheInput from './ui/LinsheInput.vue'
-import LinsheModal from './ui/LinsheModal.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
 import MomentMentionList from './MomentMentionList.vue'
 import { testStyle } from '../api/index.js'
 import { appendMomentImageRequest } from '../utils/momentImageRequest.js'

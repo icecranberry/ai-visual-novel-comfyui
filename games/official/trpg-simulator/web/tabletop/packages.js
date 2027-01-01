@@ -266,7 +266,7 @@ async function startPackage(pkg) {
 }
 
 export async function startPackages() {
-  const plan = packagePlan(game.linshe.safeMode ? [] : game.enabled);
+  const plan = packagePlan(game.neighborly.safeMode ? [] : game.enabled);
   for (const [id, reason] of plan.errors) Hooks.onError(id, new Error(reason));
   for (const pkg of plan.packages) {
     try { await startPackage(pkg); }

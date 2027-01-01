@@ -140,7 +140,7 @@ export function localizeTemplates() {
     server.ws.send({type:'full-reload'})
   }
   return {
-    name:'linshe-global-templates',
+    name:'neighborly-global-templates',
     enforce:'pre',
     configResolved(config) {
       preview = config.command === 'serve' && config.mode === 'i18n-layout'

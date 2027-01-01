@@ -32,7 +32,7 @@ cx="40" cy="40" r="34" fill="none" stroke="var(--accent)" stroke-width="3"
               <div class="svc-error">
                 <p>这次没能成行</p>
                 <span>{{ error }}</span>
-                <linshe-button v-if="kind !== 'gift'" variant="secondary" size="sm" @click="retry">再试一次</linshe-button>
+                <neighborly-button v-if="kind !== 'gift'" variant="secondary" size="sm" @click="retry">再试一次</neighborly-button>
               </div>
             </template>
 
@@ -63,7 +63,7 @@ cx="40" cy="40" r="34" fill="none" stroke="var(--accent)" stroke-width="3"
           <div v-if="phase === 'ready'" class="svc-tale" @click.stop>
             <p class="svc-tale-text">{{ tale }}</p>
             <div v-if="options.length" class="svc-options">
-              <linshe-button
+              <neighborly-button
 v-for="option in options" :key="option.tone" variant="secondary" size="sm"
                 :class="option.tone === 'bold' ? 'is-bold' : ''" :disabled="busy" @click="choose(option)"
 >
@@ -71,7 +71,7 @@ v-for="option in options" :key="option.tone" variant="secondary" size="sm"
                 <span v-if="option.delta != null" class="svc-opt-price" :class="option.delta >= 0 ? 'is-earn' : 'is-pay'">
                   {{ option.delta >= 0 ? '+' : '' }}{{ option.delta }}
                 </span>
-              </linshe-button>
+              </neighborly-button>
             </div>
           </div>
         </Transition>
@@ -89,7 +89,7 @@ v-for="option in options" :key="option.tone" variant="secondary" size="sm"
 import { uiText, useDisplayMessage } from '../../i18n/display.js'
 import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
 import ImageLightbox from '../ImageLightbox.vue'
-import LinsheButton from '../ui/LinsheButton.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
 import { onEvent } from '../../stores/unifiedStream.js'
 import { continueNpcService } from '../../api/townLife.js'
 

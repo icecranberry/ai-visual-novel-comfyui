@@ -1,7 +1,7 @@
 <template>
-  <LinsheModal :model-value="modelValue" :title="`${name || '居民'} · 状态`" @update:model-value="$emit('update:modelValue', $event)">
+  <NeighborlyModal :model-value="modelValue" :title="`${name || '居民'} · 状态`" @update:model-value="$emit('update:modelValue', $event)">
     <!-- <template #header-extra>
-      <linshe-button variant="link" size="sm" :disabled="loading" @click="$emit('refresh')">{{ loading ? '刷新中…' : '刷新' }}</linshe-button>
+      <neighborly-button variant="link" size="sm" :disabled="loading" @click="$emit('refresh')">{{ loading ? '刷新中…' : '刷新' }}</neighborly-button>
     </template> -->
     <p v-if="loading && !status" class="trs-muted" role="status">正在读取状态…</p>
     <p v-else-if="!status" class="trs-muted">还没有这位居民的状态记录。</p>
@@ -128,13 +128,13 @@
         </ul>
       </section>
     </div>
-  </LinsheModal>
+  </NeighborlyModal>
 </template>
 
 <script setup>
 import { computed } from 'vue'
-import LinsheModal from '../ui/LinsheModal.vue'
-import LinsheButton from '../ui/LinsheButton.vue'
+import NeighborlyModal from '../ui/NeighborlyModal.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
 
 const props = defineProps({
   modelValue: Boolean,

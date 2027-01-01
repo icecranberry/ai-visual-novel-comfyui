@@ -116,7 +116,7 @@
   "已导出「{0}」，请另附前置 Mod": "Exported “{0}”. Include its dependencies separately.",
   "已导出「{0}」，不含个人设置": "Exported “{0}” without personal settings.",
   "发布到 GitHub 公开仓库，添加 linshe-mod 主题。": "Publish to a public GitHub repository and add the linshe-mod topic.",
-  "请按 docs/mod-development.md 的「发布到 GitHub」章节，帮我把当前 Mod 发布到邻舍.EXE 市场。": "Follow the “Publish to GitHub” section of docs/mod-development.md to publish my current mod to the Linshe.EXE marketplace.",
+  "请按 docs/mod-development.md 的「发布到 GitHub」章节，帮我把当前 Mod 发布到邻舍.EXE 市场。": "Follow the “Publish to GitHub” section of docs/mod-development.md to publish my current mod to the Neighborly.EXE marketplace.",
   "请在 mods/local/ 下找到{0} {1}，当前版本为 {2}。": "Find {0} {1} in mods/local/. Its current version is {2}.",
   "上次发布到 {0}，请先核对仓库 ID {1} 和线上版本。": "The previous release was in {0}. First check repository ID {1} and the published version.",
   "检查版本、依赖和分发许可，排除密钥、私人数据和备份。用项目的 agent-core/scripts/mod.mjs 生成并校验发布文件。更新时递增版本，沿用原仓库、包 ID 和发布格式，保留同仓库的其他包。": "Check the version, dependencies and redistribution rights. Exclude keys, private data and backups. Create and validate release files with the project’s agent-core/scripts/mod.mjs. For updates, increment the version and keep the original repository, package ID, release format and other packages in the repository.",

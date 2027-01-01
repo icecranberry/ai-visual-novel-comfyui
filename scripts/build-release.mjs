@@ -13,7 +13,7 @@
  */
 
 import { globalSigning } from "./lib/globalSigning.mjs";
-import { GLOBAL_TITLE } from "../agent-core/src/shared/globalEdition.js";
+import { GLOBAL_TITLE, productTitle } from "../agent-core/src/shared/globalEdition.js";
 import { spawn } from "node:child_process";
 import { releaseSource, createWorkspace, prepareSources, exportRelease, initReleaseRepository, publishRelease } from "./lib/release-workspace.mjs";
 import { downloadGithubFile, isGithubDownload } from "./lib/github-download.mjs";
@@ -276,7 +276,7 @@ async function copyRuntime(releaseDir, minGitZip) {
 async function main() {
   console.clear();
   console.log();
-  console.log(`  ${C.bold}Linshe Global — 完整 Release 打包${C.reset}`);
+  console.log(`  ${C.bold}${PROJECT_NAME} — 完整 Release 打包${C.reset}`);
   console.log(`  ${C.dim}${"=".repeat(50)}${C.reset}`);
   console.log();
 
@@ -288,7 +288,7 @@ async function main() {
   const fs = await import("node:fs");
   fs.copyFileSync(process.execPath, probe);
   const check = await exec(probe, ["--check", resolve(AGENT_CORE, "app.js")]);
-  if (!check.ok) throw new Error("临时目录无法运行 Node，请检查 LINSHE_RELEASE_TEMP：" + check.stderr);
+  if (!check.ok) throw new Error("临时目录无法运行 Node，请检查 NEIGHBORLY_RELEASE_TEMP：" + check.stderr);
   fs.unlinkSync(probe);
 
   // 只复制文件内容和时间等数据，不复用项目的目录联接、硬链接或权限。
@@ -803,12 +803,12 @@ async function main() {
     "build_launcher.py", "--install-to", RELEASE_DIR,
   ], { cwd: launcherDir, print: true, shell: false });
   if (!launcherInstall.ok) throw new Error("启动器或依赖复制失败");
-  ok("Linshe Global.exe 和启动器依赖已复制到发布目录");
+  ok("Neighborly.exe 和启动器依赖已复制到发布目录");
 
   // 安卓 APK 壳
   const APK_NAME = apkVersionName
-    ? `Linshe-Global-v${apkVersionName}.apk`
-    : "Linshe-Global.apk";
+    ? `${PROJECT_NAME}-v${apkVersionName}.apk`
+    : `${PROJECT_NAME}.apk`;
   if (apkBuilt) {
     const { copyFileSync } = await import("node:fs");
     copyFileSync(apkBuilt, resolve(RELEASE_DIR, APK_NAME));
@@ -820,7 +820,7 @@ async function main() {
   // 使用说明
   const { writeFileSync } = await import("node:fs");
   writeFileSync(resolve(RELEASE_DIR, "使用说明.txt"), [
-    "Linshe Global",
+    productTitle("zh-CN"),
     "",
     "【首次使用，非常重要】",
     "！！！<<<ComfyUI内核版本需要更新到v0.23.0以上，否则不支持Anima>>>！！！",
@@ -828,8 +828,8 @@ async function main() {
     "请确认当前 ComfyUI 能识别所选模型（diffusion_models）、anima_baseV10_txt（text_encoders）和 qwen_image_vae（vae）。",
     "",
     "【使用步骤】",
-    "1. 双击运行 Linshe Global.exe",
-    "   请完整解压发布包，保留 EXE 同级的 _linshe_launcher 依赖目录。",
+    "1. 双击运行 Neighborly.exe",
+    "   请完整解压发布包，保留 EXE 同级的 _neighborly_launcher 依赖目录。",
     "   若启动仍提示 EPERM / lstat 盘符根目录，请退出启动器，在安装目录用 PowerShell 运行：",
     "   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\repair-portable-node.ps1",
     "2. 在「设置」中配置 ComfyUI 启动器路径",
@@ -884,8 +884,8 @@ async function main() {
   console.log(`  - .git/ (独立发布快照)`);
   console.log(`  - agent-core (预装依赖)`);
   console.log(`  - vector-service (含嵌入模型)`);
-  console.log(`  - Linshe Global 启动器`);
-  if (apkBuilt) console.log(`  - Linshe Global Android APK`);
+  console.log(`  - ${PROJECT_NAME} 启动器`);
+  if (apkBuilt) console.log(`  - ${PROJECT_NAME} Android APK`);
   console.log();
   console.log(`  用户解压后:`);
   console.log(`  - 零构建，解压即用`);

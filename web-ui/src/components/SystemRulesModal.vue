@@ -1,23 +1,23 @@
 <template>
-  <linshe-modal :model-value="modelValue" title="破限词修改" wide :transition-ms="300" :close-disabled="saving" @update:model-value="emit('update:modelValue', $event)">
+  <neighborly-modal :model-value="modelValue" title="破限词修改" wide :transition-ms="300" :close-disabled="saving" @update:model-value="emit('update:modelValue', $event)">
     <div class="system-rules-editor" :aria-busy="loading">
-      <linshe-input v-model="draft" type="textarea" :rows="14" :disabled="loading || saving || !loaded" placeholder="在此输入自定义规则，留空使用默认规则。" aria-label="破限词" aria-describedby="system-rules-hint" />
+      <neighborly-input v-model="draft" type="textarea" :rows="14" :disabled="loading || saving || !loaded" placeholder="在此输入自定义规则，留空使用默认规则。" aria-label="破限词" aria-describedby="system-rules-hint" />
       <p id="system-rules-hint" class="system-rules-hint">留空使用默认破限词。系统始终在破限词后追加内置创作规则。</p>
       <p v-if="error" class="system-rules-error" role="alert">{{ error }}</p>
-      <linshe-button v-if="!loading && !loaded" @click="load">重新加载</linshe-button>
+      <neighborly-button v-if="!loading && !loaded" @click="load">重新加载</neighborly-button>
     </div>
     <template #footer>
-      <linshe-button :disabled="saving" @click="emit('update:modelValue', false)">取消</linshe-button>
-      <linshe-button variant="primary" :loading="saving" :disabled="loading || !loaded" @click="save">保存</linshe-button>
+      <neighborly-button :disabled="saving" @click="emit('update:modelValue', false)">取消</neighborly-button>
+      <neighborly-button variant="primary" :loading="saving" :disabled="loading || !loaded" @click="save">保存</neighborly-button>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
 import { ref, watch, onBeforeUnmount } from 'vue'
-import LinsheModal from './ui/LinsheModal.vue'
-import LinsheInput from './ui/LinsheInput.vue'
-import LinsheButton from './ui/LinsheButton.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 import { getSystemRulesOverride, saveSystemRulesOverride } from '../api/index.js'
 
 const props = defineProps({ modelValue: Boolean })

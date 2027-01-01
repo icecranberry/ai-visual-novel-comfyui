@@ -47,7 +47,7 @@
 
 ### 安全维度
 
-- **S-1 SDK init 无来源校验 + 游戏资源无 frame-ancestors**：`linshe-game-sdk.js:8` 接受任意 parent 发来的 `linshe:host:init`（未检查 `event.origin`，沙箱下 origin 恒为 "null" 也无法区分）；`gameRoutes.js:132` 的 CSP 有 `frame-src 'none'` 但没有 `frame-ancestors`，任意网站可以 iframe 嵌入 `/game-assets/.../index.html` 并冒充宿主：伪造 RPC 结果与事件，在游戏画面内呈现攻击者选择的内容（钓鱼面）。建议给 `/game-assets` 响应加 `frame-ancestors 'self'`，一行解决。
+- **S-1 SDK init 无来源校验 + 游戏资源无 frame-ancestors**：`neighborly-game-sdk.js:8` 接受任意 parent 发来的 `linshe:host:init`（未检查 `event.origin`，沙箱下 origin 恒为 "null" 也无法区分）；`gameRoutes.js:132` 的 CSP 有 `frame-src 'none'` 但没有 `frame-ancestors`，任意网站可以 iframe 嵌入 `/game-assets/.../index.html` 并冒充宿主：伪造 RPC 结果与事件，在游戏画面内呈现攻击者选择的内容（钓鱼面）。建议给 `/game-assets` 响应加 `frame-ancestors 'self'`，一行解决。
 - **S-2 GitHub Token 明文存 DB**：`gameImporter.js:239` token 直接进 settings 表。本地应用可接受，但与 P0-1 叠加后（CORS 全开）`GET /api/games/settings` 若未来返回 token 就会泄露——当前 `publicSettings()` 只回 `hasToken` ✓，属"保持现状，别改坏"。
 
 ### 正确性 / 可靠性维度

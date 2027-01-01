@@ -56,7 +56,7 @@ const fixtures = [
 
 function steps(c,f) {
   const { signal }=f.channels;
-  const piece = canvas.tokens.get(game.linshe.manualToken);
+  const piece = canvas.tokens.get(game.neighborly.manualToken);
   const pos = piece?.visible && !piece.document.hidden && !canvas.visibility.active && piece.displayCenter;
   const near = pos ? Math.max(0,1-Math.hypot(pos.x/f.w-.6375,pos.y/f.h-.33)*5) : 0;
   const p = f.strength*(1-f.day*.9)*(.19*near + signal*(.68+near*.32));
@@ -216,7 +216,7 @@ export function modelProfile(scene,place) {
 function frameBerth(scene, arriving) {
   if (scene!==canvas.scene || !canvas.sceneEffects.iso.frame || !canvas.showingModel ||
       scene.getFlag('night-watch','place')!=='river' || !canvas.environment.cycle ||
-      game.linshe.authoring || canvas.visibility.active) return;
+      game.neighborly.authoring || canvas.visibility.active) return;
   const {width:w,height:h}=canvas.app.screen;
   const scale=Math.max(w/scene.width,h/scene.height);
   const wide=w/h>1;
@@ -224,9 +224,9 @@ function frameBerth(scene, arriving) {
   void canvas.animatePan({x:x*scene.width,y:(arriving ? .72 : .59)*scene.height,
     scale:arriving ? Math.max(scale, Math.min(w/670,h/530)) : scale,duration:840});
 }
-Hooks.on('linsheQuestChoice',(scene,id,choice)=>{
+Hooks.on('neighborlyQuestChoice',(scene,id,choice)=>{
   if (id==='listen' && !choice.scene && !choice.end) frameBerth(scene,false);
 });
-Hooks.on('linsheQuestPulse',(scene,id)=>{
+Hooks.on('neighborlyQuestPulse',(scene,id)=>{
   if (id==='ferry') frameBerth(scene,true);
 });

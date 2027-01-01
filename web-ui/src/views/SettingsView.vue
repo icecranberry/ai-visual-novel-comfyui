@@ -28,7 +28,7 @@
         <h3>画师串 & 分辨率</h3>
         <p class="fd">直接描述画面风格 或者 选择0~2个画风，英文逗号分隔，参考来源：<a href="https://anima.mooshieblob.com/" target="_blank" rel="noopener" class="ext-link">https://anima.mooshieblob.com/</a> · 分辨率越高出图越精细，代价是变慢。参考：5070ti 768×512 base约 7s/图|turbo 约2.5s/图</p>
 
-        <linshe-tabs
+        <neighborly-tabs
           v-model="comfyTab"
           :options="comfyTabs"
           class="comfy-tabs"
@@ -38,14 +38,14 @@
           <Transition name="comfy-tab" mode="out-in">
             <div :key="comfyTab" class="comfy-form-inner">
               <div class="fav-input-row">
-                <linshe-input
+                <neighborly-input
                   v-model="form[activeFields.artist]"
                   class="fi fav-input"
                   placeholder="画师串"
                   aria-label="画师串"
                   @input="markDirty"
                 />
-                <linshe-button
+                <neighborly-button
                   class="fav-star-btn"
                   variant="link"
                   tone="muted"
@@ -58,7 +58,7 @@
                   <svg :class="{ 'fav-star-filled': isArtistFavorited }" width="18" height="18" viewBox="0 0 24 24" :fill="isArtistFavorited ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
                     <path d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z" />
                   </svg>
-                </linshe-button>
+                </neighborly-button>
               </div>
               <template v-if="artistFavorites.length">
                 <div class="fav-section-title">收藏的画师 / 风格</div>
@@ -71,7 +71,7 @@
                         class="fav-chip-item"
                         :inert="!favoritesExpanded && index >= visibleFavoriteCount"
                       >
-                        <linshe-button
+                        <neighborly-button
                           class="fav-chip"
                           variant="chip"
                           :active="fav.artist === currentArtist"
@@ -80,12 +80,12 @@
                           @click="applyFavorite(fav)"
                         >
                           <span class="fav-chip-label">{{ artistLabel(fav) }}</span>
-                        </linshe-button>
-                        <linshe-button class="fav-chip-remove" variant="link" tone="muted" size="sm" :aria-label="`取消收藏 ${artistLabel(fav)}`" @click="removeFavorite(fav.id)">×</linshe-button>
+                        </neighborly-button>
+                        <neighborly-button class="fav-chip-remove" variant="link" tone="muted" size="sm" :aria-label="`取消收藏 ${artistLabel(fav)}`" @click="removeFavorite(fav.id)">×</neighborly-button>
                       </div>
                     </div>
                   </div>
-                  <linshe-button
+                  <neighborly-button
                     v-if="favoritesOverflow"
                     class="fav-more"
                     variant="link"
@@ -95,12 +95,12 @@
                     @click="favoritesExpanded = !favoritesExpanded"
                   >
                     {{ favoritesExpanded ? '收起' : '更多' }}
-                  </linshe-button>
+                  </neighborly-button>
                 </div>
               </template>
               <div class="fr">
-                <div class="fh"><label class="fl">宽度</label><linshe-input v-model.number="form[activeFields.width]" type="number" min="256" max="4096" @input="markDirty" /></div>
-                <div class="fh"><label class="fl">高度</label><linshe-input v-model.number="form[activeFields.height]" type="number" min="256" max="4096" @input="markDirty" /></div>
+                <div class="fh"><label class="fl">宽度</label><neighborly-input v-model.number="form[activeFields.width]" type="number" min="256" max="4096" @input="markDirty" /></div>
+                <div class="fh"><label class="fl">高度</label><neighborly-input v-model.number="form[activeFields.height]" type="number" min="256" max="4096" @input="markDirty" /></div>
               </div>
               <div class="fpresets-head">
                 <span class="resolution-title">分辨率</span>
@@ -108,7 +108,7 @@
               </div>
               <div class="fpresets">
                 <span class="pl">预设：</span>
-                <linshe-button v-for="p in presets" :key="p.label" class="pbtn" variant="chip" :active="isPresetActive(p)" @click="applyPreset(p, comfyTab)">{{ p.label }}</linshe-button>
+                <neighborly-button v-for="p in presets" :key="p.label" class="pbtn" variant="chip" :active="isPresetActive(p)" @click="applyPreset(p, comfyTab)">{{ p.label }}</neighborly-button>
               </div>
             </div>
           </Transition>
@@ -116,10 +116,10 @@
 
         <div class="comfy-advanced">
           <div class="settings-advanced-heading">
-            <linshe-button variant="link" size="sm" :aria-expanded="comfyAdvancedOpen" aria-controls="comfy-advanced-body" @click="comfyAdvancedOpen = !comfyAdvancedOpen">
+            <neighborly-button variant="link" size="sm" :aria-expanded="comfyAdvancedOpen" aria-controls="comfy-advanced-body" @click="comfyAdvancedOpen = !comfyAdvancedOpen">
               高级设置
               <svg class="settings-advanced-chevron" :class="{ open: comfyAdvancedOpen }" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
-            </linshe-button>
+            </neighborly-button>
           </div>
           <div id="comfy-advanced-body" :inert="!comfyAdvancedOpen">
             <CollapseTransition :show="comfyAdvancedOpen">
@@ -127,33 +127,33 @@
                 <div v-if="imageProvider !== 'novelai'" class="comfy-advanced-row">
                   <span class="comfy-advanced-label">HiresFix 细化</span>
                   <span class="comfy-advanced-summary">{{ hiresWorkflowMode === 'advanced' ? '进阶版' : '基础版' }} · 最长边 {{ hiresMaxSize }} · {{ hiresWorkflowMode === 'advanced' && hiresSamplingMode === 'source' ? '采样跟随原图' : `${hiresSteps} 步 · CFG ${hiresCfg}` }} · 重绘 {{ hiresDenoise }}{{ hiresLoraCount > 0 ? ` · LoRA ${hiresLoraCount}` : '' }}</span>
-                  <linshe-button variant="link" size="sm" aria-label="设置 HiresFix 细化" @click="openHiresFixSettings">设置 →</linshe-button>
+                  <neighborly-button variant="link" size="sm" aria-label="设置 HiresFix 细化" @click="openHiresFixSettings">设置 →</neighborly-button>
                 </div>
                 <div class="comfy-advanced-row">
                   <span class="comfy-advanced-label">质量提示词</span>
                   <span class="comfy-advanced-summary is-prompt" :title="qualityPrompt || '使用工作流内置的质量提示词'">{{ qualityPrompt || '系统默认' }}</span>
-                  <linshe-button variant="link" size="sm" aria-label="更改质量提示词" @click="openQualityDialog">更改 →</linshe-button>
+                  <neighborly-button variant="link" size="sm" aria-label="更改质量提示词" @click="openQualityDialog">更改 →</neighborly-button>
                 </div>
                 <div class="comfy-advanced-row">
                   <span class="comfy-advanced-label">负面提示词</span>
                   <span class="comfy-advanced-summary is-prompt" :title="negativePrompt || '使用工作流内置的负面提示词'">{{ negativePrompt || '工作流默认' }}</span>
-                  <linshe-button variant="link" size="sm" aria-label="更改负面提示词" @click="openNegativeDialog">更改 →</linshe-button>
+                  <neighborly-button variant="link" size="sm" aria-label="更改负面提示词" @click="openNegativeDialog">更改 →</neighborly-button>
                 </div>
               </div>
             </CollapseTransition>
           </div>
         </div>
         <div class="sa">
-          <linshe-button variant="primary" :disabled="!dirty" @click="saveComfy">保存</linshe-button>
+          <neighborly-button variant="primary" :disabled="!dirty" @click="saveComfy">保存</neighborly-button>
           <span v-if="saved" class="smsg">已保存</span>
           <div class="sa-spacer"></div>
-          <linshe-button class="wf-action-btn wf-lora-btn" variant="secondary" @click="openGlobalLora">
+          <neighborly-button class="wf-action-btn wf-lora-btn" variant="secondary" @click="openGlobalLora">
             全局LoRA
             <span v-if="globalLoraCount > 0" class="float-badge active">已生效 {{ globalLoraCount }}</span>
-          </linshe-button>
-          <linshe-button class="wf-action-btn wf-mode-btn" variant="secondary" aria-haspopup="dialog" @click="openWfModeDialog">
+          </neighborly-button>
+          <neighborly-button class="wf-action-btn wf-mode-btn" variant="secondary" aria-haspopup="dialog" @click="openWfModeDialog">
             当前工作流：{{ currentWorkflowModeLabel }}
-          </linshe-button>
+          </neighborly-button>
         </div>
       </div>
 
@@ -168,10 +168,10 @@
         <p class="fd">Anima文生图模型的数据库大约在2025年9月，过新的角色不识别，越久的角色特征越稳定</p>
         <p class="fd">切换模型之后首次生图需要加载模型所以会慢一点</p>
 
-        <linshe-switch v-model="includeUser" on-text="我入镜" off-text="我入镜" aria-label="自由构图中我入镜" />
+        <neighborly-switch v-model="includeUser" on-text="我入镜" off-text="我入镜" aria-label="自由构图中我入镜" />
         <div class="free-scene-row">
           <div class="free-scene-input-wrap">
-            <linshe-auto-textarea
+            <neighborly-auto-textarea
               ref="sceneDescRef"
               v-model="freeSceneDesc"
               class="free-scene-textarea"
@@ -184,7 +184,7 @@
 </div>
           <!-- 有输入内容时才出现，渐入渐出 -->
           <Transition name="gen-btn-fade">
-            <linshe-button
+            <neighborly-button
               v-if="freeSceneDesc.trim() || styleTesting"
               class="free-scene-btn"
               variant="primary"
@@ -192,7 +192,7 @@
               @click="runFreeSceneTest"
             >
               {{ styleTesting ? '生成中...' : generatedPrompt ? '重新生成提示词' : '生成提示词' }}
-            </linshe-button>
+            </neighborly-button>
           </Transition>
         </div>
 
@@ -206,7 +206,7 @@
             >
 {{ generatedPrompt }}
             </div>
-            <linshe-auto-textarea
+            <neighborly-auto-textarea
               v-else
               ref="promptEditRef"
               v-model="generatedPrompt"
@@ -251,22 +251,22 @@
         </div>
 
         <div class="style-test-row">
-          <linshe-button
+          <neighborly-button
             class="style-test-btn"
             variant="primary"
             :disabled="styleTesting"
             @click="runStyleTest"
           >
             {{ styleTesting ? '生成中...' : '🎨 生成画面' }}
-          </linshe-button>
-          <linshe-tabs
+          </neighborly-button>
+          <neighborly-tabs
             v-model="testMode"
             :options="testModes"
             :disabled="styleTesting"
             size="sm"
             class="test-mode-segmented"
           />
-          <linshe-button
+          <neighborly-button
             v-if="imageProvider !== 'novelai'"
             class="style-test-btn hires-test-btn"
             variant="primary"
@@ -274,8 +274,8 @@
             @click="runHiresTest"
           >
             {{ hireTesting ? '细化中...' : '测试HiresFix细化' }}
-          </linshe-button>
-          <linshe-button class="test-prompt-btn" variant="link" @click="openPromptEditor">默认测试提示词</linshe-button>
+          </neighborly-button>
+          <neighborly-button class="test-prompt-btn" variant="link" @click="openPromptEditor">默认测试提示词</neighborly-button>
         </div>
 
         <div v-if="imageProvider !== 'novelai' && hiresError" class="style-error">{{ hiresError }}</div>
@@ -307,35 +307,35 @@
       </div>
 
       <!-- 测试提示词编辑弹窗 -->
-      <linshe-modal v-model="showPromptEditor" title="编辑测试提示词" wide>
+      <neighborly-modal v-model="showPromptEditor" title="编辑测试提示词" wide>
         <div class="prompt-editor-field">
           <label class="fl">对话配图提示词</label>
-          <linshe-input v-model="testPrompts.chat" class="fi prompt-textarea" type="textarea" rows="5" />
+          <neighborly-input v-model="testPrompts.chat" class="fi prompt-textarea" type="textarea" rows="5" />
         </div>
         <div class="prompt-editor-field">
           <label class="fl">朋友圈配图提示词</label>
-          <linshe-input v-model="testPrompts.moments" class="fi prompt-textarea" type="textarea" rows="5" />
+          <neighborly-input v-model="testPrompts.moments" class="fi prompt-textarea" type="textarea" rows="5" />
         </div>
         <div class="prompt-editor-field">
           <label class="fl">奇遇配图提示词</label>
-          <linshe-input v-model="testPrompts.event" class="fi prompt-textarea" type="textarea" rows="5" />
+          <neighborly-input v-model="testPrompts.event" class="fi prompt-textarea" type="textarea" rows="5" />
         </div>
         <template #footer>
-          <linshe-button variant="secondary" @click="resetTestPrompts">恢复默认</linshe-button>
-          <linshe-button variant="primary" @click="saveTestPrompts">保存</linshe-button>
+          <neighborly-button variant="secondary" @click="resetTestPrompts">恢复默认</neighborly-button>
+          <neighborly-button variant="primary" @click="saveTestPrompts">保存</neighborly-button>
         </template>
-      </linshe-modal>
+      </neighborly-modal>
       <!-- LLM API 设置 -->
       <div class="card llm-card" :class="{ 'llm-card-first': llmCardFirst }">
         <div class="llm-card-header">
           <h3>LLM API 设置</h3>
-          <linshe-button variant="secondary" size="sm" aria-haspopup="dialog" @click="showDeploymentGuide = true">
+          <neighborly-button variant="secondary" size="sm" aria-haspopup="dialog" @click="showDeploymentGuide = true">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="3" y="4" width="18" height="13" rx="2" />
               <path d="M12 17v4M8 21h8M7 9l2 2-2 2m5 0h4" />
             </svg>
             本地部署指南
-          </linshe-button>
+          </neighborly-button>
         </div>
 
         <Transition name="llm-connection" mode="out-in">
@@ -353,12 +353,12 @@
         <div v-else key="llm-custom" class="llm-api-switch-body" :inert="llmProfileBusy || undefined" :aria-busy="llmProfileBusy">
         <div class="llm-full-intro">
           <p class="llm-intro">配置 AI 对话和角色生成使用的模型接口</p>
-          <linshe-button v-if="canReturnToGuidedSetup" variant="link" size="sm" @click="returnToGuidedSetup">返回 DeepSeek 简易设置</linshe-button>
+          <neighborly-button v-if="canReturnToGuidedSetup" variant="link" size="sm" @click="returnToGuidedSetup">返回 DeepSeek 简易设置</neighborly-button>
         </div>
 
         <div class="llm-profile-toolbar" role="group" aria-label="已保存的 LLM 配置">
           <div v-for="profile in llmProfiles" :key="profile.id" class="llm-profile-item">
-            <linshe-button
+            <neighborly-button
               variant="chip"
               size="sm"
               :active="profile.id === activeLlmProfileId"
@@ -368,21 +368,21 @@
             >
               <span class="llm-profile-label">{{ profileLabel(profile) }}</span>
               <span v-if="profile.id === activeLlmProfileId" aria-hidden="true">●</span>
-            </linshe-button>
-            <linshe-button
+            </neighborly-button>
+            <neighborly-button
               v-if="llmProfiles.length > 1 && assignedProfileIds.has(profile.id)"
               variant="link" size="sm"
               :aria-label="`使用中，查看 ${profileLabel(profile)} 的使用位置`"
               @click="showProfileUsage(profile)"
-            >使用中</linshe-button>
-            <linshe-button v-else-if="llmProfiles.length > 1 && profile.id !== activeLlmProfileId" variant="link" tone="danger" size="sm" :aria-label="`删除配置 ${profileLabel(profile)}`" :title="`删除配置 ${profileLabel(profile)}`" @click="removeProfile(profile.id)">×</linshe-button>
+            >使用中</neighborly-button>
+            <neighborly-button v-else-if="llmProfiles.length > 1 && profile.id !== activeLlmProfileId" variant="link" tone="danger" size="sm" :aria-label="`删除配置 ${profileLabel(profile)}`" :title="`删除配置 ${profileLabel(profile)}`" @click="removeProfile(profile.id)">×</neighborly-button>
           </div>
-          <linshe-button size="sm" variant="chip" @click="showAddProfile = true">+ 新增配置</linshe-button>
+          <neighborly-button size="sm" variant="chip" @click="showAddProfile = true">+ 新增配置</neighborly-button>
         </div>
 
-        <linshe-modal v-model="showAddProfile" title="新增配置">
+        <neighborly-modal v-model="showAddProfile" title="新增配置">
           <p class="llm-help-copy">将当前已保存的 LLM 配置保存为一个新的配置快照（不含 API Key 或服务账号 JSON）。</p>
-          <linshe-input
+          <neighborly-input
             v-model="newProfileName"
             placeholder="输入配置名称，如：我的 OpenAI、本地 LLM"
             aria-label="配置名称"
@@ -390,27 +390,27 @@
             ref="newProfileInput"
           />
           <template #footer>
-            <linshe-button variant="secondary" @click="showAddProfile = false">取消</linshe-button>
-            <linshe-button variant="primary" :disabled="!newProfileName.trim()" @click="addProfile">确定</linshe-button>
+            <neighborly-button variant="secondary" @click="showAddProfile = false">取消</neighborly-button>
+            <neighborly-button variant="primary" :disabled="!newProfileName.trim()" @click="addProfile">确定</neighborly-button>
           </template>
-        </linshe-modal>
+        </neighborly-modal>
 
         <Transition name="llm-connection" mode="out-in" @before-leave="el => { el.inert = true }">
         <div :key="editingLlmProfileId">
         <section class="llm-section" aria-labelledby="llm-connection-heading">
           <div class="llm-section-heading">
             <h4 id="llm-connection-heading">连接信息<template v-if="editingLlmProfileId !== activeLlmProfileId"> · 正在编辑「{{ editingProfileName }}」</template></h4>
-            <linshe-button v-if="!isMagpie" variant="link" size="sm" @click="showLlmHelp = true">接入说明</linshe-button>
+            <neighborly-button v-if="!isMagpie" variant="link" size="sm" @click="showLlmHelp = true">接入说明</neighborly-button>
           </div>
           <div class="llm-field">
             <label class="llm-label" for="llm-connection-type">接入方式</label>
-            <linshe-select id="llm-connection-type" v-model="llmConnectionType" :options="llmConnectionOptions" aria-label="接入方式" @update:model-value="onLlmConnectionChange" />
+            <neighborly-select id="llm-connection-type" v-model="llmConnectionType" :options="llmConnectionOptions" aria-label="接入方式" @update:model-value="onLlmConnectionChange" />
           </div>
           <Transition name="llm-connection" mode="out-in">
             <div v-if="isMagpie" key="magpie" class="llm-credentials llm-magpie">
               <div class="llm-magpie-thinking">
                 <span class="llm-label">思考模式</span>
-                <linshe-tabs v-model="llmThinkingMode" class="llm-magpie-tabs" :options="thinkingModeOptions" size="sm" aria-label="思考模式" aria-describedby="magpie-thinking-hint" @update:model-value="markLlmDirty" />
+                <neighborly-tabs v-model="llmThinkingMode" class="llm-magpie-tabs" :options="thinkingModeOptions" size="sm" aria-label="思考模式" aria-describedby="magpie-thinking-hint" @update:model-value="markLlmDirty" />
                 <p id="magpie-thinking-hint" class="llm-field-hint">{{ llmThinkingHint }}</p>
               </div>
               <div class="llm-magpie-help">
@@ -436,8 +436,8 @@
               <div class="llm-field">
                 <label class="llm-label" for="llm-endpoint-preset">API 地址</label>
                 <div class="llm-endpoint-row">
-                  <linshe-select id="llm-endpoint-preset" v-model="llmBaseURLSelectVal" :options="llmBaseURLOptions" aria-label="API 地址预设" />
-                  <linshe-input v-if="isCustomBaseURL" v-model="llmBaseURL" placeholder="https://your-api-endpoint/v1" aria-label="自定义 API 地址" @input="onLlmEndpointInput" />
+                  <neighborly-select id="llm-endpoint-preset" v-model="llmBaseURLSelectVal" :options="llmBaseURLOptions" aria-label="API 地址预设" />
+                  <neighborly-input v-if="isCustomBaseURL" v-model="llmBaseURL" placeholder="https://your-api-endpoint/v1" aria-label="自定义 API 地址" @input="onLlmEndpointInput" />
                 </div>
               </div>
               <div class="llm-field">
@@ -446,18 +446,18 @@
                   <span v-if="llmPreview.connectionType !== 'magpie' || llmApiKeyTouched" class="llm-credential-status" aria-live="polite">{{ llmApiKeyTouched ? '待保存' : llmPreview.hasApiKey ? `已保存 · ${llmPreview.preview}` : '尚未设置' }}</span>
                 </div>
                 <div class="llm-key-row">
-                  <linshe-input
+                  <neighborly-input
                     id="llm-api-key"
                     v-model="llmApiKey"
                     :type="showApiKey ? 'text' : 'password'"
-                    name="linshe-llm-key"
+                    name="neighborly-llm-key"
                     autocomplete="new-password"
                     :placeholder="llmPreview.connectionType !== 'magpie' && llmPreview.hasApiKey ? '已保存密钥，输入新密钥可替换' : '输入 API Key'"
                     @input="onLlmKeyInput"
                   />
                   <div class="llm-inline-actions">
-                    <linshe-button v-if="llmPreview.connectionType !== 'magpie' || llmApiKeyTouched" variant="ghost" size="sm" title="复制完整 API Key" @click="copyLlmApiKey">复制</linshe-button>
-                    <linshe-button variant="ghost" size="sm" @click="showApiKey = !showApiKey">{{ showApiKey ? '隐藏' : '显示' }}</linshe-button>
+                    <neighborly-button v-if="llmPreview.connectionType !== 'magpie' || llmApiKeyTouched" variant="ghost" size="sm" title="复制完整 API Key" @click="copyLlmApiKey">复制</neighborly-button>
+                    <neighborly-button variant="ghost" size="sm" @click="showApiKey = !showApiKey">{{ showApiKey ? '隐藏' : '显示' }}</neighborly-button>
                   </div>
                 </div>
               </div>
@@ -465,15 +465,15 @@
             <div v-else key="vertexai" class="llm-credentials">
               <div class="llm-field">
                 <label class="llm-label" for="vertex-account">服务账号 JSON</label>
-                <linshe-input id="vertex-account" v-model="vertexServiceAccount" type="textarea" :rows="4" autocomplete="off" spellcheck="false" :placeholder="hasVertexServiceAccount ? '已保存服务账号；留空保留，粘贴新 JSON 可替换' : '粘贴完整 service_account JSON（包括最外层大括号）'" @input="onVertexAccountInput" />
+                <neighborly-input id="vertex-account" v-model="vertexServiceAccount" type="textarea" :rows="4" autocomplete="off" spellcheck="false" :placeholder="hasVertexServiceAccount ? '已保存服务账号；留空保留，粘贴新 JSON 可替换' : '粘贴完整 service_account JSON（包括最外层大括号）'" @input="onVertexAccountInput" />
                 <div class="vertex-status-row">
-                  <linshe-button variant="secondary" size="sm" :loading="vertexValidating" :disabled="vertexValidating || (!vertexServiceAccount.trim() && !hasVertexServiceAccount)" @click="validateVertexAccount">验证 JSON</linshe-button>
+                  <neighborly-button variant="secondary" size="sm" :loading="vertexValidating" :disabled="vertexValidating || (!vertexServiceAccount.trim() && !hasVertexServiceAccount)" @click="validateVertexAccount">验证 JSON</neighborly-button>
                   <span class="vertex-status" aria-live="polite">{{ vertexValidation || (vertexServiceAccount.trim() ? '新 JSON 尚未验证 / 保存' : hasVertexServiceAccount ? '服务账号已配置' : '缺少服务账号') }}</span>
                 </div>
               </div>
               <div class="llm-field">
                 <label class="llm-label" for="vertex-region">地区</label>
-                <linshe-select id="vertex-region" v-model="vertexRegion" :options="vertexRegionOptions" aria-label="地区" searchable allow-free-input @update:model-value="onLlmEndpointInput" />
+                <neighborly-select id="vertex-region" v-model="vertexRegion" :options="vertexRegionOptions" aria-label="地区" searchable allow-free-input @update:model-value="onLlmEndpointInput" />
                 <p class="llm-field-hint">默认 global，模型可用性取决于项目权限和地区。</p>
               </div>
             </div>
@@ -487,7 +487,7 @@
           <div class="llm-field">
             <label class="llm-label">模型</label>
             <div class="llm-model-row">
-              <linshe-select
+              <neighborly-select
                 ref="llmModelSelect"
                 v-model="llmModelSelectVal"
                 class="llm-model-select"
@@ -497,39 +497,39 @@
                 :placeholder="llmConnectionType === 'vertexai' ? '如 gemini-2.5-pro' : '选择或输入模型 ID'"
                 aria-label="模型"
               />
-              <linshe-button variant="secondary" :loading="llmModelsLoading" :disabled="llmModelsLoading || (llmConnectionType === 'openai' && !llmBaseURL.trim())" @click="loadAvailableModels">获取模型</linshe-button>
+              <neighborly-button variant="secondary" :loading="llmModelsLoading" :disabled="llmModelsLoading || (llmConnectionType === 'openai' && !llmBaseURL.trim())" @click="loadAvailableModels">获取模型</neighborly-button>
             </div>
             <p v-if="llmModelsError" class="model-fetch-error" role="alert">{{ llmModelsError }}</p>
           </div>
           <div class="llm-parameter-grid">
             <div class="llm-field">
               <label class="llm-label" for="llm-max-tokens">最大输出 tokens</label>
-              <linshe-input id="llm-max-tokens" v-model.number="llmMaxTokens" type="number" min="1" step="1" :invalid="!llmMaxTokensValid" aria-describedby="llm-max-tokens-hint" @input="onLlmMaxTokensInput" />
+              <neighborly-input id="llm-max-tokens" v-model.number="llmMaxTokens" type="number" min="1" step="1" :invalid="!llmMaxTokensValid" aria-describedby="llm-max-tokens-hint" @input="onLlmMaxTokensInput" />
               <p id="llm-max-tokens-hint" class="llm-token-hint" :class="{ 'is-invalid': !llmMaxTokensValid }" aria-live="polite">{{ llmMaxTokensHint }}</p>
             </div>
             <div class="llm-field">
               <span class="llm-label">思考模式</span>
-              <linshe-tabs v-model="llmThinkingMode" :options="thinkingModeOptions" size="sm" aria-label="思考模式" @update:model-value="markLlmDirty" />
+              <neighborly-tabs v-model="llmThinkingMode" :options="thinkingModeOptions" size="sm" aria-label="思考模式" @update:model-value="markLlmDirty" />
               <p class="llm-field-hint">{{ llmConnectionType === 'vertexai' ? '「不传」使用 Google 默认；Pro 无法完全关闭思考。' : llmThinkingHint }}</p>
             </div>
           </div>
         </section>
 
-        <linshe-modal v-model="showLlmHelp" title="LLM 接入说明">
+        <neighborly-modal v-model="showLlmHelp" title="LLM 接入说明">
           <div class="llm-help-section">
             <h4>Google Vertex AI / Agent Platform</h4>
             <p class="llm-help-copy">使用完整版 Service Account：粘贴下载的完整 JSON，点击「验证 JSON」。项目 ID 会自动读取，无需 API Key 或 API 地址；地区默认 global。保存后隐藏 JSON，仅显示配置状态。</p>
             <p class="llm-help-copy">可获取模型目录或手动填写模型 ID（如 gemini-2.5-pro）。目录不代表项目已获授权，请用「测试连接」验证。Gemini Pro 选择关闭思考时，会使用模型允许的最低档位或自动预算。</p>
           </div>
-          <template #footer><linshe-button variant="secondary" @click="showLlmHelp = false">知道了</linshe-button></template>
-        </linshe-modal>
+          <template #footer><neighborly-button variant="secondary" @click="showLlmHelp = false">知道了</neighborly-button></template>
+        </neighborly-modal>
 
         <template v-if="isCustomBaseURL">
           <div class="settings-advanced-heading">
-            <linshe-button variant="link" size="sm" :aria-expanded="llmAdvancedOpen" aria-controls="llm-advanced-body" @click="toggleLlmAdvanced">
+            <neighborly-button variant="link" size="sm" :aria-expanded="llmAdvancedOpen" aria-controls="llm-advanced-body" @click="toggleLlmAdvanced">
               高级设置
               <svg class="settings-advanced-chevron" :class="{ open: llmAdvancedOpen }" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
-            </linshe-button>
+            </neighborly-button>
             <span class="llm-field-hint">请求参数与兼容选项</span>
           </div>
           <CollapseTransition :show="llmAdvancedOpen">
@@ -540,11 +540,11 @@
               <div class="tl">自定义请求头</div>
               <div class="td">{{ llmConnectionType === 'vertexai' ? '附加 HTTP 请求头；认证头由服务账号自动生成' : '为 OpenRouter 等中转服务附加 HTTP 请求头' }}</div>
             </div>
-            <linshe-switch v-model="llmHeadersEnabled" title="启用自定义请求头" aria-label="启用自定义请求头" @change="markLlmDirty" />
+            <neighborly-switch v-model="llmHeadersEnabled" title="启用自定义请求头" aria-label="启用自定义请求头" @change="markLlmDirty" />
           </div>
           <div v-if="llmHeadersEnabled" class="llm-custom-editor">
             <label class="fl" for="llm-custom-headers">请求头 JSON</label>
-            <linshe-input
+            <neighborly-input
               id="llm-custom-headers"
               v-model="llmHeadersText"
               class="fi llm-json-textarea"
@@ -562,11 +562,11 @@
               <div class="tl">自定义请求体</div>
               <div class="td">{{ llmConnectionType === 'vertexai' ? '支持 generationConfig、safetySettings 等 Google 原生参数；输出额度以 MAX_tokens 为准' : '注入 agent 等额外 body 参数；输出额度以 MAX_tokens 为准，其余同名字段覆盖内置参数' }}</div>
             </div>
-            <linshe-switch v-model="llmExtraBodyEnabled" title="启用自定义请求体" aria-label="启用自定义请求体" @change="markLlmDirty" />
+            <neighborly-switch v-model="llmExtraBodyEnabled" title="启用自定义请求体" aria-label="启用自定义请求体" @change="markLlmDirty" />
           </div>
           <div v-if="llmExtraBodyEnabled" class="llm-custom-editor">
             <label class="fl" for="llm-custom-body">请求体 JSON</label>
-            <linshe-input
+            <neighborly-input
               id="llm-custom-body"
               v-model="llmExtraBodyText"
               class="fi llm-json-textarea"
@@ -584,7 +584,7 @@
               <div class="tl">全局后台 LLM 任务队列</div>
               <div class="td">限制LLM并发数量，避免本地 LLM 过载导致雪崩</div>
             </div>
-            <linshe-switch v-model="features.serializeBackgroundLLM" @change="markLlmDirty()" />
+            <neighborly-switch v-model="features.serializeBackgroundLLM" @change="markLlmDirty()" />
           </div>
           <div v-if="editingLlmProfileId === activeLlmProfileId && features.serializeBackgroundLLM" class="toggle-row freq-row llm-option-row" style="margin-top:8px">
             <div>
@@ -592,7 +592,7 @@
               <div class="td">同时运行的后台 LLM 任务数上限</div>
             </div>
             <div class="freq-control">
-              <linshe-slider v-model="backgroundConcurrency" :min="1" :max="10" :step="1" aria-label="最大并发后台请求数" @change="markLlmDirty()" />
+              <neighborly-slider v-model="backgroundConcurrency" :min="1" :max="10" :step="1" aria-label="最大并发后台请求数" @change="markLlmDirty()" />
               <span class="freq-val">{{ backgroundConcurrency }}</span>
             </div>
           </div>
@@ -602,7 +602,7 @@
               <div class="tl">合并消息兼容更多llm模板</div>
               <div class="td">合并连续Assistant或User消息，解决 LM Studio本地模型或其他llm的模板冲突</div>
             </div>
-            <linshe-switch v-model="features.mergeMessages" @change="markLlmDirty()" />
+            <neighborly-switch v-model="features.mergeMessages" @change="markLlmDirty()" />
           </div>
             </div>
           </CollapseTransition>
@@ -615,13 +615,13 @@
 
         <div class="llm-footer">
           <div class="llm-footer-actions">
-            <linshe-button variant="primary" :disabled="!llmDirty || !llmHeadersValid || !llmExtraBodyValid || !llmMaxTokensValid" @click="saveLlmConfig">保存</linshe-button>
-            <linshe-button variant="secondary" :loading="llmTesting" :disabled="llmTesting || !llmHeadersValid || !llmExtraBodyValid" @click="runLlmConnectionTest">测试连接</linshe-button>
+            <neighborly-button variant="primary" :disabled="!llmDirty || !llmHeadersValid || !llmExtraBodyValid || !llmMaxTokensValid" @click="saveLlmConfig">保存</neighborly-button>
+            <neighborly-button variant="secondary" :loading="llmTesting" :disabled="llmTesting || !llmHeadersValid || !llmExtraBodyValid" @click="runLlmConnectionTest">测试连接</neighborly-button>
             <span class="llm-save-status" aria-live="polite">{{ llmDirty ? tr('settings.dirty') : llmSaved ? tr('common.saved') : '' }}</span>
           </div>
           <div class="llm-footer-actions llm-footer-links">
-            <linshe-button variant="secondary" aria-haspopup="dialog" :loading="routingLoading" @click="openLlmRouting">按功能分配模型</linshe-button>
-            <linshe-button variant="link" size="sm" @click="showRelayModal = true">推荐中转站</linshe-button>
+            <neighborly-button variant="secondary" aria-haspopup="dialog" :loading="routingLoading" @click="openLlmRouting">按功能分配模型</neighborly-button>
+            <neighborly-button variant="link" size="sm" @click="showRelayModal = true">推荐中转站</neighborly-button>
           </div>
         </div>
         </div>
@@ -630,44 +630,44 @@
 
       <LocalDeploymentGuide v-model="showDeploymentGuide" />
       <LlmRoutingModal v-model="showLlmRouting" :routing="llmRouting" :profiles="routingProfiles" @saved="onRoutingSaved" />
-      <linshe-modal v-model="profileUsageOpen" :title="`「${profileUsage.name}」的使用位置`">
+      <neighborly-modal v-model="profileUsageOpen" :title="`「${profileUsage.name}」的使用位置`">
         <p class="llm-help-copy">点击其他配置标签可切换全局默认。单独分配可在「按功能分配模型」中更改。解除所有使用后即可删除。</p>
         <ul class="llm-profile-references">
           <li v-for="reference in profileUsage.references" :key="reference">{{ reference }}</li>
         </ul>
-      </linshe-modal>
+      </neighborly-modal>
 
       <!-- 推荐中转站弹窗 -->
-      <linshe-modal v-model="showRelayModal" title="推荐中转站" wide>
+      <neighborly-modal v-model="showRelayModal" title="推荐中转站" wide>
         <p class="relay-modal-tip">以下为第三方 LLM 中转站，API Key 请在其官网获取</p>
         <div v-for="station in relayStations" :key="station.name" class="relay-station">
           <div class="relay-station-head">
             <span class="relay-station-name">{{ station.name }}</span>
-            <linshe-button class="relay-quick-btn" variant="secondary" :disabled="relayConfigBusy" @click="applyRelayConfig(station)">
+            <neighborly-button class="relay-quick-btn" variant="secondary" :disabled="relayConfigBusy" @click="applyRelayConfig(station)">
               <svg class="relay-quick-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" /></svg>
               <span>{{ relayConfigBusy ? '新增中…' : '快速配置' }}</span>
-            </linshe-button>
+            </neighborly-button>
           </div>
           <p class="relay-station-desc llm-relay-desc">{{ station.desc }}</p>
           <p class="relay-station-line"><a :href="station.keysUrl" target="_blank" rel="noopener" class="ext-link relay-station-link">跳转官网→</a></p>
         </div>
         <p class="relay-sponsor-note">可以注意到以上中转均未支付赞助费，看到请及时支付 <strong>**广告位招租**</strong></p>
-      </linshe-modal>
+      </neighborly-modal>
 
-      <linshe-modal v-model="showNovelaiRelayModal" title="NovelAI 推荐中转站" wide>
+      <neighborly-modal v-model="showNovelaiRelayModal" title="NovelAI 推荐中转站" wide>
         <p class="relay-modal-tip">以下为 NovelAI 图像生成兼容中转服务，API Key 请在其官网获取。</p>
         <div class="relay-station">
           <div class="relay-station-head">
             <span class="relay-station-name">NAI.Rinko</span>
-            <linshe-button class="relay-quick-btn" variant="secondary" :loading="novelaiRelayConfigBusy" @click="applyNovelaiRelayConfig">
+            <neighborly-button class="relay-quick-btn" variant="secondary" :loading="novelaiRelayConfigBusy" @click="applyNovelaiRelayConfig">
               <svg class="relay-quick-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" /></svg>
               <span>{{ novelaiRelayConfigBusy ? '配置中…' : '快速配置' }}</span>
-            </linshe-button>
+            </neighborly-button>
           </div>
           <p class="relay-station-desc">点击快速配置会保存接口地址 https://nai.rinko.ai；API Key 需在官网获取后自行填写。</p>
           <p class="relay-station-line"><a href="https://nai.rinko.ai/sign-up?aff=gOkj" target="_blank" rel="noopener" class="ext-link relay-station-link">跳转官网→</a></p>
         </div>
-      </linshe-modal>
+      </neighborly-modal>
 
       <!-- 功能开关 -->
       <div class="card">
@@ -679,7 +679,7 @@
             <div class="td">暖色、暗夜，或按时间自动切换</div>
           </div>
           <div class="theme-mode-options" role="group" aria-label="界面主题">
-            <linshe-button
+            <neighborly-button
               v-for="t in themeModes"
               :key="t.id"
               size="sm"
@@ -688,7 +688,7 @@
               @click="settingsStore.setThemeMode(t.id)"
             >
 {{ t.id === 'auto' ? $ui('跟随时间') : $ui(t.name) }}
-</linshe-button>
+</neighborly-button>
           </div>
         </div>
 
@@ -697,7 +697,7 @@
             <div class="tl">私聊三段式</div>
             <div class="td">开启后，角色会在台词前后描写动作与场景。关闭后只显示台词，历史消息也同步切换。</div>
           </div>
-          <linshe-switch :model-value="settingsStore.privateChatNarration === true" :disabled="savingNarration || settingsStore.privateChatNarration === null" aria-label="私聊三段式" @change="saveNarration" />
+          <neighborly-switch :model-value="settingsStore.privateChatNarration === true" :disabled="savingNarration || settingsStore.privateChatNarration === null" aria-label="私聊三段式" @change="saveNarration" />
         </div>
 
         <div class="toggle-row freq-row">
@@ -708,7 +708,7 @@
             </Transition>
           </div>
           <div class="freq-control">
-            <linshe-slider
+            <neighborly-slider
               v-model="imageWillingnessIndex" :min="0" :max="IMAGE_WILLINGNESS_STEPS.length - 1"
               :disabled="savingImageWillingness" aria-label="聊天发图意愿" :aria-valuetext="imageWillingness.label"
               aria-describedby="image-willingness-hint" @change="saveImageWillingness"
@@ -725,7 +725,7 @@
             </Transition>
           </div>
           <div class="freq-control">
-            <linshe-slider
+            <neighborly-slider
               v-model="proactiveStepIndex" :min="0" :max="PROACTIVE_FREQ_STEPS.length - 1"
               :disabled="savingProactiveFreq" aria-label="主动聊天频率" :aria-valuetext="proactiveStep.label"
               aria-describedby="proactive-freq-hint" @change="saveProactiveFrequency"
@@ -778,7 +778,7 @@ type="range" min="0" :max="MOMENT_FREQ_STEPS.length - 1" step="1"
           >
 <gear-icon :size="17" />
 </div>
-          <linshe-switch v-model="disturbMode" @change="onDisturbModeToggle" />
+          <neighborly-switch v-model="disturbMode" @change="onDisturbModeToggle" />
         </div>
 
         <!-- 实时天气 -->
@@ -795,14 +795,14 @@ type="range" min="0" :max="MOMENT_FREQ_STEPS.length - 1" step="1"
           >
 <gear-icon :size="17" />
 </div>
-          <linshe-switch v-model="features.weather" @change="saveFeature('weather', features.weather)" />
+          <neighborly-switch v-model="features.weather" @change="saveFeature('weather', features.weather)" />
         </div>
       </div>
 
       <!-- 生图服务连接 -->
       <div class="card image-connection-card">
         <h3>图片生成服务</h3>
-        <linshe-tabs
+        <neighborly-tabs
           v-model="imageProvider"
           :options="imageProviderOptions"
           size="sm"
@@ -812,16 +812,16 @@ type="range" min="0" :max="MOMENT_FREQ_STEPS.length - 1" step="1"
         <Transition name="expand" mode="out-in">
           <div v-if="imageProvider === 'comfyui'" key="comfyui" class="image-connection-fields">
             <p class="fd">ComfyUI 服务地址，默认 http://localhost:8188</p>
-            <linshe-input v-model="comfyUrl" class="fi" placeholder="http://localhost:8188" @input="markConnDirty" />
+            <neighborly-input v-model="comfyUrl" class="fi" placeholder="http://localhost:8188" @input="markConnDirty" />
             <div class="conn-switch-row">
               <span>跳过 TLS 证书验证（仅在连接云端 HTTPS ComfyUI 失败时开启）</span>
-              <linshe-switch v-model="comfySkipTls" @change="markConnDirty" />
+              <neighborly-switch v-model="comfySkipTls" @change="markConnDirty" />
             </div>
           </div>
           <div v-else key="novelai" class="image-connection-fields">
             <div class="llm-profile-toolbar" role="group" aria-label="已保存的 NovelAI 配置">
               <div v-for="profile in novelaiProfiles" :key="profile.id" class="llm-profile-item">
-                <linshe-button
+                <neighborly-button
                   variant="chip"
                   size="sm"
                   :active="profile.id === activeNovelaiProfileId"
@@ -831,17 +831,17 @@ type="range" min="0" :max="MOMENT_FREQ_STEPS.length - 1" step="1"
                 >
                   <span class="llm-profile-label">{{ profileLabel(profile) }}</span>
                   <span v-if="profile.id === activeNovelaiProfileId" aria-hidden="true">●</span>
-                </linshe-button>
-                <linshe-button v-if="novelaiProfiles.length > 1 && profile.id !== activeNovelaiProfileId" variant="link" tone="danger" size="sm" :aria-label="`删除配置 ${profileLabel(profile)}`" :title="`删除配置 ${profileLabel(profile)}`" @click="removeNovelaiProfile(profile.id)">×</linshe-button>
+                </neighborly-button>
+                <neighborly-button v-if="novelaiProfiles.length > 1 && profile.id !== activeNovelaiProfileId" variant="link" tone="danger" size="sm" :aria-label="`删除配置 ${profileLabel(profile)}`" :title="`删除配置 ${profileLabel(profile)}`" @click="removeNovelaiProfile(profile.id)">×</neighborly-button>
               </div>
-              <linshe-button size="sm" variant="chip" @click="showAddNovelaiProfile = true">+ 新增配置</linshe-button>
+              <neighborly-button size="sm" variant="chip" @click="showAddNovelaiProfile = true">+ 新增配置</neighborly-button>
             </div>
             <p class="novelai-model-hint">切换配置会整组替换下面的接口、模型、参数与提示词；新增配置以当前这套为底复制一份。</p>
             <p class="fd">NovelAI 生图固定单张，使用这里设置的分辨率和参数，不跟随系统分辨率。免费标准档适用尺寸：512×512、832×1216、1216×832、1024×1024，步数上限为 28。</p>
             <label class="novelai-setting-label" for="novelai-protocol">连接方式</label>
-            <linshe-select id="novelai-protocol" v-model="novelaiApiFormat" aria-label="NovelAI 连接方式" :options="novelaiApiFormatOptions" @update:model-value="changeNovelaiFormat" />
+            <neighborly-select id="novelai-protocol" v-model="novelaiApiFormat" aria-label="NovelAI 连接方式" :options="novelaiApiFormatOptions" @update:model-value="changeNovelaiFormat" />
             <div class="novelai-api-mode-row">
-              <linshe-input
+              <neighborly-input
                 id="novelai-url"
                 :model-value="novelaiApiFormat === 'official' ? 'https://image.novelai.net' : novelaiUrl"
                 :disabled="novelaiApiFormat === 'official'"
@@ -855,25 +855,25 @@ type="range" min="0" :max="MOMENT_FREQ_STEPS.length - 1" step="1"
               <p :key="novelaiApiFormat" class="novelai-model-hint">{{ novelaiApiFormat === 'relay' ? 'OpenAI 兼容中转使用 /v1/images/generations。' : novelaiApiFormat === 'native' ? '原生中转使用 /ai/generate-image，请填写该站点发放的 Key。' : '官方直连使用 NovelAI 账户设置中的 Persistent API Token。' }}保存后生效。</p>
             </Transition>
             <div class="novelai-proxy-heading">
-              <linshe-button variant="link" size="sm" :aria-expanded="novelaiProxyOpen" aria-controls="novelai-proxy-body" @click="novelaiProxyOpen = !novelaiProxyOpen">
+              <neighborly-button variant="link" size="sm" :aria-expanded="novelaiProxyOpen" aria-controls="novelai-proxy-body" @click="novelaiProxyOpen = !novelaiProxyOpen">
                 网络代理
                 <svg class="llm-advanced-chevron" :class="{ open: novelaiProxyOpen }" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
-              </linshe-button>
+              </neighborly-button>
             </div>
             <CollapseTransition :show="novelaiProxyOpen">
               <div id="novelai-proxy-body">
                 <label class="novelai-setting-label" for="novelai-proxy">代理地址（可选）</label>
-                <linshe-input id="novelai-proxy" v-model="novelaiProxyUrl" placeholder="例如 http://127.0.0.1:7890" @input="markConnDirty" />
+                <neighborly-input id="novelai-proxy" v-model="novelaiProxyUrl" placeholder="例如 http://127.0.0.1:7890" @input="markConnDirty" />
                 <p class="novelai-model-hint">代理须能从运行邻舍后端的电脑访问；留空读取后端 HTTP_PROXY / HTTPS_PROXY / NO_PROXY，未设置则直连。支持 HTTP/HTTPS 代理。</p>
               </div>
             </CollapseTransition>
             <div class="novelai-model-row">
-              <linshe-select v-model="novelaiModel" class="novelai-model-select" :options="novelaiModels" searchable allow-free-input placeholder="选择或输入绘图模型" @update:model-value="markConnDirty" />
-              <linshe-button variant="secondary" size="md" :loading="novelaiModelsLoading" @click="fetchNovelaiModels">{{ novelaiApiFormat === 'relay' ? '获取模型' : '验证连接' }}</linshe-button>
+              <neighborly-select v-model="novelaiModel" class="novelai-model-select" :options="novelaiModels" searchable allow-free-input placeholder="选择或输入绘图模型" @update:model-value="markConnDirty" />
+              <neighborly-button variant="secondary" size="md" :loading="novelaiModelsLoading" @click="fetchNovelaiModels">{{ novelaiApiFormat === 'relay' ? '获取模型' : '验证连接' }}</neighborly-button>
             </div>
             <p class="novelai-model-hint">{{ novelaiApiFormat === 'relay' ? '模型列表可能不对外开放；获取失败时可手动填写模型，再用画风测试验证生图。' : '显示内置绘图模型，也可手动输入；连接验证检查订阅鉴权，实际可用模型取决于账户或中转站。' }}</p>
             <label class="novelai-setting-label" for="novelai-quality-prompt">质量提示词</label>
-            <linshe-input
+            <neighborly-input
               id="novelai-quality-prompt"
               v-model="novelaiQualityPrompt"
               class="novelai-quality-prompt"
@@ -881,14 +881,14 @@ type="range" min="0" :max="MOMENT_FREQ_STEPS.length - 1" step="1"
               @input="markConnDirty"
             />
             <label class="novelai-setting-label" for="novelai-artist">画师串</label>
-            <linshe-input
+            <neighborly-input
               id="novelai-artist"
               v-model="novelaiArtist"
               placeholder="例如：@ebora"
               @input="markConnDirty"
             />
             <label class="novelai-setting-label" for="novelai-negative-prompt">反向提示词</label>
-            <linshe-input
+            <neighborly-input
               id="novelai-negative-prompt"
               v-model="novelaiNegativePrompt"
               placeholder="输入希望避免出现的内容，留空表示不额外限制"
@@ -900,22 +900,22 @@ type="range" min="0" :max="MOMENT_FREQ_STEPS.length - 1" step="1"
                 <span class="resolution-hint">输入宽高，或选用预设</span>
               </div>
               <div class="fr novelai-dimensions-row">
-                <div class="fh"><label class="fl" for="novelai-width">宽度</label><linshe-input id="novelai-width" v-model.number="novelaiWidth" type="number" min="64" max="4096" step="64" @input="onNovelaiDimensionInput('width', $event)" /></div>
-                <div class="fh"><label class="fl" for="novelai-height">高度</label><linshe-input id="novelai-height" v-model.number="novelaiHeight" type="number" min="64" max="4096" step="64" @input="onNovelaiDimensionInput('height', $event)" /></div>
+                <div class="fh"><label class="fl" for="novelai-width">宽度</label><neighborly-input id="novelai-width" v-model.number="novelaiWidth" type="number" min="64" max="4096" step="64" @input="onNovelaiDimensionInput('width', $event)" /></div>
+                <div class="fh"><label class="fl" for="novelai-height">高度</label><neighborly-input id="novelai-height" v-model.number="novelaiHeight" type="number" min="64" max="4096" step="64" @input="onNovelaiDimensionInput('height', $event)" /></div>
               </div>
               <div class="fpresets novelai-resolution-presets">
                 <span class="pl">预设：</span>
-                <linshe-button v-for="preset in novelaiResolutionPresets" :key="preset.label" class="pbtn" variant="chip" :active="novelaiWidth === preset.width && novelaiHeight === preset.height" @click="applyNovelaiResolutionPreset(preset)">{{ preset.label }}</linshe-button>
+                <neighborly-button v-for="preset in novelaiResolutionPresets" :key="preset.label" class="pbtn" variant="chip" :active="novelaiWidth === preset.width && novelaiHeight === preset.height" @click="applyNovelaiResolutionPreset(preset)">{{ preset.label }}</neighborly-button>
               </div>
             </div>
             <div class="novelai-param-row">
               <div class="novelai-param-field">
                 <label class="fl" for="novelai-sampler">采样器</label>
-                <linshe-select id="novelai-sampler" v-model="novelaiSampler" :options="novelaiSamplerOptions" @update:model-value="markConnDirty" />
+                <neighborly-select id="novelai-sampler" v-model="novelaiSampler" :options="novelaiSamplerOptions" @update:model-value="markConnDirty" />
               </div>
               <div class="novelai-param-field">
                 <label class="fl" for="novelai-noise-schedule">噪声调度</label>
-                <linshe-select id="novelai-noise-schedule" v-model="novelaiNoiseSchedule" :options="novelaiNoiseScheduleOptions" @update:model-value="markConnDirty" />
+                <neighborly-select id="novelai-noise-schedule" v-model="novelaiNoiseSchedule" :options="novelaiNoiseScheduleOptions" @update:model-value="markConnDirty" />
               </div>
             </div>
             <div class="novelai-steps-field">
@@ -923,17 +923,17 @@ type="range" min="0" :max="MOMENT_FREQ_STEPS.length - 1" step="1"
                 <label class="fl" for="novelai-steps">步数（1–50）</label>
                 <span>{{ novelaiSteps }}</span>
               </div>
-              <linshe-slider id="novelai-steps" v-model="novelaiSteps" :min="1" :max="50" :step="1" aria-label="NovelAI 步数" @update:model-value="markConnDirty" />
+              <neighborly-slider id="novelai-steps" v-model="novelaiSteps" :min="1" :max="50" :step="1" aria-label="NovelAI 步数" @update:model-value="markConnDirty" />
             </div>
             <div class="novelai-steps-field">
               <div class="novelai-slider-heading">
                 <label class="fl" for="novelai-guidance">引导强度</label>
                 <span>{{ Number(novelaiGuidance).toFixed(1) }}</span>
               </div>
-              <linshe-slider id="novelai-guidance" v-model="novelaiGuidance" :min="0" :max="10" :step="0.1" aria-label="NovelAI 引导强度" @update:model-value="markConnDirty" />
+              <neighborly-slider id="novelai-guidance" v-model="novelaiGuidance" :min="0" :max="10" :step="0.1" aria-label="NovelAI 引导强度" @update:model-value="markConnDirty" />
             </div>
             <label class="novelai-setting-label" for="novelai-api-key">NovelAI API Key（按当前接口格式发送）</label>
-            <linshe-input
+            <neighborly-input
               id="novelai-api-key"
               v-model="novelaiApiKey"
               class="fi"
@@ -945,14 +945,14 @@ type="range" min="0" :max="MOMENT_FREQ_STEPS.length - 1" step="1"
             <div class="conn-key-hint">
               <span v-if="novelaiApiKeySaved && !novelaiApiKeyCleared">API Key 已保存；留空会继续使用已保存的密钥。</span>
               <span v-else>填写对应接口使用的 API Key，保存后可测试连接。</span>
-              <linshe-button
+              <neighborly-button
                 v-if="novelaiApiKeySaved && !novelaiApiKey && !novelaiApiKeyCleared"
                 variant="link"
                 size="sm"
                 @click="clearNovelaiKey"
               >
 清除密钥
-</linshe-button>
+</neighborly-button>
             </div>
           </div>
         </Transition>
@@ -963,9 +963,9 @@ type="range" min="0" :max="MOMENT_FREQ_STEPS.length - 1" step="1"
           <span v-else-if="health?.error || health?.message" class="conn-health-hint">{{ health.error || health.message }}</span>
         </div>
         <div class="sa" style="margin-top:12px">
-          <linshe-button variant="primary" :disabled="!connDirty" @click="saveComfyUrl">保存</linshe-button>
+          <neighborly-button variant="primary" :disabled="!connDirty" @click="saveComfyUrl">保存</neighborly-button>
           <span v-if="connSaved" class="smsg">已保存</span>
-          <linshe-button variant="secondary" @click="checkHealth">测试连接</linshe-button>
+          <neighborly-button variant="secondary" @click="checkHealth">测试连接</neighborly-button>
         </div>
         <div v-if="imageProvider === 'novelai'" class="sa novelai-relay-entry-row">
           <div
@@ -980,9 +980,9 @@ type="range" min="0" :max="MOMENT_FREQ_STEPS.length - 1" step="1"
 </div>
         </div>
 
-        <linshe-modal v-model="showAddNovelaiProfile" title="新增 NovelAI 配置">
+        <neighborly-modal v-model="showAddNovelaiProfile" title="新增 NovelAI 配置">
           <p class="llm-help-copy">会以当前生效的这套配置为底复制一份（含接口、模型、参数、提示词与 API Key），之后可分别修改，保存后互不影响。</p>
-          <linshe-input
+          <neighborly-input
             v-model="newNovelaiProfileName"
             placeholder="输入配置名称，如：官方直连、中转 A"
             aria-label="NovelAI 配置名称"
@@ -990,10 +990,10 @@ type="range" min="0" :max="MOMENT_FREQ_STEPS.length - 1" step="1"
             ref="newNovelaiProfileInput"
           />
           <template #footer>
-            <linshe-button variant="secondary" @click="showAddNovelaiProfile = false">取消</linshe-button>
-            <linshe-button variant="primary" :disabled="!newNovelaiProfileName.trim() || novelaiProfileBusy" :loading="novelaiProfileBusy" @click="addNovelaiProfileDraft">确定</linshe-button>
+            <neighborly-button variant="secondary" @click="showAddNovelaiProfile = false">取消</neighborly-button>
+            <neighborly-button variant="primary" :disabled="!newNovelaiProfileName.trim() || novelaiProfileBusy" :loading="novelaiProfileBusy" @click="addNovelaiProfileDraft">确定</neighborly-button>
           </template>
-        </linshe-modal>
+        </neighborly-modal>
       </div>
 
       <!-- 聊天记忆 -->
@@ -1013,7 +1013,7 @@ type="range" min="0" :max="MOMENT_FREQ_STEPS.length - 1" step="1"
           <div class="memory-settings-copy">
             <div class="tl">启用聊天记忆</div>
           </div>
-          <linshe-switch v-model="features.memory" title="启用聊天记忆" aria-label="启用聊天记忆" @change="saveFeature('memory', features.memory)" />
+          <neighborly-switch v-model="features.memory" title="启用聊天记忆" aria-label="启用聊天记忆" @change="saveFeature('memory', features.memory)" />
         </div>
 
         <div
@@ -1124,9 +1124,9 @@ type="range" min="0" :max="MOMENT_FREQ_STEPS.length - 1" step="1"
 </div>
 
     <!-- 收藏画师串弹窗 -->
-    <linshe-modal v-model="favDialog.show" title="收藏画师串">
+    <neighborly-modal v-model="favDialog.show" title="收藏画师串">
       <p class="form-dialog-desc">为当前画师串起个名字，方便以后快速识别：</p>
-      <linshe-input
+      <neighborly-input
         ref="favDialogInput"
         v-model="favDialog.label"
         placeholder="输入收藏名称"
@@ -1134,50 +1134,50 @@ type="range" min="0" :max="MOMENT_FREQ_STEPS.length - 1" step="1"
         @keyup.enter="confirmAddFavorite"
       />
       <template #footer>
-        <linshe-button variant="secondary" @click="cancelAddFavorite">取消</linshe-button>
-        <linshe-button variant="primary" :disabled="!favDialog.label.trim()" @click="confirmAddFavorite">确认收藏</linshe-button>
+        <neighborly-button variant="secondary" @click="cancelAddFavorite">取消</neighborly-button>
+        <neighborly-button variant="primary" :disabled="!favDialog.label.trim()" @click="confirmAddFavorite">确认收藏</neighborly-button>
       </template>
-    </linshe-modal>
+    </neighborly-modal>
 
     <!-- 质量提示词弹窗 -->
-    <linshe-modal v-model="qualityDialog.show" title="质量提示词" wide :transition-ms="300">
+    <neighborly-modal v-model="qualityDialog.show" title="质量提示词" wide :transition-ms="300">
       <p class="form-dialog-desc">填写英文质量提示词覆盖工作流默认值，留空则使用系统默认</p>
-      <linshe-input
+      <neighborly-input
         v-model="qualityDialog.text"
         type="textarea"
         rows="8"
         placeholder="masterpiece, best quality, score_9, score_8，highres, absurdres, year 2025"
       />
       <template #footer>
-        <linshe-button variant="secondary" @click="qualityDialog.show = false">取消</linshe-button>
-        <linshe-button variant="primary" :disabled="qualitySaving" @click="saveQualityPrompt">{{ qualitySaving ? '保存中…' : '保存' }}</linshe-button>
+        <neighborly-button variant="secondary" @click="qualityDialog.show = false">取消</neighborly-button>
+        <neighborly-button variant="primary" :disabled="qualitySaving" @click="saveQualityPrompt">{{ qualitySaving ? '保存中…' : '保存' }}</neighborly-button>
       </template>
-    </linshe-modal>
+    </neighborly-modal>
 
     <!-- 负面提示词弹窗 -->
-    <linshe-modal v-model="negativeDialog.show" title="负面提示词" wide :transition-ms="300">
+    <neighborly-modal v-model="negativeDialog.show" title="负面提示词" wide :transition-ms="300">
       <p class="form-dialog-desc">填写英文负面提示词覆盖工作流默认值，留空则使用工作流内置默认</p>
-      <linshe-input
+      <neighborly-input
         v-model="negativeDialog.text"
         type="textarea"
         rows="8"
         placeholder="score_1, score_2, score_3, bad anatomy, bad proportions, deformed anatomy, deformed face, deformed eyes, multiple fingers, text, watermark, artist name, censor, mosaic, signature, logo, twitter username, patreon username, username, shadows, highlights, strong lighting, dramatic lighting, rim light, backlighting, high contrast, volumetric lighting"
       />
       <template #footer>
-        <linshe-button variant="secondary" @click="negativeDialog.show = false">取消</linshe-button>
-        <linshe-button variant="primary" :disabled="negativeSaving" @click="saveNegativePrompt">{{ negativeSaving ? '保存中…' : '保存' }}</linshe-button>
+        <neighborly-button variant="secondary" @click="negativeDialog.show = false">取消</neighborly-button>
+        <neighborly-button variant="primary" :disabled="negativeSaving" @click="saveNegativePrompt">{{ negativeSaving ? '保存中…' : '保存' }}</neighborly-button>
       </template>
-    </linshe-modal>
+    </neighborly-modal>
 
     <!-- 防打扰模式设置弹窗 -->
-    <linshe-modal v-model="disturbDialog.show" title="防打扰设置" wide>
+    <neighborly-modal v-model="disturbDialog.show" title="防打扰设置" wide>
       <div class="disturb-dialog-section">
         <span class="disturb-dialog-label">⏰ 静默时段</span>
         <p class="disturb-dialog-hint">在此时段内自动禁用所选角色的朋友圈、主动聊天和奇遇。支持跨午夜（如 22:00 ~ 08:00）。</p>
         <div class="disturb-time-row">
-          <linshe-input type="time" v-model="disturbDialog.startTime" class="disturb-time-input" />
+          <neighborly-input type="time" v-model="disturbDialog.startTime" class="disturb-time-input" />
           <span class="disturb-time-sep">—</span>
-          <linshe-input type="time" v-model="disturbDialog.endTime" class="disturb-time-input" />
+          <neighborly-input type="time" v-model="disturbDialog.endTime" class="disturb-time-input" />
         </div>
       </div>
       <div class="disturb-dialog-section">
@@ -1206,31 +1206,31 @@ type="range" min="0" :max="MOMENT_FREQ_STEPS.length - 1" step="1"
         <label class="disturb-option-row">
           <span class="disturb-option-label">隐藏世界观</span>
           <span class="disturb-option-hint">时段内暂时不向角色注入世界背景设定</span>
-          <linshe-switch v-model="disturbDialog.hideWorld" aria-label="隐藏世界观" />
+          <neighborly-switch v-model="disturbDialog.hideWorld" aria-label="隐藏世界观" />
         </label>
         <label class="disturb-option-row">
           <span class="disturb-option-label">跳过周末</span>
           <span class="disturb-option-hint">周六周日不执行防打扰，恢复全部互动</span>
-          <linshe-switch v-model="disturbDialog.skipWeekends" aria-label="跳过周末" />
+          <neighborly-switch v-model="disturbDialog.skipWeekends" aria-label="跳过周末" />
         </label>
       </div>
       <template #footer>
-        <linshe-button variant="secondary" @click="cancelDisturbDialog">取消</linshe-button>
-        <linshe-button variant="primary" @click="confirmDisturbDialog">保存设置</linshe-button>
+        <neighborly-button variant="secondary" @click="cancelDisturbDialog">取消</neighborly-button>
+        <neighborly-button variant="primary" @click="confirmDisturbDialog">保存设置</neighborly-button>
       </template>
-    </linshe-modal>
+    </neighborly-modal>
 
     <!-- 天气城市设置弹窗 -->
-    <linshe-modal v-model="weatherCityDialog.show" title="天气城市设置">
+    <neighborly-modal v-model="weatherCityDialog.show" title="天气城市设置">
       <p class="disturb-dialog-hint">输入城市名（中文），留空则自动根据 IP 定位</p>
-      <linshe-input type="text" v-model="weatherCityDialog.city" class="fi" placeholder="如：北京、上海、杭州" @keyup.enter="confirmWeatherCity" />
+      <neighborly-input type="text" v-model="weatherCityDialog.city" class="fi" placeholder="如：北京、上海、杭州" @keyup.enter="confirmWeatherCity" />
       <template #footer>
-        <linshe-button variant="primary" @click="confirmWeatherCity">保存</linshe-button>
+        <neighborly-button variant="primary" @click="confirmWeatherCity">保存</neighborly-button>
       </template>
-    </linshe-modal>
+    </neighborly-modal>
 
     <!-- 工作流模式弹窗 -->
-    <linshe-modal v-model="showWfModeDialog" title="工作流模式" wide :close-disabled="wfSaving || wfResetting">
+    <neighborly-modal v-model="showWfModeDialog" title="工作流模式" wide :close-disabled="wfSaving || wfResetting">
       <div class="wf-mode-options">
         <div
 v-for="m in workflowModeOptions" :key="m.value"
@@ -1248,7 +1248,7 @@ v-for="m in workflowModeOptions" :key="m.value"
       <Transition name="expand">
         <div v-if="wfModeDraft === 'custom'" class="wf-mode-custom">
           <p class="wf-mode-hint">从 workflow 目录中选择工作流，所有生图场景统一使用</p>
-          <linshe-select
+          <neighborly-select
 v-model="wfCustomDraft" :options="customWorkflowOptions"
             :disabled="customWorkflowLoading" placeholder="请选择自定义工作流"
 />
@@ -1289,47 +1289,47 @@ v-model="wfCustomDraft" :options="customWorkflowOptions"
           <div v-for="s in sceneOptions" :key="s.key" class="wf-scene-row-h">
             <span class="wf-scene-name">{{ s.label }}</span>
             <div class="wf-scene-toggle">
-              <linshe-button
+              <neighborly-button
 class="wf-toggle-btn" variant="chip" size="sm"
                 :active="wfSceneDraft[s.key] === 'turbo'"
                 @click="wfSceneDraft[s.key] = 'turbo'"
 >
 turbo
-</linshe-button>
-              <linshe-button
+</neighborly-button>
+              <neighborly-button
 class="wf-toggle-btn" variant="chip" size="sm"
                 :active="wfSceneDraft[s.key] === 'base'"
                 @click="wfSceneDraft[s.key] = 'base'"
 >
 base
-</linshe-button>
+</neighborly-button>
             </div>
           </div>
         </div>
       </Transition>
       <template #footer>
         <div class="wf-mode-footer">
-          <linshe-button variant="link" tone="danger" size="lg" touch-target :disabled="wfSaving || wfResetting" @click="showWfResetDialog = true">
+          <neighborly-button variant="link" tone="danger" size="lg" touch-target :disabled="wfSaving || wfResetting" @click="showWfResetDialog = true">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M3 12a9 9 0 1 0 3-6.7" /><polyline points="3 4 3 9 8 9" />
             </svg>
             <strong>重置工作流</strong>
-          </linshe-button>
+          </neighborly-button>
           <div class="wf-mode-footer-actions">
-            <linshe-button variant="secondary" :disabled="wfSaving || wfResetting" @click="showWfModeDialog = false">取消</linshe-button>
-            <linshe-button variant="primary" :loading="wfSaving" :disabled="wfResetting" @click="saveWfModeDialog">保存</linshe-button>
+            <neighborly-button variant="secondary" :disabled="wfSaving || wfResetting" @click="showWfModeDialog = false">取消</neighborly-button>
+            <neighborly-button variant="primary" :loading="wfSaving" :disabled="wfResetting" @click="saveWfModeDialog">保存</neighborly-button>
           </div>
         </div>
       </template>
-    </linshe-modal>
+    </neighborly-modal>
 
-    <linshe-modal v-model="showWfResetDialog" title="重置工作流" :close-disabled="wfResetting">
+    <neighborly-modal v-model="showWfResetDialog" title="重置工作流" :close-disabled="wfResetting">
       <p class="form-dialog-desc">将用内置模板覆盖现有的「制图工作流.json」和「制图工作流-pro.json」。</p>
       <template #footer>
-        <linshe-button variant="secondary" :disabled="wfResetting" @click="showWfResetDialog = false">取消</linshe-button>
-        <linshe-button variant="danger" :loading="wfResetting" @click="resetWorkflow">重置</linshe-button>
+        <neighborly-button variant="secondary" :disabled="wfResetting" @click="showWfResetDialog = false">取消</neighborly-button>
+        <neighborly-button variant="danger" :loading="wfResetting" @click="resetWorkflow">重置</neighborly-button>
       </template>
-    </linshe-modal>
+    </neighborly-modal>
 </div>
 </template>
 
@@ -1354,19 +1354,19 @@ import { getConfig, updateComfyConfig, updateLlmConfig, testLlmConnection, fetch
 import { useSettingsStore } from '../stores/settings.js'
 import { useImageServiceStatus } from '../stores/imageService.js'
 import ImageLightbox from '../components/ImageLightbox.vue'
-import LinsheModal from '../components/ui/LinsheModal.vue'
+import NeighborlyModal from '../components/ui/NeighborlyModal.vue'
 import BeforeAfterSlider from '../components/BeforeAfterSlider.vue'
-import LinsheSelect from '../components/ui/LinsheSelect.vue'
-import LinsheTabs from '../components/ui/LinsheTabs.vue'
-import LinsheAutoTextarea from '../components/ui/LinsheAutoTextarea.vue'
+import NeighborlySelect from '../components/ui/NeighborlySelect.vue'
+import NeighborlyTabs from '../components/ui/NeighborlyTabs.vue'
+import NeighborlyAutoTextarea from '../components/ui/NeighborlyAutoTextarea.vue'
 import CollapseTransition from '../components/CollapseTransition.vue'
 import GlobalLoraModal from '../components/GlobalLoraModal.vue'
 import HiresFixModal from '../components/HiresFixModal.vue'
 import { THEME_MODES } from '../theme.js'
-import LinsheButton from '../components/ui/LinsheButton.vue'
-import LinsheInput from '../components/ui/LinsheInput.vue'
-import LinsheSwitch from '../components/ui/LinsheSwitch.vue'
-import LinsheSlider from '../components/ui/LinsheSlider.vue'
+import NeighborlyButton from '../components/ui/NeighborlyButton.vue'
+import NeighborlyInput from '../components/ui/NeighborlyInput.vue'
+import NeighborlySwitch from '../components/ui/NeighborlySwitch.vue'
+import NeighborlySlider from '../components/ui/NeighborlySlider.vue'
 import GearIcon from '../components/GearIcon.vue'
 import MemoryHealthPanel from '../components/MemoryHealthPanel.vue'
 import UpdateTag from '../components/UpdateTag.vue'
@@ -3549,7 +3549,7 @@ function resetTestPrompts() {
   transform: rotate(60deg);
 }
 
-/* ── 防打扰内容（窗体由 LinsheModal 提供） ── */
+/* ── 防打扰内容（窗体由 NeighborlyModal 提供） ── */
 .form-dialog-desc { font-size: 13px; color: var(--text-secondary); margin-bottom: 12px; }
 .disturb-dialog-section { margin-bottom: 18px; flex-shrink: 0; }
 .disturb-dialog-section.disturb-char-scroll {
@@ -3720,7 +3720,7 @@ function resetTestPrompts() {
 
 }
 
-/* LLM 设置：平面分区，控件皮肤由 Linshe 组件统一管理。 */
+/* LLM 设置：平面分区，控件皮肤由 Neighborly 组件统一管理。 */
 .llm-card { container-type: inline-size; }
 .llm-card-first { order: -1; }
 .llm-full-intro { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 10px; }

@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal :model-value="show && !outfitConfirmation.open" :transition-ms="300" :title="$msg('tavern.stickers')" full panel-class="emoji-manager-modal" body-class="emoji-manager-body" @close="close">
+  <neighborly-modal :model-value="show && !outfitConfirmation.open" :transition-ms="300" :title="$msg('tavern.stickers')" full panel-class="emoji-manager-modal" body-class="emoji-manager-body" @close="close">
     <template #header-extra><UserStickers manage /></template>
     <div class="emoji-body">
             <!-- 生成 prompt 时的全局扫描遮罩 -->
@@ -33,7 +33,7 @@
                   <svg class="emoji-char-trigger-chevron" :class="{ open: charPickerOpen }" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
                 </div>
                 <component
-                  :is="isMobile ? LinsheModal : 'div'"
+                  :is="isMobile ? NeighborlyModal : 'div'"
                   v-bind="isMobile ? { modelValue: charPickerOpen, title: $ui('选择角色'), transitionMs: 300, panelClass: 'emoji-picker-panel' } : { class: 'emoji-char-layer' }"
                   @close="charPickerOpen = false"
                 >
@@ -138,7 +138,7 @@
 </div>
                 </div>
                 <div class="emoji-generation-actions">
-                <linshe-button
+                <neighborly-button
                   v-if="selectedCharHasPrompts"
                   variant="secondary"
                   :disabled="generating || selectedCharId === null"
@@ -146,8 +146,8 @@
                   @click="generateAll"
                 >
                   完全重做
-                </linshe-button>
-                <linshe-button
+                </neighborly-button>
+                <neighborly-button
                   v-if="selectedCharHasPrompts"
                   variant="primary"
                   :disabled="generating || selectedCharId === null"
@@ -155,15 +155,15 @@
                   @click="regenerateAllImages"
                 >
                   {{ generating ? '生成中...' : '重新生成' }}
-                </linshe-button>
-                <linshe-button
+                </neighborly-button>
+                <neighborly-button
                   v-if="!selectedCharHasPrompts"
                   variant="primary"
                   :disabled="generating || selectedCharId === null"
                   @click="generateAll"
                 >
                   {{ generating ? '生成中...' : '生成表情包' }}
-                </linshe-button>
+                </neighborly-button>
                 </div>
                 </div>
               </div>
@@ -173,7 +173,7 @@
                 <template v-if="selectedSets.length > 0">
                   <div class="emoji-set-chips">
                     <div v-for="s in selectedSets" :key="s.id" class="emoji-set-choice" role="group" :aria-label="setName(s.name)">
-                      <linshe-button
+                      <neighborly-button
                         class="emoji-set-title"
                         variant="chip"
                         size="sm"
@@ -182,9 +182,9 @@
                         @click="selectSet(s.id)"
                       >
                         <span class="emoji-set-name">{{ setName(s.name) }}</span>
-                      </linshe-button>
+                      </neighborly-button>
                       <span class="emoji-set-toggle">
-                        <linshe-switch
+                        <neighborly-switch
                           :model-value="!!s.is_active"
                           size="sm"
                           :disabled="setBusy || generating"
@@ -193,11 +193,11 @@
                         />
                       </span>
                     </div>
-                    <linshe-button variant="chip" size="sm" :disabled="generating" @click="openSetCreate">+ 新建</linshe-button>
+                    <neighborly-button variant="chip" size="sm" :disabled="generating" @click="openSetCreate">+ 新建</neighborly-button>
                   </div>
                   <div v-if="selectedSet" class="emoji-set-actions">
-                    <linshe-button variant="ghost" size="sm" :disabled="setBusy || generating" @click="openSetRename">重命名</linshe-button>
-                    <linshe-button variant="danger" size="sm" :disabled="setBusy || generating" @click="removeSelectedSet">删除</linshe-button>
+                    <neighborly-button variant="ghost" size="sm" :disabled="setBusy || generating" @click="openSetRename">重命名</neighborly-button>
+                    <neighborly-button variant="danger" size="sm" :disabled="setBusy || generating" @click="removeSelectedSet">删除</neighborly-button>
                   </div>
                   <span class="emoji-set-hint emoji-set-selection-hint" role="status">
                     {{ enabledSetCount ? `已勾选 ${enabledSetCount} 套，聊天时按表情从勾选套装中随机发送。` : '尚未勾选套装，角色聊天时不会发表情包。' }}
@@ -206,11 +206,11 @@
                 </template>
                 <template v-else>
                   <span class="emoji-set-hint">还没有表情包组，新建一组并生成表情包后即可启用</span>
-                  <linshe-button variant="secondary" size="sm" :disabled="generating" @click="openSetCreate">+ 新建表情包组</linshe-button>
+                  <neighborly-button variant="secondary" size="sm" :disabled="generating" @click="openSetCreate">+ 新建表情包组</neighborly-button>
                 </template>
               </div>
               <div v-if="setCreating && selectedCharId !== null" class="emoji-set-create">
-                <linshe-input
+                <neighborly-input
                   v-model="newSetName"
                   class="emoji-set-name-input"
                   size="sm"
@@ -218,11 +218,11 @@
                   placeholder="表情包组名称，如：圣诞Q版（留空为「默认表情包」）"
                   @keydown.enter="submitName($event, confirmCreateSet)"
                 />
-                <linshe-button variant="secondary" size="sm" :disabled="setBusy" @click="confirmCreateSet">创建</linshe-button>
-                <linshe-button variant="ghost" size="sm" :disabled="setBusy" @click="setCreating = false">取消</linshe-button>
+                <neighborly-button variant="secondary" size="sm" :disabled="setBusy" @click="confirmCreateSet">创建</neighborly-button>
+                <neighborly-button variant="ghost" size="sm" :disabled="setBusy" @click="setCreating = false">取消</neighborly-button>
               </div>
               <div v-if="setRenaming && selectedCharId !== null" class="emoji-set-create">
-                <linshe-input
+                <neighborly-input
                   :model-value="setName(renameSetName)" @update:model-value="renameSetName = $event"
                   class="emoji-set-name-input"
                   size="sm"
@@ -230,8 +230,8 @@
                   placeholder="修改表情包组名称"
                   @keydown.enter="submitName($event, confirmRenameSet)"
                 />
-                <linshe-button variant="secondary" size="sm" :disabled="setBusy" @click="confirmRenameSet">保存</linshe-button>
-                <linshe-button variant="ghost" size="sm" :disabled="setBusy" @click="setRenaming = false">取消</linshe-button>
+                <neighborly-button variant="secondary" size="sm" :disabled="setBusy" @click="confirmRenameSet">保存</neighborly-button>
+                <neighborly-button variant="ghost" size="sm" :disabled="setBusy" @click="setRenaming = false">取消</neighborly-button>
               </div>
 
               <div v-if="batchRunning" class="emoji-progress-strip" :class="{ paused: batchPaused }">
@@ -292,7 +292,7 @@
                         </div>
                       </div>
                       <div class="emoji-card-actions">
-                        <linshe-button
+                        <neighborly-button
                           variant="secondary"
                           size="sm"
                           class="btn-sm"
@@ -300,8 +300,8 @@
                           @click="openUpload(selectedCharId, key)"
                         >
 上传
-</linshe-button>
-                        <linshe-button
+</neighborly-button>
+                        <neighborly-button
                           variant="secondary"
                           size="sm"
                           class="btn-sm"
@@ -309,7 +309,7 @@
                           @click="generateOneImage(selectedCharId, key)"
                         >
 重新生成
-</linshe-button>
+</neighborly-button>
                       </div>
                       <div v-if="rowError(selectedCharId, key)" class="emoji-error">{{ rowError(selectedCharId, key) }}</div>
                     </template>
@@ -331,22 +331,22 @@
             </div>
           </div>
     </div>
-  </linshe-modal>
+  </neighborly-modal>
 
     <!-- 高级设置弹窗 -->
-    <linshe-modal v-model="showAdvancedSettings" :transition-ms="300" panel-class="emoji-advanced-modal" title="高级设置">
+    <neighborly-modal v-model="showAdvancedSettings" :transition-ms="300" panel-class="emoji-advanced-modal" title="高级设置">
       <div class="advanced-body">
         <div class="advanced-content">
             <div class="advanced-section">
               <div class="advanced-label">画师串</div>
-              <linshe-input v-model="artist" class="advanced-artist-input" type="text" placeholder="@ebora" />
+              <neighborly-input v-model="artist" class="advanced-artist-input" type="text" placeholder="@ebora" />
               <div class="advanced-hint">生成表情包时固定使用该画师串，不再沿用对话画师串。</div>
             </div>
             
             <div class="advanced-section">
               <div class="advanced-label">生成分辨率</div>
               <div class="advanced-res-row">
-                  <linshe-slider
+                  <neighborly-slider
                     v-model="resolutionSize"
                     class="advanced-res-slider"
                     :min="512" :max="1024" :step="64"
@@ -363,7 +363,7 @@
               <div class="advanced-cat-list">
                 <div v-for="(k, i) in categoryDrafts" :key="i" class="advanced-cat-row">
                   <span class="advanced-cat-index">{{ i + 1 }}</span>
-                  <linshe-input :model-value="k === emojiKeys[i] ? categoryName(k) : k" @update:model-value="categoryDrafts[i] = $event" :aria-label="$ui('表情类别 {0}', [i + 1])" class="advanced-cat-input" type="text" :disabled="categorySaving" />
+                  <neighborly-input :model-value="k === emojiKeys[i] ? categoryName(k) : k" @update:model-value="categoryDrafts[i] = $event" :aria-label="$ui('表情类别 {0}', [i + 1])" class="advanced-cat-input" type="text" :disabled="categorySaving" />
                 </div>
                 </div>
               <div v-if="categoryError" class="emoji-error">{{ categoryError }}</div>
@@ -371,13 +371,13 @@
 
             <div class="advanced-section">
               <div class="advanced-label">表情包风格</div>
-              <linshe-tabs v-model="styleMode" :options="styleModeOptions" size="sm" />
+              <neighborly-tabs v-model="styleMode" :options="styleModeOptions" size="sm" />
               <div class="advanced-hint">{{ styleModeHint }}</div>
             </div>
 
             <div class="advanced-section">
               <div class="advanced-label">表情包起手式Tag</div>
-              <linshe-input
+              <neighborly-input
                 v-model="fixedTagsDraft"
                 class="advanced-tags-input"
                 type="textarea"
@@ -391,12 +391,12 @@
           </div>
 
       <template #footer>
-        <linshe-button variant="secondary" @click="showAdvancedSettings = false">取消</linshe-button>
-        <linshe-button variant="primary" :disabled="categorySaving" @click="saveAdvancedSettings">保存</linshe-button>
+        <neighborly-button variant="secondary" @click="showAdvancedSettings = false">取消</neighborly-button>
+        <neighborly-button variant="primary" :disabled="categorySaving" @click="saveAdvancedSettings">保存</neighborly-button>
       </template>
-    </linshe-modal>
+    </neighborly-modal>
     <!-- 全部生成弹窗 -->
-    <linshe-modal :model-value="showBatchDialog && !outfitConfirmation.open" :transition-ms="300" title="全部生成" panel-class="emoji-batch-modal" @close="closeBatchDialog">
+    <neighborly-modal :model-value="showBatchDialog && !outfitConfirmation.open" :transition-ms="300" title="全部生成" panel-class="emoji-batch-modal" @close="closeBatchDialog">
       <div class="advanced-body">
         <div class="advanced-content">
             <div class="advanced-section">
@@ -407,10 +407,10 @@
           </div>
 
       <template #footer>
-        <linshe-button variant="secondary" @click="closeBatchDialog">取消</linshe-button>
-        <linshe-button variant="primary" :loading="batchPreparing" @click="startBatchGenerate">开始生成</linshe-button>
+        <neighborly-button variant="secondary" @click="closeBatchDialog">取消</neighborly-button>
+        <neighborly-button variant="primary" :loading="batchPreparing" @click="startBatchGenerate">开始生成</neighborly-button>
       </template>
-    </linshe-modal>
+    </neighborly-modal>
     <StandingOutfitConfirmation :state="outfitConfirmation" asset-label="表情包" @choose="chooseOutfitPolicy" />
     <input ref="uploadInputRef" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden @change="onUploadFileChange" />
 </template>
@@ -420,14 +420,14 @@ import UserStickers from '../components/UserStickers.vue'
 import GenerationScanLayer from './GenerationScanLayer.vue'
 import { ref, computed, watch, onMounted, onBeforeUnmount, inject } from 'vue'
 import * as api from '../api/index.js'
-import LinsheModal from './ui/LinsheModal.vue'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheSlider from './ui/LinsheSlider.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlySlider from './ui/NeighborlySlider.vue'
 import { uiText, useDisplayMessage } from '../i18n/display.js'
 import { expressionName as categoryName } from '../i18n/character.js'
-import LinsheInput from './ui/LinsheInput.vue'
-import LinsheTabs from './ui/LinsheTabs.vue'
-import LinsheSwitch from './ui/LinsheSwitch.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
+import NeighborlyTabs from './ui/NeighborlyTabs.vue'
+import NeighborlySwitch from './ui/NeighborlySwitch.vue'
 import StandingGenerationDirection from './standing/StandingGenerationDirection.vue'
 import StandingOutfitConfirmation from './standing/StandingOutfitConfirmation.vue'
 import { useStandingOutfitConfirmation } from '../composables/useStandingOutfitConfirmation.js'
@@ -1906,7 +1906,7 @@ onBeforeUnmount(() => {
   min-width: 0;
   max-width: 100%;
 }
-/* 仅安排标题和开关的位置，胶囊与开关皮肤继续由 Linshe 组件提供。 */
+/* 仅安排标题和开关的位置，胶囊与开关皮肤继续由 Neighborly 组件提供。 */
 .emoji-set-choice > .emoji-set-title {
   min-width: 0;
   max-width: 100%;
@@ -2049,8 +2049,8 @@ onBeforeUnmount(() => {
 </style>
 
 <style>
-/* 主面板交给 LinsheModal，本组件只约束专用 body 的布局。 */
-/* 面板宽度：恢复收编 LinsheModal（720c9cd）前的历史口径（1287px 上限） */
+/* 主面板交给 NeighborlyModal，本组件只约束专用 body 的布局。 */
+/* 面板宽度：恢复收编 NeighborlyModal（720c9cd）前的历史口径（1287px 上限） */
 .modal-panel.modal-full.emoji-manager-modal { --modal-full-width: min(1287px, 94vw); }
 .modal-body.emoji-manager-body {
   display: flex;

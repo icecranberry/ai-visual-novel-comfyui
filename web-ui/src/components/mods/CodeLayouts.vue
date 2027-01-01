@@ -1,28 +1,28 @@
 <template>
-  <linshe-button v-if="codeState.entries.some(r => r.library)" size="sm" :disabled="disabled" @click="start">扩展组合</linshe-button>
-  <linshe-modal v-model="open" wide title="扩展组合" :close-disabled="busy" @after-leave="clear">
+  <neighborly-button v-if="codeState.entries.some(r => r.library)" size="sm" :disabled="disabled" @click="start">扩展组合</neighborly-button>
+  <neighborly-modal v-model="open" wide title="扩展组合" :close-disabled="busy" @after-leave="clear">
     <section class="layouts">
       <p class="muted">只调整本机库的顺序和开关。启动参数登记的扩展排在前面，依赖关系优先。</p>
       <div class="line">
-        <linshe-select
+        <neighborly-select
           class="picker" :model-value="chosen" :options="options" size="sm" aria-label="选择扩展组合"
           :disabled="busy" @update:model-value="pick"
         />
-        <linshe-button size="sm" :disabled="busy" @click="loadFile">从 ZIP 套用</linshe-button>
-        <linshe-button v-if="chosen" size="sm" variant="link" :disabled="busy" @click="remove">
+        <neighborly-button size="sm" :disabled="busy" @click="loadFile">从 ZIP 套用</neighborly-button>
+        <neighborly-button v-if="chosen" size="sm" variant="link" :disabled="busy" @click="remove">
           {{ removing ? '确认删除组合' : '删除组合' }}
-        </linshe-button>
+        </neighborly-button>
       </div>
       <div v-if="!modified" class="line">
-        <linshe-input v-model="name" class="picker" size="sm" maxlength="40" placeholder="为当前组合取名" aria-label="组合名称" :disabled="busy" />
-        <linshe-button size="sm" :disabled="busy || !name.trim()" @click="save">保存当前组合</linshe-button>
+        <neighborly-input v-model="name" class="picker" size="sm" maxlength="40" placeholder="为当前组合取名" aria-label="组合名称" :disabled="busy" />
+        <neighborly-button size="sm" :disabled="busy || !name.trim()" @click="save">保存当前组合</neighborly-button>
       </div>
       <p v-if="notice" class="summary" role="status">{{ notice }}</p>
       <p v-if="modified" class="muted">应用后可保存新组合。用「导出 → 分享 Mod」将当前组合带到别处。</p>
       <div class="line">
         <strong>开启 {{ rows.filter(r => r.enabled && r.approved).length }} / {{ rows.length }}</strong>
-        <linshe-button v-if="modified || notice" size="sm" variant="link" :disabled="busy" @click="pick('')">还原当前</linshe-button>
-        <linshe-input v-if="rows.length > 5" v-model="search" class="picker" type="search" size="sm" aria-label="查找组合中的扩展" placeholder="查名称或 ID" />
+        <neighborly-button v-if="modified || notice" size="sm" variant="link" :disabled="busy" @click="pick('')">还原当前</neighborly-button>
+        <neighborly-input v-if="rows.length > 5" v-model="search" class="picker" type="search" size="sm" aria-label="查找组合中的扩展" placeholder="查名称或 ID" />
       </div>
       <div ref="list" class="list">
         <p v-if="!matched.length && !busy" class="muted">没有匹配的扩展。</p>
@@ -30,16 +30,16 @@
           <div class="line">
             <b>{{ rows.indexOf(row) + 1 }} · {{ row.name }}</b>
             <small v-if="!row.approved">待授权</small>
-            <linshe-switch
+            <neighborly-switch
               :aria-label="$ui('组合启用{0}', [row.name])" :model-value="row.approved && row.enabled"
               :disabled="busy || !row.approved" @change="toggle(row, $event)"
             />
           </div>
           <div class="line">
             <small>{{ row.id }}</small>
-            <linshe-button size="sm" variant="link" :aria-label="$ui('置顶{0}', [row.name])" :disabled="busy || rows[0] === row" @click="move(row, 0)">{{ $ui('移至顶部') }}</linshe-button>
-            <linshe-button size="sm" variant="link" :aria-label="$ui('上移{0}', [row.name])" :disabled="busy || rows[0] === row" @click="move(row, rows.indexOf(row) - 1)">上移</linshe-button>
-            <linshe-button size="sm" variant="link" :aria-label="$ui('下移{0}', [row.name])" :disabled="busy || rows.at(-1) === row" @click="move(row, rows.indexOf(row) + 1)">下移</linshe-button>
+            <neighborly-button size="sm" variant="link" :aria-label="$ui('置顶{0}', [row.name])" :disabled="busy || rows[0] === row" @click="move(row, 0)">{{ $ui('移至顶部') }}</neighborly-button>
+            <neighborly-button size="sm" variant="link" :aria-label="$ui('上移{0}', [row.name])" :disabled="busy || rows[0] === row" @click="move(row, rows.indexOf(row) - 1)">上移</neighborly-button>
+            <neighborly-button size="sm" variant="link" :aria-label="$ui('下移{0}', [row.name])" :disabled="busy || rows.at(-1) === row" @click="move(row, rows.indexOf(row) + 1)">下移</neighborly-button>
           </div>
         </article>
       </div>
@@ -57,23 +57,23 @@
       <p v-if="error" ref="failure" role="alert" class="alert">{{ error }}</p>
     </section>
     <template #footer>
-      <linshe-button :disabled="busy" @click="open = false">取消</linshe-button>
-      <linshe-button v-if="stale" variant="primary" :disabled="busy" @click="start">重新载入</linshe-button>
-      <linshe-button v-else-if="!plan" variant="primary" :disabled="busy || !modified" @click="preview">预览组合</linshe-button>
-      <linshe-button v-else variant="primary" :disabled="busy || !plan.changed" @click="apply">应用组合</linshe-button>
+      <neighborly-button :disabled="busy" @click="open = false">取消</neighborly-button>
+      <neighborly-button v-if="stale" variant="primary" :disabled="busy" @click="start">重新载入</neighborly-button>
+      <neighborly-button v-else-if="!plan" variant="primary" :disabled="busy || !modified" @click="preview">预览组合</neighborly-button>
+      <neighborly-button v-else variant="primary" :disabled="busy || !plan.changed" @click="apply">应用组合</neighborly-button>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
 import { uiText, useDisplayMessage } from '../../i18n/display.js'
 import { modList, modReason } from '../../i18n/mods.js'
 import { computed, inject, nextTick, ref, shallowRef, watch } from 'vue'
-import LinsheButton from '../ui/LinsheButton.vue'
-import LinsheSwitch from '../ui/LinsheSwitch.vue'
-import LinsheInput from '../ui/LinsheInput.vue'
-import LinsheSelect from '../ui/LinsheSelect.vue'
-import LinsheModal from '../ui/LinsheModal.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
+import NeighborlySwitch from '../ui/NeighborlySwitch.vue'
+import NeighborlyInput from '../ui/NeighborlyInput.vue'
+import NeighborlySelect from '../ui/NeighborlySelect.vue'
+import NeighborlyModal from '../ui/NeighborlyModal.vue'
 import { chooseFile, codeLayouts, editCode, inspectTransfer, readTransfers } from '../../api/mods.js'
 import { codeState } from '../../stores/modCode.js'
 import { refreshMods } from '../../stores/mods.js'

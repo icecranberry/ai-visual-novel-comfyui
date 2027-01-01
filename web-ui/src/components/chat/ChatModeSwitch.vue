@@ -14,9 +14,10 @@
 </template>
 
 <script>
+import { browserKey } from '../../utils/browserKey.js'
 // 设备级的一次性提示；存储不可用时，至少在当前会话中只出现一次。
 let guideSeenInSession = false
-const GUIDE_KEY = 'linshe:chat-mode-guide-seen:v1'
+const GUIDE_KEY = browserKey(':chat-mode-guide-seen:v1')
 </script>
 
 <script setup>

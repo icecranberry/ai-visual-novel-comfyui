@@ -1,9 +1,10 @@
+import { browserKey } from '../utils/browserKey.js'
 import { computed, ref, watch } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { uiText, setDisplayLanguage } from './display.js'
 import { pluralRules } from './plurals.js'
 import { preferredLocale, isSupportedLocale, supportedLocales } from '../../../agent-core/src/shared/locales.js'
-import { GLOBAL_TITLE } from '../../../agent-core/src/shared/globalEdition.js'
+import { productTitle } from '../../../agent-core/src/shared/globalEdition.js'
 import zh from './locales/zh-CN.json'
 import ja from './locales/ja.json'
 import en from './locales/en.json'
@@ -12,7 +13,7 @@ import de from './locales/de.json'
 import fr from './locales/fr.json'
 import ru from './locales/ru.json'
 
-const storageKey = 'linshe-global.ui-language.v1'
+const storageKey = browserKey('-global.ui-language.v1')
 const names = { 'zh-CN': '简体中文', ja: '日本語', en: 'English', ko: '한국어', de: 'Deutsch', fr: 'Français', ru: 'Русский' }
 export const languageOptions = supportedLocales.map(value => ({ value, label:names[value] }))
 const normalize = value => isSupportedLocale(value) ? value : 'system'
@@ -51,7 +52,7 @@ export function installLanguages(app) {
     ready=setDisplayLanguage(value)
     i18n.global.locale.value=value
     document.documentElement.lang=value
-    document.title=GLOBAL_TITLE
+    document.title=productTitle(value)
   }, {immediate:true,flush:'sync'})
   // On mobile the on-screen keyboard can obscure fixed overlays without changing 100dvh.
   const viewport=window.visualViewport

@@ -1,12 +1,12 @@
 <template>
   <div class="keepsake-entry">
-    <linshe-button variant="ghost" size="sm" :title="label" :aria-label="label" @click="open()">
+    <neighborly-button variant="ghost" size="sm" :title="label" :aria-label="label" @click="open()">
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" aria-hidden="true">
         <path d="M3 10h18v10H3zM2 10l2-6h16l2 6zM7 7h10" />
         <path d="M12 18c-6-3.5-2.6-7.6 0-5 2.6-2.6 6 1.5 0 5Z" fill="currentColor" stroke-width="1" />
       </svg>
       <span class="entry-label">{{ ready ? '拆回礼' : '纪念盒' }}</span>
-    </linshe-button>
+    </neighborly-button>
     <span v-if="ready" class="ready" aria-hidden="true"></span>
     <KeepsakeBox
       v-if="loaded" v-model="visible" :character="character" :target="target" :today="today"
@@ -19,7 +19,7 @@
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { request } from '../../api/index.js'
-import LinsheButton from '../ui/LinsheButton.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
 const KeepsakeBox = defineAsyncComponent(() => import('./KeepsakeBox.vue'))
 const props = defineProps({ character: { type: Object, required: true } })
 const emit = defineEmits(['draft'])

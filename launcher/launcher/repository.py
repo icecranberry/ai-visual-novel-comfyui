@@ -69,9 +69,11 @@ class Repository:
         # 分发快照没有上游的历史对象，也不能抢占远端的同名 tag。
         # 只在 HEAD 仍是随包快照时使用构建时记录的版本。
         if not current:
-            snapshot = self.run("config", "--local", "--get", "linshe.snapshot", optional=True)
-            if snapshot and snapshot == self.run("rev-parse", "HEAD"):
-                current = self.run("config", "--local", "--get", "linshe.version", optional=True)
+            for prefix in ("neighborly", "linshe"):
+                snapshot = self.run("config", "--local", "--get", f"{prefix}.snapshot", optional=True)
+                if snapshot and snapshot == self.run("rev-parse", "HEAD"):
+                    current = self.run("config", "--local", "--get", f"{prefix}.version", optional=True)
+                    break
         return dict(tags=tags, current=current,
                     branch=self.run("rev-parse", "--abbrev-ref", "HEAD"))
 

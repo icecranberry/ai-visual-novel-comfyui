@@ -82,13 +82,13 @@
 
       <div v-if="needsItem" class="bf-field">
         <span class="bf-field-label">{{ isRecycle ? '选择要出售的物品' : '选择要交换的物品' }}</span>
-        <linshe-select v-model="selectedItemId" size="sm" :options="itemOptions" placeholder="从背包选择" />
+        <neighborly-select v-model="selectedItemId" size="sm" :options="itemOptions" placeholder="从背包选择" />
       </div>
       <p v-if="needsItem && featureLoaded && !itemOptions.length" class="bf-empty">{{ emptyText }}</p>
 
       <label v-if="allowsNote" class="bf-field bf-note-field">
         <span class="bf-field-label">想补充点什么？（可选）</span>
-        <linshe-input v-model="userNote" type="textarea" :rows="2" size="sm" :maxlength="200" placeholder="给店家的一句话备注…" />
+        <neighborly-input v-model="userNote" type="textarea" :rows="2" size="sm" :maxlength="200" placeholder="给店家的一句话备注…" />
       </label>
 
       <div class="bf-choices">
@@ -103,8 +103,8 @@
 </template>
 
 <script setup>
-import LinsheInput from '../ui/LinsheInput.vue'
-import LinsheSelect from '../ui/LinsheSelect.vue'
+import NeighborlyInput from '../ui/NeighborlyInput.vue'
+import NeighborlySelect from '../ui/NeighborlySelect.vue'
 import TownCharacterPicker from './TownCharacterPicker.vue'
 import TownVnChoice from './TownVnChoice.vue'
 import ShopAppearancePanel from './shop/panels/ShopAppearancePanel.vue'

@@ -89,7 +89,7 @@ export class Investigation {
   moving = false;
   sync(scene) {
     if (!this.moving) this.route = null;
-    const campaign = game.linshe.campaign;
+    const campaign = game.neighborly.campaign;
     const previous = this.scene === scene.id ? this.sites : [];
     if (this.scene !== scene.id) this.selected = '';
     this.scene = scene.id;
@@ -149,11 +149,11 @@ export class Investigation {
     }
   }
   get player() {
-    if (!game.linshe.campaign) {
+    if (!game.neighborly.campaign) {
       const tokens = this.walkers;
       return tokens.find(t => t.id === this.walkerId) || tokens.find(t => t.controlled) || tokens[0];
     }
-    const card = game.linshe.campaign?.investigators.find(actor => actor.player);
+    const card = game.neighborly.campaign?.investigators.find(actor => actor.player);
     if (!card || card.outOfAction) return;
     return canvas.tokens.placeables.find(t => t.visible && !t.document.hidden && t.actor?.isOwner &&
       t.actor.getFlag('linshe', 'managed') === 'investigator:' + card.name);
@@ -245,7 +245,7 @@ export class Investigation {
     ui.actors.render();
     document.querySelector('#panel').scrollTop = 0;
     if (locate) void canvas.focusPoint(site);
-    Hooks.callAll('linsheInspectSite', canvas.scene, { ...site });
+    Hooks.callAll('neighborlyInspectSite', canvas.scene, { ...site });
   }
   paint(ctx, scale, hover) {
     this.labelHits=[];
@@ -400,7 +400,7 @@ export class Investigation {
   travel(box,site,enabled) {
     const player = this.player;
     if (!player) return;
-    if (!game.linshe.campaign && this.walkers.length>1) {
+    if (!game.neighborly.campaign && this.walkers.length>1) {
       const select = element('select');
       select.setAttribute('aria-label','移动棋子');
       for (const t of this.walkers) select.add(new Option(t.name,t.id,false,t===player));
@@ -413,7 +413,7 @@ export class Investigation {
       };
       box.append(select);
     }
-    if (!game.linshe.campaign) this.walkerId = player.id;
+    if (!game.neighborly.campaign) this.walkerId = player.id;
     const distance = canvas.grid.measurePath([player.center, site]).distance;
     const blocked = player.checkCollision(site,{type:'sight'}) || player.checkCollision(site);
     const detail = element('div',undefined,'site-range');
@@ -437,7 +437,7 @@ export class Investigation {
     if (!sites.length) return;
     const box = this.panel = element('section', undefined, 'investigation');
     panel.append(box);
-    const campaign = game.linshe.campaign;
+    const campaign = game.neighborly.campaign;
     const title = element('header');
     title.append(element('strong', '现场调查'),element('small', campaign?.scene.name ?? canvas.scene.name));
     box.append(title);
@@ -457,18 +457,18 @@ export class Investigation {
       return;
     }
     if (!campaign) {
-      if (game.user.isGM && !game.linshe.safeMode) this.travel(box,site,true);
+      if (game.user.isGM && !game.neighborly.safeMode) this.travel(box,site,true);
       const record = this.history.get(site.name);
       if (record) box.append(element('strong',record.grade+record.score));
       box.append(element('p',record?.text || '尚无公开调查记录。','site-quote'));
-      if (game.user.isGM && game.linshe.inspectSet && !game.linshe.safeMode) {
-        box.append(action('调查「'+site.name+'」', () => game.linshe.inspectSet(site.name).catch(e => ui.notifications.warn(e.message))));
+      if (game.user.isGM && game.neighborly.inspectSet && !game.neighborly.safeMode) {
+        box.append(action('调查「'+site.name+'」', () => game.neighborly.inspectSet(site.name).catch(e => ui.notifications.warn(e.message))));
       }
       return;
     }
     const sentence = campaign.scene.publicDesc.match(/[^。！？]+[。！？]?[”’」』]*/gu)?.find(line => line.includes(site.name));
     box.append(element('p', sentence || campaign.scene.publicDesc, 'site-quote'));
-    if (game.linshe.authoring || campaign.mode !== 'investigator') return;
+    if (game.neighborly.authoring || campaign.mode !== 'investigator') return;
     this.travel(box,site,campaign.canDraft);
     if (site.proposedRound !== undefined) {
       box.append(element('small', '第 ' + (site.proposedRound + 1) + ' 轮已提出过这项行动，结果以主持叙事为准。'));
@@ -477,7 +477,7 @@ export class Investigation {
     const draft = action('带回行动栏', async () => {
       if (!this.visible(site) || this.moving) return;
       draft.disabled = true;
-      try { await game.linshe.draftSite(site.name); }
+      try { await game.neighborly.draftSite(site.name); }
       catch (error) { ui.notifications.warn(error.message); draft.disabled = false; }
     }, 'site-draft');
     draft.disabled = !campaign.canDraft || this.moving;

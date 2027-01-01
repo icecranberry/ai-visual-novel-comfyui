@@ -9,11 +9,11 @@
       <div v-if="chatBgUrl" class="chat-bg" :style="{ backgroundImage: `url(${chatBgUrl})` }"></div>
       <div v-if="chatBgUrl" class="chat-bg-veil"></div>
       <div class="chat-header">
-        <linshe-button v-if="isMobile" variant="icon" class="btn-mobile-back" @click="toggleMobileSidebar" title="角色列表">
+        <neighborly-button v-if="isMobile" variant="icon" class="btn-mobile-back" @click="toggleMobileSidebar" title="角色列表">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="15 18 9 12 15 6" />
           </svg>
-        </linshe-button>
+        </neighborly-button>
         <div class="chat-header-center">
           <div class="chat-header-title-row">
             <span class="chat-title" :title="characterLabel(chat.activeChar)">{{ characterLabel(chat.activeChar) }}</span>
@@ -32,10 +32,10 @@
         </div>
         <div class="chat-header-right">
           <KeepsakeEntry v-if="chat.activeChar" :key="chat.activeChar.id" :character="chat.activeChar" @draft="addKeepsakeDraft" />
-          <linshe-button class="chat-standing-desktop" aria-label="同步立绘展示" variant="ghost" size="sm" title="在独立窗口展示立绘，随当前聊天同步角色与表情" @click="openStandingDisplayPage">
+          <neighborly-button class="chat-standing-desktop" aria-label="同步立绘展示" variant="ghost" size="sm" title="在独立窗口展示立绘，随当前聊天同步角色与表情" @click="openStandingDisplayPage">
             <svg class="chat-standing-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="15" rx="3" /><path d="M8 22h8M12 18v4" /><circle cx="12" cy="8" r="2" /><path d="M8 15a4 4 0 0 1 8 0" /></svg>
             <span>同步立绘展示</span><span aria-hidden="true">↗</span>
-          </linshe-button>
+          </neighborly-button>
           <div
             v-if="chat.realtimeAffinity?.lastReason"
             class="affinity-reason-wrap"
@@ -98,10 +98,10 @@
                 {{ $ui(item.msg.giftType === 'ring' ? '你送给{0}一枚' : '你送给{0}一份', [characterLabel(chat.activeChar)]) }}<b :class="['gift-notice-name', `is-${item.msg.giftType}`]">{{ $ui(giftNames[item.msg.giftType] || '') }}</b>
               </span>
               <Transition name="gift-caption" mode="out-in">
-                <linshe-button v-if="isGiftInlineCaption(item.msg) && giftFailure" key="failed" variant="link" tone="danger" size="sm" class="gift-retry" :title="giftFailureCopy.hint" :aria-label="`${giftFailureCopy.hint} ${giftFailureCopy.action}`" @click="retryGift">
+                <neighborly-button v-if="isGiftInlineCaption(item.msg) && giftFailure" key="failed" variant="link" tone="danger" size="sm" class="gift-retry" :title="giftFailureCopy.hint" :aria-label="`${giftFailureCopy.hint} ${giftFailureCopy.action}`" @click="retryGift">
                   <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></svg>
                   {{ giftFailureCopy.label }} · {{ giftFailureCopy.action }}
-                </linshe-button>
+                </neighborly-button>
                 <span v-else-if="isGiftInlineCaption(item.msg) && giftRetrying" key="retrying" class="gift-caption-muted">正在重试…</span>
               </Transition>
             </div>
@@ -172,10 +172,10 @@
             </div>
             <Transition name="gift-caption" mode="out-in">
               <div v-if="item.id === giftCaptionItemId && giftFailure" key="failed" class="gift-caption">
-                <linshe-button variant="link" tone="danger" size="sm" class="gift-retry" :title="giftFailureCopy.hint" :aria-label="`${giftFailureCopy.hint} ${giftFailureCopy.action}`" @click="retryGift">
+                <neighborly-button variant="link" tone="danger" size="sm" class="gift-retry" :title="giftFailureCopy.hint" :aria-label="`${giftFailureCopy.hint} ${giftFailureCopy.action}`" @click="retryGift">
                   <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></svg>
                   {{ giftFailureCopy.label }} · {{ giftFailureCopy.action }}
-                </linshe-button>
+                </neighborly-button>
               </div>
               <div v-else-if="item.id === giftCaptionItemId && giftRetrying" key="retrying" class="gift-caption gift-caption-muted">正在重试…</div>
             </Transition>
@@ -296,7 +296,7 @@
     />
 
     <!-- 角色设置面板（点击 ⚙️ 弹出） -->
-    <linshe-modal v-model="showSettings" panel-class="chat-settings" body-class="chat-settings-body"
+    <neighborly-modal v-model="showSettings" panel-class="chat-settings" body-class="chat-settings-body"
       :title="$ui('关于{0}', [characterLabel(chat.activeChar)])" :transition-ms="300">
         <!-- 头像设置 -->
         <div class="sp-section">
@@ -364,7 +364,7 @@
           <svg class="sp-btn-icon" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg"><path d="M512 179.2l390.4 627.2H128l384-627.2m0-64c-19.2 0-44.8 12.8-51.2 32l-390.4 627.2c-25.6 44.8 6.4 96 51.2 96H896c51.2 0 83.2-57.6 51.2-96l-384-627.2c-6.4-19.2-32-32-51.2-32z" fill="currentColor"/><path d="M512 640c-19.2 0-32-12.8-32-32v-192c0-19.2 12.8-32 32-32s32 12.8 32 32v192c0 19.2-12.8 32-32 32z" fill="currentColor"/><path d="M512 723.2m-32 0a32 32 0 1 0 64 0 32 32 0 1 0-64 0Z" fill="currentColor"/></svg>
           {{ deleting ? '删除中...' : $ui('删除{0}', [characterLabel(chat.activeChar)]) }}
         </div>
-    </linshe-modal>
+    </neighborly-modal>
 
     <!-- 角色详细信息编辑弹窗（酒馆同款） -->
     <CharacterDetailModal
@@ -390,12 +390,12 @@
     />
 
     <!-- 角色对用户的印象弹窗 -->
-    <linshe-modal :visible="showImpression" :title="impressionTitle" wide @close="showImpression = false" panel-class="impression-modal" body-class="modal-workspace-body">
+    <neighborly-modal :visible="showImpression" :title="impressionTitle" wide @close="showImpression = false" panel-class="impression-modal" body-class="modal-workspace-body">
       <template #title>
         <div class="modal-heading-content">
           <span class="impression-title" :title="impressionTitle">{{ impressionTitle }}</span>
           <div class="impression-header-actions">
-            <linshe-button variant="ghost" size="sm" @click="openStandingDisplayPage">同步立绘展示 ↗</linshe-button>
+            <neighborly-button variant="ghost" size="sm" @click="openStandingDisplayPage">同步立绘展示 ↗</neighborly-button>
 
           </div>
         </div>
@@ -599,7 +599,7 @@
 
         </div>
 
-    </linshe-modal>
+    </neighborly-modal>
 
     <!-- 角色头像选择器（设置面板） -->
     <Teleport to="body">
@@ -634,7 +634,7 @@ import { uiText } from '../i18n/display.js'
 import { characterLabel, msg as tr, locale, chatDividerTime } from '../i18n/index.js'
 import UserStickers from '../components/UserStickers.vue'
 import ModSlot from '../components/mods/ModSlot.vue'
-import LinsheModal from '../components/ui/LinsheModal.vue'
+import NeighborlyModal from '../components/ui/NeighborlyModal.vue'
 
 import SpeechButton from '../components/SpeechButton.vue'
 import SleepZzz from '../components/SleepZzz.vue'
@@ -656,7 +656,7 @@ import RelationshipGraph from '../components/RelationshipGraph.vue'
 import CharacterDetailModal from '../components/CharacterDetailModal.vue'
 import GiftPanel from '../components/GiftPanel.vue'
 import ImageLightbox from '../components/ImageLightbox.vue'
-import LinsheButton from '../components/ui/LinsheButton.vue'
+import NeighborlyButton from '../components/ui/NeighborlyButton.vue'
 import ChatModeSwitch from '../components/chat/ChatModeSwitch.vue'
 import MeetupStrip from '../components/chat/MeetupStrip.vue'
 import KeepsakeEntry from '../components/keepsakes/KeepsakeEntry.vue'
@@ -3394,7 +3394,7 @@ function renderContent(text) {
   .btn-header-settings { flex-shrink: 0; }
 }
 
-:global(.linshe-modal.impression-modal) { width: min(720px, 96vw); max-height: 68vh; }
+:global(.neighborly-modal.impression-modal) { width: min(720px, 96vw); max-height: 68vh; }
 .impression-body { padding: 16px; min-height: 0; }
-@media (max-width: 767px) { :global(.linshe-modal.impression-modal) { height: 100%; max-height: 100%; } }
+@media (max-width: 767px) { :global(.neighborly-modal.impression-modal) { height: 100%; max-height: 100%; } }
 </style>

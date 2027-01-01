@@ -1,12 +1,12 @@
 <template>
-  <LinsheModal v-model="open" title="群相册" :suspended="lightboxVisible" wide>
+  <NeighborlyModal v-model="open" title="群相册" :suspended="lightboxVisible" wide>
     <template #header-extra>
       <span class="ga-total">{{ filteredImages.length }} {{ $msg('group.imageUnit', '张', { count: filteredImages.length }) }}</span>
     </template>
 
     <!-- 筛选条：默认看本群全部图片，可按发言人收窄 -->
     <div v-if="speakerFilters.length > 1" class="ga-filters">
-      <linshe-button
+      <neighborly-button
         v-for="f in speakerFilters"
         :key="f.key"
         variant="chip"
@@ -15,7 +15,7 @@
       >
         {{ f.label }}
         <span class="ga-filter-count">{{ f.count }}</span>
-      </linshe-button>
+      </neighborly-button>
     </div>
 
     <div class="ga-scroll">
@@ -67,7 +67,7 @@
         />
       </div>
     </Teleport>
-  </LinsheModal>
+  </NeighborlyModal>
 </template>
 
 <script setup>
@@ -75,8 +75,8 @@
 // 数据来自群聊 store 已加载的全部历史消息，无需额外请求；删除图片交回父级同步群消息。
 import { ref, computed, watch } from 'vue'
 import { locale } from '../i18n/index.js'
-import LinsheModal from './ui/LinsheModal.vue'
-import LinsheButton from './ui/LinsheButton.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 import ImageLightbox from './ImageLightbox.vue'
 import { bustUrlIfOverwritten } from '../utils/imageUrlRefresh.js'
 import {

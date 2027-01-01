@@ -2,7 +2,7 @@
   <section class="history" aria-label="个人时间轴">
     <div ref="scroll" class="scroll" :style="{ '--lanes': lanes }" tabindex="0" aria-label="连续翻阅经历" @scroll.passive="onScroll">
       <div v-if="newer" class="more">
-        <linshe-button variant="link" size="sm" :loading="loading === 'newer'" @click="extend('newer')">更近的记录 ↑</linshe-button>
+        <neighborly-button variant="link" size="sm" :loading="loading === 'newer'" @click="extend('newer')">更近的记录 ↑</neighborly-button>
       </div>
       <div v-if="!rows.length" class="blank">{{ older || newer ? '这个月没有记录' : '等第一件小事写进来' }}</div>
       <div v-for="(entry,index) in rows" :key="entry.day" class="row">
@@ -27,7 +27,7 @@
         </div>
       </div>
       <div v-if="older" class="more">
-        <linshe-button variant="link" size="sm" :loading="loading === 'older'" @click="extend('older')">{{ failed ? '重试' : '更早的记录 ↓' }}</linshe-button>
+        <neighborly-button variant="link" size="sm" :loading="loading === 'older'" @click="extend('older')">{{ failed ? '重试' : '更早的记录 ↓' }}</neighborly-button>
       </div>
     </div>
     <svg v-if="rows.length <= 2 && !older" class="doodle" viewBox="0 0 370 123" fill="none" stroke="currentColor"
@@ -49,7 +49,7 @@ import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, ref, s
 import { locale } from '../i18n/index.js'
 import { calendarMonth } from '../i18n/exportLabels.js'
 import { getLifeTracks } from '../api/index.js'
-import LinsheButton from './ui/LinsheButton.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 
 const props = defineProps({ page: Object, reading: String, characterId: Number })
 const emit = defineEmits(['read'])

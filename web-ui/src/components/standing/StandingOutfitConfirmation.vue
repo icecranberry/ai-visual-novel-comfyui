@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal :model-value="state.open" title="所选服装尚未齐全" :transition-ms="300" @close="$emit('choose', null)">
+  <neighborly-modal :model-value="state.open" title="所选服装尚未齐全" :transition-ms="300" @close="$emit('choose', null)">
     <div class="outfit-confirmation">
       <p>{{ $ui('本次选择「{0}」，以下 {1} 位角色尚未配置这套外观：', [sceneName(state.sceneLabel), state.missingCharacters.length]) }}</p>
       <ul aria-label="缺少所选服装的角色">
@@ -11,18 +11,18 @@
     </div>
     <template #footer>
       <div class="outfit-confirmation-actions">
-        <linshe-button variant="ghost" @click="$emit('choose', null)">取消</linshe-button>
-        <linshe-button @click="$emit('choose', 'fallback')">跳过补全，使用默认外观</linshe-button>
-        <linshe-button variant="primary" @click="$emit('choose', 'generate')">自动补全后生成</linshe-button>
+        <neighborly-button variant="ghost" @click="$emit('choose', null)">取消</neighborly-button>
+        <neighborly-button @click="$emit('choose', 'fallback')">跳过补全，使用默认外观</neighborly-button>
+        <neighborly-button variant="primary" @click="$emit('choose', 'generate')">自动补全后生成</neighborly-button>
       </div>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
 import { sceneName } from '../../i18n/character.js'
-import LinsheModal from '../ui/LinsheModal.vue'
-import LinsheButton from '../ui/LinsheButton.vue'
+import NeighborlyModal from '../ui/NeighborlyModal.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
 defineProps({ state: { type: Object, required: true }, assetLabel: { type: String, default: '立绘' } })
 defineEmits(['choose'])
 </script>

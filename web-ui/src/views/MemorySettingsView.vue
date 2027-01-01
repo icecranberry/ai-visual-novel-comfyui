@@ -14,20 +14,20 @@
     <memory-health-panel ref="healthPanel" class="health-panel">
       <template #retry-failed="{ failedIds }">
         <div class="index-failure-actions">
-          <linshe-button
+          <neighborly-button
             variant="secondary"
             size="sm"
             :loading="retrying"
             :disabled="loading || maintaining"
             @click="retryFailed"
-          >立即重试</linshe-button>
-          <linshe-button
+          >立即重试</neighborly-button>
+          <neighborly-button
             variant="ghost"
             size="sm"
             :loading="skipping"
             :disabled="loading || maintaining || !failedIds?.length"
             @click="skipFailed(failedIds)"
-          >跳过</linshe-button>
+          >跳过</neighborly-button>
         </div>
       </template>
     </memory-health-panel>
@@ -56,12 +56,12 @@
         <section class="card">
           <div class="section-title">
             <div><h3>自定义智能匹配（可选）</h3><p>系统已有默认模型；开启并完整填写后，会优先使用你的模型。</p></div>
-            <linshe-switch v-model="form.embedding.enabled" aria-label="使用自定义智能匹配模型" />
+            <neighborly-switch v-model="form.embedding.enabled" aria-label="使用自定义智能匹配模型" />
           </div>
           <CollapseTransition :show="form.embedding.enabled">
             <div class="collapse-body">
             <label>服务商
-              <linshe-select
+              <neighborly-select
                 class="memory-select"
                 :model-value="form.embedding.provider"
                 :options="embeddingProviderOptions"
@@ -69,15 +69,15 @@
                 @update:model-value="selectEmbeddingProvider"
               />
             </label>
-            <label>服务地址<linshe-input v-model.trim="form.embedding.baseURL" placeholder="https://api.openai.com/v1" /></label>
-            <label>模型名称<linshe-input v-model.trim="form.embedding.model" placeholder="text-embedding-3-small" /></label>
-            <label>访问密钥（API Key）<linshe-input v-model="form.embedding.apiKey" type="password" :placeholder="embeddingKeyHint" /></label>
+            <label>服务地址<neighborly-input v-model.trim="form.embedding.baseURL" placeholder="https://api.openai.com/v1" /></label>
+            <label>模型名称<neighborly-input v-model.trim="form.embedding.model" placeholder="text-embedding-3-small" /></label>
+            <label>访问密钥（API Key）<neighborly-input v-model="form.embedding.apiKey" type="password" :placeholder="embeddingKeyHint" /></label>
             <div class="two-col">
-              <label>结果维度（可不填）<linshe-input v-model.number="form.embedding.dimensions" type="number" min="1" /></label>
-              <label>最长等待时间（毫秒）<linshe-input v-model.number="form.embedding.timeoutMs" type="number" min="1000" /></label>
+              <label>结果维度（可不填）<neighborly-input v-model.number="form.embedding.dimensions" type="number" min="1" /></label>
+              <label>最长等待时间（毫秒）<neighborly-input v-model.number="form.embedding.timeoutMs" type="number" min="1000" /></label>
             </div>
-            <label>高级请求设置（JSON）<linshe-input type="textarea" v-model="embeddingHeaders" rows="3" /></label>
-            <linshe-button variant="secondary" :disabled="testingEmbedding" @click="testEmbedding">{{ testingEmbedding ? '测试中…' : '测试智能匹配' }}</linshe-button>
+            <label>高级请求设置（JSON）<neighborly-input type="textarea" v-model="embeddingHeaders" rows="3" /></label>
+            <neighborly-button variant="secondary" :disabled="testingEmbedding" @click="testEmbedding">{{ testingEmbedding ? '测试中…' : '测试智能匹配' }}</neighborly-button>
             </div>
           </CollapseTransition>
           <p v-if="!form.embedding.enabled" class="disabled-note">当前使用系统默认模型；默认服务当天失败 5 次后，会自动切换到本地模型。</p>
@@ -86,12 +86,12 @@
         <section class="card">
           <div class="section-title">
             <div><h3>自定义结果排序（可选）</h3><p>系统已有默认排序模型；开启并完整填写后，会优先使用你的模型。</p></div>
-            <linshe-switch v-model="form.reranker.enabled" aria-label="使用自定义结果排序模型" />
+            <neighborly-switch v-model="form.reranker.enabled" aria-label="使用自定义结果排序模型" />
           </div>
           <CollapseTransition :show="form.reranker.enabled">
             <div class="collapse-body">
             <label>服务商
-              <linshe-select
+              <neighborly-select
                 class="memory-select"
                 :model-value="form.reranker.provider"
                 :options="rerankerProviderOptions"
@@ -99,15 +99,15 @@
                 @update:model-value="selectRerankerProvider"
               />
             </label>
-            <label>服务地址<linshe-input v-model.trim="form.reranker.baseURL" placeholder="https://api.jina.ai/v1" /></label>
-            <label>模型名称<linshe-input v-model.trim="form.reranker.model" placeholder="jina-reranker-v2-base-multilingual" /></label>
-            <label>访问密钥（API Key）<linshe-input v-model="form.reranker.apiKey" type="password" :placeholder="rerankerKeyHint" /></label>
+            <label>服务地址<neighborly-input v-model.trim="form.reranker.baseURL" placeholder="https://api.jina.ai/v1" /></label>
+            <label>模型名称<neighborly-input v-model.trim="form.reranker.model" placeholder="jina-reranker-v2-base-multilingual" /></label>
+            <label>访问密钥（API Key）<neighborly-input v-model="form.reranker.apiKey" type="password" :placeholder="rerankerKeyHint" /></label>
             <div class="two-col">
-              <label>保留几条结果<linshe-input v-model.number="form.reranker.topN" type="number" min="1" max="50" /></label>
-              <label>最长等待时间（毫秒）<linshe-input v-model.number="form.reranker.timeoutMs" type="number" min="1000" /></label>
+              <label>保留几条结果<neighborly-input v-model.number="form.reranker.topN" type="number" min="1" max="50" /></label>
+              <label>最长等待时间（毫秒）<neighborly-input v-model.number="form.reranker.timeoutMs" type="number" min="1000" /></label>
             </div>
-            <label>高级请求设置（JSON）<linshe-input type="textarea" v-model="rerankerHeaders" rows="3" /></label>
-            <linshe-button variant="secondary" :disabled="testingReranker" @click="testReranker">{{ testingReranker ? '测试中…' : '测试结果优化' }}</linshe-button>
+            <label>高级请求设置（JSON）<neighborly-input type="textarea" v-model="rerankerHeaders" rows="3" /></label>
+            <neighborly-button variant="secondary" :disabled="testingReranker" @click="testReranker">{{ testingReranker ? '测试中…' : '测试结果优化' }}</neighborly-button>
             </div>
           </CollapseTransition>
           <p v-if="!form.reranker.enabled" class="disabled-note">当前使用系统默认排序模型；默认服务当天失败 5 次后，会自动切换到本地模型。</p>
@@ -123,11 +123,11 @@
       <section class="card" style="margin-top: 16px;">
         <div class="section-title">
           <div><h3>主动回想</h3><p>角色会在需要时主动检索自己的记忆（可能略微增加回复等待）。</p></div>
-          <linshe-switch v-model="form.activeSearch.enabled" aria-label="主动回想" />
+          <neighborly-switch v-model="form.activeSearch.enabled" aria-label="主动回想" />
         </div>
         <CollapseTransition :show="form.activeSearch.enabled">
           <div class="collapse-body">
-            <label>回想最长等待时间（毫秒）<linshe-input v-model.number="form.activeSearch.timeoutMs" type="number" min="1000" max="30000" /></label>
+            <label>回想最长等待时间（毫秒）<neighborly-input v-model.number="form.activeSearch.timeoutMs" type="number" min="1000" max="30000" /></label>
             <p class="disabled-note">开启后，角色遇到“你应该记得”的话题时会自主发起一次记忆检索，结果只用于当轮回复。</p>
           </div>
         </CollapseTransition>
@@ -136,20 +136,20 @@
       <section class="card" style="margin-top: 16px;">
         <div class="section-title">
           <div><h3>记忆整理（睡眠期）</h3><p>用户不聊天时，后台自动整理记忆：冲突消解、泛化归纳、强度衰减归档、画像建议。</p></div>
-          <linshe-switch v-model="form.consolidation.enabled" aria-label="记忆整理" />
+          <neighborly-switch v-model="form.consolidation.enabled" aria-label="记忆整理" />
         </div>
         <CollapseTransition :show="form.consolidation.enabled">
           <div class="collapse-body">
             <div class="two-col">
-              <label>空闲判定（分钟，距最后一条消息）<linshe-input v-model.number="form.consolidation.idleDelayMinutes" type="number" min="5" max="720" /></label>
-              <label>两次整理最小间隔（分钟）<linshe-input v-model.number="form.consolidation.minIntervalMinutes" type="number" min="0" max="1440" /></label>
+              <label>空闲判定（分钟，距最后一条消息）<neighborly-input v-model.number="form.consolidation.idleDelayMinutes" type="number" min="5" max="720" /></label>
+              <label>两次整理最小间隔（分钟）<neighborly-input v-model.number="form.consolidation.minIntervalMinutes" type="number" min="0" max="1440" /></label>
             </div>
             <div class="two-col">
-              <label>单轮模型调用上限<linshe-input v-model.number="form.consolidation.llmCallsPerRun" type="number" min="0" max="30" /></label>
-              <label>每日模型调用总量<linshe-input v-model.number="form.consolidation.dailyLlmCalls" type="number" min="0" max="2000" /></label>
+              <label>单轮模型调用上限<neighborly-input v-model.number="form.consolidation.llmCallsPerRun" type="number" min="0" max="30" /></label>
+              <label>每日模型调用总量<neighborly-input v-model.number="form.consolidation.dailyLlmCalls" type="number" min="0" max="2000" /></label>
             </div>
             <div style="margin-top: 8px;">
-              <linshe-button variant="ghost" size="sm" :disabled="consolidating" @click="triggerConsolidation">{{ consolidating ? '整理中…' : '立即整理一次' }}</linshe-button>
+              <neighborly-button variant="ghost" size="sm" :disabled="consolidating" @click="triggerConsolidation">{{ consolidating ? '整理中…' : '立即整理一次' }}</neighborly-button>
             </div>
             <p class="disabled-note">当前设置下每天最多 {{ consolidationDailyWorstCase }} 次模型调用（空闲判定、最小间隔、每日总量三重限制，实际只会更少）。同一批记忆整理过后会记账，模型判定“无关”也不会反复重问；整理永远避开聊天进行中，预算用尽时剩余任务留到下轮继续。</p>
           </div>
@@ -159,11 +159,11 @@
       <section class="card" style="margin-top: 16px;">
         <div class="section-title">
           <div><h3>上下文预算</h3><p>限制随每轮消息注入的动态上下文总量，超出时按“历史减半 → 记忆裁剪 → 整块丢弃”逐级降级。</p></div>
-          <linshe-switch v-model="form.contextBudget.enabled" aria-label="上下文预算" />
+          <neighborly-switch v-model="form.contextBudget.enabled" aria-label="上下文预算" />
         </div>
         <CollapseTransition :show="form.contextBudget.enabled">
           <div class="collapse-body">
-            <label>动态上下文 token 预算<linshe-input v-model.number="form.contextBudget.dynamicTokens" type="number" min="2000" max="100000" /></label>
+            <label>动态上下文 token 预算<neighborly-input v-model.number="form.contextBudget.dynamicTokens" type="number" min="2000" max="100000" /></label>
             <p class="disabled-note">稳定人设部分不参与预算；降级过程会记录在服务端日志，不会静默截断。</p>
           </div>
         </CollapseTransition>
@@ -172,9 +172,9 @@
       <section class="card params">
         <h3>查找范围</h3>
         <div class="three-col">
-          <label>每次最多使用几条记忆<linshe-input v-model.number="form.topK" type="number" min="1" max="20" /></label>
-          <label>按文字查找的数量<linshe-input v-model.number="form.textCandidates" type="number" min="5" max="100" /></label>
-          <label>按意思查找的数量<linshe-input v-model.number="form.vectorCandidates" type="number" min="5" max="100" /></label>
+          <label>每次最多使用几条记忆<neighborly-input v-model.number="form.topK" type="number" min="1" max="20" /></label>
+          <label>按文字查找的数量<neighborly-input v-model.number="form.textCandidates" type="number" min="5" max="100" /></label>
+          <label>按意思查找的数量<neighborly-input v-model.number="form.vectorCandidates" type="number" min="5" max="100" /></label>
         </div>
         <p>当前方式：优先使用完整的自定义配置，否则自动使用系统默认或本地模型。</p>
       </section>
@@ -185,9 +185,9 @@
       </section>
 
       <div class="actions">
-        <linshe-button variant="secondary" :disabled="maintaining" @click="retryFailed">重新处理失败项</linshe-button>
-        <linshe-button variant="secondary" :disabled="maintaining" @click="reindex">重新整理全部记忆</linshe-button>
-        <linshe-button variant="primary" :disabled="saving" @click="save">{{ saving ? '保存中…' : '保存设置' }}</linshe-button>
+        <neighborly-button variant="secondary" :disabled="maintaining" @click="retryFailed">重新处理失败项</neighborly-button>
+        <neighborly-button variant="secondary" :disabled="maintaining" @click="reindex">重新整理全部记忆</neighborly-button>
+        <neighborly-button variant="primary" :disabled="saving" @click="save">{{ saving ? '保存中…' : '保存设置' }}</neighborly-button>
       </div>
         </div>
       </details>
@@ -198,13 +198,13 @@
             <h3>记忆管理</h3>
             <p>查看角色保存的聊天记忆，也可以删除不希望角色继续记住的内容。</p>
           </div>
-          <linshe-button size="sm" @click="showMemorySky = true">记忆星空</linshe-button>
+          <neighborly-button size="sm" @click="showMemorySky = true">记忆星空</neighborly-button>
           <MemorySky v-if="showMemorySky" v-model="showMemorySky" />
-          <linshe-button v-if="memoriesQueried" variant="secondary" size="sm" :disabled="memoriesLoading" @click="loadMemories">刷新</linshe-button>
+          <neighborly-button v-if="memoriesQueried" variant="secondary" size="sm" :disabled="memoriesLoading" @click="loadMemories">刷新</neighborly-button>
         </div>
         <div class="memory-filters">
           <label>选择角色
-            <linshe-select
+            <neighborly-select
               class="memory-select"
               :model-value="memoryFilters.conversationId"
               :options="characterOptions"
@@ -215,7 +215,7 @@
             />
           </label>
           <label>记忆类型
-            <linshe-select
+            <neighborly-select
               class="memory-select"
               :model-value="memoryFilters.memoryType"
               :options="memoryTypeOptions"
@@ -223,14 +223,14 @@
             />
           </label>
           <label>使用状态
-            <linshe-select
+            <neighborly-select
               class="memory-select"
               :model-value="memoryFilters.status"
               :options="memoryStatusOptions"
               @update:model-value="selectMemoryStatus"
             />
           </label>
-          <linshe-button class="filter-button" variant="primary" :disabled="memoriesLoading" @click="queryMemories">{{ memoriesLoading ? '查询中…' : '查询记忆' }}</linshe-button>
+          <neighborly-button class="filter-button" variant="primary" :disabled="memoriesLoading" @click="queryMemories">{{ memoriesLoading ? '查询中…' : '查询记忆' }}</neighborly-button>
         </div>
 
         <Transition name="fade" mode="out-in">
@@ -259,20 +259,20 @@
                 <span v-if="item.embedding_error" class="index-error" :title="item.embedding_error"> · {{ item.embedding_error }}</span>
               </div>
             </div>
-            <linshe-button v-if="item.status === 'archived'" variant="ghost" size="sm" :disabled="restoringMemoryId === item.memory_id" @click="restoreMemory(item)">
+            <neighborly-button v-if="item.status === 'archived'" variant="ghost" size="sm" :disabled="restoringMemoryId === item.memory_id" @click="restoreMemory(item)">
               {{ restoringMemoryId === item.memory_id ? '恢复中…' : '恢复' }}
-            </linshe-button>
-            <linshe-button v-if="item.status !== 'deleted'" class="danger-link" variant="link" tone="danger" :disabled="deletingMemoryId === item.memory_id" @click="removeMemory(item)">
+            </neighborly-button>
+            <neighborly-button v-if="item.status !== 'deleted'" class="danger-link" variant="link" tone="danger" :disabled="deletingMemoryId === item.memory_id" @click="removeMemory(item)">
               {{ deletingMemoryId === item.memory_id ? '删除中…' : '删除' }}
-            </linshe-button>
+            </neighborly-button>
           </article>
         </TransitionGroup>
         </Transition>
         <div v-if="memoriesQueried" class="pagination">
           <span>共 {{ memoryTotal }} 条 · 第 {{ memoryPage }} / {{ memoryPageCount }} 页</span>
           <div>
-            <linshe-button variant="secondary" size="sm" :disabled="memoryPage <= 1 || memoriesLoading" @click="changeMemoryPage(-1)">上一页</linshe-button>
-            <linshe-button variant="secondary" size="sm" :disabled="memoryPage >= memoryPageCount || memoriesLoading" @click="changeMemoryPage(1)">下一页</linshe-button>
+            <neighborly-button variant="secondary" size="sm" :disabled="memoryPage <= 1 || memoriesLoading" @click="changeMemoryPage(-1)">上一页</neighborly-button>
+            <neighborly-button variant="secondary" size="sm" :disabled="memoryPage >= memoryPageCount || memoriesLoading" @click="changeMemoryPage(1)">下一页</neighborly-button>
           </div>
         </div>
       </section>
@@ -282,10 +282,10 @@
           <div class="manager-heading">
             <div><h3>测试能否想起</h3><p>输入一段聊天内容，看看角色会找到哪些相关记忆。</p></div>
           </div>
-          <label>聊天内容<linshe-input v-model.trim="recallQuery" placeholder="例如：我最喜欢什么食物？" @keyup.enter="runRecallTest" /></label>
+          <label>聊天内容<neighborly-input v-model.trim="recallQuery" placeholder="例如：我最喜欢什么食物？" @keyup.enter="runRecallTest" /></label>
           <label>选择角色（可不选）
             <div class="recall-inline">
-              <linshe-select
+              <neighborly-select
                 v-model="recallConversationId"
                 class="memory-select"
                 :options="characterOptions"
@@ -293,7 +293,7 @@
                 aria-label="选择或搜索角色"
                 searchable
               />
-              <linshe-button class="recall-go-btn" variant="primary" :disabled="recallLoading || !recallQuery" @click="runRecallTest">{{ recallLoading ? '查找中…' : '开始测试' }}</linshe-button>
+              <neighborly-button class="recall-go-btn" variant="primary" :disabled="recallLoading || !recallQuery" @click="runRecallTest">{{ recallLoading ? '查找中…' : '开始测试' }}</neighborly-button>
             </div>
           </label>
           <Transition name="fade" mode="out-in">
@@ -310,7 +310,7 @@
         <section class="card index-jobs">
           <div class="manager-heading">
             <div><h3>最近处理记录</h3><p>显示最近 30 条记忆整理和删除记录。</p></div>
-            <linshe-button variant="secondary" size="sm" :disabled="jobsLoading" @click="loadIndexJobs">刷新</linshe-button>
+            <neighborly-button variant="secondary" size="sm" :disabled="jobsLoading" @click="loadIndexJobs">刷新</neighborly-button>
           </div>
           <div v-if="jobsLoading" class="inline-state">正在加载记录…</div>
           <div v-else-if="indexJobs.length === 0" class="inline-state">暂无处理记录。</div>
@@ -350,11 +350,11 @@
 import { locale } from '../i18n/index.js'
 import { defineAsyncComponent, computed, inject, onMounted, reactive, ref } from 'vue'
 import SettingsBackButton from '../components/SettingsBackButton.vue'
-import LinsheSelect from '../components/ui/LinsheSelect.vue'
+import NeighborlySelect from '../components/ui/NeighborlySelect.vue'
 import CollapseTransition from '../components/CollapseTransition.vue'
-import LinsheButton from '../components/ui/LinsheButton.vue'
-import LinsheInput from '../components/ui/LinsheInput.vue'
-import LinsheSwitch from '../components/ui/LinsheSwitch.vue'
+import NeighborlyButton from '../components/ui/NeighborlyButton.vue'
+import NeighborlyInput from '../components/ui/NeighborlyInput.vue'
+import NeighborlySwitch from '../components/ui/NeighborlySwitch.vue'
 import MemoryHealthPanel from '../components/MemoryHealthPanel.vue'
 import {
   deleteMemoryFragment,
@@ -846,7 +846,7 @@ onMounted(() => Promise.all([load(), loadConversationDirectory(), loadIndexJobs(
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .section-title { display: flex; justify-content: space-between; align-items: start; margin-bottom: 16px; }
 label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 12px; }
-/* .ls-input 提升特异性：确保能压过 LinsheInput 组件自身的类选择器 */
+/* .ls-input 提升特异性：确保能压过 NeighborlyInput 组件自身的类选择器 */
 input.ls-input, textarea.ls-input { margin-top: 6px; }
 .memory-select { margin-top: 6px; }
 textarea.ls-input { resize: vertical; font-family: ui-monospace, monospace; }

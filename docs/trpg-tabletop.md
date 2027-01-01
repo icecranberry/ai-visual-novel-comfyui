@@ -219,7 +219,7 @@
 }
 ```
 
-每幕最多 16 项，名称去除首尾空格后唯一且不超过 24 字，建议不超过 160 字。x、y 为从左、从上计算的整数百分比（0 至 100）。旧存档缺少该字段时，仅在团本 ID、场景 ID 和公开描述完全匹配时补用当前配置。显式设置 `[]` 可关闭补用。模块可监听 `Hooks.on('linsheInspectSite', (scene, site) => {})`，点选事件里的 x、y 已换算为场景像素。
+每幕最多 16 项，名称去除首尾空格后唯一且不超过 24 字，建议不超过 160 字。x、y 为从左、从上计算的整数百分比（0 至 100）。旧存档缺少该字段时，仅在团本 ID、场景 ID 和公开描述完全匹配时补用当前配置。显式设置 `[]` 可关闭补用。模块可监听 `Hooks.on('neighborlyInspectSite', (scene, site) => {})`，点选事件里的 x、y 已换算为场景像素。
 
 ### 主持演出与战术地图
 
@@ -239,7 +239,7 @@ AI 主持可在 `narrate` 中附上 `"staging":[{"name":"老陈","site":"气压�
 
 - 天气可选 `clear`、`rain`、`snow`、`mist`、`embers`，光色可选 `neutral`、`moon`、`amber`、`alarm`。不需要特写时将 `focus` 填为空字符串。无效的天气或光色会使整项演出失效，未知姓名会被清空。
 - 剧情舞台可点「关闭光效」，开关仅影响本次打开的剧情页面。战术地图可在「扩展」单独关闭天气和光色。演出不改动地图灯具、迷雾、视野判定或角色数值。
-- 地图「场景」页可手动定位当前特写对象。「扩展」中的自动跟随默认关闭。开启后每次打开地图或接收新演出时，镜头只移向当前可见且未隐藏的对应棋子。减少动态效果模式跳过自动移动。位置共享另有独立开关，使用本地镜头无需向模型发送坐标。桌面模块可通过 `linsheStoryDirection` 钩子读取本次演出参数与公开台词编号。
+- 地图「场景」页可手动定位当前特写对象。「扩展」中的自动跟随默认关闭。开启后每次打开地图或接收新演出时，镜头只移向当前可见且未隐藏的对应棋子。减少动态效果模式跳过自动移动。位置共享另有独立开关，使用本地镜头无需向模型发送坐标。桌面模块可通过 `neighborlyStoryDirection` 钩子读取本次演出参数与公开台词编号。
 - 《没有终点的末班车》的车厢、驾驶室门外和终点站在没有背景图时使用内置布景。车窗外的红灯约每 30 秒经过一次。布景依据公开描述绘制，不包含墙壁、碰撞或可调查标记。已有背景图优先。
 
 ## 模型与插画
@@ -357,7 +357,7 @@ Cairn 0.28 可在大厅从[作者发布页](https://github.com/yochaigal/Cairn-F
 2. 点「瞄准落点」，在地图上移动光标检查覆盖范围。单击锁定，再次单击可换位置。右键或 Esc 取消。以棋子中心判定，包含友方和施法者。多个棋子共享同一个角色时只结算一次。
 3. 点「确认施法」。同一组伤害骰用于所有目标，每名目标独立豁免。应用基础免疫、抗性或易伤，先扣临时生命。变更和守秘人私有消息一起保存。重放只读取记录中的坐标和结果，不执行投骰或伤害钩子。
 
-当前适用于具有单一豁免活动、单一伤害类型和固定骰式的部分圆形范围法术。按二维地图换算米和英尺。检查施法者与落点之间的移动阻挡墙，不模拟高度、爆炸绕墙、额外状态、职业反应或豁免优势和劣势。自定义扩展能通过 `preUpdateActor` 或 `preCreateChatMessage` 返回 false 取消本次更新。成功后触发 `linsheSpellCast(message)`。
+当前适用于具有单一豁免活动、单一伤害类型和固定骰式的部分圆形范围法术。按二维地图换算米和英尺。检查施法者与落点之间的移动阻挡墙，不模拟高度、爆炸绕墙、额外状态、职业反应或豁免优势和劣势。自定义扩展能通过 `preUpdateActor` 或 `preCreateChatMessage` 返回 false 取消本次更新。成功后触发 `neighborlySpellCast(message)`。
 
 在邻舍简表中打开「法术位与专注」。守秘人可以填写各环剩余次数和上限覆盖，也能手动登记或结束专注。「星庭夜火」的星术师配有三个三环、两个四环法术位。选择四环后，火球术使用原包的逐环加骰数据，从 8d6 提高到 9d6。确认后一次保存法术位、生命、专注和消息。免消耗需要守秘人显式选择。专注使用邻舍标记，范围伤害调用五版角色的专注难度函数，生命归零直接中断。其他来源伤害、原包全部效果联动、契约法术位和复杂升环公式仍需另行处理。
 
@@ -369,7 +369,7 @@ Cairn 0.28 可在大厅从[作者发布页](https://github.com/yochaigal/Cairn-F
 
 **保存角色动作。** 独立调查员世界的守秘人可以在角色卡「遭遇动作」中添加、编辑或移除常用动作。选择技能、骰型、难度、效果类型和骰式，也可以选择无需检定。遭遇中先选目标，再点彩色动作按钮直接结算。按钮下方的临时检定与手填骰式只用于手动操作。新版《回声站》的许宁自带「回声脉冲」和「暖光」，周遥有 50% 回声抗性。
 
-**范围结算。** 独立调查员世界中，守秘人可用「目标」工具按 Shift 多选，也可从遭遇面板按圆形、矩形、扇形或射线模板选择中心落在范围内的可见参战棋子。模板只判断形状，不排除友方、自己或隔墙的目标。先核对名单，再选择全部标记或某个单独目标。批量动作共用一次技能检定和一次效果骰，分别计算抗性。共用同一角色数据的多个棋子不可重复结算。全部更新和一条私密战报一起保存，插件取消任意一项时整批回滚。批量战报的 `flags.linshe.resolutions` 保存逐目标结果，`resolution` 保留首项目以兼容旧消息。提交后逐目标触发 `linsheCombatResolution`。在当前遭遇中展开「行动回放」，按棋子当前坐标重播可见目标的动画，不重掷、不重复触发结算钩子。
+**范围结算。** 独立调查员世界中，守秘人可用「目标」工具按 Shift 多选，也可从遭遇面板按圆形、矩形、扇形或射线模板选择中心落在范围内的可见参战棋子。模板只判断形状，不排除友方、自己或隔墙的目标。先核对名单，再选择全部标记或某个单独目标。批量动作共用一次技能检定和一次效果骰，分别计算抗性。共用同一角色数据的多个棋子不可重复结算。全部更新和一条私密战报一起保存，插件取消任意一项时整批回滚。批量战报的 `flags.linshe.resolutions` 保存逐目标结果，`resolution` 保留首项目以兼容旧消息。提交后逐目标触发 `neighborlyCombatResolution`。在当前遭遇中展开「行动回放」，按棋子当前坐标重播可见目标的动画，不重掷、不重复触发结算钩子。
 
 **调整抗性。** 角色卡支持火焰、寒霜、雷电和回声。邻舍按原始伤害乘以（1 − 抗性百分比）四舍五入，100% 抵消，负值增加伤害。普通伤害及治疗忽略抗性。示例规则仅适用于邻舍调查员。插件可在 setup 阶段用 `game.system.api.damageTypes.set('moon', { label: '月光', color: '#acd3ff' })` 注册类型。动作保存在角色的 `flags.linshe.actions`，抗性保存在 `system.resistances`。
 
@@ -379,7 +379,7 @@ Cairn 0.28 可在大厅从[作者发布页](https://github.com/yochaigal/Cairn-F
 
 **遭遇裁定。** 在独立的「邻舍 · 调查员」世界中放置棋子，点「遭遇 → 开始遭遇」。薄荷色光环标出行动者。用「目标」工具点选棋子，或直接在遭遇面板选择目标。守秘人先判断是否命中，再输入非负整数或骰式，例如 `1d6+1`，点「伤害」或「治疗」。点「未命中」只记结果。结算修改基础生命，治疗不设上限。关联棋子共享角色生命，退场标记单独属于当前参战位。需要分别计血时先改成独立棋子。
 
-基础生命从正值降至零时自动退场，从零恢复至正值时解除。新建的邻舍独立遭遇在切换回合时跳过已退场者，全部退场时需要恢复角色或结束遭遇。守秘人在「消息」中查看私密骰点和生命变化。生命、退场标记和消息保存在同一版本，成功后发起窗口播放动画并触发 `linsheCombatResolution`。剧情牌局及第三方规则系统保留自己的结算逻辑。
+基础生命从正值降至零时自动退场，从零恢复至正值时解除。新建的邻舍独立遭遇在切换回合时跳过已退场者，全部退场时需要恢复角色或结束遭遇。守秘人在「消息」中查看私密骰点和生命变化。生命、退场标记和消息保存在同一版本，成功后发起窗口播放动画并触发 `neighborlyCombatResolution`。剧情牌局及第三方规则系统保留自己的结算逻辑。
 
 **把地图调到夜间。** 守秘人在「场景」里选日光、黄昏、月夜或深夜。暗度滑块拖动时在本机预览，松开后保存。天气可选晴朗、斜雨、飘雪、流萤或薄雾。新建的《回声站》另有局部站台雨幕和每十三秒掠过的列车灯影。已有存档保留原来的布光。
 
@@ -431,9 +431,9 @@ Cairn 0.28 可在大厅从[作者发布页](https://github.com/yochaigal/Cairn-F
 3. **设置分支**。点阶段旁的「分支」，填写最多 240 字的情境、两到三个互不重复的选项，每项最多 60 字。各项可按顺序继续、跳到本图后续阶段、结束本图任务或前往其他地图。跳转按阶段编号关联，移除目标或重排导致回跳前需先修改分支。清空全部选项可移除分支。一般的「结束本图任务」结束本地任务链，带插画和后日谈的终幕由《夜巡》剧本预置。
 4. **接续下一张图**。目的地尚无完成和抵达记录时，可点「要求其他场景分支解锁」。队伍选择跨图后先保存决定，带队抵达才解锁。仅查看或激活地图仍会等待前置剧情。原图还有后续步骤时，沿任务分支返回可继续这些步骤。目的地任务已结束时，会询问是否重开当地任务。等待返回或目的地已移除时，可点「手动接续本图」。
 
-「重置进度」清空本图的阶段完成记录和选择，从第一步重玩，已通过前置要求的地图会保留来路。门、灯、天气、场景特效和同伴记忆另存。进度存在本地守秘人偏好中。模块可以监听 `linsheQuestStage(scene, record)` 和 `linsheQuestChoice(scene, stageId, choice)`，二者分别在阶段和选择保存成功后通知。阶段回调中的候选分支属于守秘人资料。
+「重置进度」清空本图的阶段完成记录和选择，从第一步重玩，已通过前置要求的地图会保留来路。门、灯、天气、场景特效和同伴记忆另存。进度存在本地守秘人偏好中。模块可以监听 `neighborlyQuestStage(scene, record)` 和 `neighborlyQuestChoice(scene, stageId, choice)`，二者分别在阶段和选择保存成功后通知。阶段回调中的候选分支属于守秘人资料。
 
-每次显示或回看终幕时触发 `linsheQuestEnding(dialog, title)`。夜巡模组用这个钩子为旧存档中的「第八盏灯」和「星河守夜人」分别换上河灯、灯塔插画。与「雾尽天明」的晨曦插画一样，这些画面随模组提供，回看时可直接加载。
+每次显示或回看终幕时触发 `neighborlyQuestEnding(dialog, title)`。夜巡模组用这个钩子为旧存档中的「第八盏灯」和「星河守夜人」分别换上河灯、灯塔插画。与「雾尽天明」的晨曦插画一样，这些画面随模组提供，回看时可直接加载。
 
 ### 任务协助
 
@@ -447,7 +447,7 @@ Cairn 0.28 可在大厅从[作者发布页](https://github.com/yochaigal/Cairn-F
 
 原图保留棋子，目的地已有的关联角色复用原位置，缺少的棋子从地图中心附近寻找空位，避开已有棋子和墙壁。地图插画上的地形需要守秘人另行标示。**一次出发只保存一个世界版本**，其中包括本次需要结束的遭遇、补齐的棋子、目的地激活和任务抵达。任一必要操作被扩展取消、落点不足或保存失败时，整次换场回滚，可核对后重试。此前单独保存的分支选择仍然有效。
 
-扩展可在 `linshePrePartyTravel(source, destination, selected)` 中同步返回 `false` 取消出发，成功后监听 `linshePartyTravel(source, destination, selected)`。参数 `selected` 是原场景的随队棋子。
+扩展可在 `neighborlyPrePartyTravel(source, destination, selected)` 中同步返回 `false` 取消出发，成功后监听 `neighborlyPartyTravel(source, destination, selected)`。参数 `selected` 是原场景的随队棋子。
 
 ### 引航灯和同伴记忆
 
@@ -475,7 +475,7 @@ Cairn 0.28 可在大厅从[作者发布页](https://github.com/yochaigal/Cairn-F
 | 聆听 | 察觉 | 最近三次行动的对白 |
 | 心理学 | 洞悉 | 谁在跟随、护卫、避让或协助谁 |
 
-协助检定仅用于帮助同伴。掷骰结果和行动一起保存，提交成功后才触发 `linsheSkillCheck`。这些调查和任务协助适用于内置调查员系统，第三方系统按各自规则处理。
+协助检定仅用于帮助同伴。掷骰结果和行动一起保存，提交成功后才触发 `neighborlySkillCheck`。这些调查和任务协助适用于内置调查员系统，第三方系统按各自规则处理。
 
 独立的邻舍调查员和五版世界中，守秘人在「遭遇」开始后可展开每名角色的「设置 NPC 托管」。除 AI 自主行动外，可以给角色设置固定的跟随、避让或护卫行为。护卫会参考当前场景最近的法术落点。固定行为由本地规则处理，向前切换到该角色时执行，当前角色也可手动触发。每轮最多一次，返回已处理轮次不会重复执行。路径按棋子半径检查墙壁与可见角色，跟随时可跨轮绕墙。移动上限由守秘人按格指定。使用「自动探索」时程序推进回合，平时由守秘人操作。
 
@@ -520,7 +520,7 @@ Hooks.on('renderCombatTracker', (app, panel, { combat }) => {
 | 参考实现 | 建议阅读顺序 | 能看到的接口 |
 | --- | --- | --- |
 | [回合提醒](../games/official/trpg-simulator/web/tabletop/modules/turn-bell/main.js) | [清单](../games/official/trpg-simulator/web/tabletop/modules/turn-bell/module.json) → 初始化 → 回合更新 | Hooks、设置、本地化、ChatMessage、跨窗口去重 |
-| [夜巡](../games/official/trpg-simulator/web/tabletop/modules/night-watch/main.js) | [公开冒险文档](../games/official/trpg-simulator/web/tabletop/modules/night-watch/packs/stories.json) → [本地守秘人剧本，含剧透](../games/official/trpg-simulator/server/night-watch.json) → 场景特效和目录 | `canvasReady`、`linsheDrawAtmosphere`、`renderActorDirectory`，按已揭示记录展示来路、线索和检定 |
+| [夜巡](../games/official/trpg-simulator/web/tabletop/modules/night-watch/main.js) | [公开冒险文档](../games/official/trpg-simulator/web/tabletop/modules/night-watch/packs/stories.json) → [本地守秘人剧本，含剧透](../games/official/trpg-simulator/server/night-watch.json) → 场景特效和目录 | `canvasReady`、`neighborlyDrawAtmosphere`、`renderActorDirectory`，按已揭示记录展示来路、线索和检定 |
 | [调查员系统](../games/official/trpg-simulator/web/tabletop/systems/linshe/main.js) | [清单](../games/official/trpg-simulator/web/tabletop/systems/linshe/system.json) → Investigator → InvestigatorActor | TypeDataModel、字段、角色子类、先攻和技能检定 |
 | [回声站](../games/official/trpg-simulator/web/tabletop/modules/echo-station/main.js) | [冒险文档](../games/official/trpg-simulator/web/tabletop/modules/echo-station/packs/stories.json) → 场景工具 → 调查 → 进度面板 | Adventure、地图、碰撞、旗标、世界时间、DialogV2、目录钩子 |
 | [房间提示](../games/official/trpg-simulator/web/tabletop/modules/echo-station/main.js) | StationAtmosphere → init 注册 → [场景中的 regions 和 behaviors](../games/official/trpg-simulator/web/tabletop/modules/echo-station/packs/stories.json) | RegionBehaviorType、TOKEN_MOVE_IN、棋子归属和调查状态 |
@@ -625,9 +625,9 @@ Hooks.on('getSceneControlButtons', controls => {
 
 「扩展」顶部显示当前渲染器。在「PIXI 扩展图层」中可选自动、优先 WebGL 或 Canvas 2D。偏好按世界和席位保存，重新进入后生效。自动模式优先使用硬件加速，初始化失败时回退到 Canvas 2D。排错模式固定使用 Canvas 2D。
 
-地图、灯光、棋子和战雾由 Canvas 2D 合成。启用 WebGL 后，`canvas.app.view` 只包含上方的透明扩展图层。模块可在 `canvas.effects` 中添加精灵和自定义 `PIXI.Filter`。这些对象使用地图坐标，具名图层由 `CONFIG.Canvas.layers` 注册，换图后重新创建。模块自己添加的对象需要在动画结束或 `canvasTearDown` 时移除。需要遮挡的内容应画在下方的 `linsheDrawAtmosphere` 中，扩展图层上的提示须自行检查可见性。
+地图、灯光、棋子和战雾由 Canvas 2D 合成。启用 WebGL 后，`canvas.app.view` 只包含上方的透明扩展图层。模块可在 `canvas.effects` 中添加精灵和自定义 `PIXI.Filter`。这些对象使用地图坐标，具名图层由 `CONFIG.Canvas.layers` 注册，换图后重新创建。模块自己添加的对象需要在动画结束或 `canvasTearDown` 时移除。需要遮挡的内容应画在下方的 `neighborlyDrawAtmosphere` 中，扩展图层上的提示须自行检查可见性。
 
-《夜巡》在完成调查并停稳后，使用 `linsheQuestPulse(scene, stageId, center)` 将通常的金色波纹换成碎星光环。钩子返回 `false` 表示接管本次波纹。开启棋子视野预览时停止光环。Chrome 的 Radeon 610M 实测了着色器、侧栏缩放和跨图清理，禁用 WebGL 后也能以 Canvas 2D 进入桌面并播放动画。[夜巡示例](../games/official/trpg-simulator/web/tabletop/modules/night-watch/main.js)
+《夜巡》在完成调查并停稳后，使用 `neighborlyQuestPulse(scene, stageId, center)` 将通常的金色波纹换成碎星光环。钩子返回 `false` 表示接管本次波纹。开启棋子视野预览时停止光环。Chrome 的 Radeon 610M 实测了着色器、侧栏缩放和跨图清理，禁用 WebGL 后也能以 Canvas 2D 进入桌面并播放动画。[夜巡示例](../games/official/trpg-simulator/web/tabletop/modules/night-watch/main.js)
 
 以下脚本宏在当前视窗中心画一圈渐隐的光。`animate` 支持数字、RGB 颜色、缓动、延迟启动和每帧回调。动画完成时返回 `true`，同名替换、手动终止或切换场景时返回 `false`。系统开启减少动态效果时直接写入终值。[本地实现](../games/official/trpg-simulator/web/tabletop/animation.js) · [CanvasAnimation 接口](https://foundryvtt.com/api/v14/classes/foundry.canvas.animation.CanvasAnimation.html)
 
@@ -656,10 +656,10 @@ try {
 2. 用区域工具画出河面。再次打开场景配置，展开「特效强度、范围与时长」，在「沙盘水面区域」选择该区域。水面可以有多个形状和镂空。岸边的灯光会在覆盖的水面上产生倒影。不选水面也能使用沙盘光影。
 3. 在「遭遇 → 场景任务 → 编排任务」中给阶段选择「完成演出 → 铃光 · 两短一长」，把「完成后场景特效」设为「等距沙盘 · 晨光」。需要停雨时同时将天气切到晴朗。任务完成后保存场景状态，读档不会重播铃光。
 
-**剧本模块**在 `linsheSceneEffects` 钩子中设置 `style.isometric`。下面的示例从公开灯光读取状态，打开信号灯后让水面倒流，在完成 `listen` 阶段时播放铃光。
+**剧本模块**在 `neighborlySceneEffects` 钩子中设置 `style.isometric`。下面的示例从公开灯光读取状态，打开信号灯后让水面倒流，在完成 `listen` 阶段时播放铃光。
 
 ```js
-Hooks.on('linsheSceneEffects', (scene, style) => {
+Hooks.on('neighborlySceneEffects', (scene, style) => {
   if (scene.id !== 'wharf') return;
   const lit = Number(scene.lights.get('pierLamp')?.hidden === false);
   style.isometric = {
@@ -710,24 +710,24 @@ Hooks.on('linsheSceneEffects', (scene, style) => {
 **模块接入**。`canvas.sceneEffects` 使用地图坐标，在迷雾、文字和棋子下绘制。以下示例为指定场景启用行动反馈，在已有公开光源点亮时柔化它的亮度，并在本地守秘人完成选择后让光源周围短暂聚光。
 
 ```js
-Hooks.on('linsheSceneEffects', (scene, style) => {
+Hooks.on('neighborlySceneEffects', (scene, style) => {
   if (scene.id === 'wharf') Object.assign(style, { enabled: true, color: '#84dcff' });
 });
-Hooks.on('linsheDrawBackdrop', (ctx, scene, seconds) => {
+Hooks.on('neighborlyDrawBackdrop', (ctx, scene, seconds) => {
   if (scene.id !== 'wharf' || canvas.sceneEffects.muted) return;
   const pulse = seconds == null ? 0 : .06 * Math.sin(seconds * 2);
   canvas.sceneEffects.light('pierLamp', .72 + pulse);
 });
-Hooks.on('linsheQuestChoice', scene => {
+Hooks.on('neighborlyQuestChoice', scene => {
   if (scene !== canvas.scene || scene.id !== 'wharf') return;
   const lamp = scene.lights.get('pierLamp');
   if (lamp && !lamp.hidden) canvas.sceneEffects.play('focus', lamp, { duration: 1250 });
 });
 ```
 
-`linsheSceneEffects` 在场景同步时读取已保存状态，可用 `style.sceneryRegions` 指定只在区域编辑时描边的区域 ID 集合。`light(id, strength)` 需要场景开启 `flags.linshe.animateBackdrop`，在背景钩子内逐帧调用，仅覆盖环境灯本帧的视觉亮度（0–1），保留墙体裁剪和视野判定。`play(kind, point, options)` 支持 `step`、`reveal`、`echo`、`focus`、`bell`，可指定 `color`（六位十六进制颜色）、`strength`（0–1 倍）、`radius`（0.5–8 格）、`duration`（200–4000 毫秒）。每个桌面至多同时保留 12 个短效果，切图、标签页隐藏、视野预览或减少动态效果时清理。请在提交成功后触发，避免在每帧或读档回调里重复播放。
+`neighborlySceneEffects` 在场景同步时读取已保存状态，可用 `style.sceneryRegions` 指定只在区域编辑时描边的区域 ID 集合。`light(id, strength)` 需要场景开启 `flags.linshe.animateBackdrop`，在背景钩子内逐帧调用，仅覆盖环境灯本帧的视觉亮度（0–1），保留墙体裁剪和视野判定。`play(kind, point, options)` 支持 `step`、`reveal`、`echo`、`focus`、`bell`，可指定 `color`（六位十六进制颜色）、`strength`（0–1 倍）、`radius`（0.5–8 格）、`duration`（200–4000 毫秒）。每个桌面至多同时保留 12 个短效果，切图、标签页隐藏、视野预览或减少动态效果时清理。请在提交成功后触发，避免在每帧或读档回调里重复播放。
 
-章节转场的 `linsheSceneTransitionStart(scene, mode, curtain)` 提供现有幕布节点，附加元素会随跳过或转场结束一起移除。参考[回声站的调查反馈](../games/official/trpg-simulator/web/tabletop/modules/echo-station/station-effects.js)与[终幕](../games/official/trpg-simulator/web/tabletop/modules/echo-station/finale.js)。
+章节转场的 `neighborlySceneTransitionStart(scene, mode, curtain)` 提供现有幕布节点，附加元素会随跳过或转场结束一起移除。参考[回声站的调查反馈](../games/official/trpg-simulator/web/tabletop/modules/echo-station/station-effects.js)与[终幕](../games/official/trpg-simulator/web/tabletop/modules/echo-station/finale.js)。
 
 ### 单次特效时间线
 
@@ -776,7 +776,7 @@ await canvas.animatePan({ x: lamp.x, y: lamp.y, scale: 1, duration: 550 });
 const lit = canvas.effects.testInsideLight({ x: 450, y: 400 });
 ```
 
-动画只改变当前窗口，持久化由 Scene 更新负责。通过 `canvas.lighting`、`canvas.effects.lightSources`、`darknessSources`、`visionSources` 和 `lightingRefresh` 检查光源。光源命中和负光源命中分别查询。邻舍扩展 `canvas.focusPoint(point, options)` 支持定位波纹。设置场景标志 `linshe.animateBackdrop` 后，模块可监听 `linsheDrawAtmosphere(ctx, scene, seconds)`，在迷雾和标注下方绘制。时间为 null 时应绘制静止画面。该钩子每帧运行，避免向存档写入数据。
+动画只改变当前窗口，持久化由 Scene 更新负责。通过 `canvas.lighting`、`canvas.effects.lightSources`、`darknessSources`、`visionSources` 和 `lightingRefresh` 检查光源。光源命中和负光源命中分别查询。邻舍扩展 `canvas.focusPoint(point, options)` 支持定位波纹。设置场景标志 `linshe.animateBackdrop` 后，模块可监听 `neighborlyDrawAtmosphere(ctx, scene, seconds)`，在迷雾和标注下方绘制。时间为 null 时应绘制静止画面。该钩子每帧运行，避免向存档写入数据。
 
 目前以 Canvas 2D 实现平面遮光、颜色叠加和渐变。依赖原生 WebGL 着色器、完整检测模式、多楼层光传播或自定义光源类的包需要另行验证。天气动画与镜头按各窗口本地时间渲染。
 
@@ -793,9 +793,9 @@ const lit = canvas.effects.testInsideLight({ x: 450, y: 400 });
 
 ### 章节与动态背景
 
-邻舍扩展字段 `flags.linshe.transition` 的 0、1、2 分别表示淡入、章节标题和直接切换。`flags.linshe.caption` 是公开副标题。模块可以调用 `await canvas.playTransition(canvas.scene, { mode: 1 })` 在本窗口重播标题，正常结束返回 true，取消或跳过返回 false。可监听 `linsheSceneTransitionStart(scene, mode)` 和 `linsheSceneTransitionEnd(scene, completed)`。过场不会延迟场景激活或数据库写入。
+邻舍扩展字段 `flags.linshe.transition` 的 0、1、2 分别表示淡入、章节标题和直接切换。`flags.linshe.caption` 是公开副标题。模块可以调用 `await canvas.playTransition(canvas.scene, { mode: 1 })` 在本窗口重播标题，正常结束返回 true，取消或跳过返回 false。可监听 `neighborlySceneTransitionStart(scene, mode)` 和 `neighborlySceneTransitionEnd(scene, completed)`。过场不会延迟场景激活或数据库写入。
 
-场景启用 `flags.linshe.animateBackdrop` 后，`linsheDrawBackdrop(ctx, scene, seconds)` 在背景图之后、贴图与灯光之前绘制。与光照后的 `linsheDrawAtmosphere` 一样，使用地图坐标，时间为 null 时应绘制静态版本。参考 [第十三站台](../games/official/trpg-simulator/web/tabletop/modules/echo-station/coast.js)。站台画面依赖内置回声站模块，禁用后仍可从「场景」中激活候车厅。
+场景启用 `flags.linshe.animateBackdrop` 后，`neighborlyDrawBackdrop(ctx, scene, seconds)` 在背景图之后、贴图与灯光之前绘制。与光照后的 `neighborlyDrawAtmosphere` 一样，使用地图坐标，时间为 null 时应绘制静态版本。参考 [第十三站台](../games/official/trpg-simulator/web/tabletop/modules/echo-station/coast.js)。站台画面依赖内置回声站模块，禁用后仍可从「场景」中激活候车厅。
 
 ### 模块飘字
 

@@ -62,7 +62,7 @@ export async function withGithubRepository(repoUrl, { parent = tmpdir(), storeLi
   const root = path.resolve(parent);
   async function attempt(proxy) {
     signal?.throwIfAborted();
-    const dir = fs.mkdtempSync(path.join(root, 'linshe-git-'));
+    const dir = fs.mkdtempSync(path.join(root, 'neighborly-git-'));
     const repository = path.join(dir, 'repository');
     try {
       await shallowClone(run, repoUrl + '.git', repository, proxy, storeLimit, signal);

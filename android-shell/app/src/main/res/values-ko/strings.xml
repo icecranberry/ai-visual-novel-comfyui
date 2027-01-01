@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="app_title">Neighborly.EXE</string>
     <string name="setup_hint">LAN 또는 터널 주소를 입력하세요. HTTPS 터널은 https:// 로 시작하세요.</string>
     <string name="section_server">서버 주소</string>
     <string name="swipe_hint">위로 밀어 열기</string>
     <string name="url_empty_hint">먼저 서버 주소를 입력하세요.</string>
-    <string name="exit_confirm">Linshe Global을 종료할까요?</string>
+    <string name="exit_confirm">Neighborly.EXE를 종료할까요?</string>
     <string name="exit">종료</string>
     <string name="change_url">주소 변경</string>
     <string name="cancel">취소</string>
@@ -15,10 +16,10 @@
     <string name="notify_group">그룹 메시지</string>
     <string name="notify_mailbox">답장</string>
     <string name="notify_events">이벤트 소식</string>
-    <string name="notify_system_hint">시스템 설정에서 Linshe Global 알림을 열어 종류별로 언제든지 켜거나 끌 수 있어요.</string>
+    <string name="notify_system_hint">시스템 설정에서 Neighborly.EXE 알림을 열어 종류별로 언제든지 켜거나 끌 수 있어요.</string>
     <string name="hide_service_notify">상시 연결 알림 숨기기 →</string>
     <string name="battery_callout_title">잠금 화면에서도 알림 받기</string>
-    <string name="battery_callout_text">시스템 설정에서 Linshe Global의 백그라운드 실행을 제한 없이 허용하세요. 자동 시작 옵션이 있으면 켜 주세요.</string>
+    <string name="battery_callout_text">시스템 설정에서 Neighborly.EXE의 백그라운드 실행을 제한 없이 허용하세요. 자동 시작 옵션이 있으면 켜 주세요.</string>
     <string name="battery_go">앱 설정 열기 →</string>
     <string name="service_channel">백그라운드 연결</string>
     <string name="service_description">알림 연결을 유지해요. 이 알림을 숨겨도 다른 알림은 계속 받을 수 있어요.</string>
@@ -28,7 +29,7 @@
     <string name="group_description">그룹 메시지 및 새 그룹 생성</string>
     <string name="mailbox_description">새 답장 도착</string>
     <string name="events_description">이벤트 발생 및 진행 상황</string>
-    <string name="service_running">Linshe Global 알림 서비스 실행 중</string>
+    <string name="service_running">Neighborly.EXE 알림 서비스 실행 중</string>
     <string name="new_message">새 메시지</string>
     <string name="message_received">메시지가 도착했어요.</string>
     <string name="new_post">새 게시물</string>
@@ -47,7 +48,7 @@
     <string name="new_event">새 이벤트 발생</string>
     <string name="event_end">이벤트 종료</string>
     <string name="event_expired">이벤트 만료</string>
-    <string name="album_saved">Linshe Global 앨범에 저장했어요.</string>
+    <string name="album_saved">Neighborly.EXE 앨범에 저장했어요.</string>
     <string name="save_error">이미지를 저장하지 못했어요</string>
     <string name="save_reason">저장 실패: %1$s</string>
     <string name="album_denied">이미지를 저장하지 못했어요. 시스템 설정에서 사진 접근을 허용한 뒤 다시 시도하세요.</string>

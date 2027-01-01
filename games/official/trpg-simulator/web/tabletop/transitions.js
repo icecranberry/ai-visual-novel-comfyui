@@ -23,13 +23,13 @@ export function trackMapWindows() {
     if (event.propertyName === 'opacity' && !event.pseudoElement &&
         event.target.matches('#sidebar, #tools, #directories, #companions')) track(event);
   });
-  return () => moving.size > 0 || game.linshe.tableCovered || !!document.querySelector('dialog:modal');
+  return () => moving.size > 0 || game.neighborly.tableCovered || !!document.querySelector('dialog:modal');
 }
 
 // Reuse the live control and its focus. Replace only our own cue if a second
 // change arrives while the previous card is still settling.
 export function revealChange(node, from = 'translateY(12px) rotate(-1deg)') {
-  const move = game.linshe.mapPlay && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const move = game.neighborly.mapPlay && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   node.getAnimations().find(animation => animation.id === 'folio-change')?.cancel();
   node.animate([
     { opacity: 0, transform: move ? from : 'none' },
@@ -78,7 +78,7 @@ export function sceneCurtain(map) {
         document.removeEventListener('keydown', key);
         document.removeEventListener('visibilitychange', skip);
         resolve(completed);
-        Hooks.callAll('linsheSceneTransitionEnd', scene, completed);
+        Hooks.callAll('neighborlySceneTransitionEnd', scene, completed);
       };
       const skip = () => finish();
       const key = event => { if (event.key === 'Escape') skip(); };
@@ -89,7 +89,7 @@ export function sceneCurtain(map) {
       }
       document.addEventListener('visibilitychange', skip);
       animation.onfinish = () => finish(true);
-      Hooks.callAll('linsheSceneTransitionStart', scene, mode, curtain);
+      Hooks.callAll('neighborlySceneTransitionStart', scene, mode, curtain);
     });
   };
 }

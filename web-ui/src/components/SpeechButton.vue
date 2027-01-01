@@ -1,6 +1,6 @@
 <template>
   <div v-if="speechEnabled" class="speech-control" :class="{ 'is-active': waiting || isPlaying, 'speech-dialogue': appearance === 'dialogue' }" @click.stop @pointerdown.stop @pointerup.stop>
-    <component :is="appearance === 'dialogue' ? 'div' : LinsheButton" :class="{ 'speech-dialogue-action': appearance === 'dialogue' }" :role="appearance === 'dialogue' ? 'button' : undefined" :tabindex="appearance === 'dialogue' ? 0 : undefined" @keydown="onKeydown" variant="icon" tone="paper" size="md" :hover-motion="false" :touch-target="touchTarget" :title="label" :aria-label="label" @click="waiting ? cancel() : play()">
+    <component :is="appearance === 'dialogue' ? 'div' : NeighborlyButton" :class="{ 'speech-dialogue-action': appearance === 'dialogue' }" :role="appearance === 'dialogue' ? 'button' : undefined" :tabindex="appearance === 'dialogue' ? 0 : undefined" @keydown="onKeydown" variant="icon" tone="paper" size="md" :hover-motion="false" :touch-target="touchTarget" :title="label" :aria-label="label" @click="waiting ? cancel() : play()">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <template v-if="waiting">
           <circle class="speech-spinner" cx="12" cy="12" r="9" stroke-dasharray="42 15" />
@@ -19,7 +19,7 @@
 </template>
 <script setup>
 import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
-import LinsheButton from './ui/LinsheButton.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 import { ttsApi } from '../api/tts.js'
 import { speechEnabled, speechJobs, messageSpeech, speechQueue, waitSpeech } from '../stores/speech.js'
 import { createSpeechTask } from '../utils/speechTask.js'

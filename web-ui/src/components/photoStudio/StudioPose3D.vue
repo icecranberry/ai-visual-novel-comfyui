@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal
+  <neighborly-modal
     :model-value="modelValue"
     title="3D 摄影棚"
     variant="film"
@@ -93,7 +93,7 @@
           <div class="joint-controls" :aria-label="$ui(jointNames[activeJoint])" role="group">
             <label v-for="(field, index) in adjustments" :key="field.label" class="joint-field">
               <span>{{ $ui(field.label) }}</span>
-              <linshe-slider
+              <neighborly-slider
                 variant="film" :aria-label="$ui(jointNames[activeJoint]) + ' · ' + $ui(field.label)"
                 :model-value="field.value" :min="field.min" :max="field.max" :step="1"
                 :disabled="!canEdit || field.disabled" @update:model-value="studio?.adjustJoint(index, $event)"
@@ -181,16 +181,16 @@
         <studio-button variant="primary" :disabled="!canApply" @click="apply">用于本次拍摄</studio-button>
       </div>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { capturePose3D } from '../photo-studio/pose3d/export.js'
 import { createPoseStudio } from '../photo-studio/pose3d/scene.js'
-import LinsheModal from '../ui/LinsheModal.vue'
+import NeighborlyModal from '../ui/NeighborlyModal.vue'
 import { studioStatus } from '../../i18n/studio.js'
-import LinsheSlider from '../ui/LinsheSlider.vue'
+import NeighborlySlider from '../ui/NeighborlySlider.vue'
 import StudioButton from './StudioButton.vue'
 import StudioInput from './StudioInput.vue'
 

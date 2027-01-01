@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal :visible="visible" :title="title || '编辑提示词并重生成'" wide :close-disabled="busy" :z-index="12000" @close="close" panel-class="asset-prompt-modal" body-class="modal-form-body">
+  <neighborly-modal :visible="visible" :title="title || '编辑提示词并重生成'" wide :close-disabled="busy" :z-index="12000" @close="close" panel-class="asset-prompt-modal" body-class="modal-form-body">
     <template #title>
       <div class="modal-heading-content">
             <span class="tpd-title">{{ title || '编辑提示词并重生成' }}</span>
@@ -17,7 +17,7 @@
               新提示词（留空 = 沿用上面的当前提示词重新生成）
               <span class="tpd-hint">留空重试常用于换随机种子；改动后完全按新提示词出图并覆盖替换</span>
             </div>
-            <linshe-input
+            <neighborly-input
               v-model="draft"
               type="textarea"
               :rows="6"
@@ -29,7 +29,7 @@
           <div class="tpd-error" v-if="error">{{ error }}</div>
           <div class="tpd-field">
             <div class="tpd-label">按要求重写提示词</div>
-            <linshe-input
+            <neighborly-input
               v-model="requirement"
               type="textarea"
               :rows="3"
@@ -37,32 +37,32 @@
               placeholder="例如：把屋檐改成青色，加一串小灯笼"
             />
             <div class="tpd-rewrite">
-              <linshe-button
+              <neighborly-button
                 variant="secondary"
                 size="sm"
                 :loading="rewriting"
                 @click="rewritePrompt"
-              >按上面要求改写提示词</linshe-button>
+              >按上面要求改写提示词</neighborly-button>
               <span class="tpd-hint">结果填入新提示词，可继续修改后再重生成图片</span>
             </div>
           </div>
 
     <template #footer>
-            <linshe-button variant="ghost" size="sm" @click="close">取消</linshe-button>
-            <linshe-button variant="primary" size="sm" :loading="busy" @click="regen">
+            <neighborly-button variant="ghost" size="sm" @click="close">取消</neighborly-button>
+            <neighborly-button variant="primary" size="sm" :loading="busy" @click="regen">
               {{ draft.trim() ? '按新提示词重生成并覆盖' : '按当前提示词重生成' }}
-            </linshe-button>
+            </neighborly-button>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
-import LinsheModal from '../ui/LinsheModal.vue'
+import NeighborlyModal from '../ui/NeighborlyModal.vue'
 
 import { ref, watch } from 'vue'
 import * as api from '../../api/index.js'
-import LinsheButton from '../ui/LinsheButton.vue'
-import LinsheInput from '../ui/LinsheInput.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
+import NeighborlyInput from '../ui/NeighborlyInput.vue'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -164,5 +164,5 @@ async function regen() {
 
 .tpd-fade-enter-active, .tpd-fade-leave-active { transition: opacity 0.2s ease; }
 .tpd-fade-enter-from, .tpd-fade-leave-to { opacity: 0; }
-:global(.linshe-modal.asset-prompt-modal) { width: min(540px, 96vw); }
+:global(.neighborly-modal.asset-prompt-modal) { width: min(540px, 96vw); }
 </style>

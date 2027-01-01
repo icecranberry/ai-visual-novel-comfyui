@@ -61,7 +61,7 @@ async function requestTrpgGeneration(subPath, body, signal) {
   // Vite keeps waiting for upstream headers after a browser abort. Connect
   // directly in development so the server can cancel generation promptly.
   const url = new URL('/api/games' + base + path, location.origin)
-  url.port = String(import.meta.env.LINSHE_AGENT_PORT)
+  url.port = String(import.meta.env.NEIGHBORLY_AGENT_PORT)
   const response = await fetch(url, {
     method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' }, signal,
   })
@@ -431,7 +431,7 @@ onMounted(async () => {
     window.screen.orientation?.addEventListener('change', syncGameInsets, { signal: abort.signal })
   }
   window.addEventListener('image-overwritten', refreshGamePicture)
-  import.meta.hot?.on('linshe:game-reload', refreshGameFrame)
+  import.meta.hot?.on('neighborly:game-reload', refreshGameFrame)
   await loadGame()
   if (!abort.signal.aborted && (!error.value || devQuery)) connectGameEvents()
 })
@@ -441,7 +441,7 @@ onBeforeUnmount(() => {
   if (hasPictureEdits()) stopUnifiedStream()
   window.removeEventListener('message', receive)
   window.removeEventListener('image-overwritten', refreshGamePicture)
-  import.meta.hot?.off('linshe:game-reload', refreshGameFrame)
+  import.meta.hot?.off('neighborly:game-reload', refreshGameFrame)
   abort.abort()
   events?.close()
   clearTimeout(eventRetry)

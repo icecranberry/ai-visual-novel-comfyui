@@ -1,7 +1,7 @@
 // CoC7 owns the optional initiative check, HP caps, armor and conditions.
 export const resolving = new WeakSet();
 export function usesCoC7() {
-  return game.system.id === 'CoC7' && !game.linshe.safeMode && !game.linshe.campaign;
+  return game.system.id === 'CoC7' && !game.neighborly.safeMode && !game.neighborly.campaign;
 }
 export async function initiative(actor,entry) {
   const value = await actor.rollInitiative(Boolean(entry.getFlag?.('CoC7','hasGun')), { hidden:entry.hidden });

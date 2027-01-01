@@ -50,7 +50,7 @@ export class InspectionAssets {
     try {
       // connect-src is intentionally 'none' in the official game sandbox.
       // The host validates local image paths and enforces a streamed byte cap.
-      const load = globalThis.LinSheGameSDK?.catalogPrints?.artwork
+      const load = globalThis.NeighborlyGameSDK?.catalogPrints?.artwork
       if (!load) return null
       const blob = await load(url, { signal: entry.controller.signal, maxBytes: limit })
       return !entry.controller.signal.aborted && blob instanceof Blob && blob.size <= limit ? blob : null

@@ -267,7 +267,7 @@ if (approvals.length && !modError && !mods.view().safeMode) {
 }
 const codeTickets = process.argv.slice(2).filter(arg => arg.startsWith('--mod-code=')).map(arg => arg.slice(11));
 const localProfile = process.argv.slice(2).find(arg => arg.startsWith('--mod-profile='))?.slice(14)
-  || process.env.LINSHE_MOD_PROFILE;
+  || process.env.NEIGHBORLY_MOD_PROFILE || process.env.LINSHE_MOD_PROFILE;
 if (!modError && !mods.view().safeMode) {
   try {
     const { createCodeHost } = await import('./src/mods/codeHost.js');

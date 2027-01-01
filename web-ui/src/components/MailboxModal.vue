@@ -16,9 +16,9 @@
               </div>
             </div>
             <div class="header-actions">
-              <linshe-button v-if="activeLetter" class="mailbox-back" variant="link" size="sm" @click="backToLetters">{{ $msg('common.back') }}</linshe-button>
-              <linshe-button v-if="!writing" variant="primary" @click="startWrite">开始写一封信</linshe-button>
-              <linshe-button variant="icon" @click="close" title="关闭">&times;</linshe-button>
+              <neighborly-button v-if="activeLetter" class="mailbox-back" variant="link" size="sm" @click="backToLetters">{{ $msg('common.back') }}</neighborly-button>
+              <neighborly-button v-if="!writing" variant="primary" @click="startWrite">开始写一封信</neighborly-button>
+              <neighborly-button variant="icon" @click="close" title="关闭">&times;</neighborly-button>
             </div>
           </div>
 
@@ -33,7 +33,7 @@
                 </svg>
                 <p class="sidebar-empty-title">还没有任何通信</p>
                 <p class="sidebar-empty-hint">写下第一封信吧</p>
-                <linshe-button variant="primary" @click="startWrite">开始写信</linshe-button>
+                <neighborly-button variant="primary" @click="startWrite">开始写信</neighborly-button>
               </div>
 
               <div v-if="store.loading && store.letters.length === 0" class="loading-state">
@@ -112,7 +112,7 @@
                         <div class="detail-header-meta" :class="statusTimeClass(activeLetter)">{{ statusTimeText(activeLetter) }}</div>
                       </div>
                     </div>
-                    <linshe-button variant="danger" @click="onDeleteLetter(activeLetter.id)">删除信件</linshe-button>
+                    <neighborly-button variant="danger" @click="onDeleteLetter(activeLetter.id)">删除信件</neighborly-button>
                   </div>
 
                   <!-- Reading card -->
@@ -170,7 +170,7 @@
               <div class="char-picker-dialog" role="dialog" aria-modal="true" aria-label="选择收信人">
                 <div class="char-picker-header">
                   <span>选择收信人</span>
-                  <linshe-button variant="icon" aria-label="关闭" @click="showCharPicker = false">&times;</linshe-button>
+                  <neighborly-button variant="icon" aria-label="关闭" @click="showCharPicker = false">&times;</neighborly-button>
                 </div>
                 <div class="char-grid">
                   <div
@@ -217,7 +217,7 @@ import LetterViewer from './LetterViewer.vue'
 import { emitLetterReopened } from '../utils/characterReactionProducers.js'
 import LetterWrite from './LetterWrite.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
-import LinsheButton from './ui/LinsheButton.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },

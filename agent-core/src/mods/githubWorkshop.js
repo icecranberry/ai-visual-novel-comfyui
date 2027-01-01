@@ -111,7 +111,7 @@ async function readPackage(git, meta, commit) {
 export function createGithubWorkshop({ fetchImpl = fetch, settings = () => ({}), resolveProxy, stagingRoot = defaultStage, now = Date.now } = {}) {
   const cache = new Map(), pending = new Map();
   async function request(url, limit, { api = false, optional = false, signal } = {}) {
-    const headers = { 'User-Agent': 'Linshe-Mods', Accept: api ? 'application/vnd.github+json' : '*/*' };
+    const headers = { 'User-Agent': 'Neighborly-Mods', Accept: api ? 'application/vnd.github+json' : '*/*' };
     const { token, mirrorPrefix } = settings();
     if (api && new URL(url).origin === apiRoot && token) headers.Authorization = 'Bearer ' + token;
     if (mirrorPrefix && url.startsWith(rawRoot + '/')) {

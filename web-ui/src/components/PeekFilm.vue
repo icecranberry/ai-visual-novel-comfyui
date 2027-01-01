@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal :visible="visible" variant="peek" :title="label || $ui('瞄一眼')" :transition-ms="300"
+  <neighborly-modal :visible="visible" variant="peek" :title="label || $ui('瞄一眼')" :transition-ms="300"
     :suspended="suspended" :z-index="zIndex" @close="emit('close')">
     <div class="peek-film" :style="{ '--peek-ratio': ratio }">
       <div class="pk-film-edge" aria-hidden="true"></div>
@@ -22,7 +22,7 @@
         <div v-else-if="empty || error || failed" class="pk-err" role="status">
           <p v-if="!empty">{{ failed ? '照片加载失败' : '生成失败' }}</p>
           <span v-if="empty || (error && error !== $ui(failed ? '照片加载失败' : '生成失败'))">{{ empty || error }}</span>
-          <linshe-button v-if="!empty" variant="secondary" @click="emit('retry')">重试</linshe-button>
+          <neighborly-button v-if="!empty" variant="secondary" @click="emit('retry')">重试</neighborly-button>
         </div>
         <div v-else-if="image" class="pk-shutter-stage" :class="{ 'pk-shutter-fire': ready }"
           role="button" tabindex="0" aria-label="放大照片" @click="emit('open-image')"
@@ -56,24 +56,24 @@
         </div>
         <div class="pk-actions">
           <slot name="actions" />
-          <linshe-button v-if="image && !loading && !failed" variant="secondary" size="sm"
+          <neighborly-button v-if="image && !loading && !failed" variant="secondary" size="sm"
             aria-label="再拍一张" title="再拍一张" :disabled="busy" @click="emit('retake')">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="23,4 23,10 17,10" />
               <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
             </svg>
             <span class="pk-retake-label">{{ busy ? '拍摄中...' : '再拍一张' }}</span>
-          </linshe-button>
+          </neighborly-button>
         </div>
       </div>
     </div>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheModal from './ui/LinsheModal.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
 import { useSettingsStore } from '../stores/settings.js'
 
 const props = defineProps({

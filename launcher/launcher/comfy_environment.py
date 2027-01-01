@@ -106,7 +106,11 @@ def _url(endpoint):
 
 def import_file():
     local = os.environ.get("LOCALAPPDATA")
-    return Path(local, "Linshe", "comfyui.json") if local else None
+    if not local:
+        return None
+    current = Path(local, "Neighborly", "comfyui.json")
+    legacy = Path(local, "Linshe", "comfyui.json")
+    return legacy if not current.exists() and legacy.exists() else current
 
 
 def import_stamp():

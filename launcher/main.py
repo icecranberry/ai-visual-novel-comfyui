@@ -1,5 +1,5 @@
 """
-Linshe Global 启动器入口。
+Neighborly.EXE 启动器入口。
 """
 import sys
 import os
@@ -16,6 +16,7 @@ from PySide6.QtGui import QIcon, QFontDatabase, QFont
 from PySide6.QtCore import QTimer
 from launcher.app import MainWindow, _exe_dir
 from launcher.single_instance import SingleInstance
+from launcher.languages import APP_TITLE
 
 
 # ==================================================================
@@ -63,8 +64,8 @@ class _FontStyle(QProxyStyle):
 
 def main():
     app = QApplication(sys.argv)
-    app.setApplicationName("Linshe Global")
-    app.setApplicationDisplayName("Linshe Global")
+    app.setApplicationName("Neighborly.EXE")
+    app.setApplicationDisplayName(APP_TITLE)
     instance = SingleInstance(_exe_dir())
     try:
         if not instance.acquire():

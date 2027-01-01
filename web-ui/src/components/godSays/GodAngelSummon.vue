@@ -36,7 +36,7 @@
       </div>
       <CollapseTransition :show="customOpen">
         <div :id="customId" class="summon-custom">
-          <LinsheInput ref="customInput" v-model="customText" type="textarea" :rows="3" :disabled="busy" maxlength="800" aria-label="自定义天使要求" placeholder="写下你的要求：性格、说话方式、外观细节……" />
+          <NeighborlyInput ref="customInput" v-model="customText" type="textarea" :rows="3" :disabled="busy" maxlength="800" aria-label="自定义天使要求" placeholder="写下你的要求：性格、说话方式、外观细节……" />
           <div class="summon-custom-count">{{ customText.length }} / 800</div>
         </div>
       </CollapseTransition>
@@ -58,7 +58,7 @@ import { vScanForeground } from '../../composables/scanSnapshot.js'
 import { computed, ref, watch, nextTick, useId, onBeforeUnmount } from 'vue'
 import { useCatalogTerms } from '../../i18n/catalogs.js'
 import GodSacredButton from './GodSacredButton.vue'
-import LinsheInput from '../ui/LinsheInput.vue'
+import NeighborlyInput from '../ui/NeighborlyInput.vue'
 import CollapseTransition from '../CollapseTransition.vue'
 import AngelEmblem from './AngelEmblem.vue'
 

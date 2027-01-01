@@ -26,7 +26,7 @@
 <script setup>
 import { nextTick, onMounted, ref, watch } from 'vue'
 
-defineOptions({ name: 'LinsheAutoTextarea' })
+defineOptions({ name: 'NeighborlyAutoTextarea' })
 
 const props = defineProps({
   modelValue: { type: String, default: '' },
@@ -113,7 +113,7 @@ defineExpose({
 </script>
 
 <style scoped>
-/* 独立自动增高文本域：与 LinsheInput 共用平面轮廓，支持折叠与精确光标控制 */
+/* 独立自动增高文本域：与 NeighborlyInput 共用平面轮廓，支持折叠与精确光标控制 */
 .ls-auto-textarea { position: relative; width: 100%; }
 
 .ls-auto-textarea__field {

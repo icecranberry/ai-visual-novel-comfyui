@@ -314,7 +314,7 @@
   "当前请求没有角色标签来源；标签筛选按空标签集合处理，不猜测 ST 标签": "Keine Figuren-Tags verfügbar. Gefiltert wird mit leerer Menge, ohne ST-Tags zu erraten.",
   "条目 {0} 格式错误": "Ungültiges Format bei Eintrag {0}",
   "条目 UID 重复：{0}": "Doppelte Eintrags-UID: {0}",
-  "{0}: 自动化 ID 已保留；ST Quick Reply 脚本不在邻舍执行": "{0}: Automatisierungs-ID behalten. Linshe führt keine ST-Quick-Reply-Skripte aus.",
+  "{0}: 自动化 ID 已保留；ST Quick Reply 脚本不在邻舍执行": "{0}: Automatisierungs-ID behalten. Neighborly führt keine ST-Quick-Reply-Skripte aus.",
   "{0}: Outlet 名称为空，不会自动注入": "{0}: Ein Outlet ohne Namen wird nicht eingefügt.",
   "全局变量宏 {0} 依赖 ST 用户变量，已原样保留": "Makro {0} benötigt ST-Nutzervariablen und bleibt unverändert.",
   "未支持的宏 {0} 已原样保留": "Nicht unterstütztes Makro {0} bleibt unverändert.",

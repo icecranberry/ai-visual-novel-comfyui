@@ -91,13 +91,13 @@ class InvestigatorActor extends foundry.documents.Actor {
       : prefix + total + ' / ' + target + ' · ' + label;
     if (create) await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor: this, token }),
       flavor: displaySkill, content, flags: { linshe: { check: result } } }, { rollMode });
-    if (notify) Hooks.callAll('linsheSkillCheck', this, result, roll);
+    if (notify) Hooks.callAll('neighborlySkillCheck', this, result, roll);
     return { ...result, roll, content };
   }
 }
 
 Hooks.once('init', () => {
-  if (game.linshe?.campaign) {
+  if (game.neighborly?.campaign) {
     game.settings.register('linshe', 'storyAtmosphere', {
       name: '战术地图跟随公开叙事的天气和光色', scope: 'user', type: Boolean, default: true, config: true,
     });

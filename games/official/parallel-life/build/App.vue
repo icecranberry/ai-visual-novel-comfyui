@@ -17,7 +17,7 @@ import ArchiveIcon from './ArchiveIcon.vue'
 const spoolArt = './assets/ui/archive-spool.webp'
 const emptyAllocation = () => Object.fromEntries(Object.keys(STATS).map(key => [key, 0]))
 const achievementById = new Map(ACHIEVEMENTS.map(a => [a.id, a]))
-const sdk = window.LinSheGameSDK,
+const sdk = window.NeighborlyGameSDK,
   audio = createShrineAudio()
 audio.setVolume(0.8)
 const screen = ref('lobby'),

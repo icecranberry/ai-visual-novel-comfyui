@@ -1,6 +1,6 @@
 # 邻舍.EXE 社区游戏开发指南
 
-社区游戏由独立前端和可选的单文件后端插件组成，通过 `LinSheGameSDK` 使用邻舍的角色资料、存档、LLM 和生图服务。官方跑团的规则、模组与运行机制见[游戏模块文档](game-module.md)。
+社区游戏由独立前端和可选的单文件后端插件组成，通过 `NeighborlyGameSDK` 使用邻舍的角色资料、存档、LLM 和生图服务。官方跑团的规则、模组与运行机制见[游戏模块文档](game-module.md)。
 
 - **游戏目录**。社区游戏的本地试玩包必须放在 `agent-core/data/games_community/<gameId>/`。`games/official/` 仅供随主仓库发布的官方游戏使用，禁止在此创建、开发或提交社区游戏。
 - **UI 风格**。每个游戏都必须采用符合题材和核心玩法的风格化 UI，并保持自己的视觉语言。在确定游戏主题时，必须同步规划 UI 主题，明确整体视觉风格，以及它如何体现在主要界面、控件和玩法反馈中。
@@ -69,7 +69,7 @@ agent-core/data/games_community/hello-linshe/
     <p id="status" role="status">正在连接邻舍…</p>
   </main>
   <script>
-    const sdk = window.LinSheGameSDK;
+    const sdk = window.NeighborlyGameSDK;
     const count = document.getElementById('count');
     const increment = document.getElementById('increment');
     const status = document.getElementById('status');
@@ -147,7 +147,7 @@ agent-core/data/games_community/hello-linshe/
 
 ## 3. 使用 SDK
 
-宿主会在游戏脚本之前自动注入 `window.LinSheGameSDK`。初始化时 `await sdk.ready` 并处理握手失败。LLM 和生图复用玩家在邻舍配置的服务，游戏包无需保存服务密钥。
+宿主会在游戏脚本之前自动注入 `window.NeighborlyGameSDK`。初始化时 `await sdk.ready` 并处理握手失败。LLM 和生图复用玩家在邻舍配置的服务，游戏包无需保存服务密钥。
 
 | 清单权限 | 前端 SDK | 后端插件 |
 | --- | --- | --- |

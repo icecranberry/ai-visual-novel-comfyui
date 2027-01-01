@@ -25,7 +25,7 @@
   .studio-3d-panel .pose-layout .pose-caption { justify-content: center; }
   .studio-3d-panel .pose-layout .pose-preview { padding: 6px; gap: 3px; }
   .studio-3d-panel .pose-layout .pose-preview-error { padding: 6px; gap: 6px; }
-  .studio-3d-panel.linshe-modal.modal-full.modal-film :is(.modal-header,.modal-footer) { padding: 5px 12px; }
+  .studio-3d-panel.neighborly-modal.modal-full.modal-film :is(.modal-header,.modal-footer) { padding: 5px 12px; }
   .studio-3d-panel .pose-actions { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.6fr); }
   .studio-3d-panel .pose-actions .pose-note { grid-column: 1 / -1; max-height: 3.2em; overflow: auto; }
   .studio-3d-panel .pose-actions .studio-button { min-height: 46px; height: 100%; padding: 5px 8px; }

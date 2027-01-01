@@ -13,7 +13,7 @@ const { values: args } = parseArgs({ options: {
   source:{ type:'string' }, ref:{ type:'string' }, version:{ type:'string' },
   preview:{ type:'boolean' }, prepare:{ type:'boolean' }, finish:{ type:'boolean' }, help:{ type:'boolean' },
 }})
-const source = resolve(args.source ?? process.env.LINSHE_CN_SOURCE ?? resolve(root, '../Generate-image-agent'))
+const source = resolve(args.source ?? process.env.NEIGHBORLY_CN_SOURCE ?? process.env.LINSHE_CN_SOURCE ?? resolve(root, '../Generate-image-agent'))
 const options = { cwd:root, windowsHide:true, encoding:'utf8', maxBuffer:64*1024*1024 }
 const read = file => readFileSync(resolve(root, file), 'utf8')
 const git = (...argv) => execFileSync('git', argv, { ...options, stdio:['ignore','pipe','pipe'] }).trimEnd()
@@ -35,7 +35,8 @@ function clean() {
 }
 
 function codexBinary() {
-  if (process.env.LINSHE_CODEX_BIN) return process.env.LINSHE_CODEX_BIN
+  const bin = process.env.NEIGHBORLY_CODEX_BIN || process.env.LINSHE_CODEX_BIN
+  if (bin) return bin
   const name = process.platform === 'win32' ? 'codex.exe' : 'codex'
   if (spawnSync(name, ['--version'], { ...options, stdio:'ignore' }).status === 0) return name
   // Explorer does not always inherit the PATH of the Codex desktop app.
@@ -47,11 +48,11 @@ function codexBinary() {
       if (exe) return exe
     }
   }
-  throw Error('找不到 Codex CLI。设置 LINSHE_CODEX_BIN 或在 Global 的 Codex 对话中发送「继续同步原版」。')
+  throw Error('找不到 Codex CLI。设置 NEIGHBORLY_CODEX_BIN 或在 Global 的 Codex 对话中发送「继续同步原版」。')
 }
 
 function review(commit, snapshot, host, conflicts) {
-  const dir = mkdtempSync(resolve(tmpdir(), 'linshe-i18n-'))
+  const dir = mkdtempSync(resolve(tmpdir(), 'neighborly-i18n-'))
   const result = resolve(dir, 'review.json')
   try {
     const prompt = [
@@ -80,17 +81,17 @@ function verify(commit, host) {
   const edition = read('agent-core/src/shared/globalEdition.js')
   const gradle = read('android-shell/app/build.gradle.kts')
   const identity = JSON.parse(read('package.json'))
-  ensure(identity.name === 'linshe-global' && identity.version === JSON.parse(git('show','main:package.json')).version
+  ensure(identity.name === 'neighborly-global' && identity.version === JSON.parse(git('show','main:package.json')).version
     && read('VERSION').trim() === git('show','main:VERSION')
     && /GLOBAL_REPOSITORY\s*=\s*['"]icecranberry\/linshe-global['"]/.test(edition)
-    && /GLOBAL_TITLE\s*=\s*['"]Linshe Global['"]/.test(edition)
+    && /GLOBAL_TITLE\s*=\s*['"]Neighborly\.EXE['"]/.test(edition)
     && /applicationId\s*=\s*"com\.linshe\.global"/.test(gradle)
-    && gradle.includes('LINSHE_ANDROID_KEYSTORE'), 'Global 发布标识、版本或安卓签名配置发生变化，请核对。')
+    && gradle.includes('NEIGHBORLY_ANDROID_') && gradle.includes('signingPrefix + "KEYSTORE"'), 'Global 发布标识、版本或安卓签名配置发生变化，请核对。')
   ensure(edition.match(/GAME_HOST_VERSION\s*=\s*['"]([^'"]+)['"]/)?.[1] === host, '请核对游戏接口与 GAME_HOST_VERSION，目标为 ' + host)
   ensure(marker('cn-source').commit === commit && read('.cn-source.json').replaceAll('\r\n','\n').trim() === git('show','cn-source:.cn-source.json'),
     '来源标记不匹配。')
   ensure(run(process.execPath, ['web-ui/scripts/check-locales.mjs','--strict']) === 0, '国际化检查未通过。')
-  const python = process.env.LINSHE_PYTHON || (process.platform === 'win32' ? 'python' : 'python3')
+  const python = process.env.NEIGHBORLY_PYTHON || process.env.LINSHE_PYTHON || (process.platform === 'win32' ? 'python' : 'python3')
   ensure(run(python,['-B','-X','utf8','international/tools/native-locales.py']) === 0, '启动器或安卓语言检查未通过。')
 }
 

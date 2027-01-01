@@ -460,7 +460,7 @@ export class ApplicationV2 extends EventTarget {
 }
 
 function canEditRecord(doc) {
-  if (!game.linshe.authoring || !doc.canEditSheet) return false;
+  if (!game.neighborly.authoring || !doc.canEditSheet) return false;
   // The story owns the investigator and handout data, including embedded pages.
   const record = doc.parent ?? doc;
   return record.documentName === 'Scene' || !record.getFlag('linshe', 'managed');
@@ -607,7 +607,7 @@ class ItemReader extends DocumentSheetV2 {
     if (info.length) body.append(element('small', info.join(' · ')));
     const description = system.description?.value ?? system.description ?? item.description;
     if (typeof description === 'string') {
-      const text = richText(description, { secrets: game.linshe.creating, rolls: false });
+      const text = richText(description, { secrets: game.neighborly.creating, rolls: false });
       // Resolve display labels as plain text only, never as HTML or a formula.
       const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
       const lookup = /\[\[lookup @labels\.description\.(\w+)( capitalize)?\]\]/g;

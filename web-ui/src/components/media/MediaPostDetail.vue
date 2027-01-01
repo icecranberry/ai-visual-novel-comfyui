@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal
+  <neighborly-modal
     :visible="visible"
     :suspended="zoomActive"
     :title="kind === 'feed' ? '帖子详情' : '报刊阅读'"
@@ -144,14 +144,14 @@
         />
       </div>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
 import { computed, inject } from 'vue'
 import { locale } from '../../i18n/index.js'
 import { useMediaText, mediaCount as formatNum } from '../../i18n/media.js'
-import LinsheModal from '../ui/LinsheModal.vue'
+import NeighborlyModal from '../ui/NeighborlyModal.vue'
 import MediaGameButton from './MediaGameButton.vue'
 import MediaFavoriteButton from './MediaFavoriteButton.vue'
 import { bustUrlIfOverwritten } from '../../utils/imageUrlRefresh.js'

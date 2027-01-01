@@ -60,7 +60,7 @@ export function installDiceTray(port) {
     if (!message.visible || message.blind || message.getFlag('linshe','keeperTurn')) return;
     if (message.speaker?.scene && message.speaker.scene !== canvas.scene?.id) return;
     if (!message._source.rolls?.length) return;
-    if (Hooks.call('linsheShowMessageDice', message) === false) return;
+    if (Hooks.call('neighborlyShowMessageDice', message) === false) return;
     const check = message.getFlag('linshe','check') || message.getFlag('linshe','resolution')?.check;
     const actor = message.speaker?.alias;
     // A compound message may contain a check, damage and multiple saving throws.

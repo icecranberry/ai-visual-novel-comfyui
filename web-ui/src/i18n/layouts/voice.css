@@ -1,5 +1,5 @@
 /* Let text shrink without allowing long file or voice names to size a whole grid. */
-.linshe-modal .voice-library .voice-library-grid {
+.neighborly-modal .voice-library .voice-library-grid {
   grid-template-columns: repeat(auto-fill,minmax(min(100%, 310px),1fr));
 }
 .voice-library :is(.voice-library-row,.voice-saved-row,.voice-library-heading,.voice-library-meta) { min-width: 0; }
@@ -29,5 +29,5 @@
   .voice-library .speech-maintenance > :first-child { flex: 1 1 220px; }
 }
 .voice-library .speech-maintenance > :last-child { margin-inline-start: auto; }
-.linshe-modal .voice-audio .voice-audio-times { flex-wrap: wrap; row-gap: 2px; overflow-wrap: anywhere; }
-.linshe-modal :is(.voice-manager,.voice-library,.recorder-desktop) { overflow-wrap: anywhere; }
+.neighborly-modal .voice-audio .voice-audio-times { flex-wrap: wrap; row-gap: 2px; overflow-wrap: anywhere; }
+.neighborly-modal :is(.voice-manager,.voice-library,.recorder-desktop) { overflow-wrap: anywhere; }

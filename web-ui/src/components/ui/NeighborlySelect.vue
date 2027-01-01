@@ -1,7 +1,7 @@
 <template>
   <div ref="wrapper" class="ls-select-wrapper" :class="[`ls-select--${size}`, { 'is-open': open, 'is-disabled': disabled }]">
     <div v-if="inputMode" class="ls-select-search-trigger" :class="{ 'wrap-selection': wrapSelection }">
-      <linshe-input
+      <neighborly-input
         ref="searchInput"
         v-model="searchText"
         class="ls-select-search-input"
@@ -74,15 +74,15 @@
 
 <script setup>
 import { ref, computed, inject, nextTick, onMounted, onUnmounted, watch } from 'vue'
-import LinsheInput from './LinsheInput.vue'
+import NeighborlyInput from './NeighborlyInput.vue'
 
-defineOptions({ name: 'LinsheSelect' })
+defineOptions({ name: 'NeighborlySelect' })
 
 const props = defineProps({
   modelValue: { type: [String, Number], default: '' },
   options: { type: Array, default: () => [] },
   placeholder: { type: String, default: null },
-  /** sm / md / lg，与 LinsheButton / LinsheInput 尺寸对齐 */
+  /** sm / md / lg，与 NeighborlyButton / NeighborlyInput 尺寸对齐 */
   size: { type: String, default: 'md' },
   disabled: { type: Boolean, default: false },
   searchable: { type: Boolean, default: false },
@@ -97,7 +97,7 @@ const emit = defineEmits(['update:modelValue'])
 
 const DROP_GAP = 4
 const DROP_MAX_HEIGHT = 220
-const modalLayer = inject('linsheModalLayer', null)
+const modalLayer = inject('neighborlyModalLayer', null)
 
 const wrapper = ref(null)
 const searchInput = ref(null)
@@ -322,7 +322,7 @@ defineExpose({ open: openPanel })
 
 <style scoped>
 /* ── 平面选择框 ──
-   触发器与 LinsheInput 同一皮肤（主题底色、圆角细边与单圈聚焦态），
+   触发器与 NeighborlyInput 同一皮肤（主题底色、圆角细边与单圈聚焦态），
    选项面板是轻量浮层：白底暖描边 + 珊瑚色选中态 */
 .ls-select-wrapper { position: relative; width: 100%; }
 
@@ -363,7 +363,7 @@ defineExpose({ open: openPanel })
 }
 .ls-select--md .ls-select-trigger { min-height: 36px; padding: 6px 30px 6px 12px; font-size: 13px; }
 
-/* ── 尺寸（与 LinsheButton / LinsheInput 对齐） ── */
+/* ── 尺寸（与 NeighborlyButton / NeighborlyInput 对齐） ── */
 .ls-select--sm .ls-select-trigger { min-height: 26px; padding: 3px 26px 3px 9px; font-size: 12px; border-radius: var(--radius-sm); }
 .ls-select--lg .ls-select-trigger { min-height: 42px; padding: 10px 32px 10px 14px; font-size: 14px; }
 
@@ -371,7 +371,7 @@ defineExpose({ open: openPanel })
 .ls-select-label.wrap-selection { white-space: normal; overflow-wrap: anywhere; line-height: 1.4; }
 .ls-select-label.placeholder { color: var(--text-secondary); }
 
-/* ── 悬停：边框加深一点（同 LinsheInput） ── */
+/* ── 悬停：边框加深一点（同 NeighborlyInput） ── */
 .ls-select-trigger:hover { border-color: var(--border-strong); }
 
 /* ── 展开 / 聚焦：单圈主题色边框，无外圈与光晕 ── */
@@ -394,7 +394,7 @@ defineExpose({ open: openPanel })
 .ls-select--lg .ls-select-chevron { right: 12px; }
 .ls-select-chevron.open { transform: translateY(-50%) rotate(180deg); color: var(--accent); }
 
-/* ── 禁用：同 LinsheInput ── */
+/* ── 禁用：同 NeighborlyInput ── */
 .ls-select-wrapper.is-disabled .ls-select-trigger {
   background: var(--bg-tertiary);
   border-color: var(--border);

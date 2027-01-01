@@ -1,6 +1,6 @@
 <template>
   <component
-    :is="preview ? MediaGameButton : LinsheButton"
+    :is="preview ? MediaGameButton : NeighborlyButton"
     :variant="preview ? 'favorite' : 'chip'"
     size="sm"
     :aria-pressed="saved"
@@ -27,7 +27,7 @@
 import { computed, inject } from 'vue'
 import { useNewspaperStore } from '../../stores/newspaper.js'
 import MediaGameButton from './MediaGameButton.vue'
-import LinsheButton from '../ui/LinsheButton.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
 
 const props = defineProps({
   paper: { type: Object, required: true },

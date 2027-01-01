@@ -4,12 +4,12 @@ import { onEvent } from './unifiedStream.js'
 import { createModInterfaces } from './modInterfaces.js'
 import { clientSlots, clientFilters } from '../../../agent-core/src/shared/modHooks.js'
 import { isPageSlug, navSpec, visiblePages } from '../utils/modNavigation.js'
-import Button from '../components/ui/LinsheButton.vue'
-import Input from '../components/ui/LinsheInput.vue'
-import Select from '../components/ui/LinsheSelect.vue'
-import Switch from '../components/ui/LinsheSwitch.vue'
-import Tabs from '../components/ui/LinsheTabs.vue'
-import Modal from '../components/ui/LinsheModal.vue'
+import Button from '../components/ui/NeighborlyButton.vue'
+import Input from '../components/ui/NeighborlyInput.vue'
+import Select from '../components/ui/NeighborlySelect.vue'
+import Switch from '../components/ui/NeighborlySwitch.vue'
+import Tabs from '../components/ui/NeighborlyTabs.vue'
+import Modal from '../components/ui/NeighborlyModal.vue'
 
 const empty = () => ({ entries: [], order: [], refused: [] })
 export const codeState = vue.shallowRef(empty())
@@ -152,7 +152,7 @@ function makeClient(entry, router) {
     async rpc(method, params) {
       signal.throwIfAborted()
       const response = await request(base.slice(4) + 'rpc', {
-        body: { method, params }, method: 'POST', headers: { 'X-Linshe-Mod': '1' }, signal,
+        body: { method, params }, method: 'POST', headers: { 'X-Neighborly-Mod': '1' }, signal,
       })
       signal.throwIfAborted()
       return response.data

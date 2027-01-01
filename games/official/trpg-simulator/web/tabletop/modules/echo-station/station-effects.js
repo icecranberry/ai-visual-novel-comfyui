@@ -8,7 +8,7 @@ const sceneryRegions = new Set(['ticketRoom','radioRoom']);
 const desks = {ticket:{x:272,y:397},radio:{x:1270,y:394},brief:{x:800,y:503}};
 let progress, selected, visitor, frame;
 
-Hooks.on('linsheSceneEffects', (scene, style) => {
+Hooks.on('neighborlySceneEffects', (scene, style) => {
   if (scene.id !== hall) return;
   Object.assign(style, {enabled:true, sceneryRegions});
   // Refresh only from the rendered revision, never from an in-flight roll.
@@ -32,7 +32,7 @@ export function discovery(scene, key, success) {
 
 // A small, continuous hand-off between sites. Lamps receive brightness
 // multipliers only; walls, ranges, token vision and collision never change.
-Hooks.on('linsheDrawBackdrop', (ctx, scene, seconds) => {
+Hooks.on('neighborlyDrawBackdrop', (ctx, scene, seconds) => {
   if (scene.id !== hall || !progress) return;
   const fx = canvas.sceneEffects;
   const time = fx.muted || !fx.strength ? null : seconds;
@@ -250,7 +250,7 @@ function letter(c,{mail,t,ready}) {
   c.restore();
 }
 
-Hooks.on('linsheDrawAtmosphere', (c,scene) => {
+Hooks.on('neighborlyDrawAtmosphere', (c,scene) => {
   if (scene.id !== hall || !frame?.strength) return;
   tracks(c,frame.t,frame.time == null);
   moonlight(c,frame.t);

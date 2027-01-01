@@ -7,8 +7,8 @@
     @retry="open(shot.id, shot.room, shot.includeUser)" @retake="open(shot.id, shot.room, shot.includeUser)"
   >
     <template #actions>
-      <linshe-button v-if="shot?.busy" size="sm" variant="ghost" @click="visible = false">后台拍摄</linshe-button>
-      <linshe-button v-else-if="shot?.empty" size="sm" @click="visible = false">返回房间</linshe-button>
+      <neighborly-button v-if="shot?.busy" size="sm" variant="ghost" @click="visible = false">后台拍摄</neighborly-button>
+      <neighborly-button v-else-if="shot?.empty" size="sm" @click="visible = false">返回房间</neighborly-button>
     </template>
   </PeekFilm>
   <Teleport to="body">
@@ -21,7 +21,7 @@
 
 <script setup>
 import { computed, defineAsyncComponent, inject, reactive, ref, shallowRef } from 'vue'
-import LinsheButton from '../ui/LinsheButton.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
 import { locale } from '../../i18n/index.js'
 import { uiText } from '../../i18n/display.js'
 import PeekFilm from '../PeekFilm.vue'

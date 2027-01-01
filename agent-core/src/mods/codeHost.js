@@ -11,7 +11,7 @@ import { createCodeLayouts } from './codeLayouts.js';
 // matching local grant for the same directory and currently installed digest.
 // A database snapshot, uploaded bundle or UI switch by itself cannot run code.
 export async function createCodeHost(db, approvals, host = {}, runtime = null) {
-  if (process.env.LINSHE_DISABLE_MODS === '1') return null;
+  if ((process.env.NEIGHBORLY_DISABLE_MODS === '1' || process.env.LINSHE_DISABLE_MODS === '1')) return null;
   if (approvals.length > MAX_EXTENSIONS) throw Error(`一次最多登记 ${MAX_EXTENSIONS} 个代码扩展`);
   let records = new Map();
   const authority = localAuthority(host.sandbox ? null : host.libraryDir);

@@ -6,7 +6,7 @@
         :aria-label="back ? $ui('背面题字：{0}', [note]) : '印着你们雨窗合画的杯子，拖动可旋转'"
         @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @lostpointercapture="up"
       />
-      <linshe-button class="turn" size="sm" @click="turnOver">{{ back ? '转回正面' : '转到背面' }}</linshe-button>
+      <neighborly-button class="turn" size="sm" @click="turnOver">{{ back ? '转回正面' : '转到背面' }}</neighborly-button>
     </div>
     <Transition name="caption">
       <p v-if="back" class="cup-note" aria-hidden="true">{{ note }}</p>
@@ -17,7 +17,7 @@
 <script setup>
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { keepsakeDate, keepsakeNote, noteFont } from './keepsakeText.js'
-import LinsheButton from '../ui/LinsheButton.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
 import { createCupPainter } from './cupPainter.js'
 const props = defineProps({ item: { type: Object, required: true }, font: String })
 const note = computed(() => keepsakeNote(props.item, 'handwriting'))

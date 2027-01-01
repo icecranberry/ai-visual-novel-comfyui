@@ -91,7 +91,7 @@ export class Weather {
     // Refresh on shape edits, scene switches and restores, even when the
     // same behavior stays active and no lifecycle event is dispatched.
     this.invalidateSuppression();
-    const campaign = game.linshe.campaign;
+    const campaign = game.neighborly.campaign;
     const managed = scene.getFlag('linshe', 'managed');
     const current = campaign && managed === 'scene:' + campaign.scene.id;
     this.keeperSet = !campaign && game.system.id === 'CoC7' ? scene.getFlag('linshe','keeperSet') : null;
@@ -122,7 +122,7 @@ export class Weather {
   directCamera() {
     if (!this.direction || this.last === this.direction.id) return;
     this.last = this.direction.id;
-    Hooks.callAll('linsheStoryDirection', { ...this.direction });
+    Hooks.callAll('neighborlyStoryDirection', { ...this.direction });
     const token = this.focus();
     if (token && game.preferences['linshe.storyCamera'] === true && canvas.environment.cycle) {
       void canvas.focusPoint(token.displayCenter, { duration: 650 });
@@ -138,7 +138,7 @@ export class Weather {
     ctx.rect(0, 0, width, height);
     ctx.clip();
     ctx.save();
-    Hooks.callAll('linsheDrawAtmosphere', ctx, scene, seconds);
+    Hooks.callAll('neighborlyDrawAtmosphere', ctx, scene, seconds);
     ctx.restore();
     const clips = this.#suppressionClips(scene);
     if (this.ridge && game.preferences['linshe.storyAtmosphere'] !== false) {

@@ -9,49 +9,49 @@
           <small>{{ n.strain !== 'steady' ? view.choices.strains[n.strain] + '消耗更快，' : '' }}不足会影响{{ view.choices.pressure[n.affects] }}</small>
           <small v-if="n.taboo.action" class="need-taboo">「{{ n.taboo.name }}」{{ n.taboo.when === 'steady' ? '' : view.choices.strains[n.taboo.when] }}避开{{ action(n.taboo.action) }}</small>
         </div>
-        <linshe-button variant="link" size="sm" :disabled="busy" :aria-expanded="editing === n.group"
+        <neighborly-button variant="link" size="sm" :disabled="busy" :aria-expanded="editing === n.group"
           :aria-label="(editing === n.group ? '收起' : '微调') + n.name" @click="editing = editing === n.group ? null : n.group">
           {{ editing === n.group ? '收起' : '微调' }}
-        </linshe-button>
+        </neighborly-button>
       </div>
       <Transition name="need-open">
         <div v-if="editing === n.group" class="need-edit">
-          <linshe-switch class="need-wide" size="sm" :model-value="!n.disabled" :aria-label="'启用' + n.name"
+          <neighborly-switch class="need-wide" size="sm" :model-value="!n.disabled" :aria-label="'启用' + n.name"
             on-text="启用这项需求与禁忌" off-text="已暂停消耗和禁忌" :disabled="busy" @update:model-value="update(n, { disabled: !$event })" />
-          <label>需求名<linshe-input size="sm" :model-value="n.name" :maxlength="12" :disabled="busy"
+          <label>需求名<neighborly-input size="sm" :model-value="n.name" :maxlength="12" :disabled="busy"
             @update:model-value="update(n, { name: $event })" /></label>
-          <label>影响<linshe-select size="sm" :options="options(view.choices.pressure)" :model-value="n.affects"
+          <label>影响<neighborly-select size="sm" :options="options(view.choices.pressure)" :model-value="n.affects"
             :disabled="busy" @update:model-value="update(n, { affects: $event })" /></label>
-          <label>消耗速度<linshe-select size="sm" :options="options(view.choices.pace)" :model-value="n.pace"
+          <label>消耗速度<neighborly-select size="sm" :options="options(view.choices.pace)" :model-value="n.pace"
             :disabled="busy" @update:model-value="update(n, { pace: $event })" /></label>
-          <label>加速时机<linshe-select size="sm" :options="strains" :model-value="n.strain"
+          <label>加速时机<neighborly-select size="sm" :options="strains" :model-value="n.strain"
             :disabled="busy" @update:model-value="update(n, { strain: $event })" /></label>
-          <label>补充时机<linshe-select size="sm" :options="options(view.choices.recoveryTimes)" :model-value="n.restoreWhen"
+          <label>补充时机<neighborly-select size="sm" :options="options(view.choices.recoveryTimes)" :model-value="n.restoreWhen"
             :disabled="busy" @update:model-value="update(n, { restoreWhen: $event })" /></label>
-          <label class="need-wide">如何补充<linshe-select size="sm" :options="targets" :model-value="n.placeKey || '*' + n.restore"
+          <label class="need-wide">如何补充<neighborly-select size="sm" :options="targets" :model-value="n.placeKey || '*' + n.restore"
             :disabled="busy" @update:model-value="setPlace(n, $event)" /></label>
-          <label class="need-wide">专属动作<linshe-input size="sm" :model-value="n.restoreLabel" :maxlength="16"
+          <label class="need-wide">专属动作<neighborly-input size="sm" :model-value="n.restoreLabel" :maxlength="16"
             placeholder="留空沿用地点活动" :disabled="busy" @update:model-value="update(n, { restoreLabel: $event })" /></label>
-          <label>回避活动<linshe-select size="sm" :options="avoidOptions(n)" :model-value="n.taboo.action"
+          <label>回避活动<neighborly-select size="sm" :options="avoidOptions(n)" :model-value="n.taboo.action"
             :disabled="busy" @update:model-value="avoid(n, $event)" /></label>
-          <label v-if="n.taboo.action">回避时机<linshe-select size="sm" :options="times" :model-value="n.taboo.when"
+          <label v-if="n.taboo.action">回避时机<neighborly-select size="sm" :options="times" :model-value="n.taboo.when"
             :disabled="busy" @update:model-value="update(n, { taboo: { ...n.taboo, when: $event } })" /></label>
-          <label v-if="n.taboo.action" class="need-wide">禁忌名<linshe-input size="sm" :model-value="n.taboo.name" :maxlength="16" :disabled="busy"
+          <label v-if="n.taboo.action" class="need-wide">禁忌名<neighborly-input size="sm" :model-value="n.taboo.name" :maxlength="16" :disabled="busy"
             @update:model-value="update(n, { taboo: { ...n.taboo, name: $event } })" /></label>
         </div>
       </Transition>
     </div>
     <template v-if="sites.length && (view.groups.length < 12 || unused.length)">
-      <linshe-button variant="link" size="sm" :disabled="busy" :aria-expanded="adding" @click="adding = !adding">
+      <neighborly-button variant="link" size="sm" :disabled="busy" :aria-expanded="adding" @click="adding = !adding">
         {{ adding ? '收起' : '添加群体需求' }}
-      </linshe-button>
+      </neighborly-button>
       <Transition name="need-open">
         <div v-if="adding" class="need-add">
-          <linshe-select v-if="unused.length" v-model="group" size="sm" :options="unused"
+          <neighborly-select v-if="unused.length" v-model="group" size="sm" :options="unused"
             :allow-free-input="view.groups.length < 12" placeholder="选择或填写群体名" :disabled="busy" aria-label="群体名" />
-          <linshe-input v-else v-model.trim="group" size="sm" :maxlength="16" placeholder="群体名" :disabled="busy" aria-label="群体名" />
-          <linshe-input v-model.trim="need" :maxlength="12" size="sm" placeholder="需求名" :disabled="busy" aria-label="新增需求名" />
-          <linshe-button size="sm" :disabled="busy || !canAdd" @click="add">添加</linshe-button>
+          <neighborly-input v-else v-model.trim="group" size="sm" :maxlength="16" placeholder="群体名" :disabled="busy" aria-label="群体名" />
+          <neighborly-input v-model.trim="need" :maxlength="12" size="sm" placeholder="需求名" :disabled="busy" aria-label="新增需求名" />
+          <neighborly-button size="sm" :disabled="busy || !canAdd" @click="add">添加</neighborly-button>
         </div>
       </Transition>
     </template>
@@ -60,10 +60,10 @@
 
 <script setup>
 import { computed, ref } from 'vue'
-import LinsheSwitch from '../ui/LinsheSwitch.vue'
-import LinsheInput from '../ui/LinsheInput.vue'
-import LinsheButton from '../ui/LinsheButton.vue'
-import LinsheSelect from '../ui/LinsheSelect.vue'
+import NeighborlySwitch from '../ui/NeighborlySwitch.vue'
+import NeighborlyInput from '../ui/NeighborlyInput.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
+import NeighborlySelect from '../ui/NeighborlySelect.vue'
 
 const props = defineProps({ view: { type: Object, required: true }, busy: Boolean, images: { type: Map, required: true } })
 const emit = defineEmits(['update', 'add'])

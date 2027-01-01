@@ -486,12 +486,14 @@ class ServiceRunner(QObject):
         self._stop_timer.timeout.connect(self._force_kill_all)
 
         # 显式指定的端口仍严格使用；每次完整启动都从原始配置开始。
-        agent_port = int(os.environ.get("LINSHE_AGENT_PORT", "3099"))
-        vector_port = int(os.environ.get("LINSHE_VECTOR_PORT", "8765"))
+        agent = os.environ.get("NEIGHBORLY_AGENT_PORT", os.environ.get("LINSHE_AGENT_PORT"))
+        vector = os.environ.get("NEIGHBORLY_VECTOR_PORT", os.environ.get("LINSHE_VECTOR_PORT"))
+        agent_port = 3099 if agent is None else int(agent)
+        vector_port = 8765 if vector is None else int(vector)
         self._ports = (agent_port, vector_port)
         if not all(1 <= port <= 65535 for port in self._ports) or agent_port == vector_port:
-            raise ValueError("LINSHE_AGENT_PORT 和 LINSHE_VECTOR_PORT 必须是不同的有效端口")
-        self._fixed = ("LINSHE_AGENT_PORT" in os.environ, "LINSHE_VECTOR_PORT" in os.environ)
+            raise ValueError("NEIGHBORLY_AGENT_PORT 和 NEIGHBORLY_VECTOR_PORT 必须是不同的有效端口")
+        self._fixed = (agent is not None, vector is not None)
         services = _service_definitions(agent_port, vector_port)
         for key, svc_def in services.items():
             worker = ServiceWorker(svc_def, project_path, self)

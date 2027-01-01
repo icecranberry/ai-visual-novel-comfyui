@@ -1,22 +1,22 @@
 <template>
-  <linshe-modal
+  <neighborly-modal
     v-model="visible" wide :title="$ui('{0} · 纪念盒', [characterLabel(character)])"
     :suspended="!!photo" @after-leave="afterLeave"
   >
     <section class="box">
-      <linshe-tabs v-model="tab" size="sm" :options="tabs" :disabled="busy || loading" />
+      <neighborly-tabs v-model="tab" size="sm" :options="tabs" :disabled="busy || loading" />
       <Transition name="keepsake" mode="out-in">
         <div v-if="loading" key="loading" class="hint">正在打开纪念盒…</div>
         <div v-else-if="failure" key="failure" class="hint" role="alert">
-          {{ failure }} <linshe-button size="sm" @click="refresh">重试</linshe-button>
+          {{ failure }} <neighborly-button size="sm" @click="refresh">重试</neighborly-button>
         </div>
         <div v-else-if="tab === 'draw'" key="draw" class="flow">
           <RainWindow :editable="!busy" :stroke="stroke" :portrait="portrait" :avatar="character.avatar_path" @draw="draw" />
           <div class="row">
             <span class="speech">{{ stroke.length ? $ui('把这条线留给{0}接着画。', [characterLabel(character)]) : '在左边窗上，随手画一条线。' }}</span>
-            <linshe-button variant="ghost" size="sm" :disabled="busy" @click="draw(stroke.length ? [] : defaultLine())">
+            <neighborly-button variant="ghost" size="sm" :disabled="busy" @click="draw(stroke.length ? [] : defaultLine())">
               {{ stroke.length ? '重画' : '帮我画一笔' }}
-            </linshe-button>
+            </neighborly-button>
           </div>
         </div>
         <div v-else-if="tab === 'collect' && !source" key="collect">
@@ -48,7 +48,7 @@
         </div>
         <article v-else-if="selected" :key="selected.kind + (selected.id || selected.sourceId)" class="flow">
           <div class="row">
-            <linshe-button variant="link" size="sm" :disabled="busy" @click="backToList">‹ {{ active ? '全部纪念物' : '重新选择' }}</linshe-button>
+            <neighborly-button variant="link" size="sm" :disabled="busy" @click="backToList">‹ {{ active ? '全部纪念物' : '重新选择' }}</neighborly-button>
             <span class="meta">{{ keepsakeDate(selected.sourceDay || selected.date) }} · {{ keepsakeLabel(selected) }}</span>
           </div>
           <Transition name="keepsake" mode="out-in">
@@ -85,24 +85,24 @@
             <p v-if="active.inscription" class="inscription">{{ active.inscription }}</p>
             <p class="speech"><b>{{ characterLabel(character) }}</b> {{ showGift && active.stroke ? '转过杯子，看看背面。' : keepsakeNote(active, 'reaction') }}</p>
             <div class="row">
-              <linshe-button v-if="canOpen(active)" size="sm" variant="primary" :loading="busy" @click="toggleGift">
+              <neighborly-button v-if="canOpen(active)" size="sm" variant="primary" :loading="busy" @click="toggleGift">
                 {{ showGift ? '看原件' : active.opened ? '看回礼' : '拆开回礼' }}
-              </linshe-button>
+              </neighborly-button>
               <span v-else class="meta">{{ $ui('{0} 可拆回礼', [keepsakeDate(active.dueDay)]) }}</span>
-              <linshe-button size="sm" :disabled="busy" @click="discuss">聊聊这件事</linshe-button>
-              <linshe-button size="sm" variant="link" tone="danger" :disabled="busy" @click="remove">移出</linshe-button>
+              <neighborly-button size="sm" :disabled="busy" @click="discuss">聊聊这件事</neighborly-button>
+              <neighborly-button size="sm" variant="link" tone="danger" :disabled="busy" @click="remove">移出</neighborly-button>
             </div>
           </template>
         </article>
       </Transition>
       <div v-if="!failure && !loading && (tab === 'draw' || source)" class="flow">
-        <linshe-input v-model="inscription" size="sm" maxlength="60" :disabled="busy" placeholder="给纪念物留一句话（选填）" aria-label="题字" />
+        <neighborly-input v-model="inscription" size="sm" maxlength="60" :disabled="busy" placeholder="给纪念物留一句话（选填）" aria-label="题字" />
         <div class="row">
           <span class="meta">拆回礼</span>
-          <linshe-tabs v-model="days" :disabled="busy" size="sm" :options="dates" aria-label="拆回礼的日期" />
-          <linshe-button class="save" variant="primary" :loading="busy" :disabled="tab === 'draw' && !stroke.length" @click="save">
+          <neighborly-tabs v-model="days" :disabled="busy" size="sm" :options="dates" aria-label="拆回礼的日期" />
+          <neighborly-button class="save" variant="primary" :loading="busy" :disabled="tab === 'draw' && !stroke.length" @click="save">
             {{ busy ? '正在题字' : tab === 'draw' ? '请对方接画' : '收进纪念盒' }}
-          </linshe-button>
+          </neighborly-button>
         </div>
       </div>
     </section>
@@ -114,7 +114,7 @@
         />
       </div>
     </Teleport>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
@@ -122,10 +122,10 @@ import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
 import { request } from '../../api/index.js'
 import { getFontFamily, loadFont } from '../../composables/useHandwritingFont.js'
 import ImageLightbox from '../ImageLightbox.vue'
-import LinsheButton from '../ui/LinsheButton.vue'
-import LinsheInput from '../ui/LinsheInput.vue'
-import LinsheModal from '../ui/LinsheModal.vue'
-import LinsheTabs from '../ui/LinsheTabs.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
+import NeighborlyInput from '../ui/NeighborlyInput.vue'
+import NeighborlyModal from '../ui/NeighborlyModal.vue'
+import NeighborlyTabs from '../ui/NeighborlyTabs.vue'
 import KeepsakePrint from './KeepsakePrint.vue'
 import KeepsakeCup from './KeepsakeCup.vue'
 import RainWindow from './RainWindow.vue'

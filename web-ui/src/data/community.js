@@ -1,3 +1,6 @@
+import { locale } from '../i18n/index.js'
+import { GLOBAL_REPOSITORY, productTitle } from '../../../agent-core/src/shared/globalEdition.js'
+
 /**
  * 社区与致谢信息（手动维护）
  *
@@ -20,9 +23,9 @@ export const COMMUNITY_LINKS = [
   {
     key: 'github',
     label: 'GitHub 仓库',
-    text: 'linshe-global',
-    url: 'https://github.com/icecranberry/linshe-global',
-    title: 'https://github.com/icecranberry/linshe-global',
+    get text() { return productTitle(locale.value) },
+    url: 'https://github.com/' + GLOBAL_REPOSITORY,
+    title: 'https://github.com/' + GLOBAL_REPOSITORY,
   },
   {
     key: 'bilibili',

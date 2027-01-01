@@ -8,11 +8,11 @@
 
 - 官方包：`games/official/<id>/`，随仓库发布；无需额外安装依赖或构建游戏前端。
 - 社区包：`agent-core/data/games_community/<id>/`。工坊和仓库链接通过 Git 拉取默认分支，本地 ZIP 可单独导入。工坊结果缓存 20 分钟，失败可回用旧缓存。
-- 存档：`installed_games`、`game_sessions`，与游戏包分离。社区游戏在 ID 和来源均匹配时可以恢复保留的数据，见[开发指南](linshe_community_game_guide.md#保留数据更新)。
+- 存档：`installed_games`、`game_sessions`，与游戏包分离。社区游戏在 ID 和来源均匹配时可以恢复保留的数据，见[开发指南](neighborly_community_game_guide.md#保留数据更新)。
 - 图片：新生成的成片统一保存到 `agent-core/data/images/game/`，存档只记录相册地址。删档或卸载后，成片仍可在「相册 → 游戏」查看。旧存档可继续读取 `agent-core/data/game/<id>/<sessionId>/` 中的旧版图片。
 - HTTP 代理、GitHub Token 和 Raw 镜像前缀可在游戏中心「连接设置」保存。Git 拉取使用工坊代理，Token 只发送到 GitHub API。
 
-清单与示例见 [开发规格](linshe_game_module_dev_spec.md) 和 [社区开发指南](linshe_community_game_guide.md)。`serverEntry` 为单文件 ESM，可以引用 Node 内置模块，第三方依赖须提前打包；安装时不执行 npm。后端插件是用户信任的本机代码，异步错误兜底和受控 `ctx` 不构成 Node 安全沙箱。
+清单与示例见 [开发规格](neighborly_game_module_dev_spec.md) 和 [社区开发指南](neighborly_community_game_guide.md)。`serverEntry` 为单文件 ESM，可以引用 Node 内置模块，第三方依赖须提前打包；安装时不执行 npm。后端插件是用户信任的本机代码，异步错误兜底和受控 `ctx` 不构成 Node 安全沙箱。
 
 ## 蜜糖环岛：桃色大富翁
 
@@ -28,12 +28,12 @@
 
 ## 前端 SDK
 
-游戏中心与宿主的 UI 独立于主站 Linshe 组件，沿用本地 `game-test`（`92af58cf`）的游戏馆风格。共用控件与弹窗位于 `web-ui/src/games/components/`，主题位于 `web-ui/src/games/styles/game-ui.css`；游戏包内部继续自行维护 UI。
+游戏中心与宿主的 UI 独立于主站 Neighborly 组件，沿用本地 `game-test`（`92af58cf`）的游戏馆风格。共用控件与弹窗位于 `web-ui/src/games/components/`，主题位于 `web-ui/src/games/styles/game-ui.css`；游戏包内部继续自行维护 UI。
 
-宿主在 HTML 的游戏脚本之前自动注入 `/game-sdk.js`。使用 `await window.LinSheGameSDK.ready` 等待握手。前端资源使用相对路径，保留包内 `web/` 目录。iframe 不授予同源能力，禁止直接联网；通过 SDK 请求宿主，主站样式和浏览器存储不进入游戏。
+宿主在 HTML 的游戏脚本之前自动注入 `/game-sdk.js`。使用 `await window.NeighborlyGameSDK.ready` 等待握手。前端资源使用相对路径，保留包内 `web/` 目录。iframe 不授予同源能力，禁止直接联网；通过 SDK 请求宿主，主站样式和浏览器存储不进入游戏。
 
 ```js
-const sdk = window.LinSheGameSDK;
+const sdk = window.NeighborlyGameSDK;
 await sdk.ready;
 const people = await sdk.bridge.call('get_characters');
 await sdk.save.write('my-save', '第一幕', { chapter: 1 });
@@ -67,7 +67,7 @@ stop();
 
 规则引擎保存在官方包 `server/index.mjs`。前端通过扩展接口推进和读取卷宗，通用存档接口只提供跑团目录和删除。每个存档串行处理规则操作。`POST /advance` 只写播放位置，可以与回合演算并行。
 
-官方酒馆与跑团遵循开发指南的[角色姓名匹配](linshe_community_game_guide.md#34-角色姓名匹配)。跑团开局通过 `characterNames` 和 `keeperName` 选择阵容，替补通过 `characterName` 加入。酒馆角色用档案名关联请求、工具回执与存档，角色卡记录其扮演的人物。玩家用自选卡名参加调查。无法按名字唯一识别的角色不出现在候选名单。
+官方酒馆与跑团遵循开发指南的[角色姓名匹配](neighborly_community_game_guide.md#34-角色姓名匹配)。跑团开局通过 `characterNames` 和 `keeperName` 选择阵容，替补通过 `characterName` 加入。酒馆角色用档案名关联请求、工具回执与存档，角色卡记录其扮演的人物。玩家用自选卡名参加调查。无法按名字唯一识别的角色不出现在候选名单。
 
 `POST /character-draft` 每次为一个席位生成 `{ card, reason }`，分别是可编辑的角色卡和配点思路。传入 `ruleset`、从 0 开始的 `seatIndex` 和剧情的 `scenarioId`，可选 `roleId`。玩家用 `description` 描述人物，队友传 `characterName` 读取人设，可附加描述。桌面短团用 `adventure` 指定 `night-watch` 或 `echo-station`，`characterName` 与剧本席位对应。另传 `performer` 选择扮演者，可用 `null` 沿用原角、`{ kind: "player" }` 由玩家亲自扮演，或 `{ kind: "character", name }` 指定酒馆角色。`POST /tabletop/create` 按剧本席位顺序传入 `performers` 数组。主持人在桌内选角时，宿主通过带版本号的 `POST /tabletop/world` 同时保存卡片及扮演关系。身份和道具按原始角色编号关联，服务端从酒馆读取人设和立绘。替补用 `sessionId` 读取本局的规则和剧本，席位传 0，生成前和正式入场时都检查空位与姓名。
 

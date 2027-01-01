@@ -1,7 +1,7 @@
 import { createApp, h, reactive } from 'vue'
 import WorldLanguageStyleModal from '../../src/components/WorldLanguageStyleModal.vue'
-import LinsheModal from '../../src/components/ui/LinsheModal.vue'
-import LinsheButton from '../../src/components/ui/LinsheButton.vue'
+import NeighborlyModal from '../../src/components/ui/NeighborlyModal.vue'
+import NeighborlyButton from '../../src/components/ui/NeighborlyButton.vue'
 import '../../src/styles/tokens.css'
 import '../../src/styles/base.css'
 import '../../src/styles/components.css'
@@ -26,8 +26,8 @@ globalThis.fetch = async (url, options) => {
   throw new Error(`Unexpected fixture request: ${url}`)
 }
 createApp({ render: () => h('main', [
-  h(LinsheModal, { modelValue: true, title: '世界观设置', transitionMs: 300 }, {
-    default: () => h(LinsheButton, { onClick: () => { state.open = true } }, () => '语言风格'),
+  h(NeighborlyModal, { modelValue: true, title: '世界观设置', transitionMs: 300 }, {
+    default: () => h(NeighborlyButton, { onClick: () => { state.open = true } }, () => '语言风格'),
   }),
   h(WorldLanguageStyleModal, {
     modelValue: state.open, worldId: state.worldId, worldName: '日常世界', languageStyle: state.languageStyle,

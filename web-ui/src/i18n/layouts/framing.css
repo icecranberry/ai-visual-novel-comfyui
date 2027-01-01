@@ -96,7 +96,7 @@
   .modal-film.studio-finish-panel .finish-workspace .finish-choices { overscroll-behavior-x: contain; }
 }
 @media (max-height: 550px) {
-  .modal-film.studio-finish-panel.linshe-modal.modal-full :is(.modal-header,.modal-footer) { padding: 4px 12px; }
+  .modal-film.studio-finish-panel.neighborly-modal.modal-full :is(.modal-header,.modal-footer) { padding: 4px 12px; }
   .modal-film.studio-finish-panel .finish-heading .finish-title { font-size: 18px; }
   .modal-film.studio-finish-panel .finish-heading .finish-title svg { height: 24px; width: 24px; }
   .modal-film.studio-finish-panel .finish-footer-actions .studio-button { padding-block: 4px; min-height: 44px; }

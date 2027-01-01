@@ -1,13 +1,13 @@
 <template>
   <div class="export-calendar">
     <div class="calendar-tools">
-      <linshe-button variant="icon" size="sm" aria-label="上个月" :disabled="page >= months.length - 1" @click="month = months[page + 1]">
+      <neighborly-button variant="icon" size="sm" aria-label="上个月" :disabled="page >= months.length - 1" @click="month = months[page + 1]">
         <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
-      </linshe-button>
-      <linshe-select v-model="month" :options="monthOptions" :title="month" size="sm" aria-label="跳转月份" />
-      <linshe-button variant="icon" size="sm" aria-label="下个月" :disabled="page <= 0" @click="month = months[page - 1]">
+      </neighborly-button>
+      <neighborly-select v-model="month" :options="monthOptions" :title="month" size="sm" aria-label="跳转月份" />
+      <neighborly-button variant="icon" size="sm" aria-label="下个月" :disabled="page <= 0" @click="month = months[page - 1]">
         <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
-      </linshe-button>
+      </neighborly-button>
     </div>
     <div class="weekdays" aria-hidden="true">
       <span v-for="label in weekdays" :key="label">{{ label }}</span>
@@ -35,7 +35,7 @@
     </div>
     <div class="summary-row">
       <span>已选 <b>{{ preview.size }}</b> 天</span>
-      <linshe-button size="sm" variant="link" tone="muted" :disabled="!selection.size" @click="selection = new Set()">清空</linshe-button>
+      <neighborly-button size="sm" variant="link" tone="muted" :disabled="!selection.size" @click="selection = new Set()">清空</neighborly-button>
     </div>
   </div>
 </template>
@@ -44,8 +44,8 @@
 import { msg } from '../i18n/index.js'
 import { weekdays, calendarMonth } from '../i18n/exportLabels.js'
 import { computed, ref, watch } from 'vue'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheSelect from './ui/LinsheSelect.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlySelect from './ui/NeighborlySelect.vue'
 
 const props = defineProps({ days: { type: Map, required: true } })
 const selection = defineModel({ type: Set, required: true })

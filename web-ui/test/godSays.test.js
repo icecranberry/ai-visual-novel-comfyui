@@ -64,7 +64,7 @@ test('HTTP phone clients without randomUUID can send and reuse the request ID af
   assert.equal(bodies[1].client_id, bodies[0].client_id);
   assert.equal(god.submitting, false);
   assert.equal(god.draft, '');
-  assert.equal(JSON.parse(stored.get('linshe.god.pending')), null);
+  assert.equal(JSON.parse(stored.get('neighborly.god.pending')), null);
 });
 
 test('request preparation errors release the sending state and allow retry', async t => {

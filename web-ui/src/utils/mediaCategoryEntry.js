@@ -1,10 +1,11 @@
-const READ_KEY = 'linshe.media.last_seen'
+import { browserKey } from './browserKey.js'
+export const MEDIA_READ_KEY = browserKey('.media.last_seen')
 const FEED_CATEGORIES = ['digital', 'social']
 const validId = value => Number.isSafeInteger(value) && value >= 0 ? value : 0
 
 export function readMediaSeen(storage) {
   try {
-    const saved = JSON.parse((storage || globalThis.localStorage)?.getItem(READ_KEY) || '{}')
+    const saved = JSON.parse((storage || globalThis.localStorage)?.getItem(MEDIA_READ_KEY) || '{}')
     return Object.fromEntries(FEED_CATEGORIES.map(key => [key, validId(saved?.[key])]))
   } catch {
     return { digital: 0, social: 0 }
@@ -18,7 +19,7 @@ export function markMediaSeen(seen, category, postId, storage) {
   const next = Object.fromEntries(FEED_CATEGORIES.map(key => [key, Math.max(
     validId(seen[key]), stored[key], key === category ? postId : 0
   )]))
-  try { (storage || globalThis.localStorage)?.setItem(READ_KEY, JSON.stringify(next)) } catch { /* private mode */ }
+  try { (storage || globalThis.localStorage)?.setItem(MEDIA_READ_KEY, JSON.stringify(next)) } catch { /* private mode */ }
   return next
 }
 

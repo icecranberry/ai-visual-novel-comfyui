@@ -1,6 +1,7 @@
+import { browserKey } from './browserKey.js'
 import { DEEPSEEK_MAX_TOKENS } from '../../../agent-core/src/llm/modelCapabilities.js'
 
-export const LLM_SETUP_PREFERENCE_KEY = 'linshe.llm.setup-view'
+export const LLM_SETUP_PREFERENCE_KEY = browserKey('.llm.setup-view')
 
 // Only the untouched official preset is eligible. Never hide an existing custom setup.
 export function canUseDeepseekSetup(data) {

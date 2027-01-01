@@ -1,7 +1,7 @@
 <template>
   <Teleport v-if="pipBody" :to="pipBody">
     <div class="recorder-desktop" :class="{ 'is-closing': closing }">
-      <div class="recorder-heading"><h3>录制系统声音</h3><linshe-button variant="icon" size="sm" aria-label="关闭录音窗" @click="close">×</linshe-button></div>
+      <div class="recorder-heading"><h3>录制系统声音</h3><neighborly-button variant="icon" size="sm" aria-label="关闭录音窗" @click="close">×</neighborly-button></div>
       <SystemAudioRecorderControls :state="state" :audio-url="audioUrl" :supported="supported" @start="start" @stop="recorder.stop" @use="useRecording" @play="speechPlayer.adopt" />
     </div>
   </Teleport>
@@ -10,7 +10,7 @@
 import { onBeforeUnmount, ref, shallowRef, watch, watchEffect } from 'vue'
 import { locale } from '../i18n/index.js'
 import { uiText } from '../i18n/display.js'
-import LinsheButton from './ui/LinsheButton.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 import SystemAudioRecorderControls from './SystemAudioRecorderControls.vue'
 import { createSystemAudioRecorder } from '../utils/systemAudioRecorder.js'
 import { speechPlayer, stopSpeech } from '../stores/speech.js'

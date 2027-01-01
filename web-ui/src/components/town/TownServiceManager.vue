@@ -10,10 +10,10 @@
       <span class="sm-chip is-work">打工</span>你帮居民干活，TA 会付你工资。
     </p>
 
-    <linshe-tabs class="sm-scope" v-model="scope" size="sm" :options="scopeOptions" />
+    <neighborly-tabs class="sm-scope" v-model="scope" size="sm" :options="scopeOptions" />
     <div class="sm-toolbar">
-      <linshe-button v-if="aiEnabled" variant="secondary" size="sm" :loading="batchRunning"
-        :disabled="batchRunning || !overview.length" @click="generateAll">AI 逐个生成全部</linshe-button>
+      <neighborly-button v-if="aiEnabled" variant="secondary" size="sm" :loading="batchRunning"
+        :disabled="batchRunning || !overview.length" @click="generateAll">AI 逐个生成全部</neighborly-button>
       <span v-else class="sm-muted">在世界设置开启「主动使用 AI」后可设计新服务。</span>
       <span v-if="batchRunning" class="sm-progress" role="status">{{ batchProgress }}</span>
     </div>
@@ -53,28 +53,28 @@
                 <template v-if="npc.pendingProfile">
                   <p class="sm-muted">这位酒馆角色还没有镇上的档案。服务 / 打工项目要以居民档案落库，先建一份：它不进居民名单、不派岗、也不发朋友圈。</p>
                   <div class="sm-actions">
-                    <linshe-button variant="secondary" size="sm" :loading="busy[`profile:${npc.key}`]" :disabled="batchRunning" @click="createProfile(npc)">建立镇上档案</linshe-button>
+                    <neighborly-button variant="secondary" size="sm" :loading="busy[`profile:${npc.key}`]" :disabled="batchRunning" @click="createProfile(npc)">建立镇上档案</neighborly-button>
                   </div>
                   <p v-if="errors[npc.key]" class="sm-error" role="alert">{{ errors[npc.key] }}</p>
                 </template>
                 <template v-else>
                   <div class="sm-actions">
-                    <linshe-button
+                    <neighborly-button
                       v-for="kind in kindsOf(npc)" :key="kind" variant="secondary" size="sm"
                       :loading="busy[`gen:${npc.key}:${kind}`]" :disabled="batchRunning || !aiEnabled" @click="generate(npc, kind)"
                     >
                       {{ kind === 'work' ? (hasOffers(npc, kind) ? $ui('重新生成打工项目') : $ui('生成打工项目')) : (hasOffers(npc, kind) ? $ui('重新生成服务项目') : $ui('生成服务项目')) }}
-                    </linshe-button>
-                    <linshe-button
+                    </neighborly-button>
+                    <neighborly-button
                       v-if="npc.capabilities.includes('trade')" variant="ghost" size="sm"
                       :loading="busy[`stock:${npc.key}`]" :disabled="batchRunning" @click="refreshStock(npc)"
                     >
                       本地补货
-                    </linshe-button>
-                    <linshe-button v-if="aiEnabled && npc.capabilities.includes('trade')" variant="secondary" size="sm"
+                    </neighborly-button>
+                    <neighborly-button v-if="aiEnabled && npc.capabilities.includes('trade')" variant="secondary" size="sm"
                       :disabled="batchRunning || busy[`stock:${npc.key}`]" @click="refreshStock(npc, true)">
                       {{ aiImages ? 'AI 设计货品和配图' : 'AI 设计货品' }}
-                    </linshe-button>
+                    </neighborly-button>
                   </div>
                   <p v-if="errors[npc.key]" class="sm-error" role="alert">{{ errors[npc.key] }}</p>
                   <p v-if="stockInfo[npc.key]" class="sm-stock" role="status">{{ stockInfo[npc.key] }}</p>
@@ -88,12 +88,12 @@
                         <span class="sm-price">{{ kind === 'work' ? `工资 ${offer.price}` : `收费 ${offer.price}` }} 金币</span>
                         <p>{{ offer.description }}</p>
                       </div>
-                      <linshe-button
+                      <neighborly-button
                         variant="ghost" size="sm" :loading="busy[`reroll:${offer.id}`]" :disabled="batchRunning || !aiEnabled"
                         @click="reroll(npc, offer)"
                       >
                         换一个
-                      </linshe-button>
+                      </neighborly-button>
                     </div>
                   </div>
                 </template>
@@ -111,8 +111,8 @@ import { uiText } from '../../i18n/display.js'
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useTownStore } from '../../stores/town.js'
 import { fetchTownSettings } from '../../api/index.js'
-import LinsheButton from '../ui/LinsheButton.vue'
-import LinsheTabs from '../ui/LinsheTabs.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
+import NeighborlyTabs from '../ui/NeighborlyTabs.vue'
 import TownPaperPanel from './TownPaperPanel.vue'
 import {
   fetchNpcOfferOverview, fetchNpcOffers, generateNpcOffers, rerollNpcOffer, refreshNpcStock,

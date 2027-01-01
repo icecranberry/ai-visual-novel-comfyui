@@ -24,7 +24,8 @@ $env:TRANSFORMERS_OFFLINE = '0'
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $githubHelper = Join-Path $projectRoot 'scripts\github-proxy.mjs'
-$githubNode = $env:LINSHE_TTS_NODE
+$githubNode = $env:NEIGHBORLY_TTS_NODE
+if (-not $githubNode) { $githubNode = $env:LINSHE_TTS_NODE }
 if (-not $githubNode) { $githubNode = Join-Path $projectRoot 'runtime\nodejs\node.exe' }
 if (-not (Test-Path -LiteralPath $githubNode)) {
     $githubNode = (Get-Command node -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source

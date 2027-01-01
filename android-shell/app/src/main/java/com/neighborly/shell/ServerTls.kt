@@ -1,4 +1,4 @@
-package com.linshe.shell
+package com.neighborly.shell
 
 import java.net.URI
 import java.security.KeyStore

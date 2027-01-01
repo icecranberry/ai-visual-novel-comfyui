@@ -4,7 +4,7 @@
       <strong>邻舍.EXE · 本机试装台</strong>
       <span>试装数据在退出进程时清空，与正式存档隔离。</span>
     </div>
-    <linshe-button size="sm" @click="swapTheme">切换到{{ dark ? '暖色' : '暗夜' }}</linshe-button>
+    <neighborly-button size="sm" @click="swapTheme">切换到{{ dark ? '暖色' : '暗夜' }}</neighborly-button>
   </div>
   <nav v-if="modules.length" class="module-preview" aria-label="一级导航预览">
     <router-link to="/settings/mods" class="module-manage">Mod 管理</router-link>
@@ -34,7 +34,7 @@ import { navbarItems } from '../src/stores/modNavigation.js'
 import { activeNavKey } from '../src/utils/modNavigation.js'
 import NavIcon from '../src/components/NavIcon.vue'
 import { getSavedTheme, applyThemeMode } from '../src/theme.js'
-import LinsheButton from '../src/components/ui/LinsheButton.vue'
+import NeighborlyButton from '../src/components/ui/NeighborlyButton.vue'
 
 const dark = ref(getSavedTheme() === 'dark')
 const route = useRoute()

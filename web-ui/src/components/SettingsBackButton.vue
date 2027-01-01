@@ -1,5 +1,5 @@
 <template>
-  <linshe-button
+  <neighborly-button
     variant="icon" tone="back" size="lg" :hover-motion="false"
     aria-label="返回系统参数" @click="router.push('/settings')"
   >
@@ -9,12 +9,12 @@
     >
       <path d="m14.5 5.5-6.5 6.5 6.5 6.5" />
     </svg>
-  </linshe-button>
+  </neighborly-button>
 </template>
 
 <script setup>
 import { useRouter } from 'vue-router'
-import LinsheButton from './ui/LinsheButton.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 
 const router = useRouter()
 </script>

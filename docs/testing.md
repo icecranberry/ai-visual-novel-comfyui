@@ -18,7 +18,7 @@
 | LLM 输出解析与计量 | `agent-core/src/services/momentResponseParser.test.js`、`agent-core/src/services/momentTopicGenerate.test.js`、`agent-core/test/momentOutputFormat.test.js`、`agent-core/test/llmOutputTokens.test.js` | 解析正反例、朋友圈形态与动因、token 计量 |
 | 小镇核心流程 | `agent-core/test/townActionRunner.test.js`、`townSimMapScope.test.js`、`townEncounterSettlement.test.js`、`townBuildingFeature{Contract,Runtime}.test.js` | 游走 FSM、多图 scope 回归、奇遇结算幂等与重启恢复、特殊建筑契约与执行运行时 |
 | 活跃功能面 | `agent-core/test/photoStudioService.test.js`、`godSaysAcceptance.test.js`、`cohabitationBatch.test.js`、`diaryGenerator.test.js`、`relationshipGraphRepository.test.js`、`web-ui/test/photoStudio{Selection,Shutter}.test.js`、`web-ui/test/godSays.test.js`、`web-ui/test/relationship{Layout,CanvasGestures}.test.js` | 2026-11 活跃迭代：照相馆、神说、同居、日记、关系图（数据层聚合契约 + 布局 + 手势） |
-| 基础设施与既有回归 | `agent-core/test/speechGpuPolicy.test.js`、`ttsRuntimeLauncher.test.js`、`consolidation.test.js`、`scheduleEditor.test.js`、`groupMentionDossier.test.js`、`newspaperService.test.js`、`privateChatConcurrency.test.js`、`imageRegenerationCompatibility.test.js`、`web-ui/test/linsheModalMount.test.js` | TTS 显存调度、记忆归并、日程约定、点名资料、日报、发送锁并发、重生成兼容、Linshe 弹窗挂载契约 |
+| 基础设施与既有回归 | `agent-core/test/speechGpuPolicy.test.js`、`ttsRuntimeLauncher.test.js`、`consolidation.test.js`、`scheduleEditor.test.js`、`groupMentionDossier.test.js`、`newspaperService.test.js`、`privateChatConcurrency.test.js`、`imageRegenerationCompatibility.test.js`、`web-ui/test/neighborlyModalMount.test.js` | TTS 显存调度、记忆归并、日程约定、点名资料、日报、发送锁并发、重生成兼容、Neighborly 弹窗挂载契约 |
 
 上表即 2026-11-15 精简后保留的全部 38 个正式测试文件。前后端同名测试可能验证不同实现，不能仅凭文件名去重；各族删减口径见下方 2026-11-06 与 2026-11-15 精简记录。
 

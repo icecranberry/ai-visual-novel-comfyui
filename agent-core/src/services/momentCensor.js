@@ -8,7 +8,8 @@ import { MOMENT_CENSOR_MODEL as spec } from '../shared/momentCensorModel.js';
 // DeepGHS anime_censor_detection, revision 0cf62fd, v1.0_s. Local opt-in only.
 // No model in resources, no network fallback, no client-supplied filesystem paths.
 const cache = process.env.LOCALAPPDATA || process.env.XDG_CACHE_HOME || path.join(homedir(), '.cache');
-const modelPath = path.join(cache, spec.relativePath);
+const modelPaths = [spec.relativePath, spec.relativePath.replace(/^Neighborly\//, 'Linshe/')]
+  .map(relative => path.join(cache, relative));
 const size = 640;
 // The pinned model's class channels are nipple_f, penis, pussy, in that order.
 const parts = ['nipple', 'penis', 'vulva'];
@@ -16,12 +17,19 @@ let model;
 
 export class CensorModelError extends Error {}
 
+async function installedModel() {
+  for (const file of modelPaths) {
+    if ((await stat(file).catch(() => null))?.size === spec.bytes) return file;
+  }
+}
+
 export async function censorAvailable() {
-  return (await stat(modelPath).catch(() => null))?.size === spec.bytes;
+  return Boolean(await installedModel());
 }
 
 async function loadModel() {
-  if (!await censorAvailable()) throw new CensorModelError('未找到本机打码模型，仍可手动框选。');
+  const modelPath = await installedModel();
+  if (!modelPath) throw new CensorModelError('未找到本机打码模型，仍可手动框选。');
   const bytes = await readFile(modelPath);
   if (createHash('sha256').update(bytes).digest('hex') !== spec.sha256) {
     throw new CensorModelError('打码模型校验失败，请重新配置模型。');

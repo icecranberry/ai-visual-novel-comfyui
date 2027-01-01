@@ -1,3 +1,4 @@
+import { browserKey } from '../../utils/browserKey.js'
 const windScale = ['没什么风', '风很小', '微风', '有点风', '风挺大', '大风', '风特别大', '风大得吓人']
 export const conditions = [
   { value: 'auto', label: '跟随预报' },
@@ -30,7 +31,7 @@ export function atmosphere(forecast, mode = 'auto') {
 export function roomSettings(id, asleep) {
   let saved
   try {
-    saved = JSON.parse(localStorage.getItem('linshe:window:' + id))
+    saved = JSON.parse(localStorage.getItem(browserKey(':window:' + id)))
   } catch {
     /* private browsing */
   }
@@ -44,7 +45,7 @@ export function roomSettings(id, asleep) {
 }
 export function saveSettings(id, values) {
   try {
-    const key = 'linshe:window:' + id
+    const key = browserKey(':window:' + id)
     if (!values) localStorage.removeItem(key)
     else localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)), ...values }))
   } catch {

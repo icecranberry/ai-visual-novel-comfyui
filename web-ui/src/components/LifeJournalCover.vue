@@ -30,7 +30,7 @@
                 <template v-else>
                   <LifeJournalIllustration :item="item" />
                   <div v-if="offerPhoto" class="shoot">
-                    <linshe-button size="sm" :loading="pending" @click="emit('peek', item)">{{ pending ? '拍摄中' : '拍一张生活照' }}</linshe-button>
+                    <neighborly-button size="sm" :loading="pending" @click="emit('peek', item)">{{ pending ? '拍摄中' : '拍一张生活照' }}</neighborly-button>
                   </div>
                 </template>
               </div>
@@ -77,7 +77,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import LinsheButton from './ui/LinsheButton.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 import { dialogueCharacters } from '../utils/galgameDialogue.js'
 import { pageOnWheel } from '../utils/horizontalScroll.js'
 import LifeJournalHeading from './LifeJournalHeading.vue'

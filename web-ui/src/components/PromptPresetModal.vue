@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal :model-value="modelValue" title="SillyTavern 预设" full panel-class="preset-dialog" body-class="preset-modal-body" :transition-ms="300" @update:model-value="requestClose">
+  <neighborly-modal :model-value="modelValue" title="SillyTavern 预设" full panel-class="preset-dialog" body-class="preset-modal-body" :transition-ms="300" @update:model-value="requestClose">
     <template #header-extra>
       <span class="preset-status" role="status" :title="activeName ? `已启用预设：${activeName}` : '未启用预设'">
         <span v-if="activeName" class="preset-active-badge"><span aria-hidden="true">✓</span> 已启用</span>
@@ -10,15 +10,15 @@
     <div :key="items.length ? 'workspace' : 'welcome'" class="preset-manager" :class="{'is-empty': !items.length, 'is-preview': selected && view === 'preview'}" :aria-busy="busy">
             <aside v-if="items.length" class="preset-list">
               <div class="preset-library-tools">
-                <linshe-select :model-value="selectedKey" class="preset-picker" size="sm" :options="presetOptions" searchable :disabled="busy" placeholder="选择预设" aria-label="选择预设" @update:model-value="selectPreset" />
-                <linshe-button size="sm" :disabled="busy" @click="importFile">导入 JSON</linshe-button>
-                <linshe-button size="sm" variant="danger" :disabled="busy || !selected" @click="removePreset">删除</linshe-button>
+                <neighborly-select :model-value="selectedKey" class="preset-picker" size="sm" :options="presetOptions" searchable :disabled="busy" placeholder="选择预设" aria-label="选择预设" @update:model-value="selectPreset" />
+                <neighborly-button size="sm" :disabled="busy" @click="importFile">导入 JSON</neighborly-button>
+                <neighborly-button size="sm" variant="danger" :disabled="busy || !selected" @click="removePreset">删除</neighborly-button>
               </div>
               <template v-if="selected">
-              <linshe-select v-if="orderOptions.length > 1" v-model="selected.orderId" class="preset-order" size="sm" :options="orderOptions" :disabled="busy" aria-label="排序配置" />
+              <neighborly-select v-if="orderOptions.length > 1" v-model="selected.orderId" class="preset-order" size="sm" :options="orderOptions" :disabled="busy" aria-label="排序配置" />
               <div class="preset-list-tools">
-                <linshe-input v-model="search" size="sm" placeholder="搜索名称或正文" aria-label="搜索提示词" />
-                <linshe-button size="sm" :disabled="busy" @click="addEntry()">＋ 条目</linshe-button>
+                <neighborly-input v-model="search" size="sm" placeholder="搜索名称或正文" aria-label="搜索提示词" />
+                <neighborly-button size="sm" :disabled="busy" @click="addEntry()">＋ 条目</neighborly-button>
               </div>
               <div class="preset-stats"><span>条目 <strong>{{ rows.length }}</strong></span><span>已启用 <strong>{{ enabledCount }}</strong></span></div>
               <div class="preset-rows">
@@ -27,7 +27,7 @@
                     <span class="preset-row-name">{{ isPresetMarker(row.prompt) ? '◇ ' : '' }}{{ row.prompt?.name || row.entry.identifier }}</span>
                     <span class="preset-row-meta">{{ !row.prompt ? '条目缺失' : isPresetMarker(row.prompt) ? '邻舍原有内容' : row.index < 0 ? '未加入当前排序' : `${(row.prompt.content || '').length} 字` }}</span>
                   </div>
-                  <linshe-switch size="sm" :model-value="row.entry.enabled" :disabled="busy || !row.prompt" :aria-label="`启用 ${row.prompt?.name || row.entry.identifier}`" @update:model-value="setEnabled(row.entry.identifier, $event)" />
+                  <neighborly-switch size="sm" :model-value="row.entry.enabled" :disabled="busy || !row.prompt" :aria-label="`启用 ${row.prompt?.name || row.entry.identifier}`" @update:model-value="setEnabled(row.entry.identifier, $event)" />
                 </div>
                 <p v-if="!filteredRows.length" class="preset-note">没有匹配的条目。</p>
               </div>
@@ -35,7 +35,7 @@
             </aside>
 
       <div class="preset-detail-panel">
-        <linshe-tabs v-if="selected" v-model="view" class="preset-view-tabs" :options="[{label:'编辑提示词',value:'edit'},{label:'注入预览',value:'preview'}]" size="md" />
+        <neighborly-tabs v-if="selected" v-model="view" class="preset-view-tabs" :options="[{label:'编辑提示词',value:'edit'},{label:'注入预览',value:'preview'}]" size="md" />
         <p v-if="error && (!selected || view === 'preview')" class="preset-error" role="alert">{{ presetDiagnostic(error) }}</p>
         <Transition name="preset-view" mode="out-in" @after-enter="scrollPreviewEntry">
           <section v-if="selected && view === 'preview'" key="preview" class="preset-preview" :aria-busy="previewing" aria-label="system1 注入预览">
@@ -60,7 +60,7 @@
             <div v-if="!result?.content && result?.outputSuggestions?.length" class="preset-output-suggestions">
               <span class="preset-note">这些未启用的条目会读取当前变量，可定位后检查并打开左侧开关：</span>
               <div class="preset-toolbar">
-                <linshe-button v-for="suggestion in result.outputSuggestions" :key="suggestion.identifier" variant="ghost" size="sm" @click="locateOutput(suggestion)">定位「{{ suggestion.name }}」</linshe-button>
+                <neighborly-button v-for="suggestion in result.outputSuggestions" :key="suggestion.identifier" variant="ghost" size="sm" @click="locateOutput(suggestion)">定位「{{ suggestion.name }}」</neighborly-button>
               </div>
             </div>
           </section>
@@ -71,15 +71,15 @@
               <section v-if="entry" :key="entry.identifier" class="preset-editor">
                 <div class="preset-editor-heading">
 <strong>编辑提示词</strong><div class="preset-toolbar">
-                  <linshe-button size="sm" :disabled="busy || entryIndex <= 0" aria-label="上移条目" @click="move(-1)">↑</linshe-button>
-                  <linshe-button size="sm" :disabled="busy || entryIndex < 0 || entryIndex >= order.length - 1" aria-label="下移条目" @click="move(1)">↓</linshe-button>
-                  <linshe-button size="sm" :disabled="busy || isPresetMarker(entry)" @click="duplicateEntry">复制条目</linshe-button>
-                  <linshe-button size="sm" variant="ghost" :disabled="busy || isPresetMarker(entry)" @click="removeEntry">删除条目</linshe-button>
+                  <neighborly-button size="sm" :disabled="busy || entryIndex <= 0" aria-label="上移条目" @click="move(-1)">↑</neighborly-button>
+                  <neighborly-button size="sm" :disabled="busy || entryIndex < 0 || entryIndex >= order.length - 1" aria-label="下移条目" @click="move(1)">↓</neighborly-button>
+                  <neighborly-button size="sm" :disabled="busy || isPresetMarker(entry)" @click="duplicateEntry">复制条目</neighborly-button>
+                  <neighborly-button size="sm" variant="ghost" :disabled="busy || isPresetMarker(entry)" @click="removeEntry">删除条目</neighborly-button>
                 </div>
 </div>
-                <label>名称<linshe-input v-model="entry.name" size="sm" :disabled="busy" /></label>
+                <label>名称<neighborly-input v-model="entry.name" size="sm" :disabled="busy" /></label>
                 <p v-if="isPresetMarker(entry)" class="preset-note">这是酒馆的内容占位标记。邻舍继续在原位置提供角色、世界书与历史；此标记不重复注入，也不控制原内容的开关。</p>
-                <label v-else class="preset-content">提示词<linshe-input v-model="entry.content" type="textarea" :rows="16" :disabled="busy" spellcheck="false" /></label>
+                <label v-else class="preset-content">提示词<neighborly-input v-model="entry.content" type="textarea" :rows="16" :disabled="busy" spellcheck="false" /></label>
               </section>
               <div v-else key="empty-entry" class="empty">选择左侧提示词开始编辑，或新增条目。</div>
             </Transition>
@@ -93,7 +93,7 @@
           <div class="preset-import-copy">
             <h4 id="preset-welcome-title">导入 SillyTavern 预设</h4>
             <p class="preset-welcome-description">选择 JSON 预设，删减并启用合适的条目。展开后的正文会按顺序汇总，装入独立的 system1。</p>
-            <linshe-button variant="primary" :loading="saving" :disabled="busy" @click="importFile">选择 JSON 文件</linshe-button>
+            <neighborly-button variant="primary" :loading="saving" :disabled="busy" @click="importFile">选择 JSON 文件</neighborly-button>
             <div class="preset-import-caution">
               <strong>导入后，需要大幅删减</strong>
               <p>预设中很多结构化部分不适合直接注入邻舍，例如固定 JSON 输出模板、状态栏、MVU / ERA 变量更新指令和强制标签格式。请删除或关闭与邻舍输出要求冲突的条目，预览确认后再保存并启用。</p>
@@ -155,10 +155,10 @@
     <template v-if="selected || dirtyCount" #footer>
       <div class="preset-footer">
         <span class="preset-footer-state">{{ dirtyCount ? `${dirtyCount} 份草稿未保存` : '所有修改已保存' }}</span>
-        <linshe-button v-if="selected" size="sm" variant="primary" :loading="saving" :disabled="busy || (!selectedDirty && selected.active)" @click="saveAndActivate">保存并启用</linshe-button>
+        <neighborly-button v-if="selected" size="sm" variant="primary" :loading="saving" :disabled="busy || (!selectedDirty && selected.active)" @click="saveAndActivate">保存并启用</neighborly-button>
       </div>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
@@ -166,12 +166,12 @@ import { uiText } from '../i18n/display.js'
 import { locale } from '../i18n/index.js'
 import { presetCacheInfo, presetDiagnostic } from '../i18n/presets.js'
 import { computed, inject, nextTick, onScopeDispose, ref, watch } from 'vue'
-import LinsheModal from './ui/LinsheModal.vue'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheInput from './ui/LinsheInput.vue'
-import LinsheSelect from './ui/LinsheSelect.vue'
-import LinsheSwitch from './ui/LinsheSwitch.vue'
-import LinsheTabs from './ui/LinsheTabs.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
+import NeighborlySelect from './ui/NeighborlySelect.vue'
+import NeighborlySwitch from './ui/NeighborlySwitch.vue'
+import NeighborlyTabs from './ui/NeighborlyTabs.vue'
 import * as api from '../api/index.js'
 import { isPresetMarker, presetSnapshot, presetOrder, presetRows, setPresetEntryEnabled, movePresetEntry, removePresetEntry, presetPreviewSegments, createPresetScroller } from '../utils/promptPresets.js'
 

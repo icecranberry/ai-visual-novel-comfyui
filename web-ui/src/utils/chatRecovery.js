@@ -1,5 +1,6 @@
+import { browserKey } from './browserKey.js'
 // 仅保存本机未确认完成的一轮；半截内容不写入模型上下文。
-const key = id => `linshe:chat-recovery:${id}`
+const key = id => browserKey(`:chat-recovery:${id}`)
 export function readChatRecovery(id) {
   try {
     const value = JSON.parse(globalThis.localStorage?.getItem(key(id)) || 'null')

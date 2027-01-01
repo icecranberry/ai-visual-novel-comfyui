@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal
+  <neighborly-modal
     :model-value="modelValue"
     :title="replacing ? '更换 LoRA' : 'LoRA 管理'"
     wide
@@ -9,7 +9,7 @@
     <template #body-header>
       <div class="lp-header">
         <div class="lp-search-row">
-          <linshe-input
+          <neighborly-input
             v-model="query"
             class="lp-search"
             type="search"
@@ -17,7 +17,7 @@
             placeholder="搜索名称、路径或触发词"
             aria-label="搜索 LoRA"
           />
-          <linshe-button
+          <neighborly-button
             variant="icon"
             :loading="refreshing"
             :disabled="loading"
@@ -26,8 +26,8 @@
             @click="refreshCatalog"
           >
             <svg v-if="!refreshing" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.3" /><path d="M20 4v7h-7" /></svg>
-          </linshe-button>
-          <linshe-button
+          </neighborly-button>
+          <neighborly-button
             variant="secondary"
             :loading="cacheBusy"
             :disabled="!missingCount || loading || refreshing"
@@ -36,19 +36,19 @@
           >
             <svg v-if="!cacheBusy" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M4 19h16" /></svg>
             <span>{{ cacheBusy ? '补全中…' : 'CivitAI 补全缺失' }}</span>
-          </linshe-button>
+          </neighborly-button>
         </div>
         <div v-if="catalog.length" class="lp-filters">
           <div v-if="groups.length > 2" class="lp-filter-row">
             <span>目录</span>
             <div class="lp-filter-scroll">
-              <linshe-tabs v-model="activeGroup" class="lp-tabs" variant="filter" size="sm" :options="groups" aria-label="LoRA 目录" />
+              <neighborly-tabs v-model="activeGroup" class="lp-tabs" variant="filter" size="sm" :options="groups" aria-label="LoRA 目录" />
             </div>
           </div>
           <div class="lp-filter-row">
             <span>底模</span>
             <div class="lp-filter-scroll">
-              <linshe-tabs v-model="activeBase" class="lp-tabs" variant="filter" size="sm" :options="baseOptions" aria-label="LoRA 底模" />
+              <neighborly-tabs v-model="activeBase" class="lp-tabs" variant="filter" size="sm" :options="baseOptions" aria-label="LoRA 底模" />
             </div>
           </div>
         </div>
@@ -66,7 +66,7 @@
         </div>
         <div v-if="loadError" class="lp-error" role="alert">
           <span>{{ loadError }}</span>
-          <linshe-button size="sm" variant="link" :disabled="loading || refreshing" @click="refreshCatalog">重试</linshe-button>
+          <neighborly-button size="sm" variant="link" :disabled="loading || refreshing" @click="refreshCatalog">重试</neighborly-button>
         </div>
       </div>
     </template>
@@ -113,24 +113,24 @@
             </div>
           </div>
           <div class="lp-edit">
-            <linshe-button
+            <neighborly-button
               variant="icon" size="sm" title="编辑资料"
               :aria-label="'编辑 ' + displayName(item) + ' 的资料'"
               @click="openEditor(item)"
             >
               <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5 4 4M4 16 17 3a2.8 2.8 0 0 1 4 4L8 20l-5 1z" /></svg>
-            </linshe-button>
+            </neighborly-button>
           </div>
         </div>
       </div>
     </Transition>
 
     <template #footer>
-      <linshe-button :variant="replacing ? 'ghost' : 'primary'" @click="emit('update:modelValue', false)">
+      <neighborly-button :variant="replacing ? 'ghost' : 'primary'" @click="emit('update:modelValue', false)">
         {{ replacing ? '取消' : '完成' }}
-      </linshe-button>
+      </neighborly-button>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 
   <LoraProfileModal
     v-model="editorOpen"
@@ -146,11 +146,11 @@ import { locale } from '../i18n/index.js'
 import { uiText } from '../i18n/display.js'
 import * as api from '../api/index.js'
 import { normalizeLoraKey, loraFileTitle, loraSourceLabel } from '../composables/useLoraCatalog.js'
-import LinsheTabs from './ui/LinsheTabs.vue'
-import LinsheInput from './ui/LinsheInput.vue'
-import LinsheModal from './ui/LinsheModal.vue'
+import NeighborlyTabs from './ui/NeighborlyTabs.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
 import LoraProfileModal from './LoraProfileModal.vue'
-import LinsheButton from './ui/LinsheButton.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },

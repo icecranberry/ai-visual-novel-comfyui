@@ -13,7 +13,7 @@
                 <span>已誓约</span>
               </div>
             </div>
-            <linshe-close-button class="modal-close" label="关闭" :disabled="personaBusy" @click="requestClose" />
+            <neighborly-close-button class="modal-close" label="关闭" :disabled="personaBusy" @click="requestClose" />
           </div>
 
           <div class="modal-body modal-body-detail">
@@ -31,11 +31,11 @@
               <div class="detail-name-row">
                 <div class="detail-name-col">
                   <label class="fl" for="detail-display-name">角色名</label>
-                  <linshe-input id="detail-display-name" v-model="detail.editName" @input="detail.dirty = true" />
+                  <neighborly-input id="detail-display-name" v-model="detail.editName" @input="detail.dirty = true" />
                 </div>
                 <div v-if="!profileAdapter" class="detail-name-col">
                   <label class="fl" for="detail-english-name">英文名</label>
-                  <linshe-input id="detail-english-name" v-model="detail.editCharName" @input="detail.dirty = true" placeholder="英文/拼音，唯一标识" />
+                  <neighborly-input id="detail-english-name" v-model="detail.editCharName" @input="detail.dirty = true" placeholder="英文/拼音，唯一标识" />
                 </div>
               </div>
             </div>
@@ -62,22 +62,22 @@
                     </svg>
                   </button>
                   <div class="detail-rel-btns">
-                    <linshe-button
+                    <neighborly-button
                       v-if="detail.relationships.length > 0"
                       variant="secondary"
                       class="detail-rel-btn"
                       @click="$emit('open-deduction', character)"
                     >
 推演关系
-</linshe-button>
-                    <linshe-button
+</neighborly-button>
+                    <neighborly-button
                       v-if="detail.relationships.length > 0"
                       variant="secondary"
                       class="detail-rel-btn"
                       @click="$emit('open-relation-graph', character)"
                     >
 管理关系图 &rarr;
-</linshe-button>
+</neighborly-button>
                   </div>
                 </div>
                 <div v-if="detail.relationships.length > 0 && detail.relOpen" class="detail-rel-list">
@@ -99,19 +99,19 @@
                   <template v-else>
                     <p class="rel-empty-desc">定义角色之间的关联，所有动作中都会自动感知这些关系</p>
                     <div class="detail-rel-ctas">
-                      <linshe-button variant="primary" class="detail-rel-btn" @click="$emit('open-deduction', character)">
+                      <neighborly-button variant="primary" class="detail-rel-btn" @click="$emit('open-deduction', character)">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                           <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
                         </svg>
                         推演关系
-                      </linshe-button>
-                      <linshe-button variant="primary" class="detail-rel-btn" @click="$emit('open-relation-graph', character)">
+                      </neighborly-button>
+                      <neighborly-button variant="primary" class="detail-rel-btn" @click="$emit('open-relation-graph', character)">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                           <circle cx="6" cy="6" r="3" /><circle cx="18" cy="6" r="3" /><circle cx="12" cy="17" r="3" />
                           <line x1="9" y1="6" x2="11" y2="14" /><line x1="15" y1="6" x2="13" y2="14" />
                         </svg>
                         手动设置关系
-                      </linshe-button>
+                      </neighborly-button>
                     </div>
                   </template>
                 </div>
@@ -149,12 +149,12 @@
                           v-if="character && !profileAdapter" :key="character.id" :character="character"
                           :disabled="detail.dirty || !!outfitGenerating || outfitBatchRunning" @busy="personaBusy = $event" @applied="applyPersonaResult"
                         />
-                        <linshe-input :disabled="personaBusy" v-model="detail.editPersona" type="textarea" class="prompt-textarea" aria-label="人设提示词" @input="detail.dirty = true" />
+                        <neighborly-input :disabled="personaBusy" v-model="detail.editPersona" type="textarea" class="prompt-textarea" aria-label="人设提示词" @input="detail.dirty = true" />
                       </template>
                       <div v-else class="scene-block">
                         <div class="scene-block-head">
                           <p class="split-hint">默认造型作为常态外观，其余服装随日程切换。</p>
-                          <linshe-button
+                          <neighborly-button
                             v-if="detail.sceneOutfits.length > 1" variant="secondary" size="sm"
                             :disabled="!!outfitGenerating || outfitBatchRunning || standingBusy || !workOutfitText" :loading="outfitGenerating === 'all'"
                             :title="workOutfitText ? '以默认外观为基准，只换衣服、保留身体特征' : '先填写默认外观，才能生成其余服装'"
@@ -162,23 +162,23 @@
                           >
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 16 11-11a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4ZM13 7l3 3M19 13v6m-3-3h6M6 2v6M3 5h6" /></svg>
                             按默认生成其余三套
-                          </linshe-button>
+                          </neighborly-button>
                         </div>
-                        <linshe-tabs v-model="detail.sceneTab" :options="sceneTabOptions" size="sm" aria-label="外观服装分类" />
+                        <neighborly-tabs v-model="detail.sceneTab" :options="sceneTabOptions" size="sm" aria-label="外观服装分类" />
                         <Transition name="persona-fold" mode="out-in">
                           <div v-if="activeSceneOutfit" :key="activeSceneOutfit.scene" class="scene-edit">
                             <p class="split-hint">{{ activeSceneOutfit.scene === 'sleep' ? '睡眠时段优先使用睡衣；未配置时沿用其他有效服装。' : activeSceneOutfit.scene === 'work' ? '保留角色的常态形象，作为其他服装的生成基准。' : '只调整这套服装，保留角色的身体特征。' }}</p>
                             <div class="scene-outfit-actions">
-                              <linshe-button variant="secondary" size="sm" :disabled="outfitBatchRunning || !!outfitGenerating" @click="openClothingLibrary">衣服库 · 选 tag 搭配</linshe-button>
-                              <linshe-button
+                              <neighborly-button variant="secondary" size="sm" :disabled="outfitBatchRunning || !!outfitGenerating" @click="openClothingLibrary">衣服库 · 选 tag 搭配</neighborly-button>
+                              <neighborly-button
                                 v-if="activeSceneOutfit.scene !== 'work'" variant="secondary" size="sm"
                                 :disabled="!!outfitGenerating || outfitBatchRunning || standingBusy || !workOutfitText"
                                 :loading="outfitGenerating === activeSceneOutfit.scene"
                                 :title="`按默认外观重新设计${outfitLabel(activeSceneOutfit.scene, activeSceneOutfit.sceneLabel)}，并生成对应形象`"
                                 @click="generateOtherSceneOutfits(activeSceneOutfit.scene)"
-                              >{{ $ui('重新生成{0}', [outfitLabel(activeSceneOutfit.scene, activeSceneOutfit.sceneLabel)]) }}</linshe-button>
+                              >{{ $ui('重新生成{0}', [outfitLabel(activeSceneOutfit.scene, activeSceneOutfit.sceneLabel)]) }}</neighborly-button>
                             </div>
-                            <linshe-input
+                            <neighborly-input
                               v-model="activeSceneOutfit.description" type="textarea" rows="10" :disabled="outfitBatchRunning || !!outfitGenerating"
                               :aria-label="`${outfitLabel(activeSceneOutfit.scene, activeSceneOutfit.sceneLabel)}外观描述`"
                               :placeholder="activeSceneOutfit.scene === 'work' ? '常态外观描述（中英混合），生图时作为基础外观' : '这套服装的外观描述（中英混合）'"
@@ -205,23 +205,23 @@
               </div>
               <div class="toolbar-item toolbar-item-toggle">
                 <span>不看ta的朋友圈</span>
-                <linshe-switch v-model="detail.momentsDisabled" size="sm" :disabled="detail.momentsToggling" @change="toggleMomentsDisabled" aria-label="不看ta的朋友圈" />
+                <neighborly-switch v-model="detail.momentsDisabled" size="sm" :disabled="detail.momentsToggling" @change="toggleMomentsDisabled" aria-label="不看ta的朋友圈" />
               </div>
               <div class="toolbar-item toolbar-item-toggle">
                 <span>不主动聊天</span>
-                <linshe-switch v-model="detail.proactiveDisabled" size="sm" :disabled="detail.proactiveToggling" @change="toggleProactiveDisabled" aria-label="不主动聊天" />
+                <neighborly-switch v-model="detail.proactiveDisabled" size="sm" :disabled="detail.proactiveToggling" @change="toggleProactiveDisabled" aria-label="不主动聊天" />
               </div>
               <div class="toolbar-item toolbar-item-toggle">
                 <span>不发生奇遇</span>
-                <linshe-switch v-model="detail.eventsDisabled" size="sm" :disabled="detail.eventsToggling" @change="toggleEventsDisabled" aria-label="不发生奇遇" />
+                <neighborly-switch v-model="detail.eventsDisabled" size="sm" :disabled="detail.eventsToggling" @change="toggleEventsDisabled" aria-label="不发生奇遇" />
               </div>
               <div class="toolbar-item toolbar-item-toggle" title="关闭后台日程刷新，可省下每日 token；已生成的日程保留，角色仍按既有日程活动">
                 <span>不生成日程</span>
-                <linshe-switch v-model="detail.scheduleDisabled" size="sm" :disabled="detail.scheduleToggling" @change="toggleScheduleDisabled" aria-label="不生成日程" />
+                <neighborly-switch v-model="detail.scheduleDisabled" size="sm" :disabled="detail.scheduleToggling" @change="toggleScheduleDisabled" aria-label="不生成日程" />
               </div>
               <div class="toolbar-item toolbar-item-toggle" :title="lifeNotice">
                 <span>生活轨迹</span>
-                <linshe-switch v-model="detail.lifeEnabled" size="sm" :on-text="lifePaused" :disabled="lifeSaving" @change="toggleLife" aria-label="生活轨迹" />
+                <neighborly-switch v-model="detail.lifeEnabled" size="sm" :on-text="lifePaused" :disabled="lifeSaving" @change="toggleLife" aria-label="生活轨迹" />
               </div>
               <div class="toolbar-item toolbar-item-btn" @click="openLoraModal">
                 <span>设置 LoRA</span>
@@ -248,13 +248,13 @@
           <div class="modal-footer">
             <div class="detail-actions" :class="{ 'with-resident-tools': !profileAdapter }">
               <slot name="footer-leading" />
-              <linshe-button v-if="!profileAdapter" variant="danger" @click="deleteChar">&#x1F5D1; 删除角色</linshe-button>
-              <linshe-button v-if="!profileAdapter" variant="secondary" :title="`声音 · ${voiceLabel}`" @click="showVoiceModal = true">声音设置</linshe-button>
-              <linshe-button variant="secondary" :disabled="profileSaving || outfitBatchRunning || !!outfitGenerating" @click="openRefineModal">
+              <neighborly-button v-if="!profileAdapter" variant="danger" @click="deleteChar">&#x1F5D1; 删除角色</neighborly-button>
+              <neighborly-button v-if="!profileAdapter" variant="secondary" :title="`声音 · ${voiceLabel}`" @click="showVoiceModal = true">声音设置</neighborly-button>
+              <neighborly-button variant="secondary" :disabled="profileSaving || outfitBatchRunning || !!outfitGenerating" @click="openRefineModal">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 16 11-11a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /><path d="m13 7 3 3M19 13v6m-3-3h6M6 2v6M3 5h6" /></svg>
                 修正外观
-              </linshe-button>
-              <linshe-button variant="primary" :class="{ 'detail-save-right': profileAdapter }" :loading="profileSaving" :disabled="!detail.dirty || outfitBatchRunning || !!outfitGenerating" @click="saveCharDetail">保存</linshe-button>
+              </neighborly-button>
+              <neighborly-button variant="primary" :class="{ 'detail-save-right': profileAdapter }" :loading="profileSaving" :disabled="!detail.dirty || outfitBatchRunning || !!outfitGenerating" @click="saveCharDetail">保存</neighborly-button>
             </div>
           </div>
         </div>
@@ -271,23 +271,23 @@
             <div class="float-panel-body">
               <div class="float-row">
                 <span class="float-label">不看ta的朋友圈</span>
-                <linshe-switch v-model="detail.momentsDisabled" :disabled="detail.momentsToggling" @change="toggleMomentsDisabled" aria-label="不看ta的朋友圈" />
+                <neighborly-switch v-model="detail.momentsDisabled" :disabled="detail.momentsToggling" @change="toggleMomentsDisabled" aria-label="不看ta的朋友圈" />
               </div>
               <div class="float-row">
                 <span class="float-label">不主动聊天</span>
-                <linshe-switch v-model="detail.proactiveDisabled" :disabled="detail.proactiveToggling" @change="toggleProactiveDisabled" aria-label="不主动聊天" />
+                <neighborly-switch v-model="detail.proactiveDisabled" :disabled="detail.proactiveToggling" @change="toggleProactiveDisabled" aria-label="不主动聊天" />
               </div>
               <div class="float-row">
                 <span class="float-label">不发生奇遇</span>
-                <linshe-switch v-model="detail.eventsDisabled" :disabled="detail.eventsToggling" @change="toggleEventsDisabled" aria-label="不发生奇遇" />
+                <neighborly-switch v-model="detail.eventsDisabled" :disabled="detail.eventsToggling" @change="toggleEventsDisabled" aria-label="不发生奇遇" />
               </div>
               <div class="float-row" title="关闭后台日程刷新，可省下每日 token；已生成的日程保留，角色仍按既有日程活动">
                 <span class="float-label">不生成日程</span>
-                <linshe-switch v-model="detail.scheduleDisabled" :disabled="detail.scheduleToggling" @change="toggleScheduleDisabled" aria-label="不生成日程" />
+                <neighborly-switch v-model="detail.scheduleDisabled" :disabled="detail.scheduleToggling" @change="toggleScheduleDisabled" aria-label="不生成日程" />
               </div>
               <div class="float-row" :title="lifeNotice">
                 <span class="float-label">生活轨迹</span>
-                <linshe-switch v-model="detail.lifeEnabled" :on-text="lifePaused" :disabled="lifeSaving" @change="toggleLife" aria-label="生活轨迹" />
+                <neighborly-switch v-model="detail.lifeEnabled" :on-text="lifePaused" :disabled="lifeSaving" @change="toggleLife" aria-label="生活轨迹" />
               </div>
               <div class="float-row float-row-action" @click="openLoraModal">
                 <span class="float-label">设置 LoRA</span>
@@ -322,7 +322,7 @@
     </Transition>
 
     <!-- ── Lora 设置弹窗 ── -->
-    <linshe-modal :visible="showLoraModal" :transition-ms="300" :title="`LoRA 设置 — ${character?.display_name || ''}`" wide :z-index="11000" @close="closeLoraModal" panel-class="character-lora-modal">
+    <neighborly-modal :visible="showLoraModal" :transition-ms="300" :title="`LoRA 设置 — ${character?.display_name || ''}`" wide :z-index="11000" @close="closeLoraModal" panel-class="character-lora-modal">
       <div class="lora-body-card">
         <LoraSelectionList v-model="loraItems" :default-weight="0.6" multiline>
           <template #empty>
@@ -334,10 +334,10 @@
 
         <!-- ── 自定义工作流 ── -->
         <div class="form-group">
-          <linshe-switch v-model="customWorkflowEnabled" on-text="启用自定义工作流" aria-label="启用自定义工作流" />
+          <neighborly-switch v-model="customWorkflowEnabled" on-text="启用自定义工作流" aria-label="启用自定义工作流" />
           <Transition name="lora-expand">
             <div v-if="customWorkflowEnabled" class="lora-workflow-select">
-              <linshe-select v-model="editingCustomWorkflow" :options="customWorkflowOptions" placeholder="请选择自定义工作流（放在workflows文件夹下）" />
+              <neighborly-select v-model="editingCustomWorkflow" :options="customWorkflowOptions" placeholder="请选择自定义工作流（放在workflows文件夹下）" />
               <p class="form-hint">仅对单人图片生效。默认注入画幅、画师串、画面描述和已启用的 LoRA。</p>
             </div>
           </Transition>
@@ -345,10 +345,10 @@
 
         <!-- ── 单独画师串 ── -->
         <div class="form-group">
-          <linshe-switch v-model="artistOverrideEnabled" on-text="单独设置画师串" aria-label="单独设置画师串" />
+          <neighborly-switch v-model="artistOverrideEnabled" on-text="单独设置画师串" aria-label="单独设置画师串" />
           <Transition name="lora-expand">
             <div v-if="artistOverrideEnabled" class="lora-workflow-select">
-              <linshe-input v-model="artistOverride" class="fi" placeholder="该角色专属画师串，留空则不注入画师串" />
+              <neighborly-input v-model="artistOverride" class="fi" placeholder="该角色专属画师串，留空则不注入画师串" />
               <p class="form-hint">覆盖系统画师串，留空则不使用画师串。</p>
             </div>
           </Transition>
@@ -359,12 +359,12 @@
         <a :href="civitaiRedSearchUrl" target="_blank" rel="noopener noreferrer" class="lora-civitai-link">
           在 CivitAI.red 搜索「{{ civitaiDisplayName }}」
         </a>
-        <linshe-button variant="primary" @click="saveLora" :loading="loraLoading">保存</linshe-button>
+        <neighborly-button variant="primary" @click="saveLora" :loading="loraLoading">保存</neighborly-button>
       </template>
-    </linshe-modal>
+    </neighborly-modal>
 
     <!-- ── 外观 / 形态设置弹窗 ── -->
-    <linshe-modal :visible="showOutfitModal" :title="`外观 / 形态 — ${character?.display_name || ''}`" wide :z-index="11000" @close="closeOutfitModal" panel-class="character-outfit-modal">
+    <neighborly-modal :visible="showOutfitModal" :title="`外观 / 形态 — ${character?.display_name || ''}`" wide :z-index="11000" @close="closeOutfitModal" panel-class="character-outfit-modal">
       <template #title>
         <div class="modal-heading-content">
           <h3>{{ $ui('外观 / 形态 — {0}', [character?.display_name]) }}</h3>
@@ -380,19 +380,19 @@
               </p>
               <TransitionGroup name="lora-card" tag="div" class="lora-list">
                 <div v-for="(item, idx) in outfitItems" :key="item.id ?? `new-${idx}`" class="lora-item-card" :class="{ 'outfit-deleted': item._deleted }">
-                  <linshe-button variant="icon" size="sm" class="lora-remove-btn" @click="removeOutfit(idx)" title="移除">
+                  <neighborly-button variant="icon" size="sm" class="lora-remove-btn" @click="removeOutfit(idx)" title="移除">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><line x1="10" y1="11" x2="10" y2="17" /><line x1="14" y1="11" x2="14" y2="17" /></svg>
-                  </linshe-button>
+                  </neighborly-button>
                   <div class="lora-item-row">
                     <div class="form-group lora-path-group">
                       <label class="fl lora-inline-label">名称</label>
-                      <linshe-input v-model="item.name" class="fi" placeholder="如：机甲形态 / 女仆装 / 常服" />
+                      <neighborly-input v-model="item.name" class="fi" placeholder="如：机甲形态 / 女仆装 / 常服" />
                     </div>
-                    <linshe-switch v-model="item.enabled" size="sm" :aria-label="$ui('启用')" :on-text="$ui('启用中')" :off-text="$ui('未启用')" @change="onOutfitEnabledChange(idx)" />
+                    <neighborly-switch v-model="item.enabled" size="sm" :aria-label="$ui('启用')" :on-text="$ui('启用中')" :off-text="$ui('未启用')" @change="onOutfitEnabledChange(idx)" />
                   </div>
                   <div class="lora-trigger-row">
                     <label class="fl lora-inline-label">外观描述</label>
-                    <linshe-input
+                    <neighborly-input
                       v-model="item.description"
                       type="textarea"
                       class="fi"
@@ -407,22 +407,22 @@
                 尚未配置专属外观，点击下方按钮添加
               </div>
 
-              <linshe-button variant="secondary" size="sm" class="lora-add-btn" @click="addOutfit">
+              <neighborly-button variant="secondary" size="sm" class="lora-add-btn" @click="addOutfit">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
                 添加形态
-              </linshe-button>
+              </neighborly-button>
             </div>
 
             <div class="modal-actions" style="margin-top:16px">
               <span class="outfit-save-hint">启用中的形态会注入到所有生图链路，优先级高于人物卡原有外观</span>
               <div style="flex:1"></div>
-              <linshe-button variant="primary" @click="saveOutfits" :disabled="outfitLoading">
+              <neighborly-button variant="primary" @click="saveOutfits" :disabled="outfitLoading">
                 {{ outfitLoading ? '保存中…' : '保存' }}
-              </linshe-button>
+              </neighborly-button>
             </div>
           </div>
 
-    </linshe-modal>
+    </neighborly-modal>
 
     <!-- ── 修正外观弹窗（共享组件）：上传 / 粘贴 / 拖拽参考图，邻舍分析后重写「## 你的外观」── -->
     <AppearanceRefineModal
@@ -451,7 +451,7 @@
 
 <script setup>
 import ModSlot from './mods/ModSlot.vue'
-import LinsheCloseButton from "./ui/LinsheCloseButton.vue"
+import NeighborlyCloseButton from "./ui/NeighborlyCloseButton.vue"
 
 import PersonaUpgradeTools from './PersonaUpgradeTools.vue'
 import { splitPersonaForEditing as splitPersona } from '../../../agent-core/src/shared/personaSectionUtils.js'
@@ -462,12 +462,12 @@ import { ttsApi } from '../api/tts.js'
 import { ref, reactive, computed, watch, inject, onMounted, onUnmounted } from 'vue'
 import { useChatStore } from '../stores/chat.js'
 import * as api from '../api/index.js'
-import LinsheSelect from './ui/LinsheSelect.vue'
-import LinsheTabs from './ui/LinsheTabs.vue'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheInput from './ui/LinsheInput.vue'
-import LinsheSwitch from './ui/LinsheSwitch.vue'
-import LinsheModal from './ui/LinsheModal.vue'
+import NeighborlySelect from './ui/NeighborlySelect.vue'
+import NeighborlyTabs from './ui/NeighborlyTabs.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
+import NeighborlySwitch from './ui/NeighborlySwitch.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
 import ImageLightbox from './ImageLightbox.vue'
 import LoraSelectionList from './LoraSelectionList.vue'
 import CharacterStandingPanel from './CharacterStandingPanel.vue'
@@ -2034,7 +2034,7 @@ const displayStandingPanel = computed(() => props.profileAdapter?.standing || st
 }
 
 /* ═══ 移动端 ═══
- 几何与 LinsheModal 的移动端段落同口径：遮罩只收留白（8px + 安全区），面板保留
+ 几何与 NeighborlyModal 的移动端段落同口径：遮罩只收留白（8px + 安全区），面板保留
  圆角 / 描边 / 白内衬的浮层观感 —— 不要再退回 100vw/100dvh + border-radius:0 的全屏面板。
  正文改成「内容优先」的纵向流：头像 → 内容卡 → 更多设置，底部操作区固定。 */
 
@@ -2090,7 +2090,7 @@ const displayStandingPanel = computed(() => props.profileAdapter?.standing || st
 }
 
 /* ═══ 移动端 ═══
- 几何与 LinsheModal 的移动端段落同口径：遮罩只收留白（8px + 安全区），面板保留
+ 几何与 NeighborlyModal 的移动端段落同口径：遮罩只收留白（8px + 安全区），面板保留
  圆角 / 描边 / 白内衬的浮层观感 —— 不要再退回 100vw/100dvh + border-radius:0 的全屏面板。
  正文改成「内容优先」的纵向流：头像 → 内容卡 → 更多设置，底部操作区固定。 */
 

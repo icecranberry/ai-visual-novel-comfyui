@@ -2,12 +2,12 @@
   <div class="language-settings">
     <div class="language-field">
       <span class="language-name">{{ msg('global.language') }}</span>
-      <linshe-select v-model="uiPreference" :options="uiOptions" :aria-label="msg('global.language')" />
+      <neighborly-select v-model="uiPreference" :options="uiOptions" :aria-label="msg('global.language')" />
     </div>
     <div class="language-field">
       <span class="language-name" :title="msg('global.chatShared')">{{ msg('global.chat') }}</span>
-      <linshe-button v-if="failed" variant="secondary" size="sm" @click="load">{{ msg('global.retry') }}</linshe-button>
-      <linshe-select v-else :model-value="chatLocale" :disabled="pending || !chatLocale" :options="languageOptions"
+      <neighborly-button v-if="failed" variant="secondary" size="sm" @click="load">{{ msg('global.retry') }}</neighborly-button>
+      <neighborly-select v-else :model-value="chatLocale" :disabled="pending || !chatLocale" :options="languageOptions"
         :placeholder="msg('common.loading')" :aria-label="msg('global.chat')" :title="msg('global.chatShared')"
         @update:model-value="save" />
     </div>
@@ -19,8 +19,8 @@ import { computed, inject, onMounted, ref } from 'vue'
 import { request } from '../api/index.js'
 import { isSupportedLocale } from '../../../agent-core/src/shared/locales.js'
 import { msg, uiPreference, languageOptions } from '../i18n/index.js'
-import LinsheSelect from './ui/LinsheSelect.vue'
-import LinsheButton from './ui/LinsheButton.vue'
+import NeighborlySelect from './ui/NeighborlySelect.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 
 const toast = inject('toast',null)
 const uiOptions = computed(() => [{value:'system',label:msg('global.system')}, ...languageOptions])

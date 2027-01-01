@@ -32,7 +32,7 @@
 
     <!-- Actions -->
     <div class="write-actions">
-      <linshe-switch
+      <neighborly-switch
         v-if="ttsEnabled"
         v-model="autoRead"
         size="sm"
@@ -40,11 +40,11 @@
         class="auto-read-switch"
       />
       <div class="write-actions-btns">
-        <linshe-button variant="secondary" @click="$emit('cancel')">取消</linshe-button>
-        <linshe-button variant="primary" :disabled="!content.trim()" :loading="sending" @click="send">
+        <neighborly-button variant="secondary" @click="$emit('cancel')">取消</neighborly-button>
+        <neighborly-button variant="primary" :disabled="!content.trim()" :loading="sending" @click="send">
           <svg v-if="!sending" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22,2 15,22 11,13 2,9"/></svg>
           {{ sending ? '寄送中...' : '寄出' }}
-        </linshe-button>
+        </neighborly-button>
       </div>
     </div>
   </div>
@@ -56,8 +56,8 @@ import { ref, onMounted } from 'vue'
 import { useMailboxStore } from '../stores/mailbox.js'
 import { getWriteFontFamily } from '../composables/useHandwritingFont.js'
 import { ttsApi } from '../api/tts.js'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheSwitch from './ui/LinsheSwitch.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlySwitch from './ui/NeighborlySwitch.vue'
 
 const WRITE_FONT = getWriteFontFamily()
 

@@ -90,7 +90,7 @@
     .map(([id, label]) => button('mode', label, { value: id, pressed: false })).join('')
   const sceneHeading = $('scene-heading')
   const sceneTitle = sceneHeading.querySelector('h1')
-  const sdk = window.LinSheGameSDK,
+  const sdk = window.NeighborlyGameSDK,
     audio = window.HoloAudio.createAudio(sdk?.holoAudio?.preferences),
     dialog = $('sheet'),
     catalogToolbar = $('catalog-toolbar')

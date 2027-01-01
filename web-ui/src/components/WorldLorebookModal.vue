@@ -1,25 +1,25 @@
 <template>
-  <linshe-modal :model-value="modelValue" :title="`${worldName || $ui('世界观')} · 世界书`" full panel-class="lorebook-modal" :transition-ms="300" @update:model-value="requestClose">
+  <neighborly-modal :model-value="modelValue" :title="`${worldName || $ui('世界观')} · 世界书`" full panel-class="lorebook-modal" :transition-ms="300" @update:model-value="requestClose">
     <div v-if="loading" class="empty">正在读取世界书…</div>
     <div v-else class="lorebook">
       <div class="lorebook-toolbar lorebook-heading">
-        <linshe-input v-model="name" :placeholder="defaultName" class="lorebook-name-field" size="sm" aria-label="世界书名称" />
-        <linshe-switch v-model="enabled" size="sm" on-text="启用" off-text="停用" />
-        <linshe-button size="sm" @click="pickFile">导入</linshe-button>
-        <linshe-button size="sm" :disabled="!entries.length" @click="exportBook">导出</linshe-button>
-        <linshe-button size="sm" variant="ghost" @click="tab = tab === 'settings' ? 'entries' : 'settings'">{{ tab === 'settings' ? '← 返回条目' : '整本书设置' }}</linshe-button>
-        <linshe-button size="sm" variant="ghost" @click="tab = tab === 'preview' ? 'entries' : 'preview'">{{ tab === 'preview' ? '← 返回条目' : '触发测试' }}</linshe-button>
+        <neighborly-input v-model="name" :placeholder="defaultName" class="lorebook-name-field" size="sm" aria-label="世界书名称" />
+        <neighborly-switch v-model="enabled" size="sm" on-text="启用" off-text="停用" />
+        <neighborly-button size="sm" @click="pickFile">导入</neighborly-button>
+        <neighborly-button size="sm" :disabled="!entries.length" @click="exportBook">导出</neighborly-button>
+        <neighborly-button size="sm" variant="ghost" @click="tab = tab === 'settings' ? 'entries' : 'settings'">{{ tab === 'settings' ? '← 返回条目' : '整本书设置' }}</neighborly-button>
+        <neighborly-button size="sm" variant="ghost" @click="tab = tab === 'preview' ? 'entries' : 'preview'">{{ tab === 'preview' ? '← 返回条目' : '触发测试' }}</neighborly-button>
       </div>
       <p v-if="error" class="lorebook-error" role="alert">{{ lorebookNotice(error) }}</p>
       <ul v-if="warnings.length" class="lorebook-warnings"><li v-for="w in warnings" :key="w">{{ lorebookNotice(w) }}</li></ul>
       <Transition name="lorebook-fade" mode="out-in">
         <section v-if="tab === 'entries'" key="entries" class="lorebook-entries">
           <div class="lorebook-toolbar lorebook-list-tools">
-            <linshe-button size="sm" @click="addEntry">＋ 新增</linshe-button>
-            <linshe-button size="sm" variant="ghost" @click="expandAll">全部展开</linshe-button>
-            <linshe-button size="sm" variant="ghost" @click="expanded = []">全部收起</linshe-button>
-            <linshe-input v-model="search" class="lorebook-search" size="sm" aria-label="搜索条目" placeholder="搜索…" />
-            <linshe-select v-model="sort" class="lorebook-sort" size="sm" :options="sortOptions" aria-label="排序方式" />
+            <neighborly-button size="sm" @click="addEntry">＋ 新增</neighborly-button>
+            <neighborly-button size="sm" variant="ghost" @click="expandAll">全部展开</neighborly-button>
+            <neighborly-button size="sm" variant="ghost" @click="expanded = []">全部收起</neighborly-button>
+            <neighborly-input v-model="search" class="lorebook-search" size="sm" aria-label="搜索条目" placeholder="搜索…" />
+            <neighborly-select v-model="sort" class="lorebook-sort" size="sm" :options="sortOptions" aria-label="排序方式" />
             <span class="lorebook-count" aria-live="polite">{{ $ui('条目数 {0}', [search ? `${filtered.length} / ${entries.length}` : entries.length]) }}</span>
           </div>
           <div class="lorebook-column-head" aria-hidden="true"><span></span><span></span><span>标题（备注）</span><span>触发策略</span><span>插入位置</span><span>深度</span><span>顺序</span><span>概率 %</span><span></span></div>
@@ -30,31 +30,31 @@
           </div>
         </section>
             <section v-else-if="tab === 'settings'" key="settings" class="lorebook-settings">
-              <div class="lorebook-toolbar"><label class="lorebook-name-field">世界书名称<linshe-input v-model="name" :placeholder="defaultName" /></label><linshe-button size="sm" @click="pickFile">导入</linshe-button><linshe-button size="sm" :disabled="!entries.length" @click="exportBook">导出 JSON</linshe-button></div>
+              <div class="lorebook-toolbar"><label class="lorebook-name-field">世界书名称<neighborly-input v-model="name" :placeholder="defaultName" /></label><neighborly-button size="sm" @click="pickFile">导入</neighborly-button><neighborly-button size="sm" :disabled="!entries.length" @click="exportBook">导出 JSON</neighborly-button></div>
               <div class="lorebook-grid">
-                <label>检查最近几条消息<linshe-input v-model.number="settings.scanDepth" type="number" min="0" max="1000" /></label>
-                <label>世界书 token 上限<linshe-input v-model.number="settings.budgetCap" type="number" min="0" placeholder="8192" /></label>
+                <label>检查最近几条消息<neighborly-input v-model.number="settings.scanDepth" type="number" min="0" max="1000" /></label>
+                <label>世界书 token 上限<neighborly-input v-model.number="settings.budgetCap" type="number" min="0" placeholder="8192" /></label>
               </div>
-              <label>注入方式<linshe-select v-model="settings.positionPolicy" :options="[{label:'常驻前置 · 条件后置（推荐）',value:'cache'},{label:'按条目位置与深度',value:'anchors'}]" /></label>
+              <label>注入方式<neighborly-select v-model="settings.positionPolicy" :options="[{label:'常驻前置 · 条件后置（推荐）',value:'cache'},{label:'按条目位置与深度',value:'anchors'}]" /></label>
               <p class="lorebook-note">常驻按角色、世界观边界注入；位置越过动态内容时提前到稳定区末尾。条件与动态宏条目后置。作者注对应世界观；示例前后对应 user 前的两组示例，常驻示例提前到历史之前。深度在高缓存模式下映射到稳定区或尾部；Outlet 仅被命名引用时生效。按条目位置模式使用实际边界，可能降低缓存复用。</p>
-              <linshe-switch v-model="settings.recursive" size="sm" on-text="允许条目互相触发（递归）" off-text="允许条目互相触发（递归）" />
+              <neighborly-switch v-model="settings.recursive" size="sm" on-text="允许条目互相触发（递归）" off-text="允许条目互相触发（递归）" />
               <details v-for="(group, index) in settingGroups" :key="index">
                 <summary>{{ group.title }}</summary>
                 <div class="lorebook-fields">
-                  <div class="lorebook-grid"><label v-for="field in group.numbers" :key="field.key">{{ field.label }}<linshe-input v-model.number="settings[field.key]" type="number" :min="field.min ?? 0" :max="field.max" :step="field.step ?? 1" :placeholder="field.placeholder" /></label></div>
-                  <div class="lorebook-grid"><linshe-switch v-for="field in group.flags" :key="field.key" v-model="settings[field.key]" size="sm" :on-text="field.label" :off-text="field.label" /></div>
+                  <div class="lorebook-grid"><label v-for="field in group.numbers" :key="field.key">{{ field.label }}<neighborly-input v-model.number="settings[field.key]" type="number" :min="field.min ?? 0" :max="field.max" :step="field.step ?? 1" :placeholder="field.placeholder" /></label></div>
+                  <div class="lorebook-grid"><neighborly-switch v-for="field in group.flags" :key="field.key" v-model="settings[field.key]" size="sm" :on-text="field.label" :off-text="field.label" /></div>
                 </div>
               </details>
               <details>
                 <summary>正文替换规则（正则）</summary>
-                <label>JSON 数组：pattern / flags / replacement<linshe-input v-model="regexText" type="textarea" :rows="5" /></label>
+                <label>JSON 数组：pattern / flags / replacement<neighborly-input v-model="regexText" type="textarea" :rows="5" /></label>
               </details>
               <p class="lorebook-note">条目未单独设置时跟随这里的配置。预算按完整条目取舍；token 上限为 0 时不单独设限，仍受上下文额度限制。</p>
             </section>
             <section v-else key="preview" class="lorebook-preview">
-              <label>输入一句话，看看哪些条目会生效<linshe-input v-model="previewText" type="textarea" :rows="3" placeholder="例如：我想召唤一位从者" /></label>
+              <label>输入一句话，看看哪些条目会生效<neighborly-input v-model="previewText" type="textarea" :rows="3" placeholder="例如：我想召唤一位从者" /></label>
               <div class="lorebook-toolbar lorebook-preview-bar">
-                <linshe-button :loading="previewing" @click="preview">检查触发</linshe-button>
+                <neighborly-button :loading="previewing" @click="preview">检查触发</neighborly-button>
                 <span v-if="previewResult" class="lorebook-stats"><strong>{{ previewResult.activation.entries.length }} 条生效</strong><span>估算用量 {{ previewResult.activation.tokens }} / {{ previewResult.activation.budget }} tokens</span></span>
                 <span v-else class="lorebook-note">不调用模型，不消耗额度</span>
               </div>
@@ -71,15 +71,15 @@
                 <summary>实测模型缓存</summary>
                 <div class="lorebook-fields">
                   <p class="lorebook-note">使用已保存的世界书发送 4 次模型请求，会消耗少量额度，不写入聊天记录。请先保存修改。</p>
-                  <linshe-button :loading="probing" :disabled="dirty || !revision || !enabled" @click="probeCache">开始实测（4 次请求）</linshe-button>
+                  <neighborly-button :loading="probing" :disabled="dirty || !revision || !enabled" @click="probeCache">开始实测（4 次请求）</neighborly-button>
                   <div v-if="cacheResult" class="lorebook-table-wrap"><table><thead><tr><th>请求</th><th>输入 tokens</th><th>命中 tokens</th><th>命中率</th></tr></thead><tbody><tr v-for="row in cacheResult.rows" :key="row.name"><td :data-label="$ui('请求')">{{ $ui(row.name) }}</td><td :data-label="$ui('输入 tokens')">{{ row.promptTokens ?? '不可用' }}</td><td :data-label="$ui('命中 tokens')">{{ row.cachedTokens ?? '不可用' }}</td><td :data-label="$ui('命中率')">{{ row.cacheHitRate == null ? '不可用' : `${(row.cacheHitRate * 100).toFixed(1)}%` }}</td></tr></tbody></table></div>
                 </div>
               </details>
             </section>
       </Transition>
     </div>
-    <template #footer><span class="lorebook-note">{{ dirty ? '有未保存的修改' : revision ? '已保存' : '尚未创建世界书' }}</span><linshe-button @click="requestClose(false)">关闭</linshe-button><linshe-button variant="primary" :loading="saving" :disabled="loading || !dirty" @click="save">保存</linshe-button></template>
-  </linshe-modal>
+    <template #footer><span class="lorebook-note">{{ dirty ? '有未保存的修改' : revision ? '已保存' : '尚未创建世界书' }}</span><neighborly-button @click="requestClose(false)">关闭</neighborly-button><neighborly-button variant="primary" :loading="saving" :disabled="loading || !dirty" @click="save">保存</neighborly-button></template>
+  </neighborly-modal>
 </template>
 
 <script setup>
@@ -87,11 +87,11 @@ import { locale } from '../i18n/index.js'
 import { uiText } from '../i18n/display.js'
 import { lorebookNotice, placementLabel } from '../i18n/world.js'
 import { ref, computed, watch, inject } from 'vue'
-import LinsheModal from './ui/LinsheModal.vue'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheInput from './ui/LinsheInput.vue'
-import LinsheSelect from './ui/LinsheSelect.vue'
-import LinsheSwitch from './ui/LinsheSwitch.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
+import NeighborlySelect from './ui/NeighborlySelect.vue'
+import NeighborlySwitch from './ui/NeighborlySwitch.vue'
 import WorldLorebookEntryRow from './WorldLorebookEntryRow.vue'
 import * as api from '../api/index.js'
 const props = defineProps({ modelValue:Boolean, worldId:Number, worldName:String })

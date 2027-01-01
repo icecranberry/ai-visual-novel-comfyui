@@ -45,7 +45,7 @@
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10" /><polyline points="23 20 23 14 17 14" /><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15" /></svg>
                 <span>{{ store.generating ? '正在写…' : store.diary?.status === 'failed' ? '重试日记' : store.hasDiary ? '重新生成' : '写今天的日记' }}</span>
               </button>
-              <linshe-close-button class="db-close" label="合上日记" @click="requestClose" />
+              <neighborly-close-button class="db-close" label="合上日记" @click="requestClose" />
             </div>
           </div>
 
@@ -144,7 +144,7 @@
                   <span class="page-empty-hint">
                     {{ store.error || (store.isToday ? '让 ta 把今天的日程里值得记住的部分写成一篇日记。' : '只有当天写过日记，才会留下这一页。') }}
                   </span>
-                  <linshe-button
+                  <neighborly-button
                     v-if="store.isToday || store.diary?.status === 'failed'"
                     variant="primary"
                     class="page-empty-btn"
@@ -152,7 +152,7 @@
                     @click="onGenerate"
                   >
                     {{ store.error ? '重试日记' : '写今天的日记' }}
-                  </linshe-button>
+                  </neighborly-button>
                 </div>
               </div>
             </div>
@@ -189,9 +189,9 @@
           <aside v-if="store.historyOpen" class="diary-history" @click.stop>
             <div class="dh-head">
               <span class="dh-title">以前的日记</span>
-              <linshe-button variant="icon" size="sm" title="收起" @click="store.historyOpen = false">
+              <neighborly-button variant="icon" size="sm" title="收起" @click="store.historyOpen = false">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
-              </linshe-button>
+              </neighborly-button>
             </div>
             <div class="dh-list">
               <div v-if="store.historyLoading && !store.history.length" class="dh-empty">正在翻找…</div>
@@ -238,7 +238,7 @@
 </template>
 
 <script setup>
-import LinsheCloseButton from "./ui/LinsheCloseButton.vue"
+import NeighborlyCloseButton from "./ui/NeighborlyCloseButton.vue"
 
 /**
  * 全屏日记本：内页是一整条流，正文段落与配图交错排布，再由 CSS 多栏均分成两列
@@ -253,7 +253,7 @@ import { useDiaryStore, todayKey } from '../stores/diary.js'
 import { buildDiaryFlow } from '../utils/diaryFlow.js'
 import { getFontFamily, getPageDefaultFontFamily, loadFont } from '../composables/useHandwritingFont.js'
 import DiaryIcon from './DiaryIcon.vue'
-import LinsheButton from './ui/LinsheButton.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 import ImageLightbox from './ImageLightbox.vue'
 
 const DIARY_IMAGE_SLOTS = 3

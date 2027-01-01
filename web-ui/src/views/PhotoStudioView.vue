@@ -2,7 +2,7 @@
   <main class="studio-page">
     <header class="studio-header">
       <div class="studio-heading">
-        <span class="studio-club">LINSHE / UNDERGROUND PHOTO CLUB</span>
+        <span class="studio-club">NEIGHBORLY / UNDERGROUND PHOTO CLUB</span>
         <h1>照相馆<span class="studio-raw" aria-hidden="true"><span>FILM</span><span>CYPHER</span></span></h1>
         <svg class="studio-tagline" viewBox="0 0 300 30" fill="none" aria-hidden="true"><path d="M4 19C74 1 178 1 289 9M38 25C122 13 198 17 252 22" stroke="currentColor" stroke-width="5" stroke-linecap="round" /></svg>
       </div>
@@ -20,7 +20,7 @@
           <studio-button size="compact" :disabled="recognizedPoses.length < 2" @click="randomizePose">随机姿势</studio-button>
           <studio-button size="compact" :title="background ? `${backgroundLabel}\n${backgroundField(background, 'description')}` : '默认白色背景，点击更换'" @click="backgroundOpen = true"><span class="studio-background-label">{{ background ? backgroundLabel : '白色背景 ↗' }}</span></studio-button>
         </div>
-        <div class="studio-settings"><h3>画幅设定<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5" /></svg></h3><linshe-tabs class="size-ratios" variant="film" v-model="aspectRatio" size="sm" :options="aspectRatioOptions" aria-label="照片比例"><template #option="{ option }"><span class="ratio-option"><svg viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect :x="(28 - option.iconWidth) / 2" :y="(24 - option.iconHeight) / 2" :width="option.iconWidth" :height="option.iconHeight" rx="2" :stroke-dasharray="option.value === 'custom' ? '3 2' : undefined" /></svg><span>{{ option.label }}</span></span></template></linshe-tabs><div class="size-controls" aria-label="成片尺寸"><div class="size-control"><div><span>宽度</span><strong>{{ width }} px</strong></div><linshe-slider variant="film" :model-value="width" :min="dimensionControls.width.min" :max="dimensionControls.width.max" :step="dimensionControls.width.step" aria-label="成片宽度" @update:model-value="setWidth" /></div><div class="size-control"><div><span>高度</span><strong>{{ height }} px</strong></div><linshe-slider variant="film" :model-value="height" :min="dimensionControls.height.min" :max="dimensionControls.height.max" :step="dimensionControls.height.step" aria-label="成片高度" @update:model-value="setHeight" /></div></div></div>
+        <div class="studio-settings"><h3>画幅设定<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5" /></svg></h3><neighborly-tabs class="size-ratios" variant="film" v-model="aspectRatio" size="sm" :options="aspectRatioOptions" aria-label="照片比例"><template #option="{ option }"><span class="ratio-option"><svg viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect :x="(28 - option.iconWidth) / 2" :y="(24 - option.iconHeight) / 2" :width="option.iconWidth" :height="option.iconHeight" rx="2" :stroke-dasharray="option.value === 'custom' ? '3 2' : undefined" /></svg><span>{{ option.label }}</span></span></template></neighborly-tabs><div class="size-controls" aria-label="成片尺寸"><div class="size-control"><div><span>宽度</span><strong>{{ width }} px</strong></div><neighborly-slider variant="film" :model-value="width" :min="dimensionControls.width.min" :max="dimensionControls.width.max" :step="dimensionControls.width.step" aria-label="成片宽度" @update:model-value="setWidth" /></div><div class="size-control"><div><span>高度</span><strong>{{ height }} px</strong></div><neighborly-slider variant="film" :model-value="height" :min="dimensionControls.height.min" :max="dimensionControls.height.max" :step="dimensionControls.height.step" aria-label="成片高度" @update:model-value="setHeight" /></div></div></div>
       </aside>
       <section class="studio-darkroom">
 <div class="film-frame-edge" aria-hidden="true"><span>35 / STUDIO</span><i></i><span>▸ 01</span></div><div v-if="currentCapability && !currentCapability.available" class="studio-error" role="status" :title="studioStatusDetail(currentCapability.error || currentCapability.reason)">{{ studioStatus(currentCapability.error || currentCapability.reason) }}</div><div v-if="pose3DError" class="studio-error" role="alert">{{ pose3DError }}</div><div class="portrait-mat">
@@ -29,7 +29,7 @@
     <circle cx="72" cy="72" r="63" stroke="currentColor" stroke-width="2.5" />
     <circle cx="72" cy="72" r="56" stroke="currentColor" stroke-width="1" />
     <path d="M30 56h84M30 88h84" stroke="currentColor" stroke-width="1.5" />
-    <text x="72" y="45" class="mat-stamp-small">LINSHE</text>
+    <text x="72" y="45" class="mat-stamp-small">NEIGHBORLY</text>
     <text x="72" y="78" class="mat-stamp-title">FILM CLUB</text>
     <text x="72" y="107" class="mat-stamp-small">暗房出品</text>
     <path d="m18 70 3 2-3 2-3-2Zm108 0 3 2-3 2-3-2Z" fill="currentColor" />
@@ -78,7 +78,7 @@
         <div class="rail-title"><div><h2><span class="panel-number" aria-hidden="true">02</span>入镜人物</h2></div>
           <studio-button v-if="duoPose && (characterId || secondCharacterId)" variant="secondary" size="xs" aria-label="交换主角和搭档" @click="swapSubjects">交换位置</studio-button>
           <span class="rail-count">{{ subjects.length }}</span></div>
-        <div class="character-slot-tools"><linshe-tabs v-model="characterSlot" variant="film" size="sm" :options="characterSlotOptions" aria-label="选择主角或搭档" /></div>
+        <div class="character-slot-tools"><neighborly-tabs v-model="characterSlot" variant="film" size="sm" :options="characterSlotOptions" aria-label="选择主角或搭档" /></div>
         <div class="character-grid">
           <div class="character-choice character-random" :class="{ selected: randomSlotSelected, 'is-disabled': !characters.length }" role="button" :tabindex="characters.length ? 0 : -1" :aria-pressed="randomSlotSelected" :aria-disabled="!characters.length" :aria-label="`随机${msg(characterSlot === 'first' ? 'studio.main' : 'studio.partner')}，拍摄时随机选择`" title="拍摄时随机选择角色" @click="selectRandomCharacter" @keydown.enter.prevent="selectRandomCharacter" @keydown.space.prevent="selectRandomCharacter">
             <div class="character-face">
@@ -106,7 +106,7 @@
     </section>
     </Transition>
 
-    <linshe-modal v-model="poseOpen" title="已识别姿势" variant="film" full full-height :transition-ms="300" body-class="modal-workspace-body">
+    <neighborly-modal v-model="poseOpen" title="已识别姿势" variant="film" full full-height :transition-ms="300" body-class="modal-workspace-body">
       <template #title-icon>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
           <circle cx="14" cy="4" r="2" /><path d="m4 7 5 3 4-2 4 4 4-2M13 8l-3 7-6 5M10 15l6 1 2 5" />
@@ -146,10 +146,10 @@
             </div>
           </CollapseTransition>
           <div v-if="compactPoseFilters" class="pose-compact-filters">
-            <linshe-select v-model="systemFilter" :options="systemOptions" aria-label="姿势体系" />
-            <linshe-select v-model="angleFilter" :options="angleOptions" aria-label="相机角度" />
+            <neighborly-select v-model="systemFilter" :options="systemOptions" aria-label="姿势体系" />
+            <neighborly-select v-model="angleFilter" :options="angleOptions" aria-label="相机角度" />
             <Transition name="studio-content">
-              <linshe-select v-if="systemFilter" v-model="categoryFilter" :options="categoryOptions" aria-label="姿势分类" />
+              <neighborly-select v-if="systemFilter" v-model="categoryFilter" :options="categoryOptions" aria-label="姿势分类" />
             </Transition>
           </div>
           <div v-else class="library-system-row">
@@ -176,12 +176,12 @@
           </div>
         </Transition>
       </div>
-    </linshe-modal>
+    </neighborly-modal>
     <BorrowedCamera v-model="cameraOpen" :characters="sortedCharacters" :initial-character="characterId === 'user' ? '' : characterId" />
     <StudioPose3D v-if="pose3DEverOpened" v-model="pose3DOpen" :width="width" :height="height" :initial-value="pose3DInitial" :from-history="showHistory" :capability="capability?.pose3d || null" :checking="checkingPose3D" @apply="applyPose3D" @refresh-capability="refreshPose3DCapability" />
     <StudioBackgroundLibrary v-model="backgroundOpen" :value="background" @applied="background = $event" />
     <StudioClothingLibrary v-model="clothingOpen" :slot-key="characterSlot" :outfit="customOutfits[characterSlot] || null" :draft="clothingDrafts[characterSlot] ?? null" @draft-change="saveClothingDraft" @applied="applyClothing" />
-    <linshe-modal v-model="promptOpen" title="拍摄提示词" variant="film" wide :transition-ms="300"><template #close="{ close }"><studio-button variant="icon" aria-label="关闭提示词" @click="close()">×</studio-button></template><p v-if="promptLoading" class="studio-prompt-note" role="status">正在拼装…</p><p v-else-if="promptError" class="studio-prompt-note" role="alert">{{ promptError }}</p><div v-else class="studio-prompt-text" tabindex="0">{{ promptText }}</div></linshe-modal>
+    <neighborly-modal v-model="promptOpen" title="拍摄提示词" variant="film" wide :transition-ms="300"><template #close="{ close }"><studio-button variant="icon" aria-label="关闭提示词" @click="close()">×</studio-button></template><p v-if="promptLoading" class="studio-prompt-note" role="status">正在拼装…</p><p v-else-if="promptError" class="studio-prompt-note" role="alert">{{ promptError }}</p><div v-else class="studio-prompt-text" tabindex="0">{{ promptText }}</div></neighborly-modal>
     <StudioFinishEditor v-model="finishOpen" :photo="finishPhoto" :finish="finishes[finishPhoto?.id] || finishPhoto?.finish || null" @saved="finishSaved" />
     <Teleport to="body"><div style="--vel-z-index: 14000"><ImageLightbox :visible="photoOpen" :imgs="lightboxImages" :index="lightboxIndex" :prompt-editable="!viewingFinish" :show-regenerate="!viewingFinish" :show-download="true" :show-upscale="!viewingFinish" :show-delete="false" @hide="photoOpen = false" /></div></Teleport>
   </main>
@@ -192,7 +192,7 @@ import { locale, msg } from '../i18n/index.js'
 import { uiText, useDisplayMessage } from '../i18n/display.js'
 import { studioStatus, studioStatusDetail } from '../i18n/studio.js'
 import { useCatalogTerms, useCatalogText } from '../i18n/catalogs.js'
-import LinsheSelect from '../components/ui/LinsheSelect.vue'
+import NeighborlySelect from '../components/ui/NeighborlySelect.vue'
 import { userAvatar } from '../userConfig.js'
 import ModSlot from '../components/mods/ModSlot.vue'
 import { studioContext, validStudioFrame } from '../utils/modStudio.js'
@@ -217,9 +217,9 @@ import { STUDIO_OUTFIT_LABELS } from '../utils/studioWardrobe.js'
 import { prepareCameraShutterSound, playCameraShutterSound } from '../utils/cameraShutterSound.js'
 import StudioInput from '../components/photoStudio/StudioInput.vue'
 import StudioFilterOptions from '../components/photoStudio/StudioFilterOptions.vue'
-import LinsheSlider from '../components/ui/LinsheSlider.vue'
-import LinsheTabs from '../components/ui/LinsheTabs.vue'
-import LinsheModal from '../components/ui/LinsheModal.vue'
+import NeighborlySlider from '../components/ui/NeighborlySlider.vue'
+import NeighborlyTabs from '../components/ui/NeighborlyTabs.vue'
+import NeighborlyModal from '../components/ui/NeighborlyModal.vue'
 import ImageLightbox from '../components/ImageLightbox.vue'
 import { isImageFile, normalizeImage } from '../utils/imageUpload.js'
 import { PHOTO_ASPECT_RATIOS, PHOTO_STUDIO_FRAME_VERSION, initialPhotoStudioFrame, clampPhotoDimension, inferPhotoAspectRatio, photoDimensionControls, resizePhoto } from '../utils/photoStudioDimensions.js'

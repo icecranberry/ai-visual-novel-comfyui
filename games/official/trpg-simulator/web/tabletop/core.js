@@ -72,19 +72,27 @@ export class Collection extends Map {
   toJSON() { return this.map(entry => entry.toJSON?.() ?? entry); }
 }
 
+// Older community modules register the same hooks using the v1 brand.
+function hookName(event) {
+  return typeof event === 'string' ? event.replace(/^linshe(?=[A-Z])/, 'neighborly') : event;
+}
+
 export class Hooks {
   static events = Object.create(null);
   static sequence = 0;
   static on(event, fn, { once = false } = {}) {
+    event = hookName(event);
     const id = ++this.sequence;
     (this.events[event] ??= []).push({ id, fn, once });
     return id;
   }
   static once(event, fn) { return this.on(event, fn, { once: true }); }
   static off(event, target) {
+    event = hookName(event);
     this.events[event] = (this.events[event] || []).filter(listener => listener.id !== target && listener.fn !== target);
   }
   static *dispatch(event, args) {
+    event = hookName(event);
     for (const listener of [...this.events[event] || []]) {
       if (listener.once) this.off(event, listener.id);
       try {

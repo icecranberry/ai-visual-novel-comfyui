@@ -4,16 +4,16 @@
     <div v-if="open" class="admin-mask" @click.self="$emit('close')">
       <div class="admin-panel" role="dialog" aria-label="小镇管理">
         <div class="ap-head">
-          <linshe-button v-if="detail" variant="ghost" size="sm" @click="detail = null">← 返回</linshe-button>
+          <neighborly-button v-if="detail" variant="ghost" size="sm" @click="detail = null">← 返回</neighborly-button>
           <span class="ap-title">{{ detail ? (detail.type === 'npc' ? detailName : detailName) : '小镇管理' }}</span>
-          <linshe-close-button v-if="!detail" label="关闭" @click="$emit('close')" />
-          <linshe-close-button v-else label="关闭" @click="$emit('close')" />
+          <neighborly-close-button v-if="!detail" label="关闭" @click="$emit('close')" />
+          <neighborly-close-button v-else label="关闭" @click="$emit('close')" />
         </div>
 
         <div v-if="!detail" class="ap-tabs">
-          <linshe-button variant="chip" size="sm" :active="tab === 'npcs'" @click="tab = 'npcs'">小镇NPC</linshe-button>
-          <linshe-button variant="chip" size="sm" :active="tab === 'chars'" @click="tab = 'chars'">酒馆角色</linshe-button>
-          <linshe-button variant="chip" size="sm" :active="tab === 'settings'" @click="tab = 'settings'">设置</linshe-button>
+          <neighborly-button variant="chip" size="sm" :active="tab === 'npcs'" @click="tab = 'npcs'">小镇NPC</neighborly-button>
+          <neighborly-button variant="chip" size="sm" :active="tab === 'chars'" @click="tab = 'chars'">酒馆角色</neighborly-button>
+          <neighborly-button variant="chip" size="sm" :active="tab === 'settings'" @click="tab = 'settings'">设置</neighborly-button>
         </div>
 
         <!-- ── 居民列表 ── -->
@@ -33,10 +33,10 @@
             <span class="ap-row-arrow">›</span>
           </div>
           <div class="ap-actions">
-            <linshe-button variant="secondary" size="sm" :loading="batchSprites" :disabled="!settings.aiEnabled || !settings.aiImages" @click="generateAllMissingNpcSprites">
+            <neighborly-button variant="secondary" size="sm" :loading="batchSprites" :disabled="!settings.aiEnabled || !settings.aiImages" @click="generateAllMissingNpcSprites">
               补绘缺失的小人
-            </linshe-button>
-            <linshe-button variant="secondary" size="sm" @click.stop="openServiceManager(town.snapshot?.worldId || '')">服务管理</linshe-button>
+            </neighborly-button>
+            <neighborly-button variant="secondary" size="sm" @click.stop="openServiceManager(town.snapshot?.worldId || '')">服务管理</neighborly-button>
           </div>
           <div v-if="npcs.length === 0" class="ap-empty">镇上还没有居民，先完成世界初始化吧。</div>
           <div
@@ -68,13 +68,13 @@
           <div class="ap-add">
             <div class="ap-add-title">新增居民</div>
             <div class="ap-add-grid">
-              <linshe-input v-model="newNpc.name" size="sm" placeholder="名字" />
-              <linshe-input v-model="newNpc.job" size="sm" placeholder="职业（如 面包师）" />
+              <neighborly-input v-model="newNpc.name" size="sm" placeholder="名字" />
+              <neighborly-input v-model="newNpc.job" size="sm" placeholder="职业（如 面包师）" />
             </div>
-            <linshe-input v-model="newNpc.persona" type="textarea" :rows="2" size="sm" placeholder="一句话人设（可选）" />
-            <linshe-button variant="secondary" size="sm" :disabled="!newNpc.name.trim()" :loading="adding" @click="addNpc">
+            <neighborly-input v-model="newNpc.persona" type="textarea" :rows="2" size="sm" placeholder="一句话人设（可选）" />
+            <neighborly-button variant="secondary" size="sm" :disabled="!newNpc.name.trim()" :loading="adding" @click="addNpc">
               加入小镇
-            </linshe-button>
+            </neighborly-button>
           </div>
         </div>
 
@@ -95,9 +95,9 @@
               </div>
               <p v-if="detailNpc.portrait?.status === 'ready' && appearanceText(detailNpc.portrait.appearanceStatus)" class="ap-asset-appearance" aria-label="立绘外观状态">{{ appearanceText(detailNpc.portrait.appearanceStatus) }}</p>
               <div v-if="!detailNpc.portrait?.id" class="ap-btn-row">
-                <linshe-button variant="secondary" size="sm" :loading="busyFlags[`portrait${detailNpc.id}`]" @click="makePortrait(detailNpc)">
+                <neighborly-button variant="secondary" size="sm" :loading="busyFlags[`portrait${detailNpc.id}`]" @click="makePortrait(detailNpc)">
                   生成 900×1600 立绘
-                </linshe-button>
+                </neighborly-button>
               </div>
             </div>
 
@@ -105,7 +105,7 @@
               {{ detailNpc.displayName }}
               <span v-if="detailNpc.job" class="ap-npc-job">{{ detailNpc.job }}</span>
               <span class="ap-switch-hint">镇上活动</span>
-              <linshe-switch
+              <neighborly-switch
                 class="ap-detail-switch"
                 v-model="detailNpc.townEnabled"
                 size="sm"
@@ -140,18 +140,18 @@
                   <p v-if="detailNpc.sprites?.[dir]?.status === 'ready' && appearanceText(detailNpc.sprites[dir].appearanceStatus)" class="ap-asset-appearance" :aria-label="`${dir === 'down' ? '正面' : '背面'}小人外观状态`">{{ appearanceText(detailNpc.sprites[dir].appearanceStatus) }}</p>
                 </div>
                 <div v-if="!detailNpc.sprites?.down?.id || !detailNpc.sprites?.up?.id" class="ap-btn-row">
-                  <linshe-button variant="secondary" size="sm" :loading="busyFlags[`sprites${detailNpc.id}`]" @click="regenSprites(detailNpc)">
+                  <neighborly-button variant="secondary" size="sm" :loading="busyFlags[`sprites${detailNpc.id}`]" @click="regenSprites(detailNpc)">
                     生成缺失小人
-                  </linshe-button>
+                  </neighborly-button>
                 </div>
               </div>
               <div v-if="npcSpritesStale(detailNpc)" class="ap-actions is-column">
-                <linshe-button variant="secondary" size="sm" :loading="busyFlags[`sprites${detailNpc.id}`]" @click="regenSprites(detailNpc, true)">按当前外观更新小人</linshe-button>
+                <neighborly-button variant="secondary" size="sm" :loading="busyFlags[`sprites${detailNpc.id}`]" @click="regenSprites(detailNpc, true)">按当前外观更新小人</neighborly-button>
                 <p class="ap-asset-appearance">会重绘外观过时的小人</p>
               </div>
               <div v-if="spriteErrors[`npc:${detailNpc.id}`]" class="ap-actions is-column">
                 <p class="ap-sprite-error" role="alert">{{ spriteErrors[`npc:${detailNpc.id}`] }}</p>
-                <linshe-button variant="link" size="sm" @click="loadNpcs">重新读取素材状态</linshe-button>
+                <neighborly-button variant="link" size="sm" @click="loadNpcs">重新读取素材状态</neighborly-button>
               </div>
             </div>
 
@@ -170,18 +170,18 @@
             </div>
 
             <div class="ap-actions is-column">
-              <linshe-button
+              <neighborly-button
                 v-if="!detailNpc.characterId"
                 variant="primary" size="sm" :loading="busyFlags[`invite${detailNpc.id}`]"
                 @click="invite(detailNpc)"
               >
 邀请成为聊天角色
-</linshe-button>
+</neighborly-button>
               <div v-else class="ap-invited">已成为聊天角色（#{{ detailNpc.characterId }}，在聊天侧边栏可见）</div>
-              <linshe-button variant="secondary" size="sm" :loading="busyFlags[`reroll${detailNpc.id}`]" :disabled="!settings.aiEnabled || !settings.aiAvailable" @click="rerollNpc(detailNpc)">
+              <neighborly-button variant="secondary" size="sm" :loading="busyFlags[`reroll${detailNpc.id}`]" :disabled="!settings.aiEnabled || !settings.aiAvailable" @click="rerollNpc(detailNpc)">
                 AI 重掷人设与作息
-              </linshe-button>
-              <linshe-button variant="danger" size="sm" @click="removeNpc(detailNpc)">删除居民</linshe-button>
+              </neighborly-button>
+              <neighborly-button variant="danger" size="sm" @click="removeNpc(detailNpc)">删除居民</neighborly-button>
             </div>
           </div>
         </div>
@@ -203,7 +203,7 @@
               />
               <div v-else class="ap-empty is-small">还没有立绘，点下方生成。</div>
               <div v-if="!playerKit.portrait?.id" class="ap-actions">
-                <linshe-button size="sm" :loading="playerOperation === 'portrait'" :disabled="playerKitBusy" @click="regenPlayerKit('portrait')">生成我的立绘</linshe-button>
+                <neighborly-button size="sm" :loading="playerOperation === 'portrait'" :disabled="playerKitBusy" @click="regenPlayerKit('portrait')">生成我的立绘</neighborly-button>
               </div>
             </div>
             <div class="ap-section">
@@ -221,15 +221,15 @@
                   />
                   <div v-else class="ap-empty is-small">还没有{{ direction === 'down' ? '正面' : '背面' }}小人</div>
                   <div v-if="!playerKit.sprites?.[direction]?.id" class="ap-actions is-column">
-                    <linshe-button size="sm" :loading="playerOperation === direction" :disabled="playerKitBusy" @click="regenPlayerKit(direction)">生成{{ direction === 'down' ? '正面' : '背面' }}小人</linshe-button>
+                    <neighborly-button size="sm" :loading="playerOperation === direction" :disabled="playerKitBusy" @click="regenPlayerKit(direction)">生成{{ direction === 'down' ? '正面' : '背面' }}小人</neighborly-button>
                   </div>
                 </div>
               </div>
             </div>
             <div class="ap-actions is-column">
-              <linshe-button v-if="!playerKit.portrait?.id || !playerKit.sprites?.down?.id || !playerKit.sprites?.up?.id" variant="primary" size="sm" :loading="playerOperation === 'kit'" :disabled="playerKitBusy" @click="regenPlayerKit('kit')">
+              <neighborly-button v-if="!playerKit.portrait?.id || !playerKit.sprites?.down?.id || !playerKit.sprites?.up?.id" variant="primary" size="sm" :loading="playerOperation === 'kit'" :disabled="playerKitBusy" @click="regenPlayerKit('kit')">
                 生成缺失形象（按我的用户配置）
-              </linshe-button>
+              </neighborly-button>
             </div>
           </div>
         </div>
@@ -237,10 +237,10 @@
         <!-- ── 角色列表 ── -->
         <div v-if="!detail && tab === 'chars'" class="ap-body">
           <div class="ap-actions">
-            <linshe-button variant="primary" size="sm" :loading="batchChars" @click="generateAllMissingCharAssets">
+            <neighborly-button variant="primary" size="sm" :loading="batchChars" @click="generateAllMissingCharAssets">
               一键生成所有缺失素材
-            </linshe-button>
-            <linshe-button variant="secondary" size="sm" @click.stop="openServiceManager(town.snapshot?.worldId || '')">服务管理</linshe-button>
+            </neighborly-button>
+            <neighborly-button variant="secondary" size="sm" @click.stop="openServiceManager(town.snapshot?.worldId || '')">服务管理</neighborly-button>
           </div>
           <div
             v-for="c in chars" :key="c.id"
@@ -285,7 +285,7 @@
             <div class="ap-detail-name">
               {{ detailChar.displayName }}
               <span class="ap-switch-hint">入住小镇</span>
-              <linshe-switch
+              <neighborly-switch
                 class="ap-detail-switch"
                 v-model="detailChar.townEnabled"
                 size="sm"
@@ -307,7 +307,7 @@
               <p v-if="charCapabilityErrors[detailChar.id]" class="ap-sprite-error" role="alert">{{ charCapabilityErrors[detailChar.id] }}</p>
               <p v-else-if="!detailChar.capabilitiesExplicit" class="ap-asset-appearance">还没单独配过，当前沿用关联居民的职能。</p>
               <div class="ap-actions">
-                <linshe-button variant="secondary" size="sm" @click.stop="openServiceManager(town.snapshot?.worldId || '')">服务管理</linshe-button>
+                <neighborly-button variant="secondary" size="sm" @click.stop="openServiceManager(town.snapshot?.worldId || '')">服务管理</neighborly-button>
               </div>
             </div>
             <p v-if="busyFlags[`chartoggle${detailChar.id}`]" class="ap-asset-appearance">正在更新入住状态…</p>
@@ -328,21 +328,21 @@
                   <p v-if="detailChar.spriteAssets?.[dir]?.status === 'ready' && appearanceText(detailChar.appearanceStatus?.sprites?.[dir])" class="ap-asset-appearance" :aria-label="`${dir === 'down' ? '正面' : '背面'}小人外观状态`">{{ appearanceText(detailChar.appearanceStatus?.sprites?.[dir]) }}</p>
                 </div>
                 <div class="ap-btn-row">
-                  <linshe-button variant="secondary" size="sm" :loading="busyFlags[`charassets${detailChar.id}`]" @click="generateCharAssets(detailChar, { force: charAssetsReady(detailChar) })">
+                  <neighborly-button variant="secondary" size="sm" :loading="busyFlags[`charassets${detailChar.id}`]" @click="generateCharAssets(detailChar, { force: charAssetsReady(detailChar) })">
                     {{ charAssetsReady(detailChar) ? '重新生成角色素材' : '生成角色素材' }}
-                  </linshe-button>
+                  </neighborly-button>
                 </div>
               </div>
               <p v-if="busyFlags[`charassets${detailChar.id}`]" class="ap-asset-appearance">正在生成立绘与正/背小人，请稍候…</p>
               <p v-if="charMissingAssets(detailChar)" class="ap-asset-appearance">这里只认角色自己的小镇立绘与小人，没做的就是空槽。点「生成角色素材」会把缺的立绘、正/背小人一次补齐（优先复用关联居民的素材，没有才生成）；也可在「角色素材」列表点「一键生成所有缺失素材」。</p>
               <p v-else-if="!busyFlags[`charassets${detailChar.id}`]" class="ap-asset-appearance">素材已齐，点「重新生成角色素材」会把立绘、正/背小人整套重绘（覆盖当前图片，也不再复用关联居民素材）。</p>
               <div v-if="charSpritesStale(detailChar)" class="ap-actions is-column">
-                <linshe-button variant="secondary" size="sm" :loading="busyFlags[`charsprites${detailChar.id}`]" @click="regenCharSprites(detailChar, true)">按当前外观更新小人</linshe-button>
+                <neighborly-button variant="secondary" size="sm" :loading="busyFlags[`charsprites${detailChar.id}`]" @click="regenCharSprites(detailChar, true)">按当前外观更新小人</neighborly-button>
                 <p class="ap-asset-appearance">会重绘外观过时的小人</p>
               </div>
               <div v-if="spriteErrors[`char:${detailChar.id}`]" class="ap-actions is-column">
                 <p class="ap-sprite-error" role="alert">{{ spriteErrors[`char:${detailChar.id}`] }}</p>
-                <linshe-button variant="link" size="sm" @click="loadChars">重新读取素材状态</linshe-button>
+                <neighborly-button variant="link" size="sm" @click="loadChars">重新读取素材状态</neighborly-button>
               </div>
             </div>
           </div>
@@ -352,15 +352,15 @@
         <div v-if="!detail && tab === 'settings'" class="ap-body ap-settings">
           <div class="ap-setting">
             <span class="ap-setting-label">✦ 主动使用 AI</span>
-            <linshe-switch v-model="settings.aiEnabled" size="sm" :disabled="settingsLocked || settings.aiAvailable === false" aria-label="主动使用 AI" />
+            <neighborly-switch v-model="settings.aiEnabled" size="sm" :disabled="settingsLocked || settings.aiAvailable === false" aria-label="主动使用 AI" />
           </div>
           <div class="ap-setting">
             <span class="ap-setting-label">✦ AI 配图</span>
-            <linshe-switch v-model="settings.aiImages" size="sm" :disabled="settingsLocked || !settings.aiEnabled" aria-label="AI 配图" />
+            <neighborly-switch v-model="settings.aiImages" size="sm" :disabled="settingsLocked || !settings.aiEnabled" aria-label="AI 配图" />
           </div>
           <div class="ap-setting">
             <span class="ap-setting-label">每日生成上限</span>
-            <linshe-input v-model.number="settings.aiDailyLimit" type="number" min="1" max="500" size="sm" aria-label="每日生成上限" :disabled="settingsLocked || !settings.aiEnabled" />
+            <neighborly-input v-model.number="settings.aiDailyLimit" type="number" min="1" max="500" size="sm" aria-label="每日生成上限" :disabled="settingsLocked || !settings.aiEnabled" />
           </div>
           <p v-if="settings.aiAvailable === false" class="ap-layout-desc">此环境已关闭小镇 AI。</p>
           <p v-else class="ap-layout-desc">仅在主动交谈、展开剧情或创作时使用。今日已用 {{ settings.aiUsed || 0 }} 次，文字和图片合计。</p>
@@ -381,22 +381,22 @@
             <template v-if="showAdvancedSettings">
               <div v-for="f in ADVANCED_SETTING_FIELDS" :key="f.key" class="ap-setting">
                 <span class="ap-setting-label">{{ f.label }}</span>
-                <linshe-input v-model.number="settings[f.key]" size="sm" type="number" :disabled="settingsLocked" :min="f.min" :max="f.max" :step="f.step" />
+                <neighborly-input v-model.number="settings[f.key]" size="sm" type="number" :disabled="settingsLocked" :min="f.min" :max="f.max" :step="f.step" />
               </div>
               <p class="ap-layout-desc">这些参数一般不用调整；相遇相关的字段已由上方「相遇频率」拉条统一控制。</p>
             </template>
           </div>
-          <linshe-button variant="primary" size="sm" :disabled="settingsLocked" :loading="savingSettings" @click="saveSettings">保存设置</linshe-button>
+          <neighborly-button variant="primary" size="sm" :disabled="settingsLocked" :loading="savingSettings" @click="saveSettings">保存设置</neighborly-button>
           <p v-if="settingsError" class="ap-player-error" role="alert">
             {{ settingsError }}
-            <linshe-button v-if="!settingsReady" variant="link" size="sm" :loading="loadingSettings" @click="loadSettings">重新读取</linshe-button>
+            <neighborly-button v-if="!settingsReady" variant="link" size="sm" :loading="loadingSettings" @click="loadSettings">重新读取</neighborly-button>
           </p>
           <p v-else-if="settingsSaved" class="ap-layout-desc" role="status">设置已保存。</p>
             <div class="ap-layout-zone">
               <div class="ap-section-title">再建一座小镇</div>
               <p class="ap-layout-desc">用向导再开一座镇：选世界观、生成素材与居民。建镇期间你仍待在现在这座镇里，新镇没被聚焦前不会有任何演出。</p>
               <div class="ap-actions">
-                <linshe-button variant="secondary" size="sm" @click="$emit('new-town')">新建小镇</linshe-button>
+                <neighborly-button variant="secondary" size="sm" @click="$emit('new-town')">新建小镇</neighborly-button>
               </div>
             </div>
             <div class="ap-layout-zone">
@@ -412,7 +412,7 @@
             <p class="ap-layout-desc">重新布局会按这个尺寸重建正方形地图。</p>
             <div class="ap-setting">
               <span class="ap-setting-label">AI 优化</span>
-              <linshe-switch v-model="settings.aiLayoutOptimize" size="sm" :disabled="settingsLocked" :on-text="$ui('已启用')" :off-text="$ui('已停用')" aria-label="AI优化布局" />
+              <neighborly-switch v-model="settings.aiLayoutOptimize" size="sm" :disabled="settingsLocked" :on-text="$ui('已启用')" :off-text="$ui('已停用')" aria-label="AI优化布局" />
             </div>
             <p class="ap-layout-desc">开启后，重新布局会由 LLM 润色地点命名、氛围并推荐少量装饰地皮；AI 失败会自动回退原布局。</p>
             <div class="ap-density-field">
@@ -426,25 +426,25 @@
             <div v-if="relayoutError" class="ap-layout-error" role="alert">{{ relayoutError }}</div>
             <div v-else-if="relayoutDone" class="ap-layout-done">布局已重建，地图正在刷新。</div>
             <div v-if="!layoutConfirm" class="ap-actions">
-              <linshe-button variant="secondary" size="sm" @click="layoutConfirm = true">重新布局</linshe-button>
+              <neighborly-button variant="secondary" size="sm" @click="layoutConfirm = true">重新布局</neighborly-button>
             </div>
             <div v-else class="ap-confirm">
               <span>确定重建当前地图布局吗？</span>
-              <linshe-button variant="primary" size="sm" :loading="relayoutBusy" @click="doRelayout">开始重建</linshe-button>
-              <linshe-button variant="ghost" size="sm" :disabled="relayoutBusy" @click="layoutConfirm = false">取消</linshe-button>
+              <neighborly-button variant="primary" size="sm" :loading="relayoutBusy" @click="doRelayout">开始重建</neighborly-button>
+              <neighborly-button variant="ghost" size="sm" :disabled="relayoutBusy" @click="layoutConfirm = false">取消</neighborly-button>
             </div>
           </div>
 
           <div class="ap-danger-zone">
             <div class="ap-danger-title">危险区</div>
             <p class="ap-danger-desc">只清你脚下的这一个小镇：重来后「{{ resetTargetName }}」的地图、地点、居民与相遇记录都会清空，未完成的委托作废、服务托管款退回；世界里别的小镇照常过日子，已有角色、金币、背包道具和交易履历都保留。</p>
-            <linshe-button variant="danger" size="sm" :loading="resetBusy" :disabled="town.currentMapId == null || resetBusy" @click="openResetConfirm">
+            <neighborly-button variant="danger" size="sm" :loading="resetBusy" :disabled="town.currentMapId == null || resetBusy" @click="openResetConfirm">
               重新初始化这座小镇
-            </linshe-button>
+            </neighborly-button>
             <div v-if="resetting" class="ap-confirm">
               <span>确定要推倒重来吗？只清「{{ resetTargetName }}」这一座，别的镇不动。</span>
-              <linshe-button variant="danger" size="sm" :loading="resetBusy" :disabled="resetBusy" @click="doReset">确认清除</linshe-button>
-              <linshe-button variant="ghost" size="sm" :disabled="resetBusy" @click="resetting = false">手滑了</linshe-button>
+              <neighborly-button variant="danger" size="sm" :loading="resetBusy" :disabled="resetBusy" @click="doReset">确认清除</neighborly-button>
+              <neighborly-button variant="ghost" size="sm" :disabled="resetBusy" @click="resetting = false">手滑了</neighborly-button>
             </div>
             <div v-if="resetError" class="ap-layout-error" role="alert">{{ resetError }}</div>
             <div v-else-if="resetDone" class="ap-layout-done" role="status">已清空「{{ resetDoneName }}」，要重来就用「再建一座小镇」重新生成。</div>
@@ -466,17 +466,17 @@
 </template>
 
 <script setup>
-import LinsheCloseButton from "../ui/LinsheCloseButton.vue"
+import NeighborlyCloseButton from "../ui/NeighborlyCloseButton.vue"
 
 import { uiText } from '../../i18n/display.js'
 import { ref, reactive, computed, onBeforeUnmount, watch, nextTick, inject } from 'vue'
 import * as api from '../../api/index.js'
 import { useTownStore } from '../../stores/town.js'
-import LinsheButton from '../ui/LinsheButton.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
 import TownCapabilityPicker from './TownCapabilityPicker.vue'
-import LinsheInput from '../ui/LinsheInput.vue'
-import LinsheSwitch from '../ui/LinsheSwitch.vue'
-import LinsheSelect from '../ui/LinsheSelect.vue'
+import NeighborlyInput from '../ui/NeighborlyInput.vue'
+import NeighborlySwitch from '../ui/NeighborlySwitch.vue'
+import NeighborlySelect from '../ui/NeighborlySelect.vue'
 import TownAssetThumb from './TownAssetThumb.vue'
 import TownAssetManager from './TownAssetManager.vue'
 import { openServiceManager } from '../../town/serviceManagerState.js'

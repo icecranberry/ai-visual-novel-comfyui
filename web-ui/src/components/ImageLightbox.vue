@@ -28,7 +28,7 @@
     @on-rotate="(deg) => $emit('on-rotate', deg)"
   />
   </div>
-  <LinsheModal
+  <NeighborlyModal
     :model-value="promptOpen"
     title="查看提示词"
     wide
@@ -41,7 +41,7 @@
       <template v-if="promptDetails">
         <label>
           画面提示词
-          <LinsheInput v-model="promptDraft" type="textarea" :rows="7"
+          <NeighborlyInput v-model="promptDraft" type="textarea" :rows="7"
             :readonly="!canEditPrompt" :disabled="regenerating" />
         </label>
         <details v-if="promptDetails.fullPrompt">
@@ -50,7 +50,7 @@
         </details>
         <label v-if="promptDetails.negativePrompt !== null">
           负面提示词
-          <LinsheInput v-model="negativeDraft" type="textarea" :rows="3"
+          <NeighborlyInput v-model="negativeDraft" type="textarea" :rows="3"
             :readonly="!canEditNegativePrompt" :disabled="regenerating" />
         </label>
         <p v-if="!canEditPrompt">这张图仅支持查看提示词。</p>
@@ -60,11 +60,11 @@
       <p v-if="promptError" class="lightbox-prompt-error" role="alert">{{ promptError }}</p>
     </div>
     <template #footer>
-      <LinsheButton :disabled="regenerating" @click="closePrompt">关闭</LinsheButton>
-      <LinsheButton v-if="canEditPrompt" variant="primary" :loading="regenerating"
-        :disabled="!canSubmitPrompt" @click="regenerateWithPrompt">按修改重新生成</LinsheButton>
+      <NeighborlyButton :disabled="regenerating" @click="closePrompt">关闭</NeighborlyButton>
+      <NeighborlyButton v-if="canEditPrompt" variant="primary" :loading="regenerating"
+        :disabled="!canSubmitPrompt" @click="regenerateWithPrompt">按修改重新生成</NeighborlyButton>
     </template>
-  </LinsheModal>
+  </NeighborlyModal>
 </template>
 
 <script>
@@ -82,9 +82,9 @@ import 'vue-easy-lightbox/dist/external-css/vue-easy-lightbox.css'
 import { deleteImage, getImagePrompt } from '../api/index.js'
 import { useImageEditTasksStore } from '../stores/imageEditTasks.js'
 import { useSettingsStore } from '../stores/settings.js'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheInput from './ui/LinsheInput.vue'
-import LinsheModal from './ui/LinsheModal.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -452,7 +452,7 @@ async function onDownload() {
     if (bridge && typeof bridge.saveImage === 'function') {
       const res = bridge.saveImage(filename, await blobToDataURL(blob))
       if (res === 'ok') {
-        toastFn?.(msg('image.album', '已保存到相册「Linshe Global」'), 'success')
+        toastFn?.(msg('image.album', '已保存到相册「邻舍.EXE」'), 'success')
       } else if (res === 'permission_pending') {
         // 权限待授权不算完成，也不发 saved
         toastFn?.(msg('image.permission', '已请求相册权限，授权后将自动保存'), 'info')
@@ -781,7 +781,7 @@ async function onDelete() {
 /* ── 层级接管 ──
    当前 vel 版本不消费 zIndex prop（css 默认 9998），层级完全由 CSS 决定；
    这里统一由 --vel-z-index 提供并 !important 兜底（默认 9998：高于普通页面浮层，
-   低于 LinsheModal 的 10000；需要盖住弹窗的场景在外层传 --vel-z-index 覆盖，
+   低于 NeighborlyModal 的 10000；需要盖住弹窗的场景在外层传 --vel-z-index 覆盖，
    如 NewspaperModal 用 11000）。EventCard / ScheduleView 里的同名 !important
    页面级覆盖已删除，由本规则统一接管。 */
 .vel-modal {

@@ -4,12 +4,15 @@ import { fileURLToPath } from 'node:url'
 
 // Build-time only. The APK's signing material never enters Git or the app bundle.
 export function globalSigning() {
-  const keys = ['KEYSTORE', 'STORE_PASSWORD', 'KEY_ALIAS', 'KEY_PASSWORD'].map(s => 'LINSHE_ANDROID_' + s)
-  if (keys.some(key => process.env[key])) {
-    if (!keys.every(key => process.env[key]) || !existsSync(process.env[keys[0]])) return null
-    return Object.fromEntries(keys.map(key => [key, key === keys[0] ? resolve(process.env[key]) : process.env[key]]))
+  const keys = ['KEYSTORE', 'STORE_PASSWORD', 'KEY_ALIAS', 'KEY_PASSWORD'].map(s => 'NEIGHBORLY_ANDROID_' + s)
+  // Never mix signing material from two different configurations.
+  for (const prefix of ['NEIGHBORLY_', 'LINSHE_']) {
+    const values = keys.map(key => process.env[key.replace('NEIGHBORLY_', prefix)])
+    if (!values.some(Boolean)) continue
+    if (!values.every(Boolean) || !existsSync(values[0])) return null
+    return Object.fromEntries(keys.map((key, i) => [key, i ? values[i] : resolve(values[0])]))
   }
-  const source = process.env.LINSHE_CN_SOURCE || fileURLToPath(new URL('../../../Generate-image-agent', import.meta.url))
+  const source = process.env.NEIGHBORLY_CN_SOURCE || process.env.LINSHE_CN_SOURCE || fileURLToPath(new URL('../../../Generate-image-agent', import.meta.url))
   const gradle = resolve(source, 'android-shell/app/build.gradle.kts')
   const keystore = resolve(source, 'android-shell/release.keystore')
   if (!existsSync(gradle) || !existsSync(keystore)) return null

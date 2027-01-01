@@ -9,7 +9,7 @@ import { build } from 'esbuild';
 // source shares one copy of Three.js between DiceBox and RoomEnvironment.
 const revision = '84e497ae03e70b97c7fb96fa728872d908cf120b';
 const here = fileURLToPath(new URL('.', import.meta.url));
-const temp = await mkdtemp(join(tmpdir(), 'linshe-dice-'));
+const temp = await mkdtemp(join(tmpdir(), 'neighborly-dice-'));
 try {
   const archive = join(temp, 'dice-box.tar.gz');
   const response = await fetch(`https://codeload.github.com/drdreo/dice-box-threejs/tar.gz/${revision}`);

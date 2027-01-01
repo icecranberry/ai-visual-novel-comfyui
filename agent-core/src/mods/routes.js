@@ -22,7 +22,7 @@ function canManage(req) {
   if (req.get('forwarded') || req.get('x-forwarded-for')?.split(',').some(ip => !local(ip.trim()))) return false;
   if (origin && origin !== `http://${host}` && origin !== `https://${host}`) return false;
   if (req.get('sec-fetch-site') && !['same-origin', 'none'].includes(req.get('sec-fetch-site'))) return false;
-  return req.method === 'GET' || (req.is('application/json') && req.get('x-linshe-mod') === '1');
+  return req.method === 'GET' || (req.is('application/json') && (req.get('x-neighborly-mod') ?? req.get('x-linshe-mod')) === '1');
 }
 
 export function createModRouter(getManager, getTools = () => null, getCode = () => null, githubOptions = {}) {
@@ -122,12 +122,12 @@ export function createModRouter(getManager, getTools = () => null, getCode = () 
       if (req.body?.personal) throw modError('私人备份不能发布到 GitHub');
       const zip = exportSelection(getManager(), code(), { ...req.body, personal: false, single: true });
       const release = await prepareRelease([zip], req.body);
-      res.type('application/zip').attachment('linshe-github.zip').send(releaseZip(release));
+      res.type('application/zip').attachment('neighborly-github.zip').send(releaseZip(release));
     } catch (err) { next(err); }
   });
   router.post('/transfer/export', (req, res) => {
     const data = exportSelection(getManager(), code(), req.body);
-    res.type('application/zip').attachment('linshe-mods.zip').send(data);
+    res.type('application/zip').attachment('neighborly-mods.zip').send(data);
   });
   let refreshing;
   router.post('/local/refresh', async (_req, res, next) => {

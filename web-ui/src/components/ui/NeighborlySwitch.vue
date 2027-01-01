@@ -22,10 +22,10 @@
 <script setup>
 import { computed } from 'vue'
 
-defineOptions({ name: 'LinsheSwitch', inheritAttrs: false })
+defineOptions({ name: 'NeighborlySwitch', inheritAttrs: false })
 
 const props = defineProps({
-  /** sm / md / lg，与 LinsheButton 尺寸对齐 */
+  /** sm / md / lg，与 NeighborlyButton 尺寸对齐 */
   size: { type: String, default: 'md' },
   disabled: { type: Boolean, default: false },
   modelValue: { type: Boolean, default: false },
@@ -50,7 +50,7 @@ function onChange(e) {
 
 <style scoped>
 /* ── 软糖拨动开关 ──
-   与 LinsheButton / LinsheInput 同一门派：
+   与 NeighborlyButton / NeighborlyInput 同一门派：
    两态同为「凸起的糖」，仅换糖色：关＝暖灰软糖，开＝珊瑚糖；
    硬底厚投影两态等高，拨动时整体尺寸不跳变 */
 .ls-switch {
@@ -69,7 +69,7 @@ function onChange(e) {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* ── 尺寸（与 LinsheButton 对齐）── 尺寸作用在轨道盒上，状态文字不撑大开关 */
+/* ── 尺寸（与 NeighborlyButton 对齐）── 尺寸作用在轨道盒上，状态文字不撑大开关 */
 .ls-switch__box { position: relative; display: block; width: 44px; height: 24px; }
 .ls-switch--sm .ls-switch__box { --knob: 14px; --pad: 2px; --travel: 14px; width: 32px; height: 18px; }
 .ls-switch--lg .ls-switch__box { --knob: 22px; --travel: 24px; --depth: 2.5px; width: 52px; height: 28px; }
@@ -133,7 +133,7 @@ function onChange(e) {
 .ls-switch:not(.ls-switch--on):not(.ls-switch--disabled):hover .ls-switch__track { background: var(--bg-hover); }
 .ls-switch--on:not(.ls-switch--disabled):hover .ls-switch__track { filter: brightness(1.05) saturate(1.05); }
 
-/* ── 键盘焦点：与 LinsheButton 同款光环 ── */
+/* ── 键盘焦点：与 NeighborlyButton 同款光环 ── */
 .ls-switch__input:focus-visible + .ls-switch__track {
   outline: 3px solid rgba(var(--accent-rgb), 0.3);
   outline-offset: 2px;

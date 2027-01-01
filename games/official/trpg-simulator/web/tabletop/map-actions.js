@@ -152,7 +152,7 @@ export class MapActions {
     const {door,note,actor}=target;
     if (door) {
       if (button===2) {
-        if (game.linshe.creating || game.user.isGM && door.ds===2) return door.update({ds:door.ds===2 ? 0 : 2});
+        if (game.neighborly.creating || game.user.isGM && door.ds===2) return door.update({ds:door.ds===2 ? 0 : 2});
         return;
       }
       if (door.ds===2) return ui.notifications.warn('门已上锁');

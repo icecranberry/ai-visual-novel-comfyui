@@ -108,7 +108,7 @@
     </GameOverlay>
     <GameOverlay v-model="showGuide" theme="pixel" title="开发游戏">
       <p class="arcade-dialog-description">按指南创建本地游戏目录，试玩完成后可用 ZIP 或 GitHub 分发。</p>
-      <a class="arcade-guide-link" href="/docs/linshe_community_game_guide.md" target="_blank" rel="noopener noreferrer">查看社区游戏开发指南 <span aria-hidden="true">↗</span></a>
+      <a class="arcade-guide-link" href="/docs/neighborly_community_game_guide.md" target="_blank" rel="noopener noreferrer">查看社区游戏开发指南 <span aria-hidden="true">↗</span></a>
     </GameOverlay>
     <GameOverlay v-model="showSettings" theme="pixel" title="工坊连接设置" :close-disabled="!!busy" @after-leave="token = ''">
       <form id="game-settings-form" class="arcade-form" @submit.prevent="saveSettings()">

@@ -110,10 +110,10 @@
   .schedule-view .sched-sidebar .sidebar-scan-sub { grid-column: 2 / -1; }
 }
 @media (max-width: 540px) {
-  .linshe-modal.modal-panel.sched-plan .modal-header:has(.modal-header-extra .reset-header-clear) {
+  .neighborly-modal.modal-panel.sched-plan .modal-header:has(.modal-header-extra .reset-header-clear) {
     display: flex;
     flex-wrap: nowrap;
     column-gap: 8px;
   }
-  .linshe-modal.modal-panel.sched-plan .modal-header .modal-header-extra { order: 0; flex: none; overflow: visible; }
+  .neighborly-modal.modal-panel.sched-plan .modal-header .modal-header-extra { order: 0; flex: none; overflow: visible; }
 }

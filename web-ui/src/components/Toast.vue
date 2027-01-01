@@ -83,7 +83,7 @@
           <p class="character-toast-name">{{ card.name }}</p>
           <p class="live-toast-message">{{ card.text }}</p>
         </div>
-        <linshe-button
+        <neighborly-button
           variant="icon"
           size="sm"
           class="character-toast-close"
@@ -94,7 +94,7 @@
           <svg viewBox="0 0 10 10" fill="none" aria-hidden="true">
             <path d="M1.6 1.6l6.8 6.8M8.4 1.6 1.6 8.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
           </svg>
-        </linshe-button>
+        </neighborly-button>
         <span class="live-toast-life character-toast-life" aria-hidden="true"></span>
       </div>
     </TransitionGroup>
@@ -102,7 +102,7 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import LinsheButton from './ui/LinsheButton.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 import { notifyToastActivity } from '../utils/characterReactionScene.js'
 
 const props = defineProps({

@@ -22,12 +22,12 @@
     </svg>
   </div>
 
-  <linshe-modal v-model="pickerOpen" title="恢复道具" panel-class="backpack-recovery-modal" wide :close-disabled="saving">
+  <neighborly-modal v-model="pickerOpen" title="恢复道具" panel-class="backpack-recovery-modal" wide :close-disabled="saving">
     <Transition name="recovery-content" mode="out-in">
       <p v-if="loading" class="recovery-message" role="status">正在读取已用道具…</p>
       <div v-else-if="loadError" class="recovery-error">
         <p class="recovery-message" role="alert">{{ loadError }}</p>
-        <linshe-button size="sm" @click="loadItems">重试</linshe-button>
+        <neighborly-button size="sm" @click="loadItems">重试</neighborly-button>
       </div>
       <p v-else-if="!usedItems.length" class="recovery-message">还没有可以恢复的已用道具。</p>
       <div v-else>
@@ -41,13 +41,13 @@
       </div>
     </Transition>
     <template #footer>
-      <linshe-button variant="ghost" :disabled="saving" @click="pickerOpen = false">取消</linshe-button>
-      <linshe-button
+      <neighborly-button variant="ghost" :disabled="saving" @click="pickerOpen = false">取消</neighborly-button>
+      <neighborly-button
         variant="primary" :disabled="!selectedItem || !card?.charges || loading || !!loadError"
         :loading="saving" @click="restoreSelected"
-      >恢复到背包</linshe-button>
+      >恢复到背包</neighborly-button>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
@@ -57,8 +57,8 @@ import { listRecoverableItems } from '../api/index.js'
 import { formatBackpackCountdown } from '../composables/useBackpackActions.js'
 import { useBackpackStore } from '../stores/backpack.js'
 import BackpackItemCard from './BackpackItemCard.vue'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheModal from './ui/LinsheModal.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
 
 defineOptions({ inheritAttrs: false })
 defineProps({ workspace: Boolean })

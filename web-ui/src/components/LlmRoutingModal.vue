@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal
+  <neighborly-modal
     v-model="open" title="按功能分配模型" wide body-class="modal-workspace-body"
     :close-disabled="saving" :suspended="confirming" :before-close="canDiscard"
   >
@@ -9,17 +9,17 @@
           <span>全局默认</span>
           <strong>{{ defaultLabel }}</strong>
         </div>
-        <linshe-tabs v-model="filter" size="sm" :options="filterOptions" aria-label="分配筛选" />
+        <neighborly-tabs v-model="filter" size="sm" :options="filterOptions" aria-label="分配筛选" />
       </div>
       <div ref="scrollArea" class="routing-scroll">
         <Transition name="routing-filter" mode="out-in">
           <div :key="filter" class="routing-content">
             <section v-for="group in moduleGroups" :key="group.id" :aria-label="group.name" class="routing-group">
               <h4 v-if="group.secondary" class="routing-secondary-heading">
-                <linshe-button variant="link" tone="muted" :aria-expanded="secondaryOpen[filter]" aria-controls="routing-secondary-modules" @click="secondaryOpen[filter] = !secondaryOpen[filter]">
+                <neighborly-button variant="link" tone="muted" :aria-expanded="secondaryOpen[filter]" aria-controls="routing-secondary-modules" @click="secondaryOpen[filter] = !secondaryOpen[filter]">
                   {{ group.name }}
                   <svg class="routing-chevron" :class="{ expanded: secondaryOpen[filter] }" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-                </linshe-button>
+                </neighborly-button>
               </h4>
               <CollapseTransition :show="!group.secondary || secondaryOpen[filter]">
                 <div :id="group.secondary ? 'routing-secondary-modules' : undefined" class="routing-cards">
@@ -27,12 +27,12 @@
                     <article class="routing-card" :class="{ assigned: moduleValue(module.id) }" :aria-label="module.name">
                       <div class="routing-card-title">
                         <h4 class="routing-heading"><llm-module-icon :module-id="module.id" />{{ module.name }}</h4>
-                        <linshe-button v-if="features.length" class="routing-details-toggle" variant="link" tone="muted" size="sm" :aria-label="module.name + ' · ' + $ui('功能明细')" :aria-expanded="detailsExpanded(module.id)" :aria-controls="detailsExpanded(module.id) ? 'routing-features-' + module.id : undefined" @click="detailsOpen[filter][module.id] = !detailsExpanded(module.id)">
+                        <neighborly-button v-if="features.length" class="routing-details-toggle" variant="link" tone="muted" size="sm" :aria-label="module.name + ' · ' + $ui('功能明细')" :aria-expanded="detailsExpanded(module.id)" :aria-controls="detailsExpanded(module.id) ? 'routing-features-' + module.id : undefined" @click="detailsOpen[filter][module.id] = !detailsExpanded(module.id)">
                           功能明细
                           <svg class="routing-chevron" :class="{ expanded: detailsExpanded(module.id) }" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-                        </linshe-button>
+                        </neighborly-button>
                       </div>
-                      <linshe-select :model-value="moduleValue(module.id)" :options="legacyModules.has(module.id) ? legacyOptions : globalOptions" :disabled="saving" size="sm" :aria-label="module.name + ' · ' + (module.features.length ? $ui('默认配置') : $ui('模块默认配置'))" @update:model-value="setModule(module.id, $event)" />
+                      <neighborly-select :model-value="moduleValue(module.id)" :options="legacyModules.has(module.id) ? legacyOptions : globalOptions" :disabled="saving" size="sm" :aria-label="module.name + ' · ' + (module.features.length ? $ui('默认配置') : $ui('模块默认配置'))" @update:model-value="setModule(module.id, $event)" />
                     </article>
                     <CollapseTransition v-if="features.length" :show="detailsExpanded(module.id)">
                       <section :id="'routing-features-' + module.id" class="routing-detail" :aria-labelledby="'routing-detail-title-' + module.id">
@@ -41,7 +41,7 @@
                           <div class="routing-features">
                             <div v-for="feature in features" :key="feature.id" class="routing-feature" :class="{ assigned: featureProfiles[feature.id] }">
                               <span>{{ feature.name }}</span>
-                              <linshe-select :model-value="featureProfiles[feature.id] || ''" :options="inheritOptions(module.name, moduleProfiles[module.id] || defaultId)" :disabled="saving" size="sm" :aria-label="module.name + ' · ' + feature.name + ' · ' + $ui('配置')" @update:model-value="setOverride(featureProfiles, feature.id, $event)" />
+                              <neighborly-select :model-value="featureProfiles[feature.id] || ''" :options="inheritOptions(module.name, moduleProfiles[module.id] || defaultId)" :disabled="saving" size="sm" :aria-label="module.name + ' · ' + feature.name + ' · ' + $ui('配置')" @update:model-value="setOverride(featureProfiles, feature.id, $event)" />
                             </div>
                           </div>
                         </div>
@@ -58,10 +58,10 @@
       <p v-if="error" class="routing-message routing-error" role="alert">{{ error }}</p>
     </div>
     <template #footer>
-      <linshe-button variant="secondary" :disabled="saving || confirming" @click="cancel">取消</linshe-button>
-      <linshe-button variant="primary" :disabled="!dirty || conflict || confirming" :loading="saving" @click="save">保存分配</linshe-button>
+      <neighborly-button variant="secondary" :disabled="saving || confirming" @click="cancel">取消</neighborly-button>
+      <neighborly-button variant="primary" :disabled="!dirty || conflict || confirming" :loading="saving" @click="save">保存分配</neighborly-button>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
@@ -71,10 +71,10 @@ import { uiText } from '../i18n/display.js'
 import { setLlmRouting } from '../api/index.js'
 import CollapseTransition from './CollapseTransition.vue'
 import LlmModuleIcon from './LlmModuleIcon.vue'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheModal from './ui/LinsheModal.vue'
-import LinsheSelect from './ui/LinsheSelect.vue'
-import LinsheTabs from './ui/LinsheTabs.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
+import NeighborlySelect from './ui/NeighborlySelect.vue'
+import NeighborlyTabs from './ui/NeighborlyTabs.vue'
 
 const open = defineModel({ type: Boolean })
 const props = defineProps({

@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal
+  <neighborly-modal
     v-model="open"
     full
     full-height
@@ -42,11 +42,11 @@
                       : '这个范围内还没有记录'
                 }}
               </span>
-              <linshe-button v-if="failure" size="sm" @click="refresh">重试</linshe-button>
-              <linshe-button v-else-if="owner && !query && !kind && allTime" size="sm" @click="choose('')">
+              <neighborly-button v-if="failure" size="sm" @click="refresh">重试</neighborly-button>
+              <neighborly-button v-else-if="owner && !query && !kind && allTime" size="sm" @click="choose('')">
                 查看全部星系
-              </linshe-button>
-              <linshe-button v-else-if="data?.items.length" size="sm" @click="clear">清除筛选</linshe-button>
+              </neighborly-button>
+              <neighborly-button v-else-if="data?.items.length" size="sm" @click="clear">清除筛选</neighborly-button>
             </div>
           </Transition>
         </div>
@@ -68,7 +68,7 @@
             </Transition>
           </div>
           <div class="lens">
-            <linshe-button
+            <neighborly-button
               variant="icon"
               touch-target
               :hover-motion="false"
@@ -76,8 +76,8 @@
               @click="scene?.magnify(1.23)"
             >
               <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
-            </linshe-button>
-            <linshe-button
+            </neighborly-button>
+            <neighborly-button
               variant="icon"
               touch-target
               :hover-motion="false"
@@ -85,8 +85,8 @@
               @click="scene?.magnify(0.81)"
             >
               <svg viewBox="0 0 24 24"><path d="M5 12h14" /></svg>
-            </linshe-button>
-            <linshe-button
+            </neighborly-button>
+            <neighborly-button
               variant="icon"
               touch-target
               :hover-motion="false"
@@ -97,11 +97,11 @@
                 <circle cx="12" cy="12" r="7" />
                 <path d="M12 2v5m0 10v5M2 12h5m10 0h5" />
               </svg>
-            </linshe-button>
+            </neighborly-button>
           </div>
         </div>
         <div v-if="data?.items.length" class="timeline">
-          <linshe-button
+          <neighborly-button
             size="sm"
             variant="link"
             touch-target
@@ -114,9 +114,9 @@
               <path :d="playing ? 'M3 2h4v12H3zM9 2h4v12H9z' : 'M3 2v12l11-6z'" />
             </svg>
             {{ playing ? '暂停' : '回放' }}
-          </linshe-button>
+          </neighborly-button>
           <span>{{ displayDay(day) }}</span>
-          <linshe-slider
+          <neighborly-slider
             variant="fine"
             aria-label="显示截至这一天的记忆"
             :aria-valuetext="day"
@@ -126,9 +126,9 @@
             :disabled="!last"
             @update:model-value="scrub($event)"
           />
-          <linshe-button variant="link" size="sm" touch-target :disabled="allTime" @click="scrub(last)">
+          <neighborly-button variant="link" size="sm" touch-target :disabled="allTime" @click="scrub(last)">
             最新
-          </linshe-button>
+          </neighborly-button>
         </div>
       </section>
       <aside class="records" :class="{ returning }">
@@ -136,9 +136,9 @@
           <Transition name="sky-tool">
             <div v-if="owner" class="tool-slot">
               <div class="crumb">
-                <linshe-button size="sm" variant="link" touch-target @click="choose(current ? owner.cid : '')">
+                <neighborly-button size="sm" variant="link" touch-target @click="choose(current ? owner.cid : '')">
                   ‹ {{ current ? '全部记录' : '全部星系' }}
-                </linshe-button>
+                </neighborly-button>
                 <strong>{{ owner.name }}</strong>
               </div>
             </div>
@@ -146,14 +146,14 @@
           <Transition name="sky-tool">
             <div v-if="!current" class="tool-slot">
               <div class="filters">
-                <linshe-input
+                <neighborly-input
                   v-model="query"
                   type="search"
                   :placeholder="$msg('common.search')"
                   :title="owner ? '搜摘要、标签' : '搜角色或记忆'"
                   :aria-label="owner ? '搜摘要、标签' : '搜角色或记忆'"
                 />
-                <linshe-select v-model="kind" :options="options" aria-label="记忆类型" />
+                <neighborly-select v-model="kind" :options="options" aria-label="记忆类型" />
               </div>
             </div>
           </Transition>
@@ -195,7 +195,7 @@
                     {{ $ui('近 90 天召回 {0} 次 · 最近 {1}', [current.hits, dateTime(current.recalled)]) }}
                   </p>
                   <h4>{{ detail.range ? '来源时段的对话' : '来源消息' }}</h4>
-                  <linshe-tabs
+                  <neighborly-tabs
                     v-if="detail.range && detail.total"
                     size="sm"
                     :options="sourceViews"
@@ -241,20 +241,20 @@
               </template>
               <p v-if="loading" class="hint">正在读取来源…</p>
               <p v-if="error" class="hint">{{ error }}</p>
-              <linshe-button
+              <neighborly-button
                 v-if="!loading && (detail?.more || error)"
                 size="sm"
                 @click="openPage(detail?.messages?.at(-1)?.id || 0)"
               >
                 {{ error ? '重试' : '继续阅读' }}
-              </linshe-button>
+              </neighborly-button>
             </div>
             <div v-else :key="owner?.cid || 'all'" ref="directory" class="scroll">
               <div v-if="related.length" class="connected">
                 <small>关联星系</small>
-                <linshe-button v-for="o in related" :key="o.id" size="sm" variant="chip" @click="choose(o.id)">
+                <neighborly-button v-for="o in related" :key="o.id" size="sm" variant="chip" @click="choose(o.id)">
                   {{ o.name }}
-                </linshe-button>
+                </neighborly-button>
               </div>
               <div :key="kind" class="entries" :class="{ roster: !owner }">
                 <div
@@ -313,7 +313,7 @@
         </div>
       </aside>
     </div>
-  </linshe-modal>
+  </neighborly-modal>
   <Teleport to="body">
     <div style="--vel-z-index: 14000">
       <ImageLightbox
@@ -332,12 +332,12 @@
 </template>
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import LinsheModal from '../ui/LinsheModal.vue'
-import LinsheButton from '../ui/LinsheButton.vue'
-import LinsheTabs from '../ui/LinsheTabs.vue'
-import LinsheSlider from '../ui/LinsheSlider.vue'
-import LinsheInput from '../ui/LinsheInput.vue'
-import LinsheSelect from '../ui/LinsheSelect.vue'
+import NeighborlyModal from '../ui/NeighborlyModal.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
+import NeighborlyTabs from '../ui/NeighborlyTabs.vue'
+import NeighborlySlider from '../ui/NeighborlySlider.vue'
+import NeighborlyInput from '../ui/NeighborlyInput.vue'
+import NeighborlySelect from '../ui/NeighborlySelect.vue'
 import ImageLightbox from '../ImageLightbox.vue'
 import { uiText } from '../../i18n/display.js'
 import { locale } from '../../i18n/index.js'

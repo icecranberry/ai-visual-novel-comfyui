@@ -383,7 +383,7 @@ async function refineImageOnComfy({
   const fileExt = (ext || (filePath ? path.extname(filePath) : '') || '.png').toLowerCase();
   const uploadBuf = await flattenTransparentOnWhite(sourceBuf);
   const uploadExt = uploadBuf === sourceBuf ? fileExt : '.png'; // 垫白后是 PNG 字节，扩展名跟着换
-  const uploadFilename = await uploadImage(uploadBuf, `linshe-hires-${Date.now()}-${Math.random().toString(36).slice(2, 6)}${uploadExt}`);
+  const uploadFilename = await uploadImage(uploadBuf, `neighborly-hires-${Date.now()}-${Math.random().toString(36).slice(2, 6)}${uploadExt}`);
   console.log(`[imageRefine] Uploaded source image to ComfyUI: ${uploadFilename} (${(uploadBuf.length / 1024).toFixed(0)}KB)`);
 
   if (!embedded) await waitForComfyStartup();

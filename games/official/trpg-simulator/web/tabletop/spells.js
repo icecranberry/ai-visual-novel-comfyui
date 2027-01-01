@@ -49,7 +49,7 @@ function prepareCast(spell,actor,rank) {
 function measure(plan,point) {
   const source = canvas.tokens.get(plan.from);
   if (!source?.visible || !game.user.isGM || canvas.scene.id !== plan.scene || canvas.visibility.active ||
-      game.paused || game.linshe.campaign || game.system.id!=='dnd5e') throw new Error('请在守秘人视角、未暂停的原场景施法');
+      game.paused || game.neighborly.campaign || game.system.id!=='dnd5e') throw new Error('请在守秘人视角、未暂停的原场景施法');
   const origin = source.center;
   const targets = [];
   let error;
@@ -164,7 +164,7 @@ async function settle(plan) {
   }
   await notify(()=>message._onCreate(message.toObject(),options,user));
   Hooks.callAll('createChatMessage',message,options,user);
-  Hooks.callAll('linsheSpellCast',message);
+  Hooks.callAll('neighborlySpellCast',message);
   return message;
 }
 
@@ -176,7 +176,7 @@ function focusText(target) {
 
 export class SpellStage {
   controls(panel) {
-    if (game.system.id!=='dnd5e' || !game.user.isGM || game.linshe.campaign || canvas.visibility.active) return;
+    if (game.system.id!=='dnd5e' || !game.user.isGM || game.neighborly.campaign || canvas.visibility.active) return;
     const box = element('section',undefined,'spell-stage');
     panel.append(box);
     box.append(element('strong','范围施法'));
@@ -244,7 +244,7 @@ export class SpellStage {
           game.refresh();
         } catch (e) { ui.notifications.warn(e.message); }
       },'primary'));
-    } else if (game.linshe.creating) box.append(element('small',!spells.length?'从「资料」导入范围法术，例如 Spells (SRD) 中的 Fireball。':'请先把角色放上地图。'));
+    } else if (game.neighborly.creating) box.append(element('small',!spells.length?'从「资料」导入范围法术，例如 Spells (SRD) 中的 Fireball。':'请先把角色放上地图。'));
     else box.append(element('small','当前没有可用的范围法术。'));
     const message = game.messages.contents.findLast(m=>m.flags?.linshe?.spell?.scene===canvas.scene.id);
     const last = message?.flags.linshe.spell;
@@ -256,7 +256,7 @@ export class SpellStage {
         box.append(element('div',t.name+' · '+t.save+(t.passed?' 成功':' 失败')+' · HP '+t.before+' → '+t.after+temp+focusText(t)));
       }
       box.append(action('回放光效',()=>this.play(last)));
-      if (game.linshe.describeSpell) box.append(action('AI 主持旁白',()=>game.linshe.describeSpell(message.id)
+      if (game.neighborly.describeSpell) box.append(action('AI 主持旁白',()=>game.neighborly.describeSpell(message.id)
         .catch(e=>ui.notifications.warn(e.message))));
     }
   }

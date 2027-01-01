@@ -215,12 +215,12 @@
           <figure v-for="(image, index) in draftImages" :key="image.id" class="composer-image">
             <img v-if="image.url" :src="image.url" alt="" />
             <div v-else class="composer-image-pending" role="status" aria-label="图片处理中"></div>
-            <linshe-button variant="icon" tone="ink" size="md" class="composer-image-remove" aria-label="移除这张图片" title="移除这张图片" @click="removeImage(index)">
+            <neighborly-button variant="icon" tone="ink" size="md" class="composer-image-remove" aria-label="移除这张图片" title="移除这张图片" @click="removeImage(index)">
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            </linshe-button>
+            </neighborly-button>
           </figure>
         </div>
-        <linshe-auto-textarea ref="composer" embedded :model-value="god.draft" :min-height="isMobile ? 32 : 56" :maxlength="20000" placeholder="「准备降下神谕让天使做什么？答什么？吃什么...？」" @update:model-value="god.setDraft" @enter="sendOnEnter" />
+        <neighborly-auto-textarea ref="composer" embedded :model-value="god.draft" :min-height="isMobile ? 32 : 56" :maxlength="20000" placeholder="「准备降下神谕让天使做什么？答什么？吃什么...？」" @update:model-value="god.setDraft" @enter="sendOnEnter" />
         <div class="composer-tools">
           <div class="composer-left">
             <GodSacredButton variant="icon" tone="muted" size="md" :touch-target="isMobile" :disabled="draftImages.length >= maxImages" :aria-label="draftImages.length >= maxImages ? '最多添加四张图片' : '添加图片'" :title="draftImages.length >= maxImages ? '最多添加四张图片' : '添加图片'" @click="pickImages">
@@ -245,9 +245,9 @@
 
     <CharacterDetailModal :visible="angelOpen" :character="angelCharacter" @close="angelOpen = false" @saved="angelSaved" @resummon="openResummon" />
     <GodAngelScheduleModal :visible="scheduleOpen" :loading="scheduleLoading" :character="scheduleCharacter" @close="scheduleOpen = false" @saved="angelSaved" />
-    <linshe-modal v-model="summonOpen" title="仪式召唤" :transition-ms="300" wide>
+    <neighborly-modal v-model="summonOpen" title="仪式召唤" :transition-ms="300" wide>
       <GodAngelSummon :options="personalityOptions" :initial="summonInitial" :busy="resummoning" :error="resummonError" compact @submit="doResummon" />
-    </linshe-modal>
+    </neighborly-modal>
     <GodLogsPanel v-model="logsOpen" />
   </main>
 </template>
@@ -265,9 +265,9 @@ import { useGodScrollFollow } from '../composables/useGodScrollFollow.js'
 import { onEvent } from '../stores/unifiedStream.js'
 import { getGodSaysSessions, getGodAngel, summonGodAngel } from '../api/index.js'
 import CharacterDetailModal from '../components/CharacterDetailModal.vue'
-import LinsheAutoTextarea from '../components/ui/LinsheAutoTextarea.vue'
-import LinsheButton from '../components/ui/LinsheButton.vue'
-import LinsheModal from '../components/ui/LinsheModal.vue'
+import NeighborlyAutoTextarea from '../components/ui/NeighborlyAutoTextarea.vue'
+import NeighborlyButton from '../components/ui/NeighborlyButton.vue'
+import NeighborlyModal from '../components/ui/NeighborlyModal.vue'
 import CollapseTransition from '../components/CollapseTransition.vue'
 import AngelEmblem from '../components/godSays/AngelEmblem.vue'
 import { canSelectMultipleImages, isImageFile } from '../utils/imageUpload.js'

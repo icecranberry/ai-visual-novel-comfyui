@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import * as api from '../api/index.js'
 import { onEvent } from './unifiedStream.js'
-import { readMediaSeen, markMediaSeen } from '../utils/mediaCategoryEntry.js'
+import { MEDIA_READ_KEY, readMediaSeen, markMediaSeen } from '../utils/mediaCategoryEntry.js'
 
 export const useMediaStore = defineStore('media', () => {
   const seen = ref(readMediaSeen())
@@ -43,7 +43,7 @@ export const useMediaStore = defineStore('media', () => {
   }
 
   function syncStorage(event) {
-    if (event && event.key !== null && event.key !== 'linshe.media.last_seen') return
+    if (event && event.key !== null && event.key !== MEDIA_READ_KEY) return
     const stored = readMediaSeen()
     for (const key of ['digital', 'social']) seen.value[key] = Math.max(seen.value[key], stored[key])
     scheduleRefresh()

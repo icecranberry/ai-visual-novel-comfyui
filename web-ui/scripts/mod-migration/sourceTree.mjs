@@ -81,7 +81,7 @@ export function sourceTree(root, ref) {
 }
 
 export function mergeText(local, base, incoming) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'linshe-merge-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'neighborly-merge-'));
   const files = ['current', 'base', 'incoming'].map(name => path.join(dir, name));
   try {
     for (const [i, data] of [local, base, incoming].entries()) fs.writeFileSync(files[i], data, { flag: 'wx', mode: 0o600 });

@@ -8,12 +8,12 @@
         <strong>{{ label(first) }} · {{ schedule ? first.characterName + ' · ' : '' }}{{ first.title }}</strong>
         <span>{{ when(first) }}{{ place(first) }}</span>
       </div>
-      <linshe-button v-if="first.actions.includes('arrive')" size="sm" :disabled="busy" @click="act(first, 'arrive')">我到了</linshe-button>
-      <linshe-button size="sm" variant="ghost" @click="open = true">赴约卡{{ cards.length > 1 ? ' ' + cards.length : '' }}</linshe-button>
+      <neighborly-button v-if="first.actions.includes('arrive')" size="sm" :disabled="busy" @click="act(first, 'arrive')">我到了</neighborly-button>
+      <neighborly-button size="sm" variant="ghost" @click="open = true">赴约卡{{ cards.length > 1 ? ' ' + cards.length : '' }}</neighborly-button>
     </section>
   </Transition>
 
-  <linshe-modal v-model="open" @after-leave="afterLeave" :title="schedule ? msg('meetup.mine') : msg('meetup.with', '', { name: characterName || first?.characterName || msg('side.characters') })">
+  <neighborly-modal v-model="open" @after-leave="afterLeave" :title="schedule ? msg('meetup.mine') : msg('meetup.with', '', { name: characterName || first?.characterName || msg('side.characters') })">
     <p v-if="!cards.length" class="hint">暂无约定</p>
     <TransitionGroup name="meetup" tag="div">
       <article v-for="card in cards" :key="card.id" class="meetup-detail">
@@ -27,38 +27,38 @@
         <Transition name="meetup" mode="out-in">
           <div v-if="draft?.id === card.id && card.actions.includes(draft.action)" key="confirm">
             <div v-if="draft.action === 'reschedule'" class="time-fields">
-              <label>日期<linshe-input v-model="draft.date" type="date" :min="data.today" :max="data.lastDate" /></label>
-              <label>开始时间<linshe-input v-model="draft.start" type="time" /></label>
+              <label>日期<neighborly-input v-model="draft.date" type="date" :min="data.today" :max="data.lastDate" /></label>
+              <label>开始时间<neighborly-input v-model="draft.start" type="time" /></label>
             </div>
             <p v-else class="hint">{{ draft.action === 'cancel' ? msg('meetup.cancelAsk') : msg('meetup.postAsk', '', { name: card.characterName }) }}</p>
             <div class="choices">
-              <linshe-button size="sm" variant="ghost" :disabled="busy" @click="draft = null">返回</linshe-button>
-              <linshe-button size="sm" :variant="draft.action === 'cancel' ? 'danger' : 'primary'" :loading="busy" @click="act(card, draft.action)">
+              <neighborly-button size="sm" variant="ghost" :disabled="busy" @click="draft = null">返回</neighborly-button>
+              <neighborly-button size="sm" :variant="draft.action === 'cancel' ? 'danger' : 'primary'" :loading="busy" @click="act(card, draft.action)">
                 {{ msg(draft.action === 'reschedule' ? 'meetup.confirmTime' : draft.action === 'cancel' ? 'meetup.confirmCancel' : 'meetup.confirmShare') }}
-              </linshe-button>
+              </neighborly-button>
             </div>
           </div>
           <div v-else :key="card.phase + card.share" class="choices">
-            <linshe-button
+            <neighborly-button
               v-for="action in card.actions" :key="action" size="sm" :disabled="busy"
               :variant="['cancel','reschedule'].includes(action) ? 'ghost' : 'secondary'" @click="choose(card, action)"
             >
               {{ action === 'private' && card.share === 'generating' ? msg('meetup.stop') : actionLabel(action) }}
-            </linshe-button>
-            <linshe-button
+            </neighborly-button>
+            <neighborly-button
               v-if="card.phase === 'met'" size="sm" :disabled="busy"
               @click="go({ path: '/chat/' + card.characterId, query: { keepsake: 'meetup.' + card.id } })"
             >
               纪念票根
-            </linshe-button>
-            <linshe-button v-if="card.phase === 'met'" size="sm" :disabled="busy" @click="photo(card)">合照存相册</linshe-button>
-            <linshe-button v-if="card.eventId" size="sm" @click="go('/events?event=' + card.eventId)">继续奇遇</linshe-button>
-            <linshe-button v-if="schedule" size="sm" variant="link" @click="go('/chat/' + card.characterId)">去私聊</linshe-button>
+            </neighborly-button>
+            <neighborly-button v-if="card.phase === 'met'" size="sm" :disabled="busy" @click="photo(card)">合照存相册</neighborly-button>
+            <neighborly-button v-if="card.eventId" size="sm" @click="go('/events?event=' + card.eventId)">继续奇遇</neighborly-button>
+            <neighborly-button v-if="schedule" size="sm" variant="link" @click="go('/chat/' + card.characterId)">去私聊</neighborly-button>
           </div>
         </Transition>
       </article>
     </TransitionGroup>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
@@ -68,9 +68,9 @@ import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { request } from '../../api/index.js'
 import { onEvent } from '../../stores/unifiedStream.js'
-import LinsheButton from '../ui/LinsheButton.vue'
-import LinsheInput from '../ui/LinsheInput.vue'
-import LinsheModal from '../ui/LinsheModal.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
+import NeighborlyInput from '../ui/NeighborlyInput.vue'
+import NeighborlyModal from '../ui/NeighborlyModal.vue'
 
 const props = defineProps({ characterId: [String, Number], characterName: String, schedule: Boolean })
 const toast = inject('toast')

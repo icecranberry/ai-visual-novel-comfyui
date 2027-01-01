@@ -4,23 +4,23 @@
     <p class="hint">仅模拟角色和模型输入。切换组合或改完扩展设置后，点击「查看结果」。</p>
     <form class="fields" @submit.prevent="run">
       <label>模拟角色
-        <linshe-select v-model="params.characterId" aria-label="模拟角色" :options="characters" />
+        <neighborly-select v-model="params.characterId" aria-label="模拟角色" :options="characters" />
       </label>
       <label>整点（0–23）
-        <linshe-input v-model.number="params.hour" type="number" min="0" max="23" :disabled="params.useClock" required />
+        <neighborly-input v-model.number="params.hour" type="number" min="0" max="23" :disabled="params.useClock" required />
       </label>
-      <linshe-tabs v-model="params.channel" size="sm" aria-label="会话" :options="channels" />
-      <linshe-tabs v-model="shot" size="sm" aria-label="画面" :options="shots" />
+      <neighborly-tabs v-model="params.channel" size="sm" aria-label="会话" :options="channels" />
+      <neighborly-tabs v-model="shot" size="sm" aria-label="画面" :options="shots" />
       <label class="phrase">对话内容
-        <linshe-input v-model="params.text" type="textarea" :rows="2" :maxlength="500" />
+        <neighborly-input v-model="params.text" type="textarea" :rows="2" :maxlength="500" />
       </label>
-      <linshe-button type="submit" :loading="busy" :disabled="busy" variant="primary">查看结果</linshe-button>
+      <neighborly-button type="submit" :loading="busy" :disabled="busy" variant="primary">查看结果</neighborly-button>
     </form>
     <div class="clock">
-      <label>按程序时间预览 <linshe-switch v-model="params.useClock" aria-label="按程序时间预览" /></label>
-      <linshe-button size="sm" variant="link" :disabled="busy" @click="run(true)">记录一次模拟出图</linshe-button>
-      <linshe-button size="sm" variant="link" :disabled="busy" @click="run('turn')">模拟一轮回复</linshe-button>
-      <linshe-button v-if="hasDraftFilter && params.channel === 'private'" size="sm" variant="link" :disabled="busy" @click="draftTrial">模拟发送失败</linshe-button>
+      <label>按程序时间预览 <neighborly-switch v-model="params.useClock" aria-label="按程序时间预览" /></label>
+      <neighborly-button size="sm" variant="link" :disabled="busy" @click="run(true)">记录一次模拟出图</neighborly-button>
+      <neighborly-button size="sm" variant="link" :disabled="busy" @click="run('turn')">模拟一轮回复</neighborly-button>
+      <neighborly-button v-if="hasDraftFilter && params.channel === 'private'" size="sm" variant="link" :disabled="busy" @click="draftTrial">模拟发送失败</neighborly-button>
     </div>
     <p v-if="error" class="problem" role="alert">{{ modReason(error) }}</p>
     <p v-else-if="dirty" role="status" class="hint">参数已变，重新查看结果。</p>
@@ -60,11 +60,11 @@ import { modReason } from '../../i18n/mods.js'
 import { locale } from '../../i18n/index.js'
 import { uiText } from '../../i18n/display.js'
 import { computed, reactive, ref, shallowRef, onMounted } from 'vue'
-import LinsheInput from '../ui/LinsheInput.vue'
-import LinsheSelect from '../ui/LinsheSelect.vue'
-import LinsheTabs from '../ui/LinsheTabs.vue'
-import LinsheButton from '../ui/LinsheButton.vue'
-import LinsheSwitch from '../ui/LinsheSwitch.vue'
+import NeighborlyInput from '../ui/NeighborlyInput.vue'
+import NeighborlySelect from '../ui/NeighborlySelect.vue'
+import NeighborlyTabs from '../ui/NeighborlyTabs.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
+import NeighborlySwitch from '../ui/NeighborlySwitch.vue'
 import ModSlot from './ModSlot.vue'
 import { studioContext, validStudioFrame } from '../../utils/modStudio.js'
 import { initialPhotoStudioFrame } from '../../utils/photoStudioDimensions.js'

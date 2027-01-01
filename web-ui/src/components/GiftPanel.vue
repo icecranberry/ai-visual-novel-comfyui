@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal :visible="modalVisible" title="送个礼物" @close="modalVisible = false" @after-leave="finishClose" panel-class="gift-modal">
+  <neighborly-modal :visible="modalVisible" title="送个礼物" @close="modalVisible = false" @after-leave="finishClose" panel-class="gift-modal">
     <template #title>
       <div class="modal-heading-content">
           <span class="gift-title">
@@ -115,7 +115,7 @@
                 <label for="gift-line">送出时想说的话 <span>选填</span></label>
                 <span class="gift-line-count">{{ giftLine.length }}/{{ GIFT_LINE_MAX }}</span>
               </div>
-              <linshe-input
+              <neighborly-input
                 id="gift-line"
                 v-model="giftLine"
                 class="gift-line-input"
@@ -136,17 +136,17 @@
           </div>
         </Transition>
 
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
 import { vScanForeground } from '../composables/scanSnapshot.js'
-import LinsheModal from './ui/LinsheModal.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
 
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { getGiftCooldowns } from '../api/index.js'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheInput from './ui/LinsheInput.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
 
 const props = defineProps({
   characterId: { type: Number, required: true },
@@ -621,5 +621,5 @@ function doSend() {
 .btn-appear-leave-active { transition: all 0.2s ease; }
 .btn-appear-enter-from { opacity: 0; transform: translateY(8px) scale(0.92); }
 .btn-appear-leave-to { opacity: 0; transform: translateY(-4px); }
-:global(.linshe-modal.gift-modal) { width: min(480px, 94vw); }
+:global(.neighborly-modal.gift-modal) { width: min(480px, 94vw); }
 </style>

@@ -28,7 +28,7 @@
 
     <!-- 分类以轻量文字页签呈现，当前分类单独强调 -->
     <div v-if="!loading && folderOptions.length > 1" class="folder-bar">
-      <linshe-tabs
+      <neighborly-tabs
         :model-value="activeFolder"
         :options="folderOptions"
         variant="filter"
@@ -43,12 +43,12 @@
         <div class="group-header">
           <span class="group-label">{{ group.label }}</span>
           <span class="group-count">{{ $ui('{0} 张图片', [group.images.length]) }}</span>
-          <linshe-button
+          <neighborly-button
             v-if="selectMode"
             variant="chip" size="sm"
             class="group-pick"
             @click="toggleGroup(group)"
-          >{{ groupAllSelected(group) ? '取消全选' : '全选本组' }}</linshe-button>
+          >{{ groupAllSelected(group) ? '取消全选' : '全选本组' }}</neighborly-button>
         </div>
         <div class="gallery-grid stagger">
           <div
@@ -92,16 +92,16 @@
       <div v-if="selectMode" class="pick-bar">
         <span class="pick-count">{{ $ui('已选') }} <b>{{ selectedCount }}</b></span>
         <div class="pick-actions">
-          <linshe-button size="sm" variant="secondary" :disabled="deleting" @click="selectAllVisible">全选</linshe-button>
-          <linshe-button size="sm" variant="secondary" :disabled="!selectedCount || deleting" @click="clearSelection">清空</linshe-button>
-          <linshe-button
+          <neighborly-button size="sm" variant="secondary" :disabled="deleting" @click="selectAllVisible">全选</neighborly-button>
+          <neighborly-button size="sm" variant="secondary" :disabled="!selectedCount || deleting" @click="clearSelection">清空</neighborly-button>
+          <neighborly-button
             size="sm"
             variant="danger"
             :disabled="!selectedCount || deleting"
             :loading="deleting"
             @click="doBatchDelete"
             :aria-label="selectedCount ? $ui('删除 {0} 张', [selectedCount]) : $ui('删除')"
-          >删除</linshe-button>
+          >删除</neighborly-button>
         </div>
       </div>
     </Transition>
@@ -126,8 +126,8 @@ import { uiText } from '../i18n/display.js'
 import { ref, computed, inject, onMounted } from 'vue'
 import { listGalleryImages, deleteImagesBatch } from '../api/index.js'
 import ImageLightbox from './ImageLightbox.vue'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheTabs from './ui/LinsheTabs.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyTabs from './ui/NeighborlyTabs.vue'
 import { bustUrlIfOverwritten } from '../utils/imageUrlRefresh.js'
 import { useChatStore } from '../stores/chat.js'
 

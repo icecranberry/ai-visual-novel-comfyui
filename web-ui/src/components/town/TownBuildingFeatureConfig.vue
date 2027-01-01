@@ -1,27 +1,27 @@
 <template>
   <!-- 从管理面板（body 层抽屉）打开：不能锚定 .page-host——#app 是 z-index:1 的层叠上下文，
        锚进去会被面板的 z:900 整体压住；去掉 anchor 走 body 层 z:var(--z-modal)，盖在面板上 -->
-  <LinsheModal v-model="open" title="特殊建筑功能" wide>
+  <NeighborlyModal v-model="open" title="特殊建筑功能" wide>
     <!-- 顶部批量动作：都逐栋走单栋生成接口，一栋失败不影响其余；停用中的建筑不参与 -->
     <template #header-extra>
-      <linshe-button
+      <neighborly-button
         variant="secondary" size="sm"
         :loading="batchMode === BATCH_ALL"
         :disabled="batchBlocked"
         @click="requestBatchAll"
-      >{{ batchArmed === BATCH_ALL ? `确认重新生成 ${batchAllCount} 栋` : '全部重新生成' }}</linshe-button>
-      <linshe-button
+      >{{ batchArmed === BATCH_ALL ? `确认重新生成 ${batchAllCount} 栋` : '全部重新生成' }}</neighborly-button>
+      <neighborly-button
         variant="secondary" size="sm"
         :loading="batchMode === BATCH_MISSING"
         :disabled="batchBlocked"
         @click="requestBatchMissing"
-      >补齐空缺店铺功能</linshe-button>
+      >补齐空缺店铺功能</neighborly-button>
     </template>
     <div class="bfc-body">
       <p class="bfc-intro">只收录特殊建筑；同名建筑共享同一份功能，操作一处即整组生效。按建筑自己的用途描述生成一个最贴合的可执行功能（两段式：选模板 + 生成参数）。生成结果用右上角系统通知反馈；浏览与确定性玩法零模型调用。</p>
       <div v-if="loading" class="bfc-state" role="status">正在读取建筑清单…</div>
       <p v-else-if="error" class="bfc-error" role="alert">{{ error }}
-        <linshe-button variant="link" size="sm" @click="load">重新读取</linshe-button>
+        <neighborly-button variant="link" size="sm" @click="load">重新读取</neighborly-button>
       </p>
       <p v-else-if="!buildings.length" class="bfc-state">这张地图上还没有特殊建筑。</p>
       <div v-else class="bfc-list">
@@ -48,23 +48,23 @@
           </p>
           <p v-if="building.status === 'failed' && building.lastError" class="bfc-unsupported">上次生成失败：{{ building.lastError }}</p>
           <div class="bfc-actions">
-            <linshe-input
+            <neighborly-input
               v-if="editing === building.locationKey" v-model="editingText" type="textarea" :rows="2" size="sm"
               :maxlength="1000" placeholder="这栋建筑是做什么用的？（留空就用店名；10—200 字效果最好）" class="bfc-edit-input"
             />
             <div class="bfc-actions-row">
-              <linshe-button v-if="editing !== building.locationKey" variant="ghost" size="sm" @click="beginEdit(building)">改用途描述</linshe-button>
+              <neighborly-button v-if="editing !== building.locationKey" variant="ghost" size="sm" @click="beginEdit(building)">改用途描述</neighborly-button>
               <template v-else>
-                <linshe-button variant="primary" size="sm" :loading="saving === building.locationKey" @click="saveDescription(building)">保存描述</linshe-button>
-                <linshe-button variant="ghost" size="sm" @click="cancelEdit">取消</linshe-button>
+                <neighborly-button variant="primary" size="sm" :loading="saving === building.locationKey" @click="saveDescription(building)">保存描述</neighborly-button>
+                <neighborly-button variant="ghost" size="sm" @click="cancelEdit">取消</neighborly-button>
               </template>
-              <linshe-button
+              <neighborly-button
                 variant="secondary" size="sm" :loading="generating === building.locationKey"
                 :disabled="building.status === 'generating' || !!batchMode"
                 @click="generate(building)"
-              >{{ building.status === 'unconfigured' || building.status === 'failed' ? '生成功能' : '重新生成' }}</linshe-button>
-              <linshe-button v-if="['ready', 'partial', 'stale'].includes(building.status)" variant="danger" size="sm" @click="setEnabled(building, false)">停用</linshe-button>
-              <linshe-button v-else-if="building.status === 'disabled'" variant="secondary" size="sm" @click="setEnabled(building, true)">启用</linshe-button>
+              >{{ building.status === 'unconfigured' || building.status === 'failed' ? '生成功能' : '重新生成' }}</neighborly-button>
+              <neighborly-button v-if="['ready', 'partial', 'stale'].includes(building.status)" variant="danger" size="sm" @click="setEnabled(building, false)">停用</neighborly-button>
+              <neighborly-button v-else-if="building.status === 'disabled'" variant="secondary" size="sm" @click="setEnabled(building, true)">启用</neighborly-button>
             </div>
             <p v-if="itemError === building.locationKey" class="bfc-error" role="alert">{{ itemErrorText }}</p>
           </div>
@@ -73,16 +73,16 @@
     </div>
     <template #footer>
       <span class="bfc-footer-hint">{{ footerHint }}</span>
-      <linshe-button variant="secondary" size="sm" @click="open = false">关闭</linshe-button>
+      <neighborly-button variant="secondary" size="sm" @click="open = false">关闭</neighborly-button>
     </template>
-  </LinsheModal>
+  </NeighborlyModal>
 </template>
 
 <script setup>
 import { computed, inject, ref, watch } from 'vue'
-import LinsheButton from '../ui/LinsheButton.vue'
-import LinsheInput from '../ui/LinsheInput.vue'
-import LinsheModal from '../ui/LinsheModal.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
+import NeighborlyInput from '../ui/NeighborlyInput.vue'
+import NeighborlyModal from '../ui/NeighborlyModal.vue'
 import {
   fetchBuildingFeatureOverview, generateBuildingFeatures, updateBuildingDescription, setBuildingFeatureEnabled,
 } from '../../api/townBuildingFeatures.js'

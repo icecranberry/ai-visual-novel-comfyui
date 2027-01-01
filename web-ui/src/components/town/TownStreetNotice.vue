@@ -12,8 +12,8 @@
           <span>{{ current.text }}</span>
         </div>
       </div>
-      <linshe-button size="sm" :variant="current.task === 'look' ? 'secondary' : 'primary'" @click="act">{{ action }}</linshe-button>
-      <linshe-button size="sm" variant="icon" title="收起这条提醒" aria-label="收起这条提醒" @click="dismiss">✕</linshe-button>
+      <neighborly-button size="sm" :variant="current.task === 'look' ? 'secondary' : 'primary'" @click="act">{{ action }}</neighborly-button>
+      <neighborly-button size="sm" variant="icon" title="收起这条提醒" aria-label="收起这条提醒" @click="dismiss">✕</neighborly-button>
     </aside>
     <div v-else-if="shown && activity" :key="'feed:' + activity.seq" class="street-ticker" data-theme="warm"
       role="button" tabindex="0" :aria-label="'居民动态，' + activity.name + activity.text"
@@ -25,7 +25,7 @@
 
 <script setup>
 import { computed, ref } from 'vue'
-import LinsheButton from '../ui/LinsheButton.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
 
 const props = defineProps({ notices: { type: Array, required: true }, activity: Object, shown: Boolean })
 const emit = defineEmits(['feed', 'locate', 'story', 'meet'])

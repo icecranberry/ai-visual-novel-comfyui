@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal
+  <neighborly-modal
     :model-value="modelValue"
     title="编辑 LoRA 资料"
     :transition-ms="300"
@@ -16,30 +16,30 @@
         <div class="profile-actions">
           <span class="profile-path">{{ item.path }}</span>
           <div class="profile-buttons">
-            <linshe-button size="sm" :loading="reading" :disabled="saving" @click="fileInput.$el.click()">
+            <neighborly-button size="sm" :loading="reading" :disabled="saving" @click="fileInput.$el.click()">
               {{ coverSrc ? '更换封面' : '上传封面' }}
-            </linshe-button>
-            <linshe-button v-if="isManual('cover')" size="sm" variant="link" :disabled="busy" @click="reset('cover')">恢复自动封面</linshe-button>
+            </neighborly-button>
+            <neighborly-button v-if="isManual('cover')" size="sm" variant="link" :disabled="busy" @click="reset('cover')">恢复自动封面</neighborly-button>
           </div>
           <div hidden>
-            <linshe-input ref="fileInput" type="file" accept="image/*" aria-label="选择封面" @change="pickCover" />
+            <neighborly-input ref="fileInput" type="file" accept="image/*" aria-label="选择封面" @change="pickCover" />
           </div>
         </div>
       </div>
       <div class="profile-field">
         <div class="profile-label">
           <label :for="id + '-name'">名称</label>
-          <linshe-button v-if="isManual('displayName')" size="sm" variant="link" :disabled="busy" aria-label="恢复自动名称" @click="reset('displayName')">恢复自动</linshe-button>
+          <neighborly-button v-if="isManual('displayName')" size="sm" variant="link" :disabled="busy" aria-label="恢复自动名称" @click="reset('displayName')">恢复自动</neighborly-button>
         </div>
-        <linshe-input :id="id + '-name'" :model-value="name" :maxlength="160" :disabled="saving" @update:model-value="setName" />
+        <neighborly-input :id="id + '-name'" :model-value="name" :maxlength="160" :disabled="saving" @update:model-value="setName" />
       </div>
       <div class="profile-field">
         <div class="profile-label">
           <label :for="id + '-words'">触发词</label>
-          <linshe-button v-if="isManual('triggerWords')" size="sm" variant="link" :disabled="busy" aria-label="恢复自动触发词" @click="reset('triggerWords')">恢复自动</linshe-button>
-          <linshe-button v-else size="sm" variant="link" :disabled="busy" @click="setWords('')">不使用触发词</linshe-button>
+          <neighborly-button v-if="isManual('triggerWords')" size="sm" variant="link" :disabled="busy" aria-label="恢复自动触发词" @click="reset('triggerWords')">恢复自动</neighborly-button>
+          <neighborly-button v-else size="sm" variant="link" :disabled="busy" @click="setWords('')">不使用触发词</neighborly-button>
         </div>
-        <linshe-input
+        <neighborly-input
           :id="id + '-words'" type="textarea" :rows="3" :model-value="words" :maxlength="4000"
           :disabled="saving" :placeholder="isManual('triggerWords') ? '不使用触发词' : '多个触发词用逗号或换行分隔'"
           @update:model-value="setWords"
@@ -48,19 +48,19 @@
       <p v-if="error" class="profile-error" role="alert">{{ error }}</p>
     </form>
     <template #footer>
-      <linshe-button variant="ghost" :disabled="saving" @click="emit('update:modelValue', false)">取消</linshe-button>
-      <linshe-button variant="primary" :loading="saving" :disabled="reading || !dirty || !name.trim()" @click="save">保存资料</linshe-button>
+      <neighborly-button variant="ghost" :disabled="saving" @click="emit('update:modelValue', false)">取消</neighborly-button>
+      <neighborly-button variant="primary" :loading="saving" :disabled="reading || !dirty || !name.trim()" @click="save">保存资料</neighborly-button>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
 import { computed, ref, useId, watch } from 'vue'
 import { editLoraProfile } from '../api/index.js'
 import { normalizeImage } from '../utils/imageUpload.js'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheInput from './ui/LinsheInput.vue'
-import LinsheModal from './ui/LinsheModal.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
 
 const props = defineProps({ modelValue: Boolean, item: Object })
 const emit = defineEmits(['update:modelValue', 'saved', 'after-leave'])

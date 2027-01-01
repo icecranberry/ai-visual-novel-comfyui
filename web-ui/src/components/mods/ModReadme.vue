@@ -3,7 +3,7 @@
     <p v-if="!rendered && item.description" class="description">{{ item.description }}</p>
     <div v-if="loading || error || stale" class="status" role="status">
       <span>{{ loading ? '正在读取 README.md…' : stale ? '暂时无法更新，正在显示缓存的说明。' : error }}</span>
-      <linshe-button v-if="!loading" variant="link" size="sm" @click="load">重试</linshe-button>
+      <neighborly-button v-if="!loading" variant="link" size="sm" @click="load">重试</neighborly-button>
     </div>
     <p v-else-if="!rendered && !item.description" class="status">仓库暂未提供说明。</p>
     <div
@@ -23,7 +23,7 @@
 
 <script setup>
 import { defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue'
-import LinsheButton from '../ui/LinsheButton.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
 import { githubReadme } from '../../api/mods.js'
 import { renderReadme } from './renderReadme.js'
 

@@ -2,18 +2,18 @@
   <main class="life-view" aria-label="生活轨迹">
     <header class="life-header">
       <div class="life-toolbar">
-        <linshe-button variant="icon" tone="surface" aria-label="返回酒馆" @click="back">
+        <neighborly-button variant="icon" tone="surface" aria-label="返回酒馆" @click="back">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg>
-        </linshe-button>
+        </neighborly-button>
         <h1 class="journal-title">生活轨迹</h1>
         <div class="actions">
-          <linshe-button variant="ghost" aria-label="轨迹设置" title="轨迹设置" :disabled="!budget || saving" @click="settings = true">
+          <neighborly-button variant="ghost" aria-label="轨迹设置" title="轨迹设置" :disabled="!budget || saving" @click="settings = true">
             <svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
               <path d="M3 5h3m4 0h11M3 12h11m4 0h3M3 19h5m4 0h9" />
               <circle cx="8" cy="5" r="2" /><circle cx="16" cy="12" r="2" /><circle cx="10" cy="19" r="2" />
             </svg>
             <span>{{ budget?.limit === 0 ? '已暂停' : '轨迹设置' }}</span>
-          </linshe-button>
+          </neighborly-button>
         </div>
       </div>
       <div class="life-people">
@@ -25,7 +25,7 @@
         @after-leave="finishLeave" @leave-cancelled="finishLeave">
         <div v-if="failed" key="error" class="life-empty" role="alert">
           <p>{{ failed }}</p>
-          <linshe-button size="sm" :loading="loading" @click="reload()">重试</linshe-button>
+          <neighborly-button size="sm" :loading="loading" @click="reload()">重试</neighborly-button>
         </div>
         <LifeJournalCover v-else-if="data && person" :key="selected" :name="person.display_name" :page="data" v-model:calendar="calendar"
           :reading="reading" :character-id="selected" :empty-title="emptyTitle" :empty-hint="emptyHint"
@@ -44,7 +44,7 @@
               :item="item" :prior="prior" :order="index" :today="data.day"
               @select="selectPerson" @preview="view" />
             <div v-if="data.next" class="life-more">
-              <linshe-button :loading="loading" variant="ghost" @click="load({ before: data.next })">更早的记录</linshe-button>
+              <neighborly-button :loading="loading" variant="ghost" @click="load({ before: data.next })">更早的记录</neighborly-button>
             </div>
             <div v-else-if="entries.length" class="tail" aria-hidden="true">
               <svg width="35" height="24" viewBox="0 0 35 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
@@ -75,7 +75,7 @@ import { useChatStore } from '../stores/chat.js'
 import { onEvent } from '../stores/unifiedStream.js'
 import { sortCharactersByName } from '../utils/characterNameOrder.js'
 import { useLifeJournalSounds } from '../composables/useLifeJournalSounds.js'
-import LinsheButton from '../components/ui/LinsheButton.vue'
+import NeighborlyButton from '../components/ui/NeighborlyButton.vue'
 import ImageLightbox from '../components/ImageLightbox.vue'
 import TavernEntryIcon from '../components/TavernEntryIcon.vue'
 import LifeJournalCover from '../components/LifeJournalCover.vue'

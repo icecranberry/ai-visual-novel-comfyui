@@ -358,7 +358,7 @@ async function fetchJson(url, timeoutMs = 8000, redirect = 'follow') {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
-    const response = await fetch(url, { redirect, signal: controller.signal, headers: { Accept: 'application/json', 'User-Agent': 'Linshe-LoRA-Catalog/1.0' } })
+    const response = await fetch(url, { redirect, signal: controller.signal, headers: { Accept: 'application/json', 'User-Agent': 'Neighborly-LoRA-Catalog/1.0' } })
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
     return await response.json()
   } finally { clearTimeout(timer) }
@@ -369,7 +369,7 @@ async function fetchCivitai(url, accept, timeoutMs) {
   const dispatcher = await getWebSearchDispatcher(url)
   return fetch(url, {
     dispatcher, signal: AbortSignal.timeout(timeoutMs),
-    headers: { Accept: accept, 'User-Agent': 'Linshe-LoRA-Catalog/1.0' },
+    headers: { Accept: accept, 'User-Agent': 'Neighborly-LoRA-Catalog/1.0' },
   })
 }
 

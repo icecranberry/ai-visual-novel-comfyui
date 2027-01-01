@@ -1,15 +1,15 @@
 <template>
-  <linshe-modal :model-value="open && !detailOpen && !playerOpen && !outfitConfirmation.open" title="立绘管理" full :transition-ms="300" @close="$emit('close')">
+  <neighborly-modal :model-value="open && !detailOpen && !playerOpen && !outfitConfirmation.open" title="立绘管理" full :transition-ms="300" @close="$emit('close')">
     <template #header-extra>
-      <linshe-button size="sm" variant="ghost" @click="playerOpen = true">我的表情立绘</linshe-button>
+      <neighborly-button size="sm" variant="ghost" @click="playerOpen = true">我的表情立绘</neighborly-button>
     </template>
     <div class="standing-manager">
       <StandingGenerationDirection v-model="requirement" v-model:outfit-scene="outfitScene" input-id="standing-batch-direction" :disabled="!!submitting" batch />
       <div class="standing-actions">
-        <linshe-button variant="primary" :disabled="!canRegenerate" :loading="submitting === 'all'" @click="generate('all')">全部重新生成</linshe-button>
-        <linshe-button :disabled="!canFill" :loading="submitting === 'missing'" @click="generate('missing')">补齐缺失立绘</linshe-button>
-        <linshe-button :disabled="!available || !rows.some(row => !row.hasTouchLines && row.touchStatus !== 'generating')" :loading="submitting === 'touch'" @click="fillTouchLines">补齐触摸台词</linshe-button>
-        <linshe-button :disabled="!canFillSpeech" :loading="submitting === 'speech'" @click="fillTouchSpeech">一键生成反馈语音</linshe-button>
+        <neighborly-button variant="primary" :disabled="!canRegenerate" :loading="submitting === 'all'" @click="generate('all')">全部重新生成</neighborly-button>
+        <neighborly-button :disabled="!canFill" :loading="submitting === 'missing'" @click="generate('missing')">补齐缺失立绘</neighborly-button>
+        <neighborly-button :disabled="!available || !rows.some(row => !row.hasTouchLines && row.touchStatus !== 'generating')" :loading="submitting === 'touch'" @click="fillTouchLines">补齐触摸台词</neighborly-button>
+        <neighborly-button :disabled="!canFillSpeech" :loading="submitting === 'speech'" @click="fillTouchSpeech">一键生成反馈语音</neighborly-button>
       </div>
       <p class="standing-hint">反馈语音仅为已配置声音的角色补齐已保存的台词，无声音配置自动跳过；在角色的触摸台词管理中可逐句试听或重新生成。</p>
       <Transition name="standing-task">
@@ -26,7 +26,7 @@
           <p v-if="message" class="standing-feedback">{{ message }}</p>
         </section>
       </Transition>
-      <div v-if="error" class="standing-error" role="alert">{{ error }} <linshe-button variant="link" size="sm" @click="refresh">重新加载</linshe-button></div>
+      <div v-if="error" class="standing-error" role="alert">{{ error }} <neighborly-button variant="link" size="sm" @click="refresh">重新加载</neighborly-button></div>
       <div v-if="loading" class="standing-hint" role="status">正在读取立绘数量…</div>
       <div v-else-if="!characters.length" class="empty">还没有角色，先去酒馆招募吧。</div>
       <div class="standing-characters">
@@ -55,7 +55,7 @@
         </div>
       </div>
     </div>
-  </linshe-modal>
+  </neighborly-modal>
   <ExpressionStandingManager :open="open && detailOpen" :character="selectedCharacter" :initial-outfit-scene="outfitScene" @close="closeDetail" />
   <ExpressionStandingManager player :open="open && playerOpen" @close="playerOpen = false" />
   <StandingOutfitConfirmation :state="outfitConfirmation" @choose="chooseOutfitPolicy" />
@@ -65,8 +65,8 @@
 import { uiText } from '../i18n/display.js'
 import { portraitSpeechMessage } from '../i18n/character.js'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import LinsheModal from './ui/LinsheModal.vue'
-import LinsheButton from './ui/LinsheButton.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 import StandingGenerationDirection from './standing/StandingGenerationDirection.vue'
 import StandingOutfitConfirmation from './standing/StandingOutfitConfirmation.vue'
 import { useStandingOutfitConfirmation } from '../composables/useStandingOutfitConfirmation.js'

@@ -1,7 +1,7 @@
 <template>
   <div class="chat-bg-panel">
     <div class="cbp-title">背景图</div>
-    <linshe-tabs v-model="target" size="sm" :options="[{ label: '聊天背景', value: 'chat' }, { label: 'Galgame 背景', value: 'galgame' }]" :disabled="locked" aria-label="背景类型" />
+    <neighborly-tabs v-model="target" size="sm" :options="[{ label: '聊天背景', value: 'chat' }, { label: 'Galgame 背景', value: 'galgame' }]" :disabled="locked" aria-label="背景类型" />
     <Transition name="cbp-fade" mode="out-in">
       <div :key="target" class="cbp-content">
         <div class="cbp-preview" :class="{ 'is-default': !previewBg }" :style="previewBg ? { backgroundImage: `url(${previewBg})` } : {}">
@@ -9,13 +9,13 @@
         </div>
         <p v-if="target === 'galgame'" class="cbp-note">仅用于沉浸对话，未设置时沿用聊天背景。</p>
         <div class="cbp-actions">
-          <linshe-button class="cbp-act" variant="secondary" size="sm" :disabled="locked" @click="pickFile">本地上传</linshe-button>
-          <linshe-button v-if="previewBg" class="cbp-act" variant="secondary" size="sm" :disabled="locked" @click="editCrop">调整取景</linshe-button>
-          <linshe-button v-if="currentBg" class="cbp-act" variant="ghost" size="sm" :disabled="locked" @click="resetBg">恢复默认</linshe-button>
+          <neighborly-button class="cbp-act" variant="secondary" size="sm" :disabled="locked" @click="pickFile">本地上传</neighborly-button>
+          <neighborly-button v-if="previewBg" class="cbp-act" variant="secondary" size="sm" :disabled="locked" @click="editCrop">调整取景</neighborly-button>
+          <neighborly-button v-if="currentBg" class="cbp-act" variant="ghost" size="sm" :disabled="locked" @click="resetBg">恢复默认</neighborly-button>
         </div>
         <template v-if="target === 'galgame'">
-          <linshe-input v-model="requirement" type="textarea" :rows="2" :maxlength="500" aria-label="Galgame 背景画面要求" placeholder="描述想要的场景；留空按角色设定设计" :disabled="locked" />
-          <linshe-button variant="primary" size="sm" :disabled="locked" :loading="generating" @click="generateBg">生成 Galgame 背景</linshe-button>
+          <neighborly-input v-model="requirement" type="textarea" :rows="2" :maxlength="500" aria-label="Galgame 背景画面要求" placeholder="描述想要的场景；留空按角色设定设计" :disabled="locked" />
+          <neighborly-button variant="primary" size="sm" :disabled="locked" :loading="generating" @click="generateBg">生成 Galgame 背景</neighborly-button>
         </template>
       </div>
     </Transition>
@@ -28,9 +28,9 @@
 <script setup>
 import { ref, computed, inject, watch, onBeforeUnmount } from 'vue'
 import * as api from '../api/index.js'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheTabs from './ui/LinsheTabs.vue'
-import LinsheInput from './ui/LinsheInput.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyTabs from './ui/NeighborlyTabs.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
 import BackgroundCropper from './BackgroundCropper.vue'
 
 const props = defineProps({

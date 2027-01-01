@@ -21,8 +21,8 @@
               <span>{{ everyday }}</span>
               <strong v-if="stock" class="ss-stock">{{ stock }}</strong>
               <span v-if="!visitors.length" class="ss-foot-hint">这会儿还没有人在这里。</span>
-              <linshe-button v-for="person in visitors" :key="person.agentKey" size="sm" :title="person.activityText"
-                @click="speakTo(person)">{{ person.displayName }}{{ person.life?.career?.venueKey === locationKey ? ' · ' + person.life.career.title : '' }} · 搭话</linshe-button>
+              <neighborly-button v-for="person in visitors" :key="person.agentKey" size="sm" :title="person.activityText"
+                @click="speakTo(person)">{{ person.displayName }}{{ person.life?.career?.venueKey === locationKey ? ' · ' + person.life.career.title : '' }} · 搭话</neighborly-button>
             </div>
             <p v-if="loading" class="ss-state">正在推开门</p>
             <p v-else-if="error" class="ss-state is-error" role="alert">
@@ -55,8 +55,8 @@
           </div>
 
           <footer class="ss-foot">
-            <linshe-button v-if="refreshable" size="sm" :loading="refreshing" :disabled="refreshing"
-              title="使用 AI 重新设计货架并补货" @click="refreshStock">✦ AI 换货 · 10 金币</linshe-button>
+            <neighborly-button v-if="refreshable" size="sm" :loading="refreshing" :disabled="refreshing"
+              title="使用 AI 重新设计货架并补货" @click="refreshStock">✦ AI 换货 · 10 金币</neighborly-button>
             <span class="ss-foot-hint">{{ refreshable ? footHint : '' }}</span>
             <button type="button" class="ss-pixel-btn is-quiet" @click="close">离开</button>
           </footer>
@@ -71,7 +71,7 @@ import { useDisplayMessage } from '../../../i18n/display.js'
 // 小镇内的店铺舞台：不跳奇遇页，所有成交都在这里走 quote  execute。
 // 各店专属面板由 TownBuildingFeatureContent 按 templateId 分发到 shop/panels/（签筒/抽奖机/格子货架/衣柜/相框墙）。
 import { computed, inject, ref, watch } from 'vue'
-import LinsheButton from '../../ui/LinsheButton.vue'
+import NeighborlyButton from '../../ui/NeighborlyButton.vue'
 import TownBuildingFeatureContent from '../TownBuildingFeatureContent.vue'
 import { fetchBuildingFeatures, refreshBuildingFeatureStock } from '../../../api/townBuildingFeatures.js'
 
@@ -231,7 +231,7 @@ watch(() => [props.open, props.locationKey, props.featureId], ([open]) => {
 </script>
 
 <style scoped>
-/* 弹出门：遮罩淡入，店铺框体按 x/y 轴错位果冻弹入（同 LinsheButton 口径）；离开整体缩下淡出 */
+/* 弹出门：遮罩淡入，店铺框体按 x/y 轴错位果冻弹入（同 NeighborlyButton 口径）；离开整体缩下淡出 */
 .ss-fade-enter-active { transition: opacity .3s ease; }
 .ss-fade-enter-active .ss-frame { animation: ss-jelly .3s cubic-bezier(.3, 1.15, .4, 1); }
 .ss-fade-leave-active { transition: opacity .3s ease; }
@@ -350,7 +350,7 @@ watch(() => [props.open, props.locationKey, props.featureId], ([open]) => {
 /* 木底上的价格/徽章用深木色，别用暖纸粉 */
 .ss-panel :deep(.bf-cell-price), .ss-panel :deep(.bf-buyback-estimate), .ss-panel :deep(.bf-state-duration),
 .ss-panel :deep(.bf-wardrobe-badge), .ss-panel :deep(.ls-select-label.placeholder) { color: #6b3f0d; }
-/* 表单控件（LinsheSelect / LinsheInput）同样落木牌皮肤 */
+/* 表单控件（NeighborlySelect / NeighborlyInput）同样落木牌皮肤 */
 .ss-panel :deep(.ls-select-trigger), .ss-panel :deep(.ls-select-dropdown), .ss-panel :deep(.ls-select-option),
 .ss-panel :deep(.ls-select-search-input), .ss-panel :deep(.ls-input) {
   background: #c79a63; border: 2px solid #17100a; border-radius: 0; color: #2e2013;

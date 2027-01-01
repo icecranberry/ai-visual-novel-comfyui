@@ -190,7 +190,7 @@ function check(actor, option, action, site, mission) {
 
 let busy = false;
 export async function keeperCommand({ method, actorId, key, action, id, narration, result, manualEntry, sceneId, plate, site, book, plan, mission }) {
-  if (!game.ready || !game.user.isGM || game.system.id !== 'CoC7' || game.linshe.campaign || game.linshe.safeMode ||
+  if (!game.ready || !game.user.isGM || game.system.id !== 'CoC7' || game.neighborly.campaign || game.neighborly.safeMode ||
       !game.CoC7?.messageResults) throw new Error('请等待克苏鲁世界就绪');
   if (busy) throw new Error('请等待上次检定完成');
   busy = true;

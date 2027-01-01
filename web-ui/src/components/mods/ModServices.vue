@@ -1,31 +1,31 @@
 <template>
   <div>
-    <linshe-button size="sm" :disabled="disabled" @click="open">模型与写回</linshe-button>
+    <neighborly-button size="sm" :disabled="disabled" @click="open">模型与写回</neighborly-button>
   </div>
-  <linshe-modal v-model="visible" wide :title="row.name + ' · ' + $ui('模型与写回')" :close-disabled="busy" @after-leave="reset">
+  <neighborly-modal v-model="visible" wide :title="row.name + ' · ' + $ui('模型与写回')" :close-disabled="busy" @after-leave="reset">
     <div class="services">
       <div class="toolbar">
-        <linshe-tabs v-if="data" v-model="tab" size="sm" :options="tabs" />
-        <linshe-button variant="link" size="sm" :loading="busy" @click="load()">刷新</linshe-button>
+        <neighborly-tabs v-if="data" v-model="tab" size="sm" :options="tabs" />
+        <neighborly-button variant="link" size="sm" :loading="busy" @click="load()">刷新</neighborly-button>
       </div>
       <p v-if="error" role="alert" class="error">{{ error }}</p>
       <Transition name="service" mode="out-in">
         <div v-if="data && tab === 'settings'" key="settings" class="settings">
           <div class="field">
             <span>模型配置</span>
-            <linshe-select v-model="form.profileId" aria-label="模型配置" :options="profiles" :disabled="busy" />
+            <neighborly-select v-model="form.profileId" aria-label="模型配置" :options="profiles" :disabled="busy" />
           </div>
           <label class="field">
             <span>每日调用上限 <small>{{ $ui('今日已用 {0} 次 · 0 关闭', [data.used]) }}</small></span>
-            <linshe-input v-model.number="form.dailyLimit" type="number" min="0" max="1000" :disabled="busy" />
+            <neighborly-input v-model.number="form.dailyLimit" type="number" min="0" max="1000" :disabled="busy" />
           </label>
           <label class="field">
             <span>每轮附加层预算 <small>0–1024 token · 0 关闭</small></span>
-            <linshe-input v-model.number="form.contextTokens" type="number" min="0" max="1024" :disabled="busy" />
+            <neighborly-input v-model.number="form.contextTokens" type="number" min="0" max="1024" :disabled="busy" />
           </label>
           <div class="field">
             <span>允许请求主动聊天</span>
-            <linshe-switch v-model="form.proactive" aria-label="允许请求主动聊天" :disabled="busy" />
+            <neighborly-switch v-model="form.proactive" aria-label="允许请求主动聊天" :disabled="busy" />
           </div>
           <p class="hint">模型调用可能产生费用。主动聊天沿用原生频率和冷却，单独使用宿主模型。以上设置仅约束当前版本通过 SDK 发起的请求。</p>
         </div>
@@ -42,10 +42,10 @@
               <p v-if="item.kind === 'persona'" class="hint">修改人设可能使日程重新生成并暂停生活轨迹。回退只还原人设。</p>
               <div class="actions">
                 <template v-if="tab === 'pending'">
-                  <linshe-button size="sm" :disabled="busy" @click="load('reject', item)">拒绝</linshe-button>
-                  <linshe-button size="sm" variant="danger" :disabled="busy" @click="load('approve', item)">确认写入</linshe-button>
+                  <neighborly-button size="sm" :disabled="busy" @click="load('reject', item)">拒绝</neighborly-button>
+                  <neighborly-button size="sm" variant="danger" :disabled="busy" @click="load('approve', item)">确认写入</neighborly-button>
                 </template>
-                <linshe-button v-else size="sm" variant="danger" :disabled="busy" @click="load('rollback', item)">确认回退至变更前</linshe-button>
+                <neighborly-button v-else size="sm" variant="danger" :disabled="busy" @click="load('rollback', item)">确认回退至变更前</neighborly-button>
               </div>
             </div>
           </details>
@@ -53,9 +53,9 @@
       </Transition>
     </div>
     <template v-if="data && tab === 'settings'" #footer>
-      <linshe-button variant="primary" :loading="busy" @click="load('settings')">保存设置</linshe-button>
+      <neighborly-button variant="primary" :loading="busy" @click="load('settings')">保存设置</neighborly-button>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
@@ -64,12 +64,12 @@ import { characterLabel, locale } from '../../i18n/index.js'
 import { uiText, useDisplayMessage } from '../../i18n/display.js'
 import { modServiceError } from '../../i18n/mods.js'
 import { modServices } from '../../api/mods.js'
-import LinsheButton from '../ui/LinsheButton.vue'
-import LinsheInput from '../ui/LinsheInput.vue'
-import LinsheModal from '../ui/LinsheModal.vue'
-import LinsheSelect from '../ui/LinsheSelect.vue'
-import LinsheSwitch from '../ui/LinsheSwitch.vue'
-import LinsheTabs from '../ui/LinsheTabs.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
+import NeighborlyInput from '../ui/NeighborlyInput.vue'
+import NeighborlyModal from '../ui/NeighborlyModal.vue'
+import NeighborlySelect from '../ui/NeighborlySelect.vue'
+import NeighborlySwitch from '../ui/NeighborlySwitch.vue'
+import NeighborlyTabs from '../ui/NeighborlyTabs.vue'
 
 const props = defineProps({ row: { type: Object, required: true }, disabled: Boolean })
 const toast = inject('toast')

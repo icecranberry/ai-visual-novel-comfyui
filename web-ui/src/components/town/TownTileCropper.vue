@@ -49,10 +49,10 @@
     </div>
 
     <div class="ttc-toolbar">
-      <linshe-button variant="ghost" size="sm" :disabled="!loaded" @click="resetDiamond">还原自动裁剪</linshe-button>
+      <neighborly-button variant="ghost" size="sm" :disabled="!loaded" @click="resetDiamond">还原自动裁剪</neighborly-button>
       <!-- 外部注入的操作（上传图片 / 重新生成 / 微调提示词）：与确认按钮同排 -->
       <slot name="actions" />
-      <linshe-button class="ttc-primary" variant="primary" size="sm" :loading="cropping" :disabled="!loaded" @click="confirm">确认裁剪</linshe-button>
+      <neighborly-button class="ttc-primary" variant="primary" size="sm" :loading="cropping" :disabled="!loaded" @click="confirm">确认裁剪</neighborly-button>
     </div>
 
     <Teleport to="body">
@@ -66,7 +66,7 @@
 <script setup>
 import { ref, reactive, computed, watch, onMounted, onBeforeUnmount, nextTick, inject } from 'vue'
 import * as api from '../../api/index.js'
-import LinsheButton from '../ui/LinsheButton.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
 import TownPromptPanel from './TownPromptPanel.vue'
 
 /** 与 agent-core TILE_PIXEL / ASSET_SPECS.ground.pixel 一致：地砖成品就是 128×64 */
@@ -104,7 +104,7 @@ const view = reactive({ scale: 1, x: 0, y: 0 })
 /** 菱形包围框（原图像素坐标）：宽 w、高 w/2 */
 const diamond = reactive({ x: 0, y: 0, w: 0 })
 const infoStyle = ref({ top: '16px', right: '16px' })
-const modalLayer = inject('linsheModalLayer', 1169)
+const modalLayer = inject('neighborlyModalLayer', 1169)
 
 let img = null
 let ctx = null

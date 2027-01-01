@@ -11,7 +11,7 @@ import { neighbours,traversal,paintPath,approachPath } from './navigation.js';
 
 const modes={follow:'跟随',avoid:'避让',guard:'护卫'};
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-const performer=entry=>game.linshe.performer?.(entry?.token?.actorId);
+const performer=entry=>game.neighborly.performer?.(entry?.token?.actorId);
 const supportsPolicy=entry=>performer(entry)?.kind!=='player' &&
   (['linshe','dnd5e'].includes(game.system.id) || performer(entry)?.kind==='character');
 const policy=entry=>supportsPolicy(entry) ? entry.getFlag('linshe','npc') : undefined;
@@ -108,7 +108,7 @@ function interruptTurns() {
     pending.notice?.remove();
     pending=null;
   }
-  game.linshe.refreshExploration?.();
+  game.neighborly.refreshExploration?.();
 }
 
 let bubble;
@@ -277,7 +277,7 @@ function choose(entry,combat,decision) {
 }
 
 function allowed(combat,entry) {
-  return game.user.isGM && !game.linshe.campaign && !game.linshe.safeMode && game.combat===combat &&
+  return game.user.isGM && !game.neighborly.campaign && !game.neighborly.safeMode && game.combat===combat &&
     combat.started && !game.paused && !canvas.visibility.active && combat.scene===canvas.scene.id &&
     combat.combatant===entry && canParticipate(entry) && !played(entry,combat);
 }
@@ -287,38 +287,38 @@ async function run(combat,entry,continueTurn=()=>true) {
   const round=combat.round;
   const epoch=aiEpoch;
   const active=()=>continueTurn() && epoch===aiEpoch && !document.hidden;
-  await game.linshe.afterTurnWrites();
+  await game.neighborly.afterTurnWrites();
   if (!active() || !allowed(combat,entry) || round!==combat.round || !policy(entry)?.mode) return;
   if (pending || operating) return;
   let decision;
-  const revision=game.linshe.worldRevision?.();
+  const revision=game.neighborly.worldRevision?.();
   const ai=policy(entry).mode==='ai';
   if (ai) {
-    if (!game.linshe.npcDecision || !game.linshe.npcEnabled) return;
+    if (!game.neighborly.npcDecision || !game.neighborly.npcEnabled) return;
     if (awaitingDecision) return ui.notifications.info('上一条 AI 请求尚未结束，可以先手动操作');
     const request={entry,controller:new AbortController()};
     pending=awaitingDecision=request;
-    game.linshe.refreshExploration?.();
+    game.neighborly.refreshExploration?.();
     if (!exploring) request.notice=ui.notifications.info(entry.name+' 正在观察局势…',{scene:canvas.scene.id});
     try {
-      decision=await game.linshe.npcDecision(entry.id,request.controller.signal);
-      if (!active() || !game.linshe.npcEnabled || pending!==request || !allowed(combat,entry) || combat.round!==round || revision!==game.linshe.worldRevision()) return;
+      decision=await game.neighborly.npcDecision(entry.id,request.controller.signal);
+      if (!active() || !game.neighborly.npcEnabled || pending!==request || !allowed(combat,entry) || combat.round!==round || revision!==game.neighborly.worldRevision()) return;
     } catch(e) { if (active()) ui.notifications.warn(e.message); return; }
     finally {
       request.notice?.remove();
       if (awaitingDecision===request) awaitingDecision=null;
       if (pending===request) pending=null;
-      game.linshe.refreshExploration?.();
+      game.neighborly.refreshExploration?.();
     }
   }
   const plan=choose(entry,combat,decision);
   if (!plan) return ui.notifications.warn('托管目标不在场，请重新选择');
   const {token,origin,end,mode,target}=plan;
   pending=Object.assign(plan,{entry});
-  const current=()=>active() && pending===plan && (!ai || game.linshe.npcEnabled) && allowed(combat,entry) &&
-    combat.round===round && revision===game.linshe.worldRevision?.();
+  const current=()=>active() && pending===plan && (!ai || game.neighborly.npcEnabled) && allowed(combat,entry) &&
+    combat.round===round && revision===game.neighborly.worldRevision?.();
   try {
-    game.linshe.refreshExploration?.();
+    game.neighborly.refreshExploration?.();
     if (exploring && canvas.environment.cycle && distance(origin,end)>.01) void canvas.framePath([origin,end]);
     canvas.paint();
     if (canvas.environment.cycle) await new Promise(resolve=>setTimeout(resolve,520));
@@ -356,13 +356,13 @@ async function run(combat,entry,continueTurn=()=>true) {
     const options={npcTurn:true,[turnGuard]:current,beaconItem:decision?.light,questToken:entry.token.id,
       questStage:decision?.stage,questAssist:aid,onQuest:event=>{quest=event;}};
     plan.committing=true;
-    game.linshe.refreshExploration?.();
+    game.neighborly.refreshExploration?.();
     const ok=stationary ? await entry.token.update(changes,options) :
       await entry.token.move({x:end.x-token.w/2,y:end.y-token.h/2,...changes},options);
     if (ok) {
-      Hooks.callAll('linsheNpcTurn',entry,mark);
+      Hooks.callAll('neighborlyNpcTurn',entry,mark);
       if (check) {
-        Hooks.callAll('linsheSkillCheck',entry.actor,check.result,check.roll);
+        Hooks.callAll('neighborlySkillCheck',entry.actor,check.result,check.roll);
         await entry.token?.object?.movementAnimationPromise;
         if (active()) await showSkillDice(entry.name,check.result,check.roll,true);
       }
@@ -376,7 +376,7 @@ async function run(combat,entry,continueTurn=()=>true) {
   } catch (error) { if (active() || plan.committing) ui.notifications.warn(error.message); }
   finally {
     if (pending===plan) pending=null;
-    game.linshe.refreshExploration?.();
+    game.neighborly.refreshExploration?.();
     canvas.paint();
   }
 }
@@ -392,8 +392,8 @@ function pauseIfRequested() {
 }
 
 export function installNpcTurns() {
-  if (!game.linshe.npcDecision || !game.user.isGM) return;
-  game.linshe.pauseForCompanion = async () => {
+  if (!game.neighborly.npcDecision || !game.user.isGM) return;
+  game.neighborly.pauseForCompanion = async () => {
     if (waitingForCompanion) return false;
     const scene=canvas.scene;
     await new Promise(resolve=>{
@@ -403,7 +403,7 @@ export function installNpcTurns() {
     });
     return canvas.scene===scene && !document.hidden;
   };
-  for (const event of ['linsheNpcToggle','pauseGame','canvasTearDown','linsheWorldSync']) Hooks.on(event,interruptTurns);
+  for (const event of ['neighborlyNpcToggle','pauseGame','canvasTearDown','neighborlyWorldSync']) Hooks.on(event,interruptTurns);
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) interruptTurns(); });
   // A queued update can outlive its turn. Recheck inside the document write,
   // after earlier saves and async document validation have finished.
@@ -430,7 +430,7 @@ function explorationIssue(stage) {
 // Auto-play is local to this window. A revision, scene or seat change while
 // waiting for the model must never advance someone else's turn.
 async function explore(beginEncounter,refresh,passTurn) {
-  if (exploring || pending || awaitingDecision || operating || !game.linshe.npcEnabled) return;
+  if (exploring || pending || awaitingDecision || operating || !game.neighborly.npcEnabled) return;
   const scene=canvas.scene;
   const session=exploring={advancing:false};
   async function advance(fn) {
@@ -438,7 +438,7 @@ async function explore(beginEncounter,refresh,passTurn) {
     try { return await fn(); }
     finally { session.advancing=false; pauseIfRequested(); }
   }
-  const active=()=>exploring===session && !session.stopped && game.linshe.npcEnabled && !document.hidden &&
+  const active=()=>exploring===session && !session.stopped && game.neighborly.npcEnabled && !document.hidden &&
     !game.paused && !canvas.visibility.active && canvas.scene===scene;
   try {
     refresh();
@@ -461,9 +461,9 @@ async function explore(beginEncounter,refresh,passTurn) {
         const acted=await run(combat,entry,active).finally(pauseIfRequested);
         if (acted!==true || !active() || !activeStage()) return;
       }
-      const revision=game.linshe.worldRevision();
+      const revision=game.neighborly.worldRevision();
       await new Promise(resolve=>setTimeout(resolve,1800));
-      if (!active() || game.combat!==combat || combat.combatant!==entry || revision!==game.linshe.worldRevision()) return;
+      if (!active() || game.combat!==combat || combat.combatant!==entry || revision!==game.neighborly.worldRevision()) return;
       await advance(()=>combat.nextTurn());
     }
     if (active() && activeStage()) ui.notifications.info('已探索 12 次行动，随时可以继续');
@@ -477,7 +477,7 @@ async function explore(beginEncounter,refresh,passTurn) {
 }
 
 export function installExploration(beginEncounter) {
-  if (!game.linshe.npcDecision || game.system.id!=='linshe') return;
+  if (!game.neighborly.npcDecision || game.system.id!=='linshe') return;
   const hud=element('section',undefined,'exploration');
   const copy=element('div'),title=element('strong'),detail=element('span');
   const button=action('');
@@ -498,7 +498,7 @@ export function installExploration(beginEncounter) {
   }
   function refresh() {
     const q=route(),row=last(q),stage=activeStage();
-    game.linshe.manualToken=null;
+    game.neighborly.manualToken=null;
     canvas.requestPaint();
     const source=canvas.scene;
     const dest=row?.travel==='ready' && game.scenes.get(row.choice.scene);
@@ -530,7 +530,7 @@ export function installExploration(beginEncounter) {
       button.onclick=()=>showEnding(row.choice);
     } else {
       const turn=game.combat?.combatant;
-      const myTurn=game.linshe.npcEnabled && game.combat?.scene===source.id && performer(turn)?.kind==='player';
+      const myTurn=game.neighborly.npcEnabled && game.combat?.scene===source.id && performer(turn)?.kind==='player';
       title.textContent=stage.name;
       if (exploring?.stopped || !exploring && pending?.committing) {
         detail.textContent=pending ? '正在保存'+pending.entry.name+'的行动' : '正在保存遭遇回合';
@@ -541,7 +541,7 @@ export function installExploration(beginEncounter) {
         detail.textContent=turn ? '第 '+game.combat.round+' 轮 · '+turn.name+' '+phase : '准备出发';
         button.textContent=exploring ? '停止探索' : '停止行动';
         button.onclick=interruptTurns;
-      } else if (game.linshe.npcEnabled && !awaitingDecision && !myTurn) {
+      } else if (game.neighborly.npcEnabled && !awaitingDecision && !myTurn) {
         const issue=explorationIssue(stage);
         detail.textContent=issue ?? '遇到抉择时暂停 · 每次最多 12 次行动';
         button.textContent='自动探索';
@@ -549,7 +549,7 @@ export function installExploration(beginEncounter) {
         button.onclick=()=>explore(beginEncounter,refresh);
       } else {
         const next=manualAction(stage,myTurn ? turn.token : undefined);
-        game.linshe.manualToken=next?.member?.id;
+        game.neighborly.manualToken=next?.member?.id;
         const hint=next?.detail ?? '在「遭遇」中检查区域和行动角色';
         detail.textContent=awaitingDecision ? '正在取消 AI，可手动操作 · '+hint : (myTurn ? '轮到你 · ' : '')+hint;
         button.textContent=next?.label ?? '等待角色';
@@ -563,9 +563,9 @@ export function installExploration(beginEncounter) {
         }
       }
     }
-    if (previousTitle && title.textContent!==previousTitle && game.linshe.mapPlay) revealChange(copy);
+    if (previousTitle && title.textContent!==previousTitle && game.neighborly.mapPlay) revealChange(copy);
   }
-  game.linshe.refreshExploration=refresh;
+  game.neighborly.refreshExploration=refresh;
   Hooks.on('controlToken',refresh);
 }
 
@@ -575,15 +575,15 @@ export function drawNpcPath(ctx,scale) {
 }
 
 export function npcControls(panel,combat,entry) {
-  if (!game.linshe.npcDecision || !game.user.isGM || !supportsPolicy(entry) ||
+  if (!game.neighborly.npcDecision || !game.user.isGM || !supportsPolicy(entry) ||
       combat.scene!==canvas.scene.id || !canParticipate(entry)) return;
   const config=policy(entry);
   const box=element('details',undefined,'npc-policy');
   const last=receipt(entry);
-  if (!game.linshe.creating && !config?.mode && !last) return;
-  const caption=config?.mode==='ai' ? 'AI · '+entry.name : config?.mode ? '托管 · '+modes[config.mode] : game.linshe.creating ? '设置 NPC 托管' : '行动记录';
+  if (!game.neighborly.creating && !config?.mode && !last) return;
+  const caption=config?.mode==='ai' ? 'AI · '+entry.name : config?.mode ? '托管 · '+modes[config.mode] : game.neighborly.creating ? '设置 NPC 托管' : '行动记录';
   box.append(element('summary',caption+(last?.combat===combat.id ? '　上次 '+last.label : '')));
-  if (game.linshe.creating) policyEditor(box, combat, entry, config);
+  if (game.neighborly.creating) policyEditor(box, combat, entry, config);
   if (last?.memory) box.append(element('p','记忆 · '+last.memory));
   if (last?.check) {
     const {skill,displaySkill,content,success}=last.check;
@@ -591,7 +591,7 @@ export function npcControls(panel,combat,entry) {
     box.append(element('p',[displaySkill ?? skill,content,success && benefit].filter(Boolean).join(' · '),'npc-check'));
   }
   if (last?.journal) box.append(memoryPanel(last));
-  if (!game.linshe.creating && config?.mode && allowed(combat,entry)) box.append(action('执行本轮行动',()=>run(combat,entry)));
+  if (!game.neighborly.creating && config?.mode && allowed(combat,entry)) box.append(action('执行本轮行动',()=>run(combat,entry)));
   panel.append(box);
   if (last?.speech && last.combat===combat.id) {
     const quote=element('blockquote',last.speech,'npc-speech');
@@ -603,7 +603,7 @@ export function npcControls(panel,combat,entry) {
 function policyEditor(box, combat, entry, config) {
   const mode=element('select'),target=element('select'),steps=element('input');
   mode.add(new Option('手动操作',''));
-  if (game.linshe.npcDecision) mode.add(new Option('AI 自主行动','ai',false,config?.mode==='ai'));
+  if (game.neighborly.npcDecision) mode.add(new Option('AI 自主行动','ai',false,config?.mode==='ai'));
   for (const [key,label] of Object.entries(modes)) mode.add(new Option(label,key,false,key===config?.mode));
   for (const other of combat.turns) if (other!==entry && canParticipate(other))
     target.add(new Option(other.name,other.id,false,other.id===config?.target));

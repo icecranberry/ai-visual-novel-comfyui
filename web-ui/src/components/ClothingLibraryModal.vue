@@ -1,21 +1,21 @@
 <template>
-  <linshe-modal v-model="visibleModel" :title="`衣服库 · ${sceneName(sceneLabel)} — ${displayName}`" full panel-class="clothing-library-panel" body-class="clothing-library-body" :transition-ms="300" :suspended="previewLightboxOpen">
+  <neighborly-modal v-model="visibleModel" :title="`衣服库 · ${sceneName(sceneLabel)} — ${displayName}`" full panel-class="clothing-library-panel" body-class="clothing-library-body" :transition-ms="300" :suspended="previewLightboxOpen">
     <p v-if="characterId === 'user'" class="library-intro">试穿效果保留一天，可在编辑资料中随时还原。</p>
     <p v-else class="library-intro">{{ $ui('选择服装 → 生成提示词与上身效果 → 应用到「{0}」。回到详情卡保存后生效。', [sceneName(sceneLabel)]) }}</p>
     <div v-if="loading" class="empty" role="status">正在加载衣服库…</div>
-    <div v-else-if="loadError" class="library-error" role="alert">{{ loadError }} <linshe-button size="sm" @click="loadCatalog">重新加载</linshe-button></div>
+    <div v-else-if="loadError" class="library-error" role="alert">{{ loadError }} <neighborly-button size="sm" @click="loadCatalog">重新加载</neighborly-button></div>
     <div v-else class="library-workspace">
-      <linshe-tabs v-model="mobilePanel" class="library-mobile-tabs" :options="[{ value: 'browse', label: '浏览衣服' }, { value: 'draft', label: `搭配与效果 · ${tags.length}` }]" aria-label="衣服库内容" />
+      <neighborly-tabs v-model="mobilePanel" class="library-mobile-tabs" :options="[{ value: 'browse', label: '浏览衣服' }, { value: 'draft', label: `搭配与效果 · ${tags.length}` }]" aria-label="衣服库内容" />
       <div class="library-layout" :class="`is-${mobilePanel}`">
       <section class="library-browser" :class="{ 'has-many-categories': categoryOptions.length > 10 }" aria-label="服装词条">
-        <linshe-tabs v-model="category" class="library-categories" :options="categoryOptions" size="sm" aria-label="服装分类" />
+        <neighborly-tabs v-model="category" class="library-categories" :options="categoryOptions" size="sm" aria-label="服装分类" />
         <div class="library-filters" :class="{ 'has-subcategory': subcategory !== 'all' }">
-          <label class="library-field library-search"><span>搜索服装</span><linshe-input v-model="query" size="lg" placeholder="中文名称、英文 tag、材质…" aria-label="搜索服装" /></label>
-          <div class="library-field library-category"><span>{{ $ui('类别') }}</span><linshe-select v-model="category" :options="compactCategories" size="lg" aria-label="服装分类" /></div>
-          <div class="library-field"><span>细分类型</span><linshe-select v-model="subcategory" :title="subcategoryOptions.find(item => item.value === subcategory)?.label" :options="subcategoryOptions" size="lg" searchable wrap-selection-label aria-label="细分类型" /></div>
+          <label class="library-field library-search"><span>搜索服装</span><neighborly-input v-model="query" size="lg" placeholder="中文名称、英文 tag、材质…" aria-label="搜索服装" /></label>
+          <div class="library-field library-category"><span>{{ $ui('类别') }}</span><neighborly-select v-model="category" :options="compactCategories" size="lg" aria-label="服装分类" /></div>
+          <div class="library-field"><span>细分类型</span><neighborly-select v-model="subcategory" :title="subcategoryOptions.find(item => item.value === subcategory)?.label" :options="subcategoryOptions" size="lg" searchable wrap-selection-label aria-label="细分类型" /></div>
         </div>
         <div class="library-results-head">
-          <linshe-tabs v-model="scope" :options="[{ value: 'all', label: '全部词条' }, { value: 'selected', label: `只看已选 · ${tags.length}` }]" size="sm" aria-label="词条范围" />
+          <neighborly-tabs v-model="scope" :options="[{ value: 'all', label: '全部词条' }, { value: 'selected', label: `只看已选 · ${tags.length}` }]" size="sm" aria-label="词条范围" />
           <span class="library-count" role="status">{{ filtered.length ? `已显示 ${visibleEntries.length} / ${filtered.length}` : '0 个匹配' }}</span>
         </div>
         <p v-if="scene === 'sleep'" class="library-hint">睡衣必须赤脚，已隐藏鞋袜词条。</p>
@@ -35,7 +35,7 @@ v-for="item in visibleEntries" :key="item.tag" class="library-item" :class="{ 'i
                 <span v-if="disabledReason(item)" class="library-item-note">{{ disabledReason(item) }}</span>
               </div>
             </div>
-            <div v-if="!filtered.length" class="library-empty"><strong>{{ scope === 'selected' && !tags.length ? '还没有选择服装' : '没有找到匹配的词条' }}</strong><p>可以切换分类、清除筛选，或返回全部词条继续挑选。</p><linshe-button size="sm" @click="clearFilters">查看全部词条</linshe-button></div>
+            <div v-if="!filtered.length" class="library-empty"><strong>{{ scope === 'selected' && !tags.length ? '还没有选择服装' : '没有找到匹配的词条' }}</strong><p>可以切换分类、清除筛选，或返回全部词条继续挑选。</p><neighborly-button size="sm" @click="clearFilters">查看全部词条</neighborly-button></div>
             <p v-else class="library-list-end">{{ hasMore ? '继续向下滚动，自动显示更多' : `已显示全部 ${filtered.length} 个词条` }}</p>
           </div>
         </Transition>
@@ -44,29 +44,29 @@ v-for="item in visibleEntries" :key="item.tag" class="library-item" :class="{ 'i
       <div class="library-draft">
         <section class="library-selection" aria-label="生成提示词">
           <div class="library-section">
-            <div class="library-selected-head"><h3>已选搭配 <span>{{ tags.length }} / 32</span></h3><linshe-button variant="link" size="sm" :disabled="busy || !tags.length" @click="tags = []">清空</linshe-button></div>
+            <div class="library-selected-head"><h3>已选搭配 <span>{{ tags.length }} / 32</span></h3><neighborly-button variant="link" size="sm" :disabled="busy || !tags.length" @click="tags = []">清空</neighborly-button></div>
             <div class="library-selected-tags">
-              <linshe-button v-for="tag in tags" :key="tag" variant="chip" active :disabled="busy" :title="tag" :aria-label="`移除 ${entryMap.get(tag)?.label || tag}`" @click="tags = tags.filter(value => value !== tag)">{{ entryMap.get(tag)?.label || tag }} ×</linshe-button>
+              <neighborly-button v-for="tag in tags" :key="tag" variant="chip" active :disabled="busy" :title="tag" :aria-label="`移除 ${entryMap.get(tag)?.label || tag}`" @click="tags = tags.filter(value => value !== tag)">{{ entryMap.get(tag)?.label || tag }} ×</neighborly-button>
               <p v-if="!tags.length" class="library-hint">选取单品、颜色、材质与细节，可跨分类组合。点击词条添加，再次点击移除。</p>
             </div>
           </div>
           <div class="library-section">
             <label class="library-section-label" for="clothing-library-brief">补充要求 <span>可选</span></label>
-            <linshe-input id="clothing-library-brief" v-model="brief" type="textarea" size="lg" :rows="3" :maxlength="2000" :disabled="busy" placeholder="例如：上衣扎进裙腰，金色纽扣" />
+            <neighborly-input id="clothing-library-brief" v-model="brief" type="textarea" size="lg" :rows="3" :maxlength="2000" :disabled="busy" placeholder="例如：上衣扎进裙腰，金色纽扣" />
             <p class="library-hint">未指定的细节由邻舍补全。</p>
-            <linshe-button variant="secondary" :loading="busy" :disabled="busy || !tags.length" @click="generateDraft">{{ busy ? '正在生成…' : result ? '重新生成提示词' : '生成服装提示词' }}</linshe-button>
+            <neighborly-button variant="secondary" :loading="busy" :disabled="busy || !tags.length" @click="generateDraft">{{ busy ? '正在生成…' : result ? '重新生成提示词' : '生成服装提示词' }}</neighborly-button>
             <p v-if="error" class="library-error" role="alert">{{ error }}</p>
           </div>
           <div ref="promptSection" class="library-section library-result" aria-label="外观提示词">
             <div class="library-selected-head">
               <h3>外观提示词</h3>
-              <linshe-tabs v-if="result || resultMode === 'edit'" v-model="resultMode" :options="[{ value: 'read', label: '阅读' }, { value: 'edit', label: '编辑' }]" size="sm" aria-label="提示词显示方式" />
+              <neighborly-tabs v-if="result || resultMode === 'edit'" v-model="resultMode" :options="[{ value: 'read', label: '阅读' }, { value: 'edit', label: '编辑' }]" size="sm" aria-label="提示词显示方式" />
             </div>
             <p v-if="!result && resultMode !== 'edit'" class="library-hint">生成后在这里查看和编辑提示词。</p>
             <div v-else class="library-prompt-body">
               <Transition name="library-fade" appear>
                 <div v-if="resultMode === 'read'" key="read" class="library-prompt" tabindex="0" aria-label="外观提示词预览">{{ result }}</div>
-                <linshe-input v-else id="clothing-library-result" key="edit" v-model="result" type="textarea" size="lg" :rows="12" aria-label="编辑外观提示词" />
+                <neighborly-input v-else id="clothing-library-result" key="edit" v-model="result" type="textarea" size="lg" :rows="12" aria-label="编辑外观提示词" />
               </Transition>
             </div>
             <p v-if="result" class="library-hint">手动改词后点击「更新预览」查看效果。改选服装或补充要求后，需要重新生成提示词。</p>
@@ -77,9 +77,9 @@ v-for="item in visibleEntries" :key="item.tag" class="library-item" :class="{ 'i
       </div>
     </div>
     <template #footer>
-      <linshe-button variant="primary" :disabled="busy || !result.trim()" @click="apply">{{ $ui('应用到「{0}」', [sceneName(sceneLabel)]) }}</linshe-button>
+      <neighborly-button variant="primary" :disabled="busy || !result.trim()" @click="apply">{{ $ui('应用到「{0}」', [sceneName(sceneLabel)]) }}</neighborly-button>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
@@ -90,11 +90,11 @@ import { searchClothes } from '../utils/clothingSearch.js'
 import { ref, computed, watch, nextTick } from 'vue'
 import { changeCounter } from '../stores/mods.js'
 import * as api from '../api/index.js'
-import LinsheModal from './ui/LinsheModal.vue'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheInput from './ui/LinsheInput.vue'
-import LinsheSelect from './ui/LinsheSelect.vue'
-import LinsheTabs from './ui/LinsheTabs.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
+import NeighborlySelect from './ui/NeighborlySelect.vue'
+import NeighborlyTabs from './ui/NeighborlyTabs.vue'
 import ClothingPreview from './wardrobe/ClothingPreview.vue'
 import { useClothingDraft, getSavedClothingTags } from '../composables/useClothingDraft.js'
 
@@ -317,15 +317,15 @@ function apply() {
 </style>
 
 <style>
-/* 仅调整衣服库布局，窗体与控件皮肤沿用 Linshe。 */
+/* 仅调整衣服库布局，窗体与控件皮肤沿用 Neighborly。 */
 .clothing-library-panel { --modal-full-width: min(1680px, 96vw); }
-.linshe-modal .modal-body.clothing-library-body { display: flex; flex-direction: column; overflow: hidden; }
+.neighborly-modal .modal-body.clothing-library-body { display: flex; flex-direction: column; overflow: hidden; }
 @media (max-width: 480px), (max-height: 500px) {
-  .linshe-modal .modal-body.clothing-library-body { padding: 12px; }
+  .neighborly-modal .modal-body.clothing-library-body { padding: 12px; }
 }
 /* 横屏矮窗口让整个正文滚动，避免筛选栏挤没词条。 */
 @media (max-height: 600px) {
-  .linshe-modal .modal-body.clothing-library-body { overflow-y: auto; }
+  .neighborly-modal .modal-body.clothing-library-body { overflow-y: auto; }
   .clothing-library-body .library-workspace { min-height: 440px; flex-shrink: 0; }
 }
 </style>

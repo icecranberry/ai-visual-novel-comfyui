@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal
+  <neighborly-modal
     :visible="!!detail" title="道具详情" panel-class="item-detail-modal"
     :z-index="11000" :suspended="picking" @close="emit('close')"
   >
@@ -15,12 +15,12 @@
       <p class="detail-desc">{{ detail.description }}</p>
     </div>
     <template #footer>
-      <linshe-button variant="ghost" tone="danger" @click="emit('discard', detail)">丢弃</linshe-button>
-      <linshe-button variant="primary" :disabled="detail.status !== 'ready'" @click="emit('use', detail)">使用</linshe-button>
+      <neighborly-button variant="ghost" tone="danger" @click="emit('discard', detail)">丢弃</neighborly-button>
+      <neighborly-button variant="primary" :disabled="detail.status !== 'ready'" @click="emit('use', detail)">使用</neighborly-button>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 
-  <linshe-modal
+  <neighborly-modal
     :visible="picking" title="选择角色" panel-class="item-recipient-modal"
     :z-index="11010" @close="emit('cancel')"
   >
@@ -40,14 +40,14 @@
         </div>
       </div>
     </div>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
 import { characterLabel } from '../i18n/index.js'
 import { ITEM_KIND_LABELS as KIND_LABELS } from '../composables/useBackpackActions.js'
-import LinsheModal from './ui/LinsheModal.vue'
-import LinsheButton from './ui/LinsheButton.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 import ItemFallbackIcon from './ItemFallbackIcon.vue'
 
 defineProps({

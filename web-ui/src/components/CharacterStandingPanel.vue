@@ -21,25 +21,25 @@
       </div>
       <!-- 四套形象（工装/私服/居家/睡衣）左右切换 -->
       <div v-if="ctl.hasScenes" class="standing-switch" @wheel="onSceneWheel">
-        <linshe-button
+        <neighborly-button
 variant="icon" size="sm"
           :disabled="ctl.busy || sceneSwitching || (ctl.scenes?.length || 0) <= 1"
           title="上一个形象" aria-label="上一个形象" @click.stop="switchScene(-1)"
 >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
-        </linshe-button>
+        </neighborly-button>
         <div class="standing-switch-label">
           <Transition name="standing-slide">
             <span :key="sceneKey" class="standing-label-text">{{ ctl.sceneLabel || '形象' }}</span>
           </Transition>
         </div>
-        <linshe-button
+        <neighborly-button
 variant="icon" size="sm"
           :disabled="ctl.busy || sceneSwitching || (ctl.scenes?.length || 0) <= 1"
           title="下一个形象" aria-label="下一个形象" @click.stop="switchScene(1)"
 >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
-        </linshe-button>
+        </neighborly-button>
       </div>
       <div
         class="standing-stage"
@@ -90,7 +90,7 @@ variant="icon" size="sm"
             >
 {{ ctl.mode === 'dynamic' ? '张力！' : '普通' }}
 </div>
-            <linshe-input
+            <neighborly-input
               v-model="ctl.requirement"
               :size="controlSize"
               placeholder="额外形象需求"
@@ -99,16 +99,16 @@ variant="icon" size="sm"
           </div>
           <div class="standing-func-btns">
             <template v-if="ctl.hasPrompt">
-              <linshe-button variant="secondary" :size="controlSize" :loading="ctl.generating" :disabled="ctl.busy" @click="ctl.generate">重新生成提示词</linshe-button>
-              <linshe-button variant="primary" :size="controlSize" :loading="ctl.generating" :disabled="ctl.busy" @click="ctl.regenerate">再次Roll图</linshe-button>
+              <neighborly-button variant="secondary" :size="controlSize" :loading="ctl.generating" :disabled="ctl.busy" @click="ctl.generate">重新生成提示词</neighborly-button>
+              <neighborly-button variant="primary" :size="controlSize" :loading="ctl.generating" :disabled="ctl.busy" @click="ctl.regenerate">再次Roll图</neighborly-button>
             </template>
             <template v-else>
-              <linshe-button variant="primary" :size="controlSize" :loading="ctl.generating" :disabled="ctl.busy" @click="ctl.generate">{{ $ui('生成「{0}」形象', [ctl.sceneLabel]) }}</linshe-button>
+              <neighborly-button variant="primary" :size="controlSize" :loading="ctl.generating" :disabled="ctl.busy" @click="ctl.generate">{{ $ui('生成「{0}」形象', [ctl.sceneLabel]) }}</neighborly-button>
             </template>
           </div>
           <div class="standing-manage-btns">
-            <linshe-button variant="secondary" :size="controlSize" :disabled="ctl.busy || ctl.uploading" @click="pickFile">上传形象</linshe-button>
-            <linshe-button v-if="ctl.displayUrl" variant="ghost" :size="controlSize" :disabled="ctl.busy" @click="ctl.remove">删除形象</linshe-button>
+            <neighborly-button variant="secondary" :size="controlSize" :disabled="ctl.busy || ctl.uploading" @click="pickFile">上传形象</neighborly-button>
+            <neighborly-button v-if="ctl.displayUrl" variant="ghost" :size="controlSize" :disabled="ctl.busy" @click="ctl.remove">删除形象</neighborly-button>
           </div>
         </div>
       </Transition>
@@ -123,8 +123,8 @@ import GenerationScanLayer from './GenerationScanLayer.vue'
 // 立绘接口）：详情弹窗会因打开 LoRA / 外观设置而整体重建，状态留在弹窗里才不会丢。
 import { computed, ref, watch } from 'vue'
 
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheInput from './ui/LinsheInput.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
 
 const props = defineProps({
   character: { type: Object, default: null },

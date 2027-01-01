@@ -24,7 +24,7 @@ async function until(predicate, label) {
 }
 
 test('私聊图片与发送锁：真实测试库、HTTP 与前端 store 联测', { timeout: 30000 }, async t => {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'linshe-private-chat-'));
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'neighborly-private-chat-'));
   process.env.DB_PATH = path.join(directory, 'test.db');
   process.env.IMAGES_DIR = path.join(directory, 'images');
   const { config } = await import('../src/config.js');

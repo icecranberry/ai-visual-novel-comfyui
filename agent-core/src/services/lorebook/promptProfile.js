@@ -63,7 +63,7 @@ export function buildPromptProfile(messages, options = {}) {
   for(const [name,target] of Object.entries(anchors)) {
     stableAnchors[name]=beforeOrEqual(target,safe) ? target : {...stableFallback,label:`${target.label} → 稳定区末尾`};
   }
-  // No real example conversation exists in Linshe. Its two groups share a
+  // No real example conversation exists in Neighborly. Its two groups share a
   // boundary but are ordered before/after, without inventing dialogue turns.
   stableAnchors.beforeExamples={...safe,label:'稳定示例区前组（历史/动态内容之前）'};
   stableAnchors.afterExamples={...safe,label:'稳定示例区后组（历史/动态内容之前）'};

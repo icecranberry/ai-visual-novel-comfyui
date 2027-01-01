@@ -33,7 +33,7 @@
 }
 @media (max-height: 720px) {
   .clothing-library-body .library-intro { display: none; }
-  .linshe-modal .modal-body.clothing-library-body { overflow-y: auto; }
+  .neighborly-modal .modal-body.clothing-library-body { overflow-y: auto; }
   .clothing-library-body .library-workspace { flex-shrink: 0; min-height: 430px; }
 }
 .wardrobe-layout :is(.wardrobe-tag,.wardrobe-tag-top strong,.wardrobe-draft-heading,.wardrobe-index,.studio-filter-options,.studio-button,.studio-button__content) {

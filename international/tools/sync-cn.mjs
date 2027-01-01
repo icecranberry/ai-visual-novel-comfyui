@@ -15,7 +15,7 @@ if (args.help) {
   console.log('npm run sync:cn -- [--source ../Generate-image-agent] [--ref main | --version v5.0.0] [--apply]\nDefault: preview only. --apply updates cn-source and creates a local integration branch. Never pushes.')
   process.exit()
 }
-const source = resolve(args.source ?? process.env.LINSHE_CN_SOURCE ?? resolve(root, '../Generate-image-agent'))
+const source = resolve(args.source ?? process.env.NEIGHBORLY_CN_SOURCE ?? process.env.LINSHE_CN_SOURCE ?? resolve(root, '../Generate-image-agent'))
 const target = args.ref ?? args.version ?? 'main'
 const baseline = 'refs/heads/cn-source'
 const tracking = 'refs/remotes/origin/cn-source'

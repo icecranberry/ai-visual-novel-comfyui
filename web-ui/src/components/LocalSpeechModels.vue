@@ -4,15 +4,15 @@
     <p class="local-model-hint">支持中英文，使用角色已配置的音色。朗读时自动启动服务、按需加载模型。</p>
     <div class="local-model-actions">
       <span class="local-model-hint" role="status">{{ loading ? '正在检查安装…' : selected?.installed ? 'IndexTTS 2.0 已安装' : 'IndexTTS 2.0 尚未安装完整' }}</span>
-      <linshe-button size="sm" :loading="installing" :disabled="loading || using || installing || disabled" @click="installPromptOpen = true">{{ selected?.installed ? '检查 / 修复安装' : '安装 IndexTTS 2.0' }}</linshe-button>
-      <linshe-button variant="link" size="sm" :disabled="using || loading" @click="refresh">刷新安装状态</linshe-button>
+      <neighborly-button size="sm" :loading="installing" :disabled="loading || using || installing || disabled" @click="installPromptOpen = true">{{ selected?.installed ? '检查 / 修复安装' : '安装 IndexTTS 2.0' }}</neighborly-button>
+      <neighborly-button variant="link" size="sm" :disabled="using || loading" @click="refresh">刷新安装状态</neighborly-button>
     </div>
     <p v-if="installing" class="local-model-hint" role="status">正在安装 IndexTTS 2.0，首次需要下载模型。可以关闭窗口，安装会在后台继续。</p>
-    <linshe-button v-if="status?.installation.log" variant="link" size="sm" :aria-expanded="logOpen" @click="logOpen = !logOpen">{{ logOpen ? '收起安装输出' : '查看安装输出' }}</linshe-button>
+    <neighborly-button v-if="status?.installation.log" variant="link" size="sm" :aria-expanded="logOpen" @click="logOpen = !logOpen">{{ logOpen ? '收起安装输出' : '查看安装输出' }}</neighborly-button>
     <Transition name="local-model-content"><pre v-if="logOpen && status?.installation.log" class="local-model-log">{{ status.installation.log }}</pre></Transition>
     <p v-if="error || status?.installation.error" class="local-model-hint is-error" role="alert">{{ error || status.installation.error }}</p>
     <p v-else-if="notice" class="local-model-hint" role="status">{{ notice }}</p>
-    <linshe-modal v-model="installPromptOpen" title="安装语音服务" :transition-ms="300">
+    <neighborly-modal v-model="installPromptOpen" title="安装语音服务" :transition-ms="300">
       <div class="local-install-guide">
         <p>网络能够直连外网时，可以选择自动下载安装。无法直连外网时，建议下载离线依赖包。</p>
         <div class="local-install-download">
@@ -24,16 +24,16 @@
         <p class="local-model-hint">放好后，关闭此提示并点击「刷新安装状态」。</p>
       </div>
       <template #footer>
-        <linshe-button @click="installPromptOpen = false">关闭</linshe-button>
-        <linshe-button variant="primary" :disabled="loading || using || installing || disabled" @click="install">自动下载安装</linshe-button>
+        <neighborly-button @click="installPromptOpen = false">关闭</neighborly-button>
+        <neighborly-button variant="primary" :disabled="loading || using || installing || disabled" @click="install">自动下载安装</neighborly-button>
       </template>
-    </linshe-modal>
+    </neighborly-modal>
   </section>
 </template>
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheModal from './ui/LinsheModal.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
 import { ttsApi } from '../api/tts.js'
 import { stopSpeech } from '../stores/speech.js'
 const props = defineProps({ disabled: Boolean })

@@ -1,13 +1,13 @@
 <template>
-  <linshe-modal :model-value="modelValue" title="分类管理" wide :transition-ms="300" @update:model-value="emit('update:modelValue', $event)">
+  <neighborly-modal :model-value="modelValue" title="分类管理" wide :transition-ms="300" @update:model-value="emit('update:modelValue', $event)">
     <div class="folder-manager">
       <p class="manager-hint">按来源或喜好整理角色。每个角色归入一个分类，勾选后自动保存。</p>
       <div class="manager-toolbar">
-        <linshe-select v-model="selectedId" class="manager-select" :options="folderOptions" :disabled="busy || !folders.length" aria-label="选择要管理的分类" placeholder="先新建一个文件夹" />
+        <neighborly-select v-model="selectedId" class="manager-select" :options="folderOptions" :disabled="busy || !folders.length" aria-label="选择要管理的分类" placeholder="先新建一个文件夹" />
         <div class="manager-actions">
-          <linshe-button size="sm" :disabled="busy" @click="startEditor()">＋ 新建文件夹</linshe-button>
-          <linshe-button size="sm" variant="ghost" :disabled="busy || !selectedFolder" @click="startEditor(selectedFolder)">重命名</linshe-button>
-          <linshe-button size="sm" variant="danger" :disabled="busy || !selectedFolder" @click="deleteFolder">删除</linshe-button>
+          <neighborly-button size="sm" :disabled="busy" @click="startEditor()">＋ 新建文件夹</neighborly-button>
+          <neighborly-button size="sm" variant="ghost" :disabled="busy || !selectedFolder" @click="startEditor(selectedFolder)">重命名</neighborly-button>
+          <neighborly-button size="sm" variant="danger" :disabled="busy || !selectedFolder" @click="deleteFolder">删除</neighborly-button>
         </div>
       </div>
 
@@ -15,9 +15,9 @@
         <form v-if="editorOpen" class="manager-editor" @submit.prevent="saveFolder">
           <label for="manager-folder-name">{{ editingId === null ? '新建文件夹' : '重命名文件夹' }}</label>
           <div class="manager-editor-fields">
-            <linshe-input id="manager-folder-name" ref="nameInput" v-model="name" :maxlength="20" :disabled="saving" placeholder="例：原创角色 / 绝区零 / 高冷系" />
-            <linshe-button type="submit" variant="primary" size="sm" :loading="saving" :disabled="busy || !name.trim()">{{ editingId === null ? '创建' : '保存' }}</linshe-button>
-            <linshe-button size="sm" variant="ghost" :disabled="saving" @click="editorOpen = false">取消</linshe-button>
+            <neighborly-input id="manager-folder-name" ref="nameInput" v-model="name" :maxlength="20" :disabled="saving" placeholder="例：原创角色 / 绝区零 / 高冷系" />
+            <neighborly-button type="submit" variant="primary" size="sm" :loading="saving" :disabled="busy || !name.trim()">{{ editingId === null ? '创建' : '保存' }}</neighborly-button>
+            <neighborly-button size="sm" variant="ghost" :disabled="saving" @click="editorOpen = false">取消</neighborly-button>
           </div>
         </form>
       </Transition>
@@ -27,7 +27,7 @@
           <strong>{{ selectedFolder?.name || '还没有分类' }}</strong>
           <span>{{ selectedFolder ? `已归入 ${memberCount} 位角色` : '新建文件夹后，即可勾选角色' }}</span>
         </div>
-        <linshe-input v-model="search" size="sm" class="member-search" placeholder="搜索角色名" aria-label="搜索待分类的角色" />
+        <neighborly-input v-model="search" size="sm" class="member-search" placeholder="搜索角色名" aria-label="搜索待分类的角色" />
       </div>
       <p class="manager-hint">勾选会从原分类移入这里；取消勾选会回到「未分类」。</p>
 
@@ -61,19 +61,19 @@
     </div>
     <template #footer>
       <span class="manager-save-state" role="status">{{ busy ? '正在保存…' : '分类修改会同步到酒馆和会话栏' }}</span>
-      <linshe-button @click="emit('update:modelValue', false)">完成</linshe-button>
+      <neighborly-button @click="emit('update:modelValue', false)">完成</neighborly-button>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
 import { computed, inject, nextTick, ref, watch } from 'vue'
 import { useChatStore } from '../stores/chat.js'
 import { useCharacterFoldersStore } from '../stores/characterFolders.js'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheInput from './ui/LinsheInput.vue'
-import LinsheSelect from './ui/LinsheSelect.vue'
-import LinsheModal from './ui/LinsheModal.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
+import NeighborlySelect from './ui/NeighborlySelect.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
 
 const props = defineProps({
   modelValue: Boolean,

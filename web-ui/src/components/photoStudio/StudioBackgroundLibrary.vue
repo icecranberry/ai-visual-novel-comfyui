@@ -1,10 +1,10 @@
 <template>
-  <linshe-modal v-model="visible" title="背景场景库" variant="film" full full-height :transition-ms="300" body-class="modal-workspace-body">
+  <neighborly-modal v-model="visible" title="背景场景库" variant="film" full full-height :transition-ms="300" body-class="modal-workspace-body">
     <template #header-extra><span class="modal-header-stat">场景<strong class="modal-header-stat-value">{{ catalog.entries.length }}</strong></span></template>
     <template #close="{ close }"><studio-button variant="icon" aria-label="关闭背景库" @click="close()">×</studio-button></template>
     <div class="backdrop-layout">
       <section class="backdrop-browser" aria-label="背景目录">
-        <linshe-tabs v-model="mode" variant="film" :options="modes" :disabled="busy" aria-label="背景来源" />
+        <neighborly-tabs v-model="mode" variant="film" :options="modes" :disabled="busy" aria-label="背景来源" />
         <Transition name="backdrop-content" mode="out-in">
           <div v-if="mode === 'library'" key="library" class="backdrop-library">
             <div class="backdrop-filters" role="group" aria-label="背景分类">
@@ -51,7 +51,7 @@
       <studio-button variant="link" :disabled="busy || (!value && !selectedId && !description)" @click="clear">恢复白色背景</studio-button>
       <studio-button variant="primary" :loading="busy" :disabled="!canApply" @click="apply">{{ busy ? '正在准备背景' : '用于本次拍摄' }}</studio-button>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
@@ -60,8 +60,8 @@ import { uiText, useDisplayMessage } from '../../i18n/display.js'
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { getPhotoStudioBackgrounds, generatePhotoStudioBackground } from '../../api/index.js'
 import { changeCounter } from '../../stores/mods.js'
-import LinsheModal from '../ui/LinsheModal.vue'
-import LinsheTabs from '../ui/LinsheTabs.vue'
+import NeighborlyModal from '../ui/NeighborlyModal.vue'
+import NeighborlyTabs from '../ui/NeighborlyTabs.vue'
 import StudioButton from './StudioButton.vue'
 import StudioInput from './StudioInput.vue'
 

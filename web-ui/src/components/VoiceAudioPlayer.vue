@@ -8,7 +8,7 @@ ref="media" :src="transport ? undefined : src" :preload="preload" @play="onPlay"
       @error="onError" @emptied="reset"
 />
     <div class="voice-audio-row">
-      <linshe-button
+      <neighborly-button
 variant="icon" :disabled="!src" :aria-label="$ui(playing ? '暂停{0}' : '播放{0}', [audioLabel])"
         :title="playing ? '暂停' : '播放'" @click="toggle"
 >
@@ -16,7 +16,7 @@ variant="icon" :disabled="!src" :aria-label="$ui(playing ? '暂停{0}' : '播放
           <path v-if="playing" d="M6 5h4v14H6zm8 0h4v14h-4z" />
           <path v-else d="m8 4 12 8-12 8z" />
         </svg>
-      </linshe-button>
+      </neighborly-button>
       <div class="voice-audio-timeline">
         <div
 class="voice-audio-seek" :class="{ 'is-disabled': !duration }" role="slider" tabindex="0"
@@ -32,12 +32,12 @@ class="voice-audio-seek" :class="{ 'is-disabled': !duration }" role="slider" tab
         </div>
         <div class="voice-audio-times"><span>{{ formatTime(position) }}<span v-if="buffering" class="voice-audio-buffer" role="status">缓冲中…</span></span><span>{{ formatTime(duration) }}</span></div>
       </div>
-      <linshe-button variant="icon" size="sm" :disabled="!src" :aria-label="muted ? '取消静音' : '静音'" :title="muted ? '取消静音' : '静音'" @click="toggleMute">
+      <neighborly-button variant="icon" size="sm" :disabled="!src" :aria-label="muted ? '取消静音' : '静音'" :title="muted ? '取消静音' : '静音'" @click="toggleMute">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M11 5 6 9H3v6h3l5 4z" />
           <path v-if="muted" d="m16 9 5 6m0-6-5 6" /><path v-else d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />
         </svg>
-      </linshe-button>
+      </neighborly-button>
     </div>
     <p v-if="error" class="voice-audio-error" role="alert">{{ error }}</p>
   </div>
@@ -46,7 +46,7 @@ class="voice-audio-seek" :class="{ 'is-disabled': !duration }" role="slider" tab
 <script setup>
 import { computed, ref, watch, onBeforeUnmount } from 'vue'
 import { uiText } from '../i18n/display.js'
-import LinsheButton from './ui/LinsheButton.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 
 const props = defineProps({ src: { type: String, default: '' }, label: { type: String, default: '' }, preload: { type: String, default: 'metadata' }, transport: { type: Object, default: null } })
 const audioLabel = computed(() => props.label || uiText('音频'))

@@ -1,8 +1,8 @@
 <template>
-  <linshe-modal :model-value="modelValue && !detailOpen" title="音色管理" full :transition-ms="300" @update:model-value="$emit('update:modelValue', $event)">
+  <neighborly-modal :model-value="modelValue && !detailOpen" title="音色管理" full :transition-ms="300" @update:model-value="$emit('update:modelValue', $event)">
     <div class="voice-library">
       <SpeechSettings @changed="onSettingsChanged" />
-      <linshe-tabs v-if="mode === 'local'" v-model="tab" :options="tabs" aria-label="音色管理内容" />
+      <neighborly-tabs v-if="mode === 'local'" v-model="tab" :options="tabs" aria-label="音色管理内容" />
       <Transition name="voice-library-content" mode="out-in">
       <section v-if="mode === 'api' || tab === 'characters'" :key="`characters-${mode}`" class="voice-library-section">
       <div class="voice-library-heading">
@@ -10,8 +10,8 @@
         <span class="voice-library-count">已有声音 {{ boundCount }} / {{ characters.length }}</span>
       </div>
       <div class="voice-library-tools">
-        <linshe-input v-model="query" placeholder="搜索角色或音色" aria-label="搜索角色或音色" />
-        <linshe-select v-model="filter" :options="filters" aria-label="角色声音筛选" />
+        <neighborly-input v-model="query" placeholder="搜索角色或音色" aria-label="搜索角色或音色" />
+        <neighborly-select v-model="filter" :options="filters" aria-label="角色声音筛选" />
       </div>
       <p v-if="loading" role="status">正在读取角色声音…</p>
       <div v-else class="voice-library-grid">
@@ -23,7 +23,7 @@
             <span class="voice-library-status"><span aria-hidden="true">{{ bindings[character.id] ? '✓' : '–' }}</span>{{ bindings[character.id] ? '已有声音' : '未设置' }}</span>
             <span v-if="bindings[character.id]" class="voice-library-voice-name" :title="bindings[character.id].name">{{ bindings[character.id].name }}</span>
           </div>
-          <linshe-button size="sm" :variant="bindings[character.id] ? 'secondary' : 'ghost'" @click="manage(character)">{{ bindings[character.id] ? '管理声音' : '添加声音' }}</linshe-button>
+          <neighborly-button size="sm" :variant="bindings[character.id] ? 'secondary' : 'ghost'" @click="manage(character)">{{ bindings[character.id] ? '管理声音' : '添加声音' }}</neighborly-button>
         </div>
         <p v-if="!rows.length" class="empty">{{ characters.length ? '没有符合筛选条件的角色' : '还没有角色，先去酒馆招募吧。' }}</p>
       </div>
@@ -33,40 +33,40 @@
           <div class="voice-library-heading"><h4>共享基础声音</h4></div>
           <div class="voice-library-grid">
             <div v-for="base in sharedBaseVoices" :key="base.id" class="voice-saved-row">
-              <div class="voice-library-heading"><strong>{{ base.name }}</strong><linshe-button variant="ghost" size="sm" :disabled="!!sharing || loading" :loading="sharing === base.id" @click="updateSharedVoice(base, false)">取消共享</linshe-button></div>
+              <div class="voice-library-heading"><strong>{{ base.name }}</strong><neighborly-button variant="ghost" size="sm" :disabled="!!sharing || loading" :loading="sharing === base.id" @click="updateSharedVoice(base, false)">取消共享</neighborly-button></div>
               <VoiceAudioPlayer :src="base.reference_url" preload="metadata" :label="`${base.name}基础声音试听`" @play="speechPlayer.adopt($event.target)" />
             </div>
           </div>
         </template>
         <div class="voice-library-heading"><div><h4>已存本地音色</h4><p>将上传或录制的音色加入基础声音，其他角色也能选用。</p></div><span class="voice-library-count">{{ voices.length }} 个音色</span></div>
-        <linshe-input v-model="voiceQuery" placeholder="搜索音色名称" aria-label="搜索已存音色" />
+        <neighborly-input v-model="voiceQuery" placeholder="搜索音色名称" aria-label="搜索已存音色" />
         <p v-if="loading" role="status">正在读取已存音色…</p>
         <div v-else class="voice-library-grid">
           <div v-for="voice in savedRows" :key="voice.id" class="voice-saved-row">
-            <div class="voice-library-heading"><strong>{{ voice.name }}</strong><linshe-button variant="danger" size="sm" :disabled="!!deleting" :loading="deleting === voice.id" @click="deleteVoice(voice)">删除音色</linshe-button></div>
+            <div class="voice-library-heading"><strong>{{ voice.name }}</strong><neighborly-button variant="danger" size="sm" :disabled="!!deleting" :loading="deleting === voice.id" @click="deleteVoice(voice)">删除音色</neighborly-button></div>
             <p>{{ ownerName(voice) }}{{ isActive(voice) ? ' · 当前使用' : '' }}{{ sharedSampleIds.has(voice.base_sample_id) ? ' · 已加入基础声音' : '' }}</p>
             <VoiceAudioPlayer :src="voice.reference_url" preload="metadata" :label="`${voice.name}参考试听`" @play="speechPlayer.adopt($event.target)" />
             <div v-if="voice.source === 'upload' && !sharedSampleIds.has(voice.base_sample_id)">
-              <linshe-button size="sm" :disabled="!!sharing || !!deleting || loading" :loading="sharing === voice.id" @click="updateSharedVoice(voice, true)">加入基础声音</linshe-button>
+              <neighborly-button size="sm" :disabled="!!sharing || !!deleting || loading" :loading="sharing === voice.id" @click="updateSharedVoice(voice, true)">加入基础声音</neighborly-button>
             </div>
           </div>
           <p v-if="!savedRows.length" class="empty">{{ voices.length ? '没有找到匹配的音色' : '还没有保存过音色' }}</p>
         </div>
       </section>
       </Transition>
-      <p v-if="error" role="alert">{{ error }} <linshe-button variant="link" @click="refresh">重试</linshe-button></p>
+      <p v-if="error" role="alert">{{ error }} <neighborly-button variant="link" @click="refresh">重试</neighborly-button></p>
       <p v-if="notice" class="voice-library-notice" role="status">{{ notice }}</p>
     </div>
-  </linshe-modal>
+  </neighborly-modal>
   <VoiceManagerModal :model-value="modelValue && detailOpen" :character="selectedCharacter" @update:model-value="detailOpen = $event" />
 </template>
 <script setup>
 import { computed, inject, ref, watch, onBeforeUnmount } from 'vue'
-import LinsheModal from './ui/LinsheModal.vue'
-import LinsheInput from './ui/LinsheInput.vue'
-import LinsheSelect from './ui/LinsheSelect.vue'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheTabs from './ui/LinsheTabs.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
+import NeighborlySelect from './ui/NeighborlySelect.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyTabs from './ui/NeighborlyTabs.vue'
 import VoiceManagerModal from './VoiceManagerModal.vue'
 import SpeechSettings from './SpeechSettings.vue'
 import VoiceAudioPlayer from './VoiceAudioPlayer.vue'

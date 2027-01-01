@@ -5,8 +5,8 @@
     <article v-for="tool in tools" :key="tool.sha256" class="card tool">
       <header>
         <h3>{{ tool.name }} <small>v{{ tool.version }} · {{ tool.id }}</small></h3>
-        <linshe-button v-if="tool.enabled" size="sm" @click="run(tool, 'stop')">{{ tool.busy ? '停止运行' : '停用工具' }}</linshe-button>
-        <linshe-button v-else size="sm" variant="primary" :disabled="locked || !!pending[tool.id]" @click="run(tool, 'enable')">本次启用</linshe-button>
+        <neighborly-button v-if="tool.enabled" size="sm" @click="run(tool, 'stop')">{{ tool.busy ? '停止运行' : '停用工具' }}</neighborly-button>
+        <neighborly-button v-else size="sm" variant="primary" :disabled="locked || !!pending[tool.id]" @click="run(tool, 'enable')">本次启用</neighborly-button>
       </header>
       <div class="grant">
         <p>{{ tool.permissions.map(key => permissions[key] ? $ui(permissions[key]) : key).join(' · ') || '只接收手动命令' }}</p>
@@ -15,16 +15,16 @@
       <p v-if="tool.error" class="warn" role="alert">工具已停用。{{ tool.error }}</p>
       <template v-if="tool.enabled">
         <div v-for="cmd in tool.commands" :key="cmd.id" class="controls">
-          <linshe-input
+          <neighborly-input
             v-if="cmd.prompt" v-model="inputs[tool.id + '/' + cmd.id]" maxlength="256"
             :placeholder="cmd.prompt" :aria-label="cmd.prompt" @keyup.enter="run(tool, 'call', cmd)"
           />
-          <linshe-button
+          <neighborly-button
             size="sm" :variant="cmd.prompt ? 'primary' : 'ghost'"
             :disabled="locked || tool.busy || !!pending[tool.id]" @click="run(tool, 'call', cmd)"
           >
             {{ cmd.label }}
-          </linshe-button>
+          </neighborly-button>
         </div>
         <div v-if="results[tool.id]" class="result" aria-live="polite">
           <p>{{ results[tool.id].message || '命令已完成' }}</p>
@@ -33,18 +33,18 @@
               v-for="patch in palette(tool)" :key="patch.target + patch.field"
               class="chip" :style="{ backgroundColor: patch.value }" :title="patch.target + ' ' + patch.field + ' ' + patch.value"
             />
-            <linshe-button size="sm" :disabled="locked" @click="$emit('preview', results[tool.id].draft)">预览安装</linshe-button>
-            <linshe-button size="sm" variant="link" @click="api.downloadJson(tool.id + '.json', results[tool.id].draft)">下载内容包</linshe-button>
+            <neighborly-button size="sm" :disabled="locked" @click="$emit('preview', results[tool.id].draft)">预览安装</neighborly-button>
+            <neighborly-button size="sm" variant="link" @click="api.downloadJson(tool.id + '.json', results[tool.id].draft)">下载内容包</neighborly-button>
           </div>
         </div>
       </template>
       <div v-else-if="tool.hasStorage" class="controls">
         <template v-if="clearing === tool.id">
           清除该版本的本机记录？无法撤销。
-          <linshe-button size="sm" @click="clearing = null">取消</linshe-button>
-          <linshe-button size="sm" variant="danger" :disabled="locked" @click="run(tool, 'clear')">确认清除</linshe-button>
+          <neighborly-button size="sm" @click="clearing = null">取消</neighborly-button>
+          <neighborly-button size="sm" variant="danger" :disabled="locked" @click="run(tool, 'clear')">确认清除</neighborly-button>
         </template>
-        <linshe-button v-else size="sm" variant="link" @click="clearing = tool.id">清除工具记录</linshe-button>
+        <neighborly-button v-else size="sm" variant="link" @click="clearing = tool.id">清除工具记录</neighborly-button>
       </div>
     </article>
   </section>
@@ -53,8 +53,8 @@
 <script setup>
 import { modReason } from '../../i18n/mods.js'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import LinsheButton from '../ui/LinsheButton.vue'
-import LinsheInput from '../ui/LinsheInput.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
+import NeighborlyInput from '../ui/NeighborlyInput.vue'
 import { onEvent } from '../../stores/unifiedStream.js'
 import * as api from '../../api/mods.js'
 

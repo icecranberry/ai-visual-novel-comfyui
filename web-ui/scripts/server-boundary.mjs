@@ -4,7 +4,7 @@ const serverOnly = new Set(serverFiles.map(file => file.toLowerCase()))
 
 export function serverBoundary() {
   return {
-    name: 'linshe-server-adapters',
+    name: 'neighborly-server-adapters',
     enforce: 'pre',
     config() {
       // Explicitly keep Vite's default deny patterns along with project signing files.

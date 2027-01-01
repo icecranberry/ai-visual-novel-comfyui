@@ -1,8 +1,8 @@
 <template>
-  <linshe-modal :model-value="open && !showTouchLines && !outfitConfirmation.open" :transition-ms="300" full :panel-class="{ 'es-detail-modal': editing }" body-class="es-manager-body" :title="player ? '我的表情立绘' : `${character?.display_name || ''} · 立绘管理`" @close="$emit('close')">
+  <neighborly-modal :model-value="open && !showTouchLines && !outfitConfirmation.open" :transition-ms="300" full :panel-class="{ 'es-detail-modal': editing }" body-class="es-manager-body" :title="player ? '我的表情立绘' : `${character?.display_name || ''} · 立绘管理`" @close="$emit('close')">
     <template #header-extra>
       <span v-if="!editing" class="es-count" :aria-label="`已生成 ${imageCount} 张，共 ${slots.length} 张立绘`" title="已生成 / 总数">{{ imageCount }}/{{ slots.length }}</span>
-      <linshe-button v-if="editing" variant="ghost" size="sm" @click="editing = null">← 全部立绘</linshe-button>
+      <neighborly-button v-if="editing" variant="ghost" size="sm" @click="editing = null">← 全部立绘</neighborly-button>
     </template>
     <Transition name="es-content">
       <div v-if="promptGenerating" class="es-scan-overlay" role="status" aria-live="polite">
@@ -14,7 +14,7 @@
               <Transition name="es-phrase" mode="out-in"><p :key="scanTipIndex">{{ $ui(scanTips[scanTipIndex]) }}</p></Transition>
             </div>
           </div>
-          <linshe-button size="sm" :loading="controlling" @click="controlTask()">停止任务</linshe-button>
+          <neighborly-button size="sm" :loading="controlling" @click="controlTask()">停止任务</neighborly-button>
         </div>
       </div>
     </Transition>
@@ -28,19 +28,19 @@ v-if="editing.image_url" :key="editing.image_url" :src="editing.image_url" :asse
           :save-image="saveImage" :crop-image="cropImage" @saved="refresh" @cropped="refresh"
 >
           <template #actions>
-          <linshe-button size="sm" :disabled="locked || !editing.image_url || !prompt.trim()" :loading="working === 'hires'" @click="imageAction('hires').catch(() => {})">HiresFix</linshe-button>
-          <linshe-button size="sm" :disabled="locked" @click="fileInput?.click()">上传图片</linshe-button>
-          <linshe-button size="sm" :disabled="locked || !prompt.trim()" @click="regenerate">重新生成</linshe-button>
-          <linshe-button variant="ghost" size="sm" @click="showPrompt = !showPrompt">微调提示词</linshe-button>
-          <linshe-button variant="danger" size="sm" :disabled="locked || !editing.image_url" @click="removeImage">删除图片</linshe-button>
+          <neighborly-button size="sm" :disabled="locked || !editing.image_url || !prompt.trim()" :loading="working === 'hires'" @click="imageAction('hires').catch(() => {})">HiresFix</neighborly-button>
+          <neighborly-button size="sm" :disabled="locked" @click="fileInput?.click()">上传图片</neighborly-button>
+          <neighborly-button size="sm" :disabled="locked || !prompt.trim()" @click="regenerate">重新生成</neighborly-button>
+          <neighborly-button variant="ghost" size="sm" @click="showPrompt = !showPrompt">微调提示词</neighborly-button>
+          <neighborly-button variant="danger" size="sm" :disabled="locked || !editing.image_url" @click="removeImage">删除图片</neighborly-button>
           </template>
         </TownImageEditor>
         <div v-if="!editing.image_url" class="es-toolbar">
-          <linshe-button size="sm" :disabled="locked || !editing.image_url || !prompt.trim()" :loading="working === 'hires'" @click="imageAction('hires').catch(() => {})">HiresFix</linshe-button>
-          <linshe-button size="sm" :disabled="locked" @click="fileInput?.click()">上传图片</linshe-button>
-          <linshe-button size="sm" :disabled="locked || !prompt.trim()" @click="regenerate">重新生成</linshe-button>
-          <linshe-button variant="ghost" size="sm" @click="showPrompt = !showPrompt">微调提示词</linshe-button>
-          <linshe-button variant="danger" size="sm" :disabled="locked || !editing.image_url" @click="removeImage">删除图片</linshe-button>
+          <neighborly-button size="sm" :disabled="locked || !editing.image_url || !prompt.trim()" :loading="working === 'hires'" @click="imageAction('hires').catch(() => {})">HiresFix</neighborly-button>
+          <neighborly-button size="sm" :disabled="locked" @click="fileInput?.click()">上传图片</neighborly-button>
+          <neighborly-button size="sm" :disabled="locked || !prompt.trim()" @click="regenerate">重新生成</neighborly-button>
+          <neighborly-button variant="ghost" size="sm" @click="showPrompt = !showPrompt">微调提示词</neighborly-button>
+          <neighborly-button variant="danger" size="sm" :disabled="locked || !editing.image_url" @click="removeImage">删除图片</neighborly-button>
         </div>
         <input ref="fileInput" class="es-file" type="file" accept="image/png,image/jpeg,image/webp" @change="upload">
       </section>
@@ -48,11 +48,11 @@ v-if="editing.image_url" :key="editing.image_url" :src="editing.image_url" :asse
         <StandingGenerationDirection v-model="requirement" v-model:outfit-scene="outfitScene" :input-id="player ? 'standing-player-direction' : 'standing-character-direction'" :hide-outfits="player" :disabled="directionLocked" />
         <p v-if="player && reference && !hasReference" class="es-help">请先在酒馆上传头像或填写你的外观。</p>
         <div class="es-toolbar">
-          <linshe-button variant="primary" :disabled="(paused ? submitting || !!working : locked) || controlling || !targets.length || !hasReference" :loading="submitting === 'all' || (paused && controlling)" @click="paused ? controlTask('restart') : start(targets)">{{ paused ? '重新生成' : busy ? '正在生成…' : imageCount > 0 ? '重新生成立绘' : '一键生成立绘' }}</linshe-button>
-          <linshe-button :disabled="locked || controlling || !missingTargets.length || !hasReference" :loading="submitting === 'missing'" @click="start(missingTargets, { missingOnly: true })">补齐缺失表情</linshe-button>
-          <linshe-button v-if="busy || job?.resumable" size="sm" :loading="controlling" :disabled="job?.status === 'stopping' || controlling || submitting" @click="controlTask()">{{ paused || job?.resumable ? '继续任务' : job?.status === 'stopping' ? '正在停止…' : '停止任务' }}</linshe-button>
+          <neighborly-button variant="primary" :disabled="(paused ? submitting || !!working : locked) || controlling || !targets.length || !hasReference" :loading="submitting === 'all' || (paused && controlling)" @click="paused ? controlTask('restart') : start(targets)">{{ paused ? '重新生成' : busy ? '正在生成…' : imageCount > 0 ? '重新生成立绘' : '一键生成立绘' }}</neighborly-button>
+          <neighborly-button :disabled="locked || controlling || !missingTargets.length || !hasReference" :loading="submitting === 'missing'" @click="start(missingTargets, { missingOnly: true })">补齐缺失表情</neighborly-button>
+          <neighborly-button v-if="busy || job?.resumable" size="sm" :loading="controlling" :disabled="job?.status === 'stopping' || controlling || submitting" @click="controlTask()">{{ paused || job?.resumable ? '继续任务' : job?.status === 'stopping' ? '正在停止…' : '停止任务' }}</neighborly-button>
           <p v-if="job" class="es-progress" role="status">{{ jobText }} <span v-if="job.error"> · {{ job.error }}</span></p>
-          <linshe-button v-if="!player" class="es-touch-manage" size="sm" @click="showTouchLines=true">触摸台词管理</linshe-button>
+          <neighborly-button v-if="!player" class="es-touch-manage" size="sm" @click="showTouchLines=true">触摸台词管理</neighborly-button>
         </div>
         <div v-if="!player" class="es-touch-row"><p class="es-touch-status" role="status">{{ touchLineText }}</p></div>
         <div class="es-strip">
@@ -76,15 +76,15 @@ v-if="editing.image_url" :key="editing.image_url" :src="editing.image_url" :asse
         </div>
       </section>
     </Transition>
-  </linshe-modal>
-  <linshe-modal v-model="showPrompt" wide title="微调立绘提示词">
+  </neighborly-modal>
+  <neighborly-modal v-model="showPrompt" wide title="微调立绘提示词">
     <div class="es-prompt">
       <label class="es-label">生图提示词</label>
-      <linshe-input v-model="prompt" type="textarea" :rows="6" :disabled="locked" />
+      <neighborly-input v-model="prompt" type="textarea" :rows="6" :disabled="locked" />
       <TownPromptPanel :model-value="generation" step="portrait" hide-prefix @update:model-value="generation = $event" />
     </div>
-    <template #footer><linshe-button variant="primary" :disabled="locked || prompt.trim().length < 10" @click="savePrompt">保存提示词与配置</linshe-button></template>
-  </linshe-modal>
+    <template #footer><neighborly-button variant="primary" :disabled="locked || prompt.trim().length < 10" @click="savePrompt">保存提示词与配置</neighborly-button></template>
+  </neighborly-modal>
   <StandingTouchLinesManager v-if="!player" :open="open && showTouchLines" :character-id="character?.id" :name="character?.display_name" @close="showTouchLines=false" @saved="refresh" />
   <StandingOutfitConfirmation :state="outfitConfirmation" @choose="chooseOutfitPolicy" />
 </template>
@@ -100,9 +100,9 @@ import StandingTouchLinesManager from './standing/StandingTouchLinesManager.vue'
 import StandingGenerationDirection from './standing/StandingGenerationDirection.vue'
 import StandingOutfitConfirmation from './standing/StandingOutfitConfirmation.vue'
 import { useStandingOutfitConfirmation } from '../composables/useStandingOutfitConfirmation.js'
-import LinsheModal from './ui/LinsheModal.vue'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheInput from './ui/LinsheInput.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
 import TownImageEditor from './town/TownImageEditor.vue'
 import TownPromptPanel from './town/TownPromptPanel.vue'
 import * as api from '../api/index.js'
@@ -253,8 +253,8 @@ async function removeImage() {
 </script>
 
 <style>
-.linshe-modal.es-detail-modal { height: min(960px, 94dvh); }
-.linshe-modal .modal-body.es-manager-body { position:relative; display:flex; flex-direction:column; overflow:hidden; }
+.neighborly-modal.es-detail-modal { height: min(960px, 94dvh); }
+.neighborly-modal .modal-body.es-manager-body { position:relative; display:flex; flex-direction:column; overflow:hidden; }
 </style>
 <style scoped>
 .es-touch-manage { margin-left:auto;flex-shrink:0 }

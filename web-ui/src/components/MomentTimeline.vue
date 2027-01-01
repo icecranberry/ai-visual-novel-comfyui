@@ -24,27 +24,27 @@
       </div>
     </div>
     <div class="axis-actions">
-      <linshe-button variant="link" tone="muted" size="sm" @click="emit('jump', 0, true)">
+      <neighborly-button variant="link" tone="muted" size="sm" @click="emit('jump', 0, true)">
         <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16M5 14l7-7 7 7m-7-6v13"/></svg>
         回到顶部
-      </linshe-button>
+      </neighborly-button>
     </div>
   </nav>
 
-  <linshe-modal v-model="open" title="选择日期" panel-class="moment-date-panel">
+  <neighborly-modal v-model="open" title="选择日期" panel-class="moment-date-panel">
     <template #header-extra>
       <span class="modal-header-stat">本月 <span class="modal-header-stat-value">{{ monthCount }}</span> 条动态</span>
     </template>
     <div class="moment-calendar">
       <div class="calendar-tools">
-        <linshe-button variant="icon" aria-label="上个月" @click="shiftMonth(-1)">
+        <neighborly-button variant="icon" aria-label="上个月" @click="shiftMonth(-1)">
           <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
-        </linshe-button>
-        <linshe-select v-model="year" :options="yearOptions" aria-label="年份" />
-        <linshe-select v-model="month" :options="monthOptions" aria-label="月份" />
-        <linshe-button variant="icon" aria-label="下个月" @click="shiftMonth(1)">
+        </neighborly-button>
+        <neighborly-select v-model="year" :options="yearOptions" aria-label="年份" />
+        <neighborly-select v-model="month" :options="monthOptions" aria-label="月份" />
+        <neighborly-button variant="icon" aria-label="下个月" @click="shiftMonth(1)">
           <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
-        </linshe-button>
+        </neighborly-button>
       </div>
       <div class="weekdays" aria-hidden="true">
         <span v-for="label in shortWeekdays" :key="label">{{ label }}</span>
@@ -64,7 +64,7 @@
         </Transition>
       </div>
     </div>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
@@ -72,9 +72,9 @@ import { calendarDay, calendarMonth, calendarYear, monthHeading, shortWeekdays }
 import { uiText } from '../i18n/display.js'
 import { computed, ref, inject, onBeforeUnmount } from 'vue'
 import { momentDay } from '../stores/moments.js'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheModal from './ui/LinsheModal.vue'
-import LinsheSelect from './ui/LinsheSelect.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
+import NeighborlySelect from './ui/NeighborlySelect.vue'
 
 const props = defineProps({
   rows: { type: Array, required: true },

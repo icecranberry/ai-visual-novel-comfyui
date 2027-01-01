@@ -113,7 +113,7 @@ export async function normalizePose3DControl({ controlImage, width, height }) {
 }
 
 export async function storePose3DControl(directory, png) {
-  const filename = `linshe-pose3d-${createHash('sha256').update(png).digest('hex')}.png`;
+  const filename = `neighborly-pose3d-${createHash('sha256').update(png).digest('hex')}.png`;
   const target = path.join(directory, filename);
   try { await fs.access(target); return filename; }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
@@ -129,7 +129,7 @@ export async function storePose3DControl(directory, png) {
 }
 
 export async function readPose3DControl(directory, filename) {
-  if (!/^linshe-pose3d-[a-f0-9]{64}\.png$/.test(filename)) throw bad('3D 控制图记录无效', 500);
+  if (!/^(?:neighborly|linshe)-pose3d-[a-f0-9]{64}\.png$/.test(filename)) throw bad('3D 控制图记录无效', 500);
   try { return await fs.readFile(path.join(directory, filename)); }
   catch (error) {
     if (error.code !== 'ENOENT') throw error;

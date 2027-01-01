@@ -4,7 +4,7 @@
       <div v-if="!failed[image.url]" class="image-hit" role="button" tabindex="0" aria-label="放大查看天使发来的图片" @click="open(image)" @keydown.enter.prevent="open(image)" @keydown.space.prevent="open(image)">
         <img :src="image.url" :width="image.width" :height="image.height" alt="天使发来的图片" loading="lazy" @load="$emit('loaded')" @error="failed[image.url] = true" />
       </div>
-      <p v-else class="image-error" role="alert">图片暂时无法加载。<linshe-button variant="link" tone="muted" size="sm" @click="failed[image.url] = false">重新加载</linshe-button></p>
+      <p v-else class="image-error" role="alert">图片暂时无法加载。<neighborly-button variant="link" tone="muted" size="sm" @click="failed[image.url] = false">重新加载</neighborly-button></p>
       <figcaption v-if="!failed[image.url] && image.width && image.height">{{ image.width }} × {{ image.height }} · 点击放大</figcaption>
     </figure>
   </TransitionGroup>
@@ -18,7 +18,7 @@
 <script setup>
 import { ref } from 'vue'
 import ImageLightbox from '../ImageLightbox.vue'
-import LinsheButton from '../ui/LinsheButton.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
 
 const props = defineProps({ images: { type: Array, default: () => [] }, editable: Boolean })
 defineEmits(['loaded'])

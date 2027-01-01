@@ -28,7 +28,7 @@
         <span v-if="post.created_at" class="moment-time">{{ formatTime(post.created_at) }}</span>
       </div>
       <div class="moment-more-wrap">
-        <linshe-button
+        <neighborly-button
           variant="link" tone="muted" touch-target
           aria-label="更多操作" :aria-expanded="showMenu"
           @click.stop="showMenu = !showMenu"
@@ -38,7 +38,7 @@
             <circle cx="12" cy="12" r="1.8" />
             <circle cx="19.5" cy="12" r="1.8" />
           </svg>
-        </linshe-button>
+        </neighborly-button>
         <Transition name="menu-pop">
           <div v-if="showMenu" class="moment-dropdown">
             <div class="moment-dropdown-item" role="button" tabindex="0" @click.stop="onCopy" @keydown.enter.prevent="onCopy" @keydown.space.prevent="onCopy">
@@ -71,7 +71,7 @@
     <!-- 正文（编辑时切换为文本域 + 保存 / 取消） -->
     <div v-if="!editing && visibleContent" class="moment-content">{{ visibleContent }}</div>
     <div v-else class="moment-edit-area">
-      <linshe-input
+      <neighborly-input
         ref="editInput"
         v-model="editText"
         type="textarea"
@@ -82,8 +82,8 @@
         @keydown.escape.prevent="cancelEdit"
       />
       <div class="moment-edit-actions">
-        <linshe-button variant="ghost" size="sm" :disabled="savingEdit" @click="cancelEdit">取消</linshe-button>
-        <linshe-button variant="primary" size="sm" :disabled="canSaveEdit" :loading="savingEdit" @click="saveEdit">保存</linshe-button>
+        <neighborly-button variant="ghost" size="sm" :disabled="savingEdit" @click="cancelEdit">取消</neighborly-button>
+        <neighborly-button variant="primary" size="sm" :disabled="canSaveEdit" :loading="savingEdit" @click="saveEdit">保存</neighborly-button>
       </div>
     </div>
 
@@ -99,7 +99,7 @@
       <Transition name="moment-empty-fade" mode="out-in">
         <span :key="emptyImageText" class="moment-empty-text">{{ emptyImageText }}</span>
       </Transition>
-      <linshe-button
+      <neighborly-button
         v-if="canRegenerateImage"
         variant="secondary"
         size="sm"
@@ -108,7 +108,7 @@
         @click="regenerateImage"
       >
         重新生成图片
-      </linshe-button>
+      </neighborly-button>
     </div>
     <div v-else-if="visibleImages.length === 1" class="moment-images">
       <img
@@ -161,7 +161,7 @@
       </div>
 
       <!-- 翻页箭头：悬停 / 键盘聚焦时才浮现，触屏走滑动翻页 -->
-      <linshe-button
+      <neighborly-button
         variant="icon"
         size="md"
         class="deck-nav deck-nav--prev"
@@ -170,8 +170,8 @@
         @click.stop="flipDeck(-1)"
       >
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
-      </linshe-button>
-      <linshe-button
+      </neighborly-button>
+      <neighborly-button
         variant="icon"
         size="md"
         class="deck-nav deck-nav--next"
@@ -180,14 +180,14 @@
         @click.stop="flipDeck(1)"
       >
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6" /></svg>
-      </linshe-button>
+      </neighborly-button>
 
       <div class="deck-counter">{{ deckIndex + 1 }} / {{ visibleImages.length }}</div>
     </div>
 
     <!-- 底部操作栏 -->
     <div class="moment-actions">
-      <linshe-button
+      <neighborly-button
         variant="link" :tone="post.liked ? 'default' : 'muted'" touch-target
         :class="{ 'like-burst': likeBursting }"
         aria-label="点赞" :aria-pressed="!!post.liked"
@@ -196,8 +196,8 @@
         <svg viewBox="0 0 24 24" width="18" height="18" :fill="post.liked ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="1.8" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
           <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
         </svg>
-      </linshe-button>
-      <linshe-button
+      </neighborly-button>
+      <neighborly-button
         variant="link" :tone="showReplyInput ? 'default' : 'muted'" touch-target
         aria-label="写评论" :aria-expanded="showReplyInput"
         @click="onReplyClick"
@@ -206,8 +206,8 @@
           <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
         </svg>
         <span v-if="(post.comment_count || 0) > 0">{{ post.comment_count }}</span>
-      </linshe-button>
-      <linshe-button variant="link" tone="muted" touch-target class="share-btn" aria-label="分享" @click="onShare">
+      </neighborly-button>
+      <neighborly-button variant="link" tone="muted" touch-target class="share-btn" aria-label="分享" @click="onShare">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="18" cy="5" r="3" />
           <circle cx="6" cy="12" r="3" />
@@ -215,7 +215,7 @@
           <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
           <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
         </svg>
-      </linshe-button>
+      </neighborly-button>
     </div>
 
     <!-- 评论区域：点某条评论可针对它回复（被回复的作者会回评），输入 @ 可点名角色 -->
@@ -241,12 +241,12 @@
         </div>
       </CollapseTransition>
       <div v-if="hiddenCount > 0" class="comment-fold-row">
-        <linshe-button variant="link" tone="muted" size="sm" :aria-expanded="expanded" @click="expanded = !expanded">
+        <neighborly-button variant="link" tone="muted" size="sm" :aria-expanded="expanded" @click="expanded = !expanded">
           <svg class="fold-chevron" :class="{ expanded }" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="m6 9 6 6 6-6" />
           </svg>
           {{ expanded ? '收起评论' : `展开其余 ${hiddenCount} 条评论` }}
-        </linshe-button>
+        </neighborly-button>
       </div>
     </div>
 
@@ -267,7 +267,7 @@
         </div>
       </div>
       <div v-if="replyMounted" class="comment-input-row">
-        <linshe-button
+        <neighborly-button
           variant="icon"
           size="md"
           class="comment-mention-btn"
@@ -279,8 +279,8 @@
           @click="onMentionButton"
         >
           @
-        </linshe-button>
-        <linshe-input
+        </neighborly-button>
+        <neighborly-input
           ref="commentInput"
           v-model="commentText"
           class="comment-input"
@@ -294,7 +294,7 @@
           @keydown.escape.exact="onEscapeKey"
           :disabled="sending"
         />
-        <linshe-button
+        <neighborly-button
           variant="primary"
           size="sm"
           class="comment-send"
@@ -303,7 +303,7 @@
           @click="sendComment"
         >
           <template v-if="!sending">发送</template>
-        </linshe-button>
+        </neighborly-button>
       </div>
 
       <MomentMentionList
@@ -326,9 +326,9 @@ import { useChatStore } from '../stores/chat.js'
 import { userAvatar, userNickname } from '../userConfig.js'
 import { useMentionPicker, applyMention as applyMentionText } from '../composables/useMentionPicker.js'
 import MomentMentionList from './MomentMentionList.vue'
-import LinsheButton from './ui/LinsheButton.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 import { useImageServiceStatus } from '../stores/imageService.js'
-import LinsheInput from './ui/LinsheInput.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
 import MomentCommentItem from './MomentCommentItem.vue'
 import CollapseTransition from './CollapseTransition.vue'
 import { groupMomentComments } from '../utils/momentComments.js'
@@ -1014,7 +1014,7 @@ function formatTime(stamp) {
   0% { transform: translate(var(--fly-x), var(--fly-y)) rotate(var(--fly-r)) scale(0.97); }
   100% { transform: translate(0, 0) rotate(0deg) scale(1); }
 }
-/* 翻页箭头：默认隐藏，悬停 / 聚焦到 deck 时浮现；皮肤归 LinsheButton，这里只补定位与显隐
+/* 翻页箭头：默认隐藏，悬停 / 聚焦到 deck 时浮现；皮肤归 NeighborlyButton，这里只补定位与显隐
    （md 圆形图标钮 30px，故上移 15px 居中） */
 .moment-deck .deck-nav {
   position: absolute;
@@ -1111,11 +1111,11 @@ function formatTime(stamp) {
   flex: 1;
   min-width: 0;
 }
-/* @ 按钮皮肤由 LinsheButton(variant="icon") 提供，这里只保留布局属性 */
+/* @ 按钮皮肤由 NeighborlyButton(variant="icon") 提供，这里只保留布局属性 */
 .comment-mention-btn {
   flex-shrink: 0;
 }
-/* 发送按钮皮肤由 LinsheButton(variant="primary" size="sm") 提供，这里只保留布局属性 */
+/* 发送按钮皮肤由 NeighborlyButton(variant="primary" size="sm") 提供，这里只保留布局属性 */
 .comment-send {
   flex-shrink: 0;
 }

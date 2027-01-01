@@ -29,7 +29,7 @@
 .avatar-settings .avatar-intro > div { flex: 1 1 245px; min-width: 0; }
 .avatar-settings .avatar-intro { flex-wrap: wrap; }
 @media (max-width: 650px), (max-height: 560px) {
-  .linshe-modal.ms-modal-panel .modal-body.ms-modal-body {
+  .neighborly-modal.ms-modal-panel .modal-body.ms-modal-body {
     display: block;
     overflow-y: auto;
     overscroll-behavior: contain;

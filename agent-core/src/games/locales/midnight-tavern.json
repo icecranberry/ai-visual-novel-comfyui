@@ -178,7 +178,7 @@
   "角色表情数据有误，请再试一次。": ["Expression error. Retry.","表情エラー。再試行してください。","표정 오류. 다시 시도하세요.","Mimikfehler. Erneut versuchen.","Erreur d’expression. Réessayez.","Ошибка эмоций. Повторите."],
   "收拾吧台…": ["Cleaning up…","片付け中…","정리 중…","Aufräumen…","Rangement…","Уборка…"],
   "留座的来客今晚没能到场。": ["The reserved guest couldn’t come tonight.","予約客は今夜来られませんでした。","예약 손님이 오늘 오지 못했어요.","Der reservierte Gast konnte nicht kommen.","Le client attendu n’a pas pu venir.","Гость с бронью не смог прийти."],
-  "请从邻舍游戏馆打开酒馆。": ["Open the bar from the Linshe arcade.","Linsheのゲーム館から開いてください。","Linshe 게임관에서 열어 주세요.","Öffne die Bar über die Linshe-Spielhalle.","Ouvrez le bar depuis la salle de jeux Linshe.","Откройте бар из игротеки Linshe."],
+  "请从邻舍游戏馆打开酒馆。": ["Open the bar from the Neighborly arcade.","Neighborlyのゲーム館から開いてください。","Neighborly 게임관에서 열어 주세요.","Öffne die Bar über die Neighborly-Spielhalle.","Ouvrez le bar depuis la salle de jeux Neighborly.","Откройте бар из игротеки Neighborly."],
   "准备吧台…": ["Preparing bar…","開店準備中…","영업 준비 중…","Bar wird vorbereitet…","Préparation du bar…","Готовим бар…"],
   "最多三滴。点「清空魔药」可以重新配比。": ["Three drops max. Clear potions to start over.","最大3滴です。魔法薬をリセットしてやり直せます。","최대 3방울. 물약을 비워 다시 시작하세요.","Maximal 3 Tropfen. Zum Neustart Tränke leeren.","3 gouttes max. Videz les potions pour recommencer.","До трёх капель. Уберите зелья и начните заново."],
   "，已用": [", used ","、使用済み",", 사용량 ",", verwendet: ",", utilisé : ",", использовано "],

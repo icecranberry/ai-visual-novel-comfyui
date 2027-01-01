@@ -9,7 +9,7 @@
       >相册</span>
       <div class="header-right">
         <span class="gallery-count" v-if="totalCount > 0">共 {{ totalCount }} 张</span>
-        <linshe-button
+        <neighborly-button
           v-if="totalCount > 0"
           class="btn-pick"
           :variant="selectMode ? 'primary' : 'secondary'"
@@ -18,25 +18,25 @@
           <svg v-if="!selectMode" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:3px">
             <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
           </svg>{{ selectMode ? '取消选择' : '选择' }}
-        </linshe-button>
-        <linshe-button class="btn-compress" variant="secondary" @click="showModal = true">
+        </neighborly-button>
+        <neighborly-button class="btn-compress" variant="secondary" @click="showModal = true">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:3px">
             <polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/>
             <line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/>
           </svg>{{ $msg('exporter.compress') }}
-        </linshe-button>
+        </neighborly-button>
       </div>
     </div>
 
     <!-- 内容区 -->
     <Gallery ref="galleryRef" @loaded="onLoaded" @select-mode-change="onSelectModeChange" />
 
-    <!-- 压缩弹窗（统一 LinsheModal 基座） -->
-    <linshe-modal :visible="showModal" title="图片压缩" panel-class="gallery-compression" @close="showModal = false">
+    <!-- 压缩弹窗（统一 NeighborlyModal 基座） -->
+    <neighborly-modal :visible="showModal" title="图片压缩" panel-class="gallery-compression" @close="showModal = false">
             <!-- 压缩类型 -->
             <div class="section">
               <div class="section-label">压缩类型</div>
-              <linshe-tabs
+              <neighborly-tabs
                 :model-value="compressType"
                 aria-label="压缩类型"
                 :options="[{ value: 'oxipng', label: 'OxiPng 无损' }, { value: 'avif', label: 'AVIF 有损' }]"
@@ -45,12 +45,12 @@
               <div class="type-desc">
                 {{ compressType === 'oxipng' ? '无损重编码 PNG，画质几乎不变，预计大小下降70%' : '转为 AVIF 格式（较新格式，过旧浏览器不支持） 有损压缩，小图压缩会微微失真，大图没区别，预计大小下降95%' }}
               </div>
-              <linshe-button
+              <neighborly-button
                 class="btn-start-inline"
                 variant="primary"
                 @click="onStartCompress"
                 :disabled="task?.processing"
-              >{{ task?.processing ? '压缩中...' : '立刻压缩' }}</linshe-button>
+              >{{ task?.processing ? '压缩中...' : '立刻压缩' }}</neighborly-button>
             </div>
 
             <div class="section-divider"></div>
@@ -59,7 +59,7 @@
             <div class="section">
               <div class="schedule-toggle">
                 <label class="section-label" for="gallery-schedule">定时计划压缩</label>
-                <linshe-switch id="gallery-schedule" :model-value="scheduleEnabled" @change="onScheduleToggle" />
+                <neighborly-switch id="gallery-schedule" :model-value="scheduleEnabled" @change="onScheduleToggle" />
               </div>
               <div class="type-desc" v-if="scheduleEnabled">
                 白天每 10 分钟压缩 3 张 · 凌晨 2-5 点每 10 分钟压缩 15 张
@@ -90,13 +90,13 @@
             <div class="section" v-if="task && task.processing">
               <div class="progress-header">
                 <span>压缩中 {{ task.current }}/{{ task.total }}</span>
-                <linshe-button class="btn-bg" variant="secondary" @click="onBackground">后台处理</linshe-button>
+                <neighborly-button class="btn-bg" variant="secondary" @click="onBackground">后台处理</neighborly-button>
               </div>
               <div class="progress-bar">
                 <div class="progress-fill" :style="{ width: progressPct + '%' }"></div>
               </div>
               <div class="progress-file" v-if="task.currentFile">{{ task.currentFile }}</div>
-              <linshe-button class="btn-cancel" variant="secondary" @click="onCancel" v-if="task.processing">取消压缩</linshe-button>
+              <neighborly-button class="btn-cancel" variant="secondary" @click="onCancel" v-if="task.processing">取消压缩</neighborly-button>
             </div>
 
             <!-- 立即压缩完成状态 -->
@@ -106,7 +106,7 @@
                 <span v-if="task.errors > 0">，{{ task.errors }} 个错误</span>
               </div>
             </div>
-    </linshe-modal>
+    </neighborly-modal>
   </div>
 </template>
 
@@ -114,10 +114,10 @@
 import { locale } from '../i18n/index.js'
 import { ref, reactive, computed, onMounted, onUnmounted, inject } from 'vue'
 import Gallery from '../components/Gallery.vue'
-import LinsheModal from '../components/ui/LinsheModal.vue'
-import LinsheSwitch from '../components/ui/LinsheSwitch.vue'
-import LinsheTabs from '../components/ui/LinsheTabs.vue'
-import LinsheButton from '../components/ui/LinsheButton.vue'
+import NeighborlyModal from '../components/ui/NeighborlyModal.vue'
+import NeighborlySwitch from '../components/ui/NeighborlySwitch.vue'
+import NeighborlyTabs from '../components/ui/NeighborlyTabs.vue'
+import NeighborlyButton from '../components/ui/NeighborlyButton.vue'
 import * as api from '../api/index.js'
 import { onEvent } from '../stores/unifiedStream.js'
 
@@ -214,7 +214,7 @@ function onBackground() {
   showModal.value = false
 }
 
-// LinsheModal 点击遮罩直接关闭；有进行中任务时关闭即等于后台处理
+// NeighborlyModal 点击遮罩直接关闭；有进行中任务时关闭即等于后台处理
 
 // SSE 监听压缩进度
 onMounted(() => {

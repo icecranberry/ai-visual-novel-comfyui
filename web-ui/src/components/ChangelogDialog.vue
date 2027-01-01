@@ -1,5 +1,5 @@
 <template>
-  <linshe-modal
+  <neighborly-modal
     :model-value="visible"
     :title="$msg('notice.title')"
     wide
@@ -90,9 +90,9 @@
     </div>
 
     <template #footer>
-      <linshe-button variant="primary" class="cl-ok" @click="close">我知道了</linshe-button>
+      <neighborly-button variant="primary" class="cl-ok" @click="close">我知道了</neighborly-button>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 
 <script setup>
@@ -108,8 +108,8 @@
  * 于是同一个标志位只会弹一次，直到下次更新说明内容变化。
  */
 import { computed, ref } from 'vue'
-import LinsheModal from './ui/LinsheModal.vue'
-import LinsheButton from './ui/LinsheButton.vue'
+import NeighborlyModal from './ui/NeighborlyModal.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
 import { CHANGELOG_ENTRIES } from '../data/globalChangelog.js'
 import { COMMUNITY_LINKS, SPECIAL_THANKS } from '../data/community.js'
 
@@ -166,7 +166,7 @@ function close() {
   emit('close')
 }
 
-// LinsheModal 内部关闭（Esc / 点遮罩 / ✕）会回传 false，统一走 close() 收口
+// NeighborlyModal 内部关闭（Esc / 点遮罩 / ✕）会回传 false，统一走 close() 收口
 function onModelUpdate(value) {
   if (!value) close()
 }
@@ -610,7 +610,7 @@ defineExpose({ open, close })
 .cl-t-gold   { --tone: var(--fun-gold); }
 .cl-t-purple { --tone: var(--fun-purple); }
 
-/* 皮肤交给 LinsheButton，这里只调尺寸 */
+/* 皮肤交给 NeighborlyButton，这里只调尺寸 */
 .cl-ok {
   min-width: 112px;
   min-height: 38px;

@@ -1,6 +1,6 @@
 <div align="center">
-  <img src="https://github.com/user-attachments/assets/2a01f4f4-6a15-4978-b01a-44b0a3c2c935" width="144" alt="Linshe.EXE Logo" />
-  <h1>Linshe.EXE (邻舍.EXE)</h1>
+  <img src="https://github.com/user-attachments/assets/2a01f4f4-6a15-4978-b01a-44b0a3c2c935" width="144" alt="Neighborly.EXE Logo" />
+  <h1>Neighborly.EXE (邻舍.EXE)</h1>
   <p><strong>AI characters with lives of their own</strong></p>
   <p>A visual novel-inspired companion app where conversations, memories, and images come together in one town.</p>
   <p>
@@ -43,6 +43,8 @@ Chats, characters, and images are stored locally. Cloud language models, image p
 ## Quick start
 
 ### Windows release package
+
+For an international package, extract the archive and run `Neighborly.exe`. The download links and source commands below refer to the upstream Chinese edition.
 
 1. Download and extract `邻舍.EXE-vX.Y.Z.zip` from [Releases](https://github.com/icecranberry/galgame-with-comfyUI/releases), then run `邻舍.EXE.exe`.
 2. Click 「启动邻舍」 on the launcher's home page. The browser opens automatically.

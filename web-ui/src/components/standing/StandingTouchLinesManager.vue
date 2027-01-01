@@ -1,14 +1,14 @@
 <template>
-  <linshe-modal :model-value="open" wide :transition-ms="300" :title="`${name || '角色'} · 立绘反馈台词`" @close="$emit('close')">
+  <neighborly-modal :model-value="open" wide :transition-ms="300" :title="`${name || '角色'} · 立绘反馈台词`" @close="$emit('close')">
     <div class="lines-summary">
       <p class="lines-hint" role="status">{{ statusText }}</p>
       <p v-if="error" class="lines-error" role="alert">失败原因：{{ error }}</p>
       <p v-if="dirty" class="lines-hint">有未保存的修改，请保存后再生成或试听语音。</p>
     </div>
     <div class="lines-toolbar">
-      <linshe-button :loading="working==='generate' || generating" :disabled="loading || !!working || generating || dirty" @click="mutate('generate')">{{ state.lines ? '重新生成全部台词' : '生成全部台词' }}</linshe-button>
-      <linshe-button :loading="working==='speech'" :disabled="!canGenerateSpeech || speechBusy || !speechMissing" @click="generateSpeech()">{{ speechStats.failed ? '补齐 / 重试语音' : '一键生成角色语音' }}</linshe-button>
-      <linshe-button variant="ghost" :disabled="!!working" @click="refresh(true)">重新读取</linshe-button>
+      <neighborly-button :loading="working==='generate' || generating" :disabled="loading || !!working || generating || dirty" @click="mutate('generate')">{{ state.lines ? '重新生成全部台词' : '生成全部台词' }}</neighborly-button>
+      <neighborly-button :loading="working==='speech'" :disabled="!canGenerateSpeech || speechBusy || !speechMissing" @click="generateSpeech()">{{ speechStats.failed ? '补齐 / 重试语音' : '一键生成角色语音' }}</neighborly-button>
+      <neighborly-button variant="ghost" :disabled="!!working" @click="refresh(true)">重新读取</neighborly-button>
     </div>
     <div class="lines-speech-summary" role="status" aria-live="polite">
       <span>反馈语音 <strong>{{ speechStats.ready }}</strong> / {{ speechStats.total }}</span>
@@ -22,10 +22,10 @@
       <fieldset v-for="(label,part) in labels" :key="part" class="lines-part">
         <legend>{{ label }}</legend>
         <div v-for="(_,index) in draft[part]" :key="index" class="lines-item">
-          <linshe-input v-model="draft[part][index]" :aria-label="`${label}台词 ${index+1}`" :placeholder="`${label} · 第 ${index+1} 句`" :disabled="generating || !!working" />
+          <neighborly-input v-model="draft[part][index]" :aria-label="`${label}台词 ${index+1}`" :placeholder="`${label} · 第 ${index+1} 句`" :disabled="generating || !!working" />
           <div class="lines-speech-actions">
             <span class="lines-hint">{{ $ui('第 {0} 句 · {1}', [index+1, speechStatus(part,index)]) }}</span>
-            <linshe-button size="sm" variant="ghost" :loading="speechPending(part,index)" :disabled="!canGenerateSpeech || speechPending(part,index) || !draft[part][index].trim()" @click="generateSpeech(part,index)">{{ speechLine(part,index)?.audio_url ? '重新生成语音' : speechLine(part,index)?.status === 'failed' ? '重试语音' : '生成语音' }}</linshe-button>
+            <neighborly-button size="sm" variant="ghost" :loading="speechPending(part,index)" :disabled="!canGenerateSpeech || speechPending(part,index) || !draft[part][index].trim()" @click="generateSpeech(part,index)">{{ speechLine(part,index)?.audio_url ? '重新生成语音' : speechLine(part,index)?.status === 'failed' ? '重试语音' : '生成语音' }}</neighborly-button>
           </div>
           <p v-if="speechLine(part,index)?.error" class="lines-error" role="alert">{{ speechLine(part,index).error }}</p>
           <Transition name="lines-audio">
@@ -35,16 +35,16 @@
       </fieldset>
     </div>
     <template #footer>
-      <linshe-button variant="primary" :loading="working==='save'" :disabled="loading || !!working || generating || !dirty" @click="mutate('save')">保存台词</linshe-button>
+      <neighborly-button variant="primary" :loading="working==='save'" :disabled="loading || !!working || generating || !dirty" @click="mutate('save')">保存台词</neighborly-button>
     </template>
-  </linshe-modal>
+  </neighborly-modal>
 </template>
 <script setup>
 import { portraitSpeechMessage } from '../../i18n/character.js'
 import {ref,computed,watch,onBeforeUnmount} from 'vue'
-import LinsheModal from '../ui/LinsheModal.vue'
-import LinsheButton from '../ui/LinsheButton.vue'
-import LinsheInput from '../ui/LinsheInput.vue'
+import NeighborlyModal from '../ui/NeighborlyModal.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
+import NeighborlyInput from '../ui/NeighborlyInput.vue'
 import VoiceAudioPlayer from '../VoiceAudioPlayer.vue'
 import {TOUCH_LABELS as labels} from '../../utils/standingTouch.js'
 import {getStandingTouchLines,saveStandingTouchLines,generateStandingTouchLines,generateStandingTouchSpeech} from '../../api/index.js'

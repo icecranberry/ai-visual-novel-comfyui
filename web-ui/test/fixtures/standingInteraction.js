@@ -3,7 +3,7 @@
 import {createApp,h,reactive} from 'vue'
 import {createPinia} from 'pinia'
 import StandingDisplayView from '../../src/views/StandingDisplayView.vue'
-import LinsheButton from '../../src/components/ui/LinsheButton.vue'
+import NeighborlyButton from '../../src/components/ui/NeighborlyButton.vue'
 import {TOUCH_LABELS} from '../../src/utils/standingTouch.js'
 import {runStandingGestureChecks} from './standingInteractionDriver.js'
 import '../../src/styles/tokens.css'
@@ -87,7 +87,7 @@ window.fetch=async(url,options={})=>{
  if(region&&options.method==='PUT'){metrics.writes++;const data=config(Number(region[1]));const slot=data.slots.find(s=>s.slotId===decodeURIComponent(region[2]));slot.regions=JSON.parse(options.body).regions;slot.regionVersion++;return Response.json(data)}
  metrics.forbidden++;return Response.json({error:`Forbidden fixture request: ${path}`},{status:500})
 }
-const action=(text,fn)=>h(LinsheButton,{size:'sm',onClick:fn},()=>text)
+const action=(text,fn)=>h(NeighborlyButton,{size:'sm',onClick:fn},()=>text)
 createApp({render(){return [h(StandingDisplayView),h('aside',{style:'position:fixed;z-index:80;left:4px;right:4px;top:4px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;background:var(--modal-bg);padding:6px;border-radius:8px'},[
  action('换角色',()=>{metrics.character=metrics.character===1?2:1;selection++;version=1;update()}),
  action('聊天更新',()=>{reply++;update()}),
@@ -100,7 +100,7 @@ createApp({render(){return [h(StandingDisplayView),h('aside',{style:'position:fi
  action('断线/重连',()=>{metrics.offline=!metrics.offline;if(metrics.offline){stream?.close();stream=null}}),
  action('减少动效预览',reducedMotion),
  action('完整触摸动效预览',()=>{fullMotionPreview=!fullMotionPreview;motionMedia.dispatchEvent(new Event('change'));metrics.checks=fullMotionPreview?'完整弹性触摸动效预览':'使用系统动态效果偏好'}),
- h(LinsheButton,{size:'sm',disabled:metrics.running,onClick:async()=>{metrics.running=true;metrics.checks='正在运行生产组件手势回归（合成输入）';try{await runStandingGestureChecks(text=>metrics.checks=text)}catch(error){metrics.checks=`FAIL ${error.message}`}finally{metrics.running=false}}},()=>metrics.running?'手势检查中…':'运行手势回归'),
+ h(NeighborlyButton,{size:'sm',disabled:metrics.running,onClick:async()=>{metrics.running=true;metrics.checks='正在运行生产组件手势回归（合成输入）';try{await runStandingGestureChecks(text=>metrics.checks=text)}catch(error){metrics.checks=`FAIL ${error.message}`}finally{metrics.running=false}}},()=>metrics.running?'手势检查中…':'运行手势回归'),
  metrics.checks?h('pre',{id:'gesture-check-results',style:'font-size:10px;white-space:pre-wrap;margin:0;max-height:145px;overflow:auto;width:100%'},metrics.checks):null,
  h('output',{style:'font-size:12px',id:'fixture-metrics'},`角色 ${metrics.character} · 请求 ${metrics.requests} · 写入 ${metrics.writes} · 禁止请求 ${metrics.forbidden} · ${metrics.theme} · ${['普通构图','头部偏右','大幅透明留白'][metrics.composition]} · 离线 ${metrics.offline} · 减少动效 ${metrics.reduced} · 延迟 ${metrics.delayed} · 手势 ${metrics.gesture}`)
  ])]}}).use(createPinia()).mount('#app')

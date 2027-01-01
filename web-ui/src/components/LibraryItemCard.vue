@@ -5,15 +5,15 @@
       <div v-if="item._editing" class="edit-form">
         <label class="edit-field">
           <span class="edit-label">名称</span>
-          <linshe-input ref="nameInput" :model-value="edits.name ?? shown.name" @update:model-value="changeField('name', $event)" class="edit-input" size="sm" placeholder="名称" />
+          <neighborly-input ref="nameInput" :model-value="edits.name ?? shown.name" @update:model-value="changeField('name', $event)" class="edit-input" size="sm" placeholder="名称" />
         </label>
         <label v-if="isEvents" class="edit-field">
           <span class="edit-label">标签（逗号分隔）</span>
-          <linshe-input :model-value="edits.tags ?? tagText" @update:model-value="changeField('tags', $event)" class="edit-input" size="sm" placeholder="如 小确幸, 日常感" />
+          <neighborly-input :model-value="edits.tags ?? tagText" @update:model-value="changeField('tags', $event)" class="edit-input" size="sm" placeholder="如 小确幸, 日常感" />
         </label>
         <label class="edit-field">
           <span class="edit-label">描述</span>
-          <linshe-input :model-value="edits.desc ?? shown.desc" @update:model-value="changeField('desc', $event)" class="edit-input edit-textarea" type="textarea" rows="6" />
+          <neighborly-input :model-value="edits.desc ?? shown.desc" @update:model-value="changeField('desc', $event)" class="edit-input edit-textarea" type="textarea" rows="6" />
         </label>
       </div>
 
@@ -46,10 +46,10 @@
     </CardHeightTransition>
 
     <div class="card-actions">
-      <linshe-button v-if="!item._editing && item.id" size="sm" :disabled="publishing" @click="emit('publish', item)">立即发送</linshe-button>
-      <linshe-button size="sm" @click="onToggleEdit">{{ item._editing ? '取消' : '编辑' }}</linshe-button>
-      <linshe-button v-if="item._editing" variant="primary" size="sm" @click="save">保存</linshe-button>
-      <linshe-button v-else variant="danger" size="sm" @click="emit('remove', item)">删除</linshe-button>
+      <neighborly-button v-if="!item._editing && item.id" size="sm" :disabled="publishing" @click="emit('publish', item)">立即发送</neighborly-button>
+      <neighborly-button size="sm" @click="onToggleEdit">{{ item._editing ? '取消' : '编辑' }}</neighborly-button>
+      <neighborly-button v-if="item._editing" variant="primary" size="sm" @click="save">保存</neighborly-button>
+      <neighborly-button v-else variant="danger" size="sm" @click="emit('remove', item)">删除</neighborly-button>
     </div>
   </div>
 </template>
@@ -57,8 +57,8 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import CardHeightTransition from './CardHeightTransition.vue'
-import LinsheButton from './ui/LinsheButton.vue'
-import LinsheInput from './ui/LinsheInput.vue'
+import NeighborlyButton from './ui/NeighborlyButton.vue'
+import NeighborlyInput from './ui/NeighborlyInput.vue'
 
 const props = defineProps({
   item: { type: Object, required: true },

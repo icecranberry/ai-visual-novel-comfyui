@@ -24,15 +24,15 @@
                 </div>
                 <div v-else class="dr-now dr-no-data">还没安排日程</div>
               </div>
-              <linshe-close-button class="dr-close" @click="emit('close')" />
+              <neighborly-close-button class="dr-close" @click="emit('close')" />
             </div>
 
             <!-- 操作按钮：瞄一眼 -->
             <div v-if="items.length" class="dr-row2">
-              <linshe-button variant="secondary" class="dr-btn" :disabled="peekBusy" @click="emit('peek')">
+              <neighborly-button variant="secondary" class="dr-btn" :disabled="peekBusy" @click="emit('peek')">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></svg>
                 <span>瞄一眼</span>
-              </linshe-button>
+              </neighborly-button>
             </div>
           </div>
 
@@ -63,9 +63,9 @@
                 <div class="tl-content">
                   <div class="tl-top">
                     <span class="tl-act">{{ act.activity }}</span>
-                    <linshe-button variant="icon" size="sm" class="tl-peek-btn" title="瞄一眼这个瞬间" :disabled="peekBusy" @click.stop="emit('peek-at', act)">
+                    <neighborly-button variant="icon" size="sm" class="tl-peek-btn" title="瞄一眼这个瞬间" :disabled="peekBusy" @click.stop="emit('peek-at', act)">
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></svg>
-                    </linshe-button>
+                    </neighborly-button>
                   </div>
                   <div v-if="act.location" class="tl-loc">{{ act.location }}</div>
                   <div v-if="act.isCurrent" class="tl-mark">
@@ -89,10 +89,10 @@
 </template>
 
 <script setup>
-import LinsheCloseButton from "../ui/LinsheCloseButton.vue"
+import NeighborlyCloseButton from "../ui/NeighborlyCloseButton.vue"
 
 import { computed, nextTick, ref, watch, onUnmounted } from 'vue'
-import LinsheButton from '../ui/LinsheButton.vue'
+import NeighborlyButton from '../ui/NeighborlyButton.vue'
 import { useTooltip } from '../../composables/useTooltip.js'
 
 const props = defineProps({

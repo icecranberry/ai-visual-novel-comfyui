@@ -24,13 +24,13 @@ function landing(scene,token,occupied) {
 }
 
 export async function travel(source,dest,selected,quest=false,ending=null) {
-  if (!game.user.isGM || game.linshe.campaign || game.linshe.safeMode) throw Error('当前世界无法带队换场');
+  if (!game.user.isGM || game.neighborly.campaign || game.neighborly.safeMode) throw Error('当前世界无法带队换场');
   const replay=replayTarget(game.preferences['linshe.quests'],source.id,dest?.id);
   if (replay && !await foundry.applications.api.DialogV2.confirm({
     window:{title:'重新开始目的地的任务'},
     content:'目的地的任务已经结束。带队抵达时清除当地的任务记录，从第一阶段重新开始？地图变化和同伴记忆会保留。'
   })) return;
-  if (!Hooks.call('linshePrePartyTravel',source,dest,selected)) return;
+  if (!Hooks.call('neighborlyPrePartyTravel',source,dest,selected)) return;
   let tokens,activation,combat;
   await game.commit(async()=>{
     if (game.combat?.started && (game.combat!==ending || ending.scene!==source.id)) throw Error('请先在「遭遇」中结束当前遭遇');
@@ -66,12 +66,12 @@ export async function travel(source,dest,selected,quest=false,ending=null) {
   tokens.notify();
   activation.notify();
   await dest.view();
-  Hooks.callAll('linshePartyTravel',source,dest,selected);
+  Hooks.callAll('neighborlyPartyTravel',source,dest,selected);
   ui.notifications.info('抵达 '+dest.name+(selected.length?' · '+selected.length+' 人':''));
 }
 
 export function partyTravel(panel,destination) {
-  if (!game.user.isGM || game.linshe.campaign || game.linshe.safeMode || game.scenes.size<2) return;
+  if (!game.user.isGM || game.neighborly.campaign || game.neighborly.safeMode || game.scenes.size<2) return;
   const source=canvas.scene;
   const party=new Map();
   for (const token of source.tokens) {
