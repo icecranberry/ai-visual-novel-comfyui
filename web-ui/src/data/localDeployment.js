@@ -12,17 +12,17 @@ const common = `请在这台电脑上为邻舍.EXE 部署 Gemma 4 文本生成�
 
 先判断是首次安装、已有服务还是故障修复。逐步验证，失败时保留上一步可用的配置，暂停依赖失败环节的后续操作。手动验证期间关闭本次部署的自动拉起、守护和登录自启，不允许线上代答掩盖本地故障。
 • 若已反复弹窗或重启，先核对进程和安装目录并备份启动配置。通用版优先运行故障实例同目录的 EmergencyStop.exe，核对暂停状态和日志。旧版没有该工具时，仅暂停本次部署的自启项、计划任务和自动恢复，先停守护再停管理器。确认不再自行拉起后，结合进程树和日志找出第一个失败点。不要按进程名批量结束程序，不要仅凭弹窗判定显存不足。
-• 核对系统、显卡型号、驱动及引擎兼容性、独占显存总量与空闲量、可用物理内存、磁盘、端口和邻舍版本。已有部署先查实际 API 地址、模型 ID、代理和日志，区分列表请求失败与推理失败。确认我是否手动用 ComfyUI 生图或运行其他工作流。
+• 核对系统、显卡型号、驱动及引擎兼容性、独占显存总量与空闲量、可用物理内存、磁盘、端口和邻舍版本。已有部署先查实际 API 地址、模型 ID、代理和日志，区分列表请求失败与推理失败。确认本次部署使用的本机 ComfyUI 端口和是否共用其他工作流。
 • 优先复用已有文件。说明缺失资源的下载量与位置，大文件下载前征得同意。记录原服务路径、版本、启动参数和配置，备份待改文件并校验。保护密钥和私人数据，不覆盖原引擎，不改动已有 ComfyUI 环境、工作流或游戏快捷方式。新依赖装在隔离环境，新服务只监听本机回环地址。
 
 检查完本机环境后，务必单独问我并等待答复。
-「要启用随邻舍提供的 GemmaManager 和 GemmaWatch 吗？GemmaManager 会安静地在后台管理 Gemma 的启停。指定游戏启动时它会卸载模型腾出显存，游戏全部退出、空闲 5 分钟后再自动加载。GemmaWatch 会在管理器意外退出时尝试恢复，连续重试最多 3 次。」
+「要启用随邻舍提供的 GemmaManager 和 GemmaWatch 吗？GemmaManager 会安静地在后台管理 Gemma 的启停。恢复文字前它会自动卸载指定 ComfyUI 实例的所有空闲模型并清理执行缓存，包括其他工作流的模型。指定游戏启动时它会卸载模型腾出显存，游戏全部退出、空闲 5 分钟后再自动加载。GemmaWatch 会在管理器意外退出时尝试恢复，连续重试最多 3 次。」
 只有我同意后再问「你希望监听哪些游戏？告诉我游戏名就行，也可以暂不监听。」等我回答后再按第 6 步处理。若我拒绝使用管理器，不追问游戏名单，跳过管理器与守护程序，提供手动启停命令。
 
 1. 先手动验证本地文字服务
 • 使用 PolyStrata（https://github.com/simplexai-labs/PolyStrata）提供 OpenAI 兼容接口。模型来源 https://huggingface.co/RicardoEstep/RPBizkit-Gemma4-v2-26B-A4B-GGUF，核对文件与校验值。作者使用 RPBizkit-Gemma4-v2-26B-A4B.Q8_0.gguf（约 25 GiB）。优先复用本机已有权重。不要把系统内存当作显存，也不要照搬作者 16 GB 显卡的显存预留、加载阈值或专家数量。
 • 按实际空闲显存选保守起点。以下是上下文长度和提示批量的试验值，不保证能运行。8 GB 或显存紧张时可试 4096 上下文、批量 128，12 GB 可试 8192、256，16 GB 及以上可试 16384、512。按引擎支持范围和可用余量向下调整，低于支持要求时说明限制，不强行加载。低显存时尽量让专家权重留在系统内存。已有 Q8 可先单独试跑。12 GB 及以上且资源充足时可选 Q8。低显存首次下载或 Q8 仍放不下时优先评估实际可用且兼容的 Q4/Q5，说明取舍，经我确认再下载或更换。
-• 等生图任务结束、显存释放后，先检查现有实例。没有运行中的实例才在可见终端手动启动一次。纯文本、单并发，关闭独立草稿模型，本地思考 off 以降低延迟，支持时用 INT8 KV。保留脱敏命令、退出码和日志。失败时先查原因，调整后再手动试，不循环执行同一失败命令。
+• 对 8 GB 显存、32 GB 内存的电脑，分别记录显存和物理内存余量。初装、升级或排障时若 Anima 残留导致预检失败，先按第 3 步自动释放并复测，勿下调安全预留或强行清除暂停。等生图任务结束、显存释放后，先检查现有实例。没有运行中的实例才在可见终端手动启动一次。纯文本、单并发，关闭独立草稿模型，本地思考 off 以降低延迟，支持时用 INT8 KV。保留脱敏命令、退出码和日志。失败时先查原因，调整后再手动试，不循环执行同一失败命令。
 • 绕过网关，核实模型列表和实际加载的模型，连续三轮验证短对话、流式输出和 JSON 解析。观察显存峰值、物理内存和分页。稳定后每次只提高一项，按实际上下文预留输出，验证目标任务的输入长度。资源充足再试 32K，失败就退回上次稳定值。
 
 2. 单独验证本地生图
@@ -30,7 +30,7 @@ const common = `请在这台电脑上为邻舍.EXE 部署 Gemma 4 文本生成�
 
 3. 手动验证文字与生图切换
 • 单卡先分时加载。低显存时严格串行，保留 ComfyUI 服务，避免两个模型同时占用显存。纯文字聊天和评论只加载 Gemma。需要配图时先保存本批画面描述，暂停新的本地推理，等在途请求结束，禁止自动重载并卸载专用 Gemma。确认显存释放后再提交工作流，连续多张一次排队。
-• 手动生图也遵循上述顺序。读取 GET /prompt 的 exec_info.queue_remaining，运行和排队都算忙。探测超时或失败时有限复查，仍不确定就暂停切换。仅经我同意且复查队列为空时可调用 POST /free 并设置 unload_models=true，这会卸载该实例的所有已加载模型。确认显存足够、没有新任务且未因游戏或手动操作暂停后，再加载 Gemma，验证就绪后恢复推理。
+• 手动验证和管理器接管后都自动卸载，无需另行询问。仅操作本次部署的本机 ComfyUI，告知我会卸载该实例全部模型（含其他工作流的模型）并清理执行缓存。读取 GET /prompt 的 exec_info.queue_remaining，运行或排队时均等待，探测失败有限复查，仍不确定就暂停切换。队列连续空闲 15 秒并复查为 0 后，自动 POST /free，unload_models 和 free_memory 都设为 true。不清队列、不关服务。请求成功后复查实际空闲显存、可用物理内存和队列，资源足够、没有新任务且未因游戏或手动操作暂停才加载 Gemma。管理器接管后由它执行，禁止额外脚本重复调用。
 • 先手动跑通文字、配图、恢复文字，再接入后续路由。选择管理器时只将已验证的参数和切换流程交给它，不修改邻舍公共源码。
 
 作者在 RTX 5070 Ti 16 GB、48 GB 内存上分别测得 Gemma 输出 ${text} token/s、单次文字处理 ${response} 秒、Anima 单张 ${image} 秒。${sample}${latest} 这些数据仅供估算各阶段耗时，请在本机另测包含排队和模型切换的总耗时。`
@@ -40,16 +40,17 @@ const connection = `在邻舍新建或复用专用连接，选择「OpenAI 兼�
 const gameManagement = `6. 安装并配置随项目提供的 GemmaManager 通用版
 仅在我同意、已答复游戏名单且前面手动流程通过后执行。管理器适用于 Windows x64、NVIDIA 单卡、PolyStrata 纯文本单文件 Gemma GGUF。只部署已验证的通用版，不自行编写、编译或下载替代程序。
 
-• 在本次运行的邻舍项目根目录查找 tools/gemma-manager/GemmaManager-Universal-*-win-x64.zip 及同名 .zip.sha256。核对版本和 SHA256，解压到项目外当前用户可写的独立目录，按包内 SHA256SUMS.txt 逐项核验。缺包、校验不通过或环境不兼容时，说明原因，跳过管理器并保留手动启停方案。不要直接运行项目源码目录里的脚本。
+• 在本次运行的邻舍项目根目录查找 tools/gemma-manager/GemmaManager-Universal-1.1.0-win-x64.zip 及同名 .zip.sha256。核对版本和 SHA256，不要误用缺少自动卸载的 1.0.0，解压到项目外当前用户可写的独立目录，按包内 SHA256SUMS.txt 逐项核验。缺包、校验不通过或环境不兼容时，说明原因，跳过管理器并保留手动启停方案。不要直接运行项目源码目录里的脚本。
 • 使用解压后包含 GemmaManager.exe 的目录。先读 AGENT.txt 和 README.md，沿用已确认的选择。若已有同版安装，核实来源和文件后优先复用。升级前备份配置，不覆盖旧目录、不迁移自启和重试状态。与我确认切换时间，等在途任务结束后退出原管理器和专用测试服务，避免重复占用端口和显存。不得接管其他安装。
-• 从 setup.example.json 创建或更新 setup.json，填写目标机的 Terminal、EngineConfig、Python、Port、GpuIndex 和 ComfyPort。ContextCap 和 BatchCap 不高于手动实测值，MinReserveMiB 设为 0 自动估算。首次配置 AutoRetry 和 WatchEnabled 均为 false，ImageControlPort 先设为 0。只把我指定的游戏填入 GameRequests，暂不监听填 []。可在 GameRoots 补充游戏库目录，自动识别 Steam、Epic、安装记录或运行中的主程序。排除启动器和辅助进程，歧义时核实 exe 完整路径，仍不确定再问我。
+• 从 setup.example.json 创建或更新 setup.json，填写目标机的 Terminal、EngineConfig、Python、Port、GpuIndex 和 ComfyPort。ContextCap 和 BatchCap 不高于手动实测值，MinReserveMiB 设为 0 自动估算。首次配置 AutoRetry 和 WatchEnabled 均为 false，ImageControlPort 先设为 0。ComfyPort 填本机生图实例实际端口，默认 8188。ImageIdleSeconds 默认 15，ChatIdleSeconds 默认 180。保留期间 Gemma 离线，完全本地或未启用线上备用时，如需快速恢复文字，可将 ChatIdleSeconds 设为 15。只把我指定的游戏填入 GameRequests，暂不监听填 []。可在 GameRoots 补充游戏库目录，自动识别 Steam、Epic、安装记录或运行中的主程序。排除启动器和辅助进程，歧义时核实 exe 完整路径，仍不确定再问我。
 • 用 PolyStrata 环境的 Python 在安装目录按顺序执行以下命令。每步成功后才继续。预检时核对 Games 路径、Plan 资源预算与 Ready。确认管理器已退出且 Ready 为 true 才写入 config.json。
   python -I -B -X utf8 configure.py setup.json
   python -I -B -X utf8 configure.py setup.json --apply
   python -I -B -X utf8 configure.py --check
   返回码 75 表示资源不足，78 表示配置或检测失败。保留诊断结果，排除原因前不要循环重试、绕过检查或启动服务。
 • 先告诉我同目录 EmergencyStop.exe 的位置和用途。手动启动 GemmaManager.exe，暂不启动 GemmaWatch.exe。若已锁定暂停，查明原因并经我同意才手动恢复。检查 state/plan.json、日志、/health、/v1/models 和三轮本地对话。用实际服务端口和上下文复核连接及输入限额。
-• 本机 ComfyUI 使用 8188、邻舍支持生图通知、PolyStrata 的 /v1/status 能直接报告 loaded 和 activity.in_flight 时，经我同意可为 ImageControlPort 分配独立空闲端口，与 LLM_IMAGE_PRIORITY_MANAGER_PORT 保持一致。退出后重新预检、应用配置并重启相关服务，验证推理忙时等待、空闲时卸载、队列清空后恢复。无法验证时关闭该通知，手动生图前暂停并卸载。不要擅自释放 ComfyUI 的其他模型。
+• 两套方案均接入生图通知，无需线上备用。若本机 ComfyUI 使用 8188、邻舍支持生图通知、PolyStrata 的 /v1/status 可直接报告 loaded 和 activity.in_flight，自动分配独立空闲的 ImageControlPort，与 agent-core/.env 的 LLM_IMAGE_PRIORITY_MANAGER_PORT 保持一致。退出管理器后重新预检、应用配置并重启相关服务。若通知不兼容，保持 ImageControlPort 为 0，直接生图前在托盘暂停并卸载 Gemma，提交后恢复自动管理。加载 Gemma 前仍按普通生图执行自动卸载。
+• 接入后验证推理忙时等待，空闲后卸载专属 Gemma，连续生图期间不调用 /free。普通生图和私聊或群聊配图分别从队列清空起按配置计时，匹配双组分流的私聊和群聊回复发送 /chat，仅对未到期的聊天配图续期。确认新任务会阻止卸载。核对 logs/GemmaManager.exe.log 的 /free 记录、logs/server.log、state/plan.json 和下一轮本地实际回复。卸载后资源不足会额外复测约 15 秒，仍不足时检查具体短缺项，禁止循环重启。
 • 验证指定游戏启动时只卸载管理器自己的 Gemma，保留 ComfyUI。所有指定游戏退出满 5 分钟且队列空闲、资源足够、未暂停时才能恢复，期间再开游戏重新计时。无进程事件权限时检查每 5 秒轮询是否有效。
 • 先在隔离副本用模拟进程验证异常恢复。确认显存不足、端口占用或参数错误时暂停，管理器与模型交替异常时共享 10、30、90 秒的三次重试上限，重登仍锁定，手动暂停、正常退出和关机不会反复拉起。验证无重复实例、无连续弹窗，EmergencyStop.exe 能取消待执行重试并仅停止同目录所属进程。不要让真实服务故意崩溃。
 • 管理器单独运行和隔离测试均通过后，才按需在 setup.json 启用 AutoRetry 和 WatchEnabled，退出管理器后重新预检、应用并复核。只启动 GemmaManager.exe，由它拉起 GemmaWatch.exe。未通过时保持两项关闭，不另建守护或计划任务。`
