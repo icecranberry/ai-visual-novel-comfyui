@@ -175,6 +175,12 @@ Remove-Item Env:DB_PATH
 
 开发前阅读 [协作约定](./AGENTS.md)；UI 修改遵循 [设计系统](./docs/design-system.md)。其他说明：[测试](./docs/testing.md) · [小镇互动](./docs/town-interactions.md) · [小镇经济](./docs/town-economy.md) · [放大细化](./docs/hires-workflow.md)。
 
+## 支持与赞助
+
+如果 **邻舍.EXE（Neighborly.EXE）** 对你有帮助，欢迎通过 PayPal 支持项目持续开发：
+
+[![通过 PayPal 赞助](https://img.shields.io/badge/PayPal-赞助支持-00457C?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/ncp/payment/KYCYK85WHQ73U)
+
 ## License
 
 MIT

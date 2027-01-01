@@ -176,6 +176,12 @@ Remove-Item Env:DB_PATH
 
 Read [AGENTS.md](./AGENTS.md) before making changes; UI updates follow [docs/design-system.md](./docs/design-system.md).
 
+## Support
+
+If you enjoy **Neighborly.EXE** and would like to support ongoing development:
+
+[![Sponsor via PayPal](https://img.shields.io/badge/Sponsor-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/ncp/payment/KYCYK85WHQ73U)
+
 ## License
 
 MIT
