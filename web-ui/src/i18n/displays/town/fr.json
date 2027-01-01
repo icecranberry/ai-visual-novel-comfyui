@@ -240,5 +240,15 @@
   "平平常常": "Neutre",
   "有点低落": "Un peu triste",
   "很低落": "Très triste",
-  "最近过得怎么样？": "Comment ça va ces derniers temps ?"
+  "最近过得怎么样？": "Comment ça va ces derniers temps ?",
+  "补齐居民图片": "Compléter les images des résidents",
+  "2、重新生成全员素材": "2. Régénérer toutes les images des résidents",
+  "2、补齐全员素材（立绘 + 正/背小人）": "2. Compléter les portraits et les sprites de face et de dos",
+  "立绘齐了才能继续（{0}/{1}）": "Tous les portraits sont requis ({0}/{1})",
+  "居民建档失败": "Échec de l’inscription des résidents",
+  "「{0}」的人格卡未建档": "Aucune fiche enregistrée pour {0}",
+  "小人生成失败，请重试补齐图片。": "Échec des sprites. Relancez la création des images manquantes.",
+  "图片生成失败": "Échec de génération d’image",
+  "居民图片生成失败": "Échec de création des images des résidents",
+  "居民生图已暂停。已生成的图片会保留，回到小镇后可继续补齐。": "Création en pause. Les images terminées sont conservées. Reprenez de retour en ville."
 }

@@ -240,5 +240,15 @@
   "平平常常": "Neutral",
   "有点低落": "A little low",
   "很低落": "Very low",
-  "最近过得怎么样？": "How have you been lately?"
+  "最近过得怎么样？": "How have you been lately?",
+  "补齐居民图片": "Fill missing resident images",
+  "2、重新生成全员素材": "2. Regenerate all resident art",
+  "2、补齐全员素材（立绘 + 正/背小人）": "2. Fill missing portraits and front/back sprites",
+  "立绘齐了才能继续（{0}/{1}）": "All portraits required to continue ({0}/{1})",
+  "居民建档失败": "Could not register residents",
+  "「{0}」的人格卡未建档": "No profile registered for {0}",
+  "小人生成失败，请重试补齐图片。": "Sprite generation failed. Retry filling missing images.",
+  "图片生成失败": "Image generation failed",
+  "居民图片生成失败": "Resident image generation failed",
+  "居民生图已暂停。已生成的图片会保留，回到小镇后可继续补齐。": "Resident art paused. Finished images are saved. Resume when you return to town."
 }

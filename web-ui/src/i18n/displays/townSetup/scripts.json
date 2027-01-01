@@ -49,7 +49,6 @@
     "display|workingText|||AI 正在思考…",
     "display|workingText|||正在解读世界观，规划素材与居民…",
     "error|confirmAssetList||Error|这些素材缺少提示词：{0}",
-    "error|genNpcAssets||Error|人格卡未建档",
     "error|regenAssetPrompt||Error|未返回提示词",
     "error|regenNpcPersonaCard||Error|居民未建档",
     "error|regenerateManagedAsset||Error|人格卡未建档",
