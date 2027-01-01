@@ -1,0 +1,180 @@
+<div align="center">
+  <img src="https://github.com/user-attachments/assets/2a01f4f4-6a15-4978-b01a-44b0a3c2c935" width="144" alt="邻舍.EXE Logo" />
+  <h1>邻舍.EXE（Neighborly.EXE）</h1>
+  <p><strong>让 AI 角色拥有自己的生活</strong></p>
+  <p>受 Galgame 启发的本地优先 AI 角色陪伴应用，集对话、共享记忆、情绪、日程、朋友圈、3D 小镇与 ComfyUI / NovelAI 生图于一体。</p>
+  <p>
+    <a href="https://github.com/icecranberry/ai-visual-novel-comfyui/releases"><img src="https://img.shields.io/badge/下载国际版-Windows_整合包-e9826e?style=for-the-badge" alt="下载邻舍.EXE 国际版 Windows 整合包" /></a>
+  </p>
+  <p>
+    <a href="#主要功能">主要功能</a>
+    · <a href="#快速开始">快速开始</a>
+    · <a href="#项目截图">项目截图</a>
+    · <a href="#开发">开发</a>
+    · <a href="./README.md">English</a>
+    · <a href="https://github.com/icecranberry/galgame-with-comfyUI">原版中文仓库</a>
+  </p>
+  <p>
+    <img src="https://img.shields.io/badge/License-MIT-786b63" alt="License: MIT" />
+    <img src="https://img.shields.io/badge/客户端-Web_%7C_Android-e9826e" alt="客户端：Web / Android" />
+    <img src="https://img.shields.io/badge/生图-ComfyUI_%7C_NovelAI-c3a477" alt="生图：ComfyUI / NovelAI" />
+    <img src="https://img.shields.io/badge/语言-7_语国际化-5b8c7a" alt="语言：7 语国际化" />
+  </p>
+</div>
+
+## 项目简介
+
+**邻舍.EXE（Neighborly.EXE）** 是邻舍的国际化版本，一款受 Galgame 启发的 AI 角色陪伴应用。你可以创建具有独立人格、情绪、记忆与生活节奏的角色，在私聊、群聊、朋友圈、信箱、日程和 3D 小镇中持续互动。角色还能够根据对话与当前场景调用 ComfyUI 或 NovelAI 生成配图，让文字交流自然延伸为视觉体验。
+
+它想解决的问题很简单：普通 AI 聊天机器人往往只是在“回答问题”，而邻舍.EXE 希望让角色表现得更像一个持续生活着的人——你们聊过的事，会变成她发的朋友圈配图、寄来的信，或下一次在小镇相遇时的伏笔。
+
+## 主要功能
+
+| 功能 | 体验 |
+| --- | --- |
+| **角色陪伴** | 私聊、群聊、人物关系、情绪与好感度，结合近期对话、滚动摘要和长期记忆生成回复。 |
+| **日常互动** | 主动聊天、日程、朋友圈、信件、礼物与背包，让角色在对话之外也有自己的生活。 |
+| **小镇与奇遇** | 探索 3D 小镇、与居民对话、接受邀请，在奇遇页通过选项推进故事与建筑服务；支持金币、赠礼和交易。 |
+| **场景生图** | 根据对话与角色外观生成配图，支持 ComfyUI 与 NovelAI，配套相册、立绘和放大细化功能。 |
+| **个性化与多端** | 自定义人格、世界观、世界书、Mod 与模型配置；暖色 / 暗夜主题，可按时间切换；支持浏览器与 Android 网页壳。 |
+| **七语国际化** | 完整适配七种语言界面与提示词链路。 |
+
+聊天、角色和图片保存在本地；使用云端模型或在线生图、嵌入、重排服务时，相应内容会发送给所配置的服务商。
+
+## 快速开始
+
+### Windows 整合包
+
+1. 从 [Releases](https://github.com/icecranberry/ai-visual-novel-comfyui/releases) 下载并解压 `Neighborly.EXE-vX.Y.Z.zip`，运行 `Neighborly.exe`。
+2. 在启动器首页点击「启动」，浏览器会自动打开。
+3. 在网页「设置」中配置 LLM 的 API 地址、密钥和模型，支持 OpenAI 兼容接口。
+4. 按需配置生图服务：ComfyUI 需另行准备工作流所需模型与节点（默认地址 `http://localhost:8188`）；使用 NovelAI 时配置对应接口与密钥。
+5. 在「酒馆」创建或导入角色，开始聊天。
+
+整合包包含便携运行时、依赖和前端产物。Android 端连接电脑上的服务，需保持电脑运行，支持同一局域网连接或通过启用访问认证的 HTTPS 隧道连接，详见 [Android 说明](./android-shell/README.md)。
+
+### 源码运行
+
+以下为 **Windows PowerShell** 步骤。环境建议与打包脚本对齐：**Node.js 22.18+（22.x）**、**Python 3.12（含 venv）**、**Git**。
+
+```powershell
+git clone https://github.com/icecranberry/ai-visual-novel-comfyui.git
+cd ai-visual-novel-comfyui
+
+npm --prefix agent-core install
+npm --prefix web-ui install
+
+python -m venv vector-service/venv
+./vector-service/venv/Scripts/python.exe -m pip install -r vector-service/requirements.txt
+./vector-service/venv/Scripts/python.exe vector-service/download_model.py
+
+npm run dev
+```
+
+开发环境默认访问 [http://localhost:5173](http://localhost:5173)。主控默认使用 `3099`，向量服务默认使用 `8765`；端口被占用或被系统保留时，启动脚本会自动换用可用端口并在日志中输出实际地址。
+
+ComfyUI 需单独启动。首次下载向量模型需要网络；缺失时开发脚本也会尝试下载。
+
+macOS / Linux 使用 `python3 -m venv vector-service/venv` 创建环境，激活 `source vector-service/venv/bin/activate` 后，以 `python` 执行安装依赖、下载模型，再运行 `npm run dev`。桌面 EXE 与整合包构建面向 Windows。
+
+## 项目截图
+
+### 传媒与社交平台
+
+浏览报纸、数字报刊与社交平台，在不同频道发现角色动态和街巷新闻。
+
+![传媒与社交平台](https://github.com/user-attachments/assets/788b4841-2237-4a33-9bdd-e07ef924a011)
+
+### Galgame 沉浸聊天
+
+以场景背景、角色立绘和逐字对话呈现聊天，支持历史回顾、表情变化与直接输入回复。
+
+![Galgame 沉浸聊天](https://github.com/user-attachments/assets/f5e7183c-f385-4e8b-b415-f6738b05b6e5)
+
+### 小镇互动
+
+在地图上与居民相遇，通过人物对话了解近况、接受奇遇邀请，或进行打工与交易。
+
+![小镇居民互动](https://github.com/user-attachments/assets/5cd70530-a961-4770-84c7-bcc9d9aa7a09)
+
+### 更多界面
+
+| 私聊 | 群聊 |
+| --- | --- |
+| 与角色一对一交流，让记忆、情绪和关系随对话延续。 | 与多位角色共同聊天，体验不同人格之间的互动。 |
+| ![私聊界面](https://github.com/user-attachments/assets/73bb4cae-c191-41a0-a0fb-26c4ec2087fa) | ![群聊界面](https://github.com/user-attachments/assets/c2c92fcb-d6f1-4be6-9e96-12d18157b58f) |
+
+| 朋友圈 | 日程 |
+| --- | --- |
+| 浏览角色分享的生活动态，在聊天之外了解她们的日常。 | 查看角色的生活安排，感受她们各自的生活节奏。 |
+| ![朋友圈界面](https://github.com/user-attachments/assets/3d191b4e-2353-4440-ab36-990759ced1ea) | ![日程界面](https://github.com/user-attachments/assets/71c08460-5473-4d8f-a069-7fdf76532e85) |
+
+| 角色酒馆 | 角色详情 |
+| --- | --- |
+| 创建或导入角色，开启新的陪伴故事。 | 查看和编辑角色的人格、外观等设定。 |
+| ![角色酒馆界面](https://github.com/user-attachments/assets/1711b6ee-b7df-4130-a192-d61ca783eb08) | ![角色详情界面](https://github.com/user-attachments/assets/4cd732fa-1e98-4627-af87-5f7fc3b8cddc) |
+
+| 相册 | 奇遇 |
+| --- | --- |
+| 浏览生成的图片，回顾对话与生活中的画面。 | 接受邀请，通过选项推进故事与小镇服务。 |
+| ![相册界面](https://github.com/user-attachments/assets/6b746150-7974-43fa-b2f5-677406f23bcd) | ![奇遇界面](https://github.com/user-attachments/assets/c2b80641-54c7-4c08-8d1a-661f14d8da9e) |
+
+**手机端**
+
+通过手机浏览器或 Android 网页壳连接服务，继续与角色互动。
+
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/c8d86580-94a5-4822-96bf-4dc9e459f201" alt="手机端界面" width="260" />
+</p>
+
+## Mod 与本地改版
+
+开发者请从 [MOD 开发指南](./docs/mod-development.md) 开始。按功能查找注入点、触发时机、可以修改的值和源码位置，或在项目根目录运行 `node agent-core/scripts/mod.mjs points 关键词`。
+
+在运行邻舍的电脑上打开「设置 → Mod 管理」，可安装内容包（配色、服装与别名、照相馆背景、世界书、对话提示）、处理字段冲突和撤销上一步。本地开发的 Mod 放在 `mods/local/`，支持热改调试、导出 ZIP 与发布。更多说明见 [玩家与内容作者手册](./docs/mods.md)、[全栈扩展手册](./docs/mod-extensions.md) 与 [受限开发工具](./docs/mod-tools.md)。
+
+安装项目依赖后，从根目录运行 `node agent-core/scripts/mod.mjs sandbox` 即可在空白试装台中导入自己的 Mod。
+
+## 配置与数据
+
+- **配置入口**：网页「设置」管理 LLM、生图服务和功能开关，按配置项保存到数据库或 `agent-core/.env`；环境变量可参考 [`.env.example`](./agent-core/.env.example)。
+- **工作流**：内置 ComfyUI 模板在后端启动时自动补齐到 `workflow/`，模型与自定义节点仍需在 ComfyUI 中安装。
+- **备份**：停止服务后备份 `agent-core/data/`、`agent-core/.env` 和 `vector-service/chroma_data/`；如修改了工作流或自定义数据路径，一并备份对应目录。
+
+## 开发
+
+| 命令（项目根目录） | 用途 |
+| --- | --- |
+| `npm run dev` / `npm run stop` | 启动 / 停止开发服务 |
+| `npm run restart-core` | 单独重启后端 |
+| `npm --prefix web-ui run build` | 构建前端到 `agent-core/public/` |
+| `npm --prefix web-ui test` | 前端测试 |
+| `npm --prefix web-ui run lint` | 前端静态检查 |
+| `npm run i18n:check` | 检查七语翻译键完整性 |
+| `npm run build` | 构建前端与 Windows 启动器 |
+| `npm run apk` | 构建 Android 网页壳 |
+| `npm run release` | 打包 Windows 整合包到 `release/` |
+| `npm run sync:global` | 同步原版中文仓库并做七语适配（详见 [操作手册](international/SYNC.md)） |
+
+后端测试使用内存数据库，避免影响本地数据（PowerShell）：
+
+```powershell
+$env:DB_PATH = ':memory:'
+npm --prefix agent-core test
+Remove-Item Env:DB_PATH
+```
+
+| 目录 | 职责 |
+| --- | --- |
+| `web-ui/` | Vue 3 + Pinia + Vite 前端，Three.js 小镇渲染 |
+| `agent-core/` | Node.js + Express 后端，SQLite / FTS5、LLM 调用与任务调度 |
+| `vector-service/` | FastAPI + ChromaDB + ONNX 语义记忆检索 |
+| `launcher/` / `android-shell/` | PySide6 启动器 / Android WebView 客户端 |
+| `scripts/` | 开发、构建与发布脚本 |
+| `international/` | 原版同步工具与国际化工作流 |
+
+开发前阅读 [协作约定](./AGENTS.md)；UI 修改遵循 [设计系统](./docs/design-system.md)。其他说明：[测试](./docs/testing.md) · [小镇互动](./docs/town-interactions.md) · [小镇经济](./docs/town-economy.md) · [放大细化](./docs/hires-workflow.md)。
+
+## License
+
+MIT
