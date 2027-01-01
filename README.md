@@ -25,7 +25,7 @@
 
 ## About
 
-**Neighborly.EXE** (international edition of **邻舍.EXE**) is a local-first AI character companion inspired by visual novels (Galgame). Create characters and worlds whose conversations, memories, emotions, daily schedules, social posts, and generated images evolve together in one living town.
+**Neighborly.EXE** (international edition of [**邻舍.EXE**](https://github.com/icecranberry/galgame-with-comfyUI)) is a local-first AI character companion inspired by visual novels (Galgame). Create characters and worlds whose conversations, memories, emotions, daily schedules, social posts, and generated images evolve together in one living town.
 
 Ordinary AI chatbots simply wait to answer prompts. Neighborly.EXE is built so characters feel like people living their own lives—what you talk about in chat can become a photo they post on their social feed, a letter they send you, or a memory that shapes your next encounter in town.
 
