@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (
 class LauncherFooter(QWidget):
     QQ = "1056624274"
     BILI = "https://space.bilibili.com/632137"
-    REPO = "https://github.com/icecranberry/linshe-global"
+    REPO = "https://github.com/icecranberry/ai-visual-novel-comfyui"
 
     def __init__(self, parent=None, *, on_image=False):
         super().__init__(parent)

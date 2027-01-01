@@ -83,7 +83,7 @@ function verify(commit, host) {
   const identity = JSON.parse(read('package.json'))
   ensure(identity.name === 'neighborly-global' && identity.version === JSON.parse(git('show','main:package.json')).version
     && read('VERSION').trim() === git('show','main:VERSION')
-    && /GLOBAL_REPOSITORY\s*=\s*['"]icecranberry\/linshe-global['"]/.test(edition)
+    && /GLOBAL_REPOSITORY\s*=\s*['"]icecranberry\/ai-visual-novel-comfyui['"]/.test(edition)
     && /GLOBAL_TITLE\s*=\s*['"]Neighborly\.EXE['"]/.test(edition)
     && /applicationId\s*=\s*"com\.linshe\.global"/.test(gradle)
     && gradle.includes('NEIGHBORLY_ANDROID_') && gradle.includes('signingPrefix + "KEYSTORE"'), 'Global 发布标识、版本或安卓签名配置发生变化，请核对。')

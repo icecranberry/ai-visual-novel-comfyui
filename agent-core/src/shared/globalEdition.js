@@ -1,5 +1,5 @@
 // Shared release identity. No credentials in this module.
-export const GLOBAL_REPOSITORY = 'icecranberry/linshe-global'
+export const GLOBAL_REPOSITORY = 'icecranberry/ai-visual-novel-comfyui'
 // minAppVersion in game manifests targets the Chinese host API. Review this
 // against VERSION at the imported CN revision whenever that API changes.
 export const GAME_HOST_VERSION = '5.1.0'

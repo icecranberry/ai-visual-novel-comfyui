@@ -8,7 +8,7 @@ from PySide6.QtCore import QIODevice, QObject, QSaveFile, Signal
 
 
 DEFAULT_CONFIG = {
-    "repo_url": "https://github.com/icecranberry/linshe-global.git",
+    "repo_url": "https://github.com/icecranberry/ai-visual-novel-comfyui.git",
     "comfyui_exe": "",
     "auto_open_browser": True,
     "close_action": "ask",  # ask / minimize / exit，沿用旧版 minimize 值表示收进托盘
