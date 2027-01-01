@@ -64,7 +64,6 @@
     "label|statusMap|label||迷迷糊糊"
   ],
   "components/ChatBgPanel.vue": [
-    "error|generateBg||Error|生成失败",
     "error|saveCrop||Error|保存失败",
     "notice|generateBg||toast|生成失败",
     "notice|onFile||toast|请选择图片文件",
@@ -95,7 +94,6 @@
   ],
   "components/EmojiManagerModal.vue": [
     "error|onerror||Error|读取文件失败",
-    "notice|generateOneImage||toast|生成失败",
     "notice|onUploadFileChange||toast|图片不能超过 6MB",
     "notice|onUploadFileChange||toast|读取图片失败: ",
     "notice|removeEmoji||toast|删除失败: ",
@@ -150,17 +148,11 @@
     "display|actionLabel|||补发动态",
     "display|actionLabel|||重新生成",
     "display|cardStatusText|||失败",
-    "display|cardStatusText|||完成",
     "display|cardStatusText|||已停止",
     "display|cardStatusText|||已完成",
     "display|cardStatusText|||待确认",
-    "display|cardStatusText|||生成中",
-    "display|cardStatusText|||生成失败",
-    "display|diaryTitle|||{0}的日记",
     "other|name|||角色",
-    "other|onRerun||toastFn|重新生成失败",
-    "other|state|||失败",
-    "other|state|||已完成"
+    "other|onRerun||toastFn|重新生成失败"
   ],
   "components/ImageGenBubble.vue": [
     "display|errorText|||生成失败，请重试"
@@ -636,7 +628,6 @@
   ],
   "views/TavernView.vue": [
     "error|handleDelete||Error|删除失败",
-    "error|onerror||Error|读取文件失败",
     "error|saveWorld||Error|保存失败",
     "other|msg|||未知错误",
     "other|ok|okText||删除",
@@ -646,5 +637,8 @@
     "display|deleteError|||删除失败，请重试",
     "display|loadError|||保存失败：",
     "display|loadError|||未知错误"
+  ],
+  "components/RecruitModal.vue": [
+    "error|onerror||Error|读取文件失败"
   ]
 }

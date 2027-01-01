@@ -61,7 +61,6 @@
     "other|generateOtherSceneOutfits||toastFn|先填写默认（常态外观），才能以它为基准生成",
     "other|generateOtherSceneOutfits||toastFn|生成失败：",
     "other|generateSceneStanding||toastFn|「{0}」形象已生成",
-    "other|generateSceneStanding||toastFn|已转入后台执行，完成后在右下角对比确认",
     "other|generateSceneStanding||toastFn|形象生成失败",
     "other|ok|okText||解除誓约",
     "other|onAppearanceRefined||toastFn|「{0}」外观已修正并保存",
@@ -100,10 +99,12 @@
   ],
   "views/TavernView.vue": [
     "detail|ok|message||确定要移除「{0}」的头像吗？",
-    "detail|referenceInfo|message||立绘获取失败，请重试",
     "label|ok|title||移除头像",
     "other|onFolderDrop||toastFn|保存文件夹顺序失败: ",
     "other|onFolderDrop||toastFn|（后端可能仍是旧代码，请在启动器里重启服务）",
     "other|saveProfile||toastFn|保存资料失败，请重试"
+  ],
+  "components/RecruitModal.vue": [
+    "detail|referenceInfo|message||立绘获取失败，请重试"
   ]
 }

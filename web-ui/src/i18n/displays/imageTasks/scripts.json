@@ -1,16 +1,9 @@
 {
   "components/ImageEditTaskFloater.vue": [
-    "display|cardStatusText|||写好了",
     "other|onApply||toastFn|已更新立绘",
-    "other|onApply||toastFn|已确认覆盖原图",
-    "other|onApply||toastFn|确认覆盖失败",
     "other|onDiscard||toastFn|保留原图失败",
     "other|onRerun||toastFn|已重新开始任务",
     "other|onRetryDiary||toastFn|日记重试失败",
-    "other|onRetryDiary||toastFn|重新开始写日记",
-    "other|onStopBackfill||toastFn|停止失败",
-    "other|ringAria|||{0}：{1}，点按查看详情",
-    "other|state|||进行中",
-    "other|state|||进行中 {0}%"
+    "other|onRetryDiary||toastFn|重新开始写日记"
   ]
 }

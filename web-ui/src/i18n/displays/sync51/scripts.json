@@ -305,7 +305,6 @@
     "display|emptyHint|||在角色详情里开启「生活轨迹」，下次安排日程时就会继续记录。",
     "display|emptyHint|||在角色详情里开启「生活轨迹」后，就能继续记录。",
     "display|emptyHint|||恢复自动日程后才能安排新活动。",
-    "display|emptyHint|||生成日程时，角色会考虑接下来几天想做的事。",
     "other|failed|||读取轨迹失败",
     "notice|load||toast|读取轨迹失败",
     "notice|save||toast|保存失败",

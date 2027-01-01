@@ -1,0 +1,11 @@
+{
+  "招募中...": "Recrutement…",
+  "未能保存修改": "Échec de l’enregistrement",
+  "关闭将丢弃这次尚未保存的修改。": "Fermer annulera les modifications non enregistrées.",
+  "外观已应用到待确认的角色卡": "Apparence appliquée à la carte en attente",
+  "招募已转入后台，完成后可从任务列表继续": "Recrutement en arrière-plan. Reprenez ensuite depuis les tâches.",
+  "转入后台失败，正在继续当前招募": "Passage en arrière-plan impossible. Le recrutement continue ici.",
+  "正在查询角色资料…": "Recherche du personnage…",
+  "后台招募提交失败": "Échec de l’envoi du recrutement en arrière-plan",
+  "入库失败：{0}": "Échec de l’enregistrement · {0}"
+}

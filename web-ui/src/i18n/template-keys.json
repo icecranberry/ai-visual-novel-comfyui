@@ -30,7 +30,6 @@
     "nav.backpack",
     "nav.mailbox",
     "nav.more",
-    "nav.reset",
     "banner.key",
     "banner.settings",
     "notice.close",
@@ -129,14 +128,10 @@
     "setup.cancel",
     "setup.other",
     "setup.otherLink",
-    "image.styleSize",
     "image.style",
-    "image.styleSave",
-    "image.styles",
     "image.width",
     "image.height",
     "image.resolution",
-    "image.sizeHint",
     "image.presets",
     "image.advanced",
     "image.quality",
@@ -219,16 +214,6 @@
     "tavern.noEvents",
     "tavern.hasRelations",
     "tavern.editRelations",
-    "tavern.recruit",
-    "tavern.example",
-    "tavern.displayName",
-    "tavern.identifier",
-    "tavern.reuse",
-    "tavern.refine",
-    "tavern.back",
-    "tavern.review",
-    "tavern.tag",
-    "tavern.apply",
     "tavern.setAvatar"
   ],
   "components/MomentCard.vue": [
@@ -280,9 +265,7 @@
     "exporter.format",
     "exporter.comments",
     "exporter.preview",
-    "exporter.zip",
     "exporter.failedCount",
-    "exporter.retryFailed",
     "exporter.stop",
     "exporter.export",
     "exporter.images",
@@ -309,8 +292,8 @@
     "image.complete",
     "image.readOnly",
     "image.record",
-    "image.preview",
-    "image.apply"
+    "image.apply",
+    "image.preview"
   ],
   "views/SettingsView.vue": [
     "memory.heading",
@@ -335,5 +318,16 @@
   ],
   "components/MemoryHealthPanel.vue": [
     "memory.refresh"
+  ],
+  "components/RecruitModal.vue": [
+    "tavern.example",
+    "tavern.displayName",
+    "tavern.identifier",
+    "tavern.reuse",
+    "tavern.refine",
+    "tavern.back",
+    "tavern.review",
+    "tavern.tag",
+    "tavern.apply"
   ]
 }

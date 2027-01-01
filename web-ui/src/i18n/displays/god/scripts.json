@@ -10,9 +10,6 @@
   "composables/useGodAngelMedia.js": [
     "display|error|||请先保存人设与外观，再生成形象。",
     "display|error|||请选择6MB以内的 PNG、JPEG 或 WebP 图片。",
-    "error|generateAvatar||Error|头像生成失败",
-    "error|generateAvatar||Error|头像生成耗时过长，已停止等待，稍后可在最近图片中查看结果。",
-    "error|generateAvatar||Error|已离开角色详情，稍后可在最近图片中查看结果。",
     "error|generateAvatar||Error|请先保存人设与外观，再生成头像。",
     "label|standingCtl|loadingText||正在描绘天使的形象…",
     "label|standingCtl|loadingText||正在设计服装与形象…",
