@@ -25,8 +25,5 @@
     "other|change|add||新增",
     "other|change|same||同版",
     "other|inspectGithub||Error|此仓库已不包含所选 Mod，请核对作者的发布记录。"
-  ],
-  "views/ModsView.vue": [
-    "display|actionLabel|||仅安装"
   ]
 }
