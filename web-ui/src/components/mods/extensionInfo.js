@@ -1,5 +1,13 @@
+export function extensionPartItems(row) {
+  return [
+    row.client && { id: 'client', label: '前端脚本', context: '在浏览器中运行' },
+    row.server && { id: 'server', label: '后端程序', context: '在本机后台运行' },
+    row.css && { id: 'css', label: '界面样式', context: '调整页面外观' },
+  ].filter(Boolean)
+}
+
 export function extensionParts(row) {
-  return [row.client && '前端脚本', row.server && '后端程序', row.css && '界面样式'].filter(Boolean).join('、')
+  return extensionPartItems(row).map(item => item.label).join('、')
 }
 
 // Describe registered hooks only. Never load a disabled program to inspect it.
@@ -43,11 +51,17 @@ export function extensionFeatures(row, client) {
   return [...labels].join('、')
 }
 
-export function extensionPermissions(rows) {
+export function extensionPermissionItems(rows) {
   const client = rows.some(row => row.client)
   const server = rows.some(row => row.server)
   return [
-    client && '页面数据读写', client && '本机接口调用',
-    server && '本机程序权限（含文件、存档及密钥读写）', '网络访问',
-  ].filter(Boolean).join('、')
+    client && { id: 'page', label: '页面数据读写' },
+    client && { id: 'api', label: '本机接口调用' },
+    server && { id: 'system', label: '本机程序权限', note: '（含文件、存档及密钥读写）' },
+    { id: 'network', label: '网络访问' },
+  ].filter(Boolean)
+}
+
+export function extensionPermissions(rows) {
+  return extensionPermissionItems(rows).map(({ label, note = '' }) => label + note).join('、')
 }

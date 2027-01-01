@@ -1,71 +1,86 @@
 <template>
-  <linshe-modal v-model="open" title="Mod 详情" wide full-height :suspended="zooming" @after-leave="finish">
+  <linshe-modal v-model="open" title="Mod 详情" wide full-height body-class="modal-workspace-body" :suspended="zooming" @after-leave="finish">
     <template v-if="item?.stars" #header-extra>
       <span class="modal-header-stat" aria-label="GitHub 星标数">★ <b class="modal-header-stat-value">{{ item.stars }}</b></span>
     </template>
     <template #body-header>
-      <header v-if="item" class="detail overview" @drop.stop.prevent>
-        <mod-art :code="item.codeOnly" />
-        <div class="heading">
-          <div class="line">
-            <h3>{{ item.name }}</h3>
-            <span v-if="item.packages.length === 1">v{{ item.packages[0].version }}</span>
-            <strong v-if="item.nsfw" class="warn">NSFW</strong>
-            <span v-if="item.note && item.packages.length > 1" :class="{ warn: item.conflict }">{{ item.note }}</span>
-          </div>
-          <div class="line source">
-            <a :href="'https://github.com/' + item.repo" target="_blank" rel="noopener noreferrer">{{ item.repo }} ↗</a>
-            <time v-if="updated" :datetime="item.updatedAt">{{ updated }} 更新</time>
-          </div>
+      <div v-if="item" class="overview" @drop.stop.prevent>
+        <mod-package-header
+          :name="item.name" :packages="item.packages" :repo="item.repo" :updated-at="item.updatedAt"
+          :nsfw="item.nsfw" :note="item.note" :conflict="!!item.conflict"
+        />
+        <div class="toolbar">
+          <linshe-tabs v-model="tab" variant="filter" :options="tabs" aria-label="详情内容">
+            <template #option="{ option }">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round">
+                <path v-if="option.value === 'readme'" d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14" />
+                <path v-else d="m3 7 9-5 9 5v10l-9 5-9-5Zm0 0 9 5 9-5m-9 5v10M7.5 4.5l9 5" />
+              </svg>
+              <span class="tab-name">{{ option.label }}</span>
+            </template>
+          </linshe-tabs>
         </div>
-        <linshe-tabs v-model="tab" class="views" :options="tabs" size="sm" aria-label="详情内容" />
-      </header>
+      </div>
     </template>
-    <div v-if="item" @drop.stop.prevent>
-      <mod-readme v-show="tab === 'readme'" v-model:zooming="zooming" :item="item" class="pane" />
-      <article v-show="tab === 'packages'" class="detail pane">
+    <template v-if="item">
+      <mod-readme v-show="tab === 'readme'" v-model:zooming="zooming" :item="item" class="pane" @drop.stop.prevent />
+      <div v-if="tab === 'packages' && reading" class="pane" @drop.stop.prevent>
+        <mod-loading class="checking" :heading="item.repo" :message="hasCode ? '正在核对依赖与权限…' : '正在核对包信息…'" />
+      </div>
+      <article v-show="tab === 'packages' && !reading" class="pane info" @drop.stop.prevent>
         <p v-if="item.description" class="description">{{ item.description }}</p>
         <section aria-label="包含内容">
-          <div class="line section-title">
-            <h4>包含内容</h4>
-            <span v-if="item.packages.length > 1">{{ item.kind }}</span>
+          <div class="section-title">
+            <h4>包含内容 <span>{{ packages.length }}</span></h4>
             <mod-github-source v-if="catalog" :source="catalog.source">提交 {{ catalog.source.commit.slice(0, 8) }}</mod-github-source>
             <linshe-button
-              v-else variant="link" size="sm" :disabled="locked" :loading="!!reading" @click="read"
-            >{{ error ? '重新读取' : hasCode ? '查看依赖与权限' : '查看包信息' }}</linshe-button>
+              v-else variant="link" size="sm" :disabled="locked" @click="read"
+            >
+              {{ error ? '重新读取' : hasCode ? '查看依赖与权限' : '查看包信息' }}
+            </linshe-button>
           </div>
-          <p v-if="reading" role="status" class="notice">正在核对仓库和文件摘要…</p>
-          <p v-else-if="error" role="alert" class="notice warn">{{ error }}</p>
+          <p v-if="error" role="alert" class="notice warn">{{ error }}</p>
           <ul class="packages">
             <li v-for="pack in packages" :key="pack.type + ':' + pack.id">
-              <div class="line">
-                <strong>{{ pack.label || pack.id }}</strong>
-                <span v-if="packages.length > 1">v{{ pack.version }}</span>
-                <span>{{ pack.type === 'code' ? '代码扩展' : '内容包' }}</span>
-                <span class="state" :class="{ warn: pack.conflict || pack.changed }">{{ stateOf(pack) }}</span>
-              </div>
-              <div v-if="catalog" class="verified">
-                <p v-if="pack.extraDescription" class="description">{{ pack.extraDescription }}</p>
-                <p v-if="pack.conflict && !pack.local" class="warn">{{ pack.conflict }}</p>
-                <dl>
-                  <template v-if="pack.label"><dt>包 ID</dt><dd>{{ pack.id }}</dd></template>
-                  <template v-if="pack.author"><dt>作者</dt><dd>{{ pack.author }}</dd></template>
-                  <template v-if="pack.type === 'code'">
-                    <dt>程序</dt><dd>{{ extensionParts(pack) }}</dd>
-                    <dt>权限</dt><dd>{{ extensionPermissions([pack]) }}</dd>
-                  </template>
-                  <dt>前置</dt><dd>{{ dependencies(pack) || '未声明' }}</dd>
-                </dl>
-              </div>
+              <mod-package-row
+                :pack="pack" :title="pack.label" :version="packages.length > 1" show-id
+                :state="stateOf(pack)" :warning="!!(pack.conflict || pack.changed)" :positive="!!pack.previous && !pack.conflict && !pack.changed"
+              >
+                <div v-if="catalog" class="verified">
+                  <p v-if="pack.extraDescription" class="description">{{ pack.extraDescription }}</p>
+                  <p v-if="pack.conflict && !pack.local" class="warn">{{ pack.conflict }}</p>
+                  <dl>
+                    <template v-if="pack.author"><dt>作者</dt><dd>{{ pack.author }}</dd></template>
+                    <template v-if="pack.type === 'code'">
+                      <template v-if="pack.client || pack.server || pack.css">
+                        <dt class="program-label">{{ pack.client || pack.server ? '包含程序' : '界面资源' }}</dt>
+                        <dd><mod-extension-tags :items="extensionPartItems(pack)" explain /></dd>
+                      </template>
+                      <dt class="tag-label">可用权限</dt><dd><mod-extension-tags :items="extensionPermissionItems([pack])" /></dd>
+                    </template>
+                    <dt>前置依赖</dt><dd>{{ dependencies(pack) || '未声明' }}</dd>
+                  </dl>
+                </div>
+              </mod-package-row>
             </li>
           </ul>
         </section>
-        <p v-if="hasCode" class="notice">启用代码扩展会在本机运行作者提供的程序。请先确认来源可信。</p>
+        <p v-if="hasCode" class="notice caution">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M12 2 3 6v6q1 7 9 10 8-3 9-10V6Zm0 5v5m0 4h.01" />
+          </svg>
+          启用代码扩展会在本机运行作者提供的程序。请先确认来源可信。
+        </p>
       </article>
-    </div>
+    </template>
     <template #footer>
-      <linshe-button @click="open = false">返回市场</linshe-button>
-      <linshe-button v-if="item?.action" variant="primary" :disabled="locked || !!reading" @click="proceed">{{ item.action }}</linshe-button>
+      <linshe-button variant="ghost" @click="open = false">返回市场</linshe-button>
+      <linshe-button v-if="item?.action" variant="primary" :disabled="locked || !!reading" @click="proceed">
+        <svg v-if="item.action === '预览安装'" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
+        </svg>
+        {{ item.action }}
+      </linshe-button>
     </template>
   </linshe-modal>
 </template>
@@ -76,9 +91,12 @@ import LinsheButton from '../ui/LinsheButton.vue'
 import LinsheModal from '../ui/LinsheModal.vue'
 import LinsheTabs from '../ui/LinsheTabs.vue'
 import ModReadme from './ModReadme.vue'
-import ModArt from './ModArt.vue'
+import ModLoading from './ModLoading.vue'
+import ModExtensionTags from './ModExtensionTags.vue'
+import ModPackageHeader from './ModPackageHeader.vue'
+import ModPackageRow from './ModPackageRow.vue'
 import ModGithubSource from './ModGithubSource.vue'
-import { extensionParts, extensionPermissions } from './extensionInfo.js'
+import { extensionPartItems, extensionPermissionItems } from './extensionInfo.js'
 import { inspectGithub, discardGithub } from '../../api/mods.js'
 
 const props = defineProps({ locked: Boolean })
@@ -88,10 +106,6 @@ const reading = shallowRef(null), error = ref('')
 const tabs = [{ label: '介绍', value: 'readme' }, { label: '包信息', value: 'packages' }]
 const tab = ref('readme'), zooming = ref(false)
 let continuing = false
-const updated = computed(() => {
-  const date = new Date(item.value.updatedAt)
-  return Number.isFinite(date.getTime()) ? date.toLocaleDateString('zh-CN') : ''
-})
 const hasCode = computed(() => item.value.packages.some(p => p.type === 'code'))
 const packages = computed(() => {
   const listing = item.value
@@ -164,39 +178,42 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.detail { display: grid; gap: 18px; min-width: 0; font-size: var(--fs-md); line-height: 1.7; overflow-wrap: anywhere; }
-.overview { display: flex; align-items: center; gap: 16px; padding: var(--modal-lining-pad); border-bottom: 1px solid var(--border); }
-.views { margin-left: auto; flex: none; }
-.heading { min-width: 0; }
-.line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; color: var(--text-secondary); font-size: var(--fs-base); }
-.detail h3, .detail h4, .detail p, .packages, .detail dl, .detail dd { margin: 0; }
-.detail h3, .detail h4, .packages strong { color: var(--text-bright); }
-.detail h3 { font-size: var(--fs-xl); line-height: 1.45; }
-.source { margin-top: 4px; }
-.source a { color: var(--accent-hover); text-decoration: none; }
-.source a:hover, .source a:focus-visible { text-decoration: underline; }
+.overview { flex: none; }
+.overview > header { max-height: 32dvh; overflow-y: auto; }
+.toolbar { padding: 6px 14px; border-bottom: 1px solid var(--border); }
+.tab-name { font-size: var(--fs-md); font-weight: 600; }
+.pane {
+  flex: 1; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain;
+  padding: 20px 24px 28px; scrollbar-width: thin; scrollbar-color: rgba(var(--accent-rgb), .3) transparent;
+}
+.checking { min-height: 100%; }
+.info { display: flex; flex-direction: column; gap: 20px; color: var(--text-primary); font-size: var(--fs-md); line-height: 1.75; overflow-wrap: anywhere; }
+.info p, .info h4, .packages, .info dl, .info dd { margin: 0; }
+.info > * { flex: none; }
 .description { white-space: pre-wrap; }
-.section-title { border-top: 1px solid var(--border); padding-top: 12px; margin-bottom: 10px; }
-.section-title > :last-child, .state { margin-left: auto; }
-.detail h4, .packages strong { font-size: var(--fs-md); }
-.packages { list-style: none; padding: 0 16px; border-radius: var(--radius-md); background: var(--bg-sunken); font-size: var(--fs-base); }
-.packages li { padding: 13px 0; }
-.packages li + li { border-top: 1px solid var(--border); }
-.verified { display: grid; gap: 6px; margin-top: 6px; }
+.section-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.section-title h4 { color: var(--text-bright); font-size: var(--fs-lg); }
+.section-title span { color: var(--text-secondary); font-size: var(--fs-base); font-variant-numeric: tabular-nums; }
+.packages { display: grid; gap: 10px; padding: 0; list-style: none; }
+.verified { display: grid; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); }
+.info dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 18px; }
+.info .program-label { align-self: center; }
+.info .tag-label { padding-top: 5px; }
+.info dt, .notice { color: color-mix(in srgb, var(--text-secondary) 70%, var(--text-primary)); }
+.notice { font-size: var(--fs-base); line-height: 1.65; }
+.section-title + .notice { margin-bottom: 10px; }
+.info .caution {
+  display: flex; align-items: flex-start; gap: 8px; margin-top: auto; padding: 12px 14px; border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--warning) 10%, transparent); color: var(--text-primary);
+}
+.caution svg { flex: none; margin-top: 1px; color: color-mix(in srgb, var(--fun-orange) 68%, var(--text-primary)); }
+.warn { color: color-mix(in srgb, var(--danger) 70%, var(--text-bright)); }
 @media (prefers-reduced-motion: no-preference) {
-  .pane, .verified { animation: reveal .3s ease; }
+  .pane, .verified { animation: reveal var(--dur-interaction) var(--ease-standard); }
 }
 @keyframes reveal { from { opacity: 0; } to { opacity: 1; } }
-.detail dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 14px; }
-.detail dt, .notice { color: var(--text-secondary); }
-.detail .notice { font-size: var(--fs-base); line-height: 1.6; }
-.section-title + .notice { margin-bottom: 10px; }
-.detail .warn { color: color-mix(in srgb, var(--danger) 70%, var(--text-bright)); }
 @media (max-width: 600px) {
-  .detail { gap: 14px; font-size: var(--fs-base); }
-  .overview { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; padding: 14px; }
-  .views { grid-column: 1 / -1; margin-left: 0; justify-self: start; }
-  .detail h3 { font-size: var(--fs-lg); }
-  .packages { padding: 0 12px; }
+  .pane { padding: 14px; }
+  .toolbar { padding: 3px 6px; }
 }
 </style>

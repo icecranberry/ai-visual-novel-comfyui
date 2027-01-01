@@ -19,19 +19,16 @@
     </mod-empty-state>
     <div v-if="visible.length" class="results" :aria-busy="loading">
       <mod-card
-        v-for="item in visible" :key="item.repoId" :mod="item" :code="item.codeOnly" :fallback="item.kind"
-        interactive @inspect="details.show(item)"
+        v-for="item in visible" :key="item.repoId" :mod="item" interactive @inspect="details.show(item)"
       >
         <template #status>
-          <span v-if="item.packages.length === 1">v{{ item.packages[0].version }}</span>
-          <span v-if="item.nsfw" class="warn">NSFW</span>
           <span v-if="item.note" :class="{ warn: item.conflict }">{{ item.note }}</span>
         </template>
-        <a :href="'https://github.com/' + item.repo" target="_blank" rel="noopener noreferrer">
-          {{ item.repo }} ↗ <span v-if="item.stars">★ {{ item.stars }}</span>
-        </a>
-        <span v-if="item.description">{{ item.kind }}</span>
-        <linshe-button variant="link" size="sm" @click="details.show(item)">详情</linshe-button>
+        <template #source>
+          <a :href="'https://github.com/' + item.repo" target="_blank" rel="noopener noreferrer">
+            {{ item.repo }} ↗ <span v-if="item.stars">★ {{ item.stars }}</span>
+          </a>
+        </template>
         <linshe-button v-if="item.action" size="sm" :disabled="locked || loading" @click="emit('inspect', item)">{{ item.action }}</linshe-button>
       </mod-card>
     </div>
@@ -84,12 +81,10 @@ function status(item) {
     return { ...pack, previous: previous.version, conflict, changed }
   })
   const size = packages.length
-  const code = packages.filter(p => p.type === 'code').length
   const conflict = packages.filter(p => p.conflict).length
   const count = packages.filter(p => p.previous && !p.conflict).length
   const changed = packages.filter(p => p.changed).length
-  const kind = [size > code && (size - code) + ' 个内容包', code && code + ' 个代码扩展'].filter(Boolean).join(' · ')
-  const listing = { ...item, packages, kind, codeOnly: code === size }
+  const listing = { ...item, packages }
   if (packages.every(p => p.local)) return { ...listing, note: '本地开发', action: '' }
   const note = conflict ? '同 ID 来源冲突' : changed ? changed + ' 个有变化' : count === size ? '已安装' : count ? '已安装 ' + count + ' 个' : ''
   const action = conflict === size ? '查看冲突' : count === size ? '检查更新' : '预览安装'
@@ -124,8 +119,6 @@ defineExpose({ loading, error, refresh: () => load(page.value?.page ?? 1, true) 
 .status.is-standalone { min-height: var(--mods-empty-height); padding: var(--mods-inset); justify-content: center; text-align: center; }
 .import-hint { line-height: 1.6; }
 .results { display: grid; gap: var(--mods-gap); grid-template-columns: var(--mods-columns); padding: var(--mods-inset); }
-.workshop a { position: relative; color: var(--text-secondary); text-decoration: none; margin-right: auto; }
-.workshop a:hover { color: var(--accent-hover); text-decoration: underline; }
 .warn { color: color-mix(in srgb, var(--danger) 70%, var(--text-bright)); }
 .pages { justify-content: center; padding: 0 var(--mods-inset) var(--mods-inset); }
 </style>

@@ -1,13 +1,13 @@
 """
 Git 管理器 —— 本地检查在后台线程执行，网络和切换操作使用 QProcess。
 """
-import json
 import os
 import re
 import shutil
 from urllib.parse import urlsplit
 from PySide6.QtCore import QObject, Signal, QProcess, QTimer
 from .background import BackgroundTask
+from .github_proxy import github_proxy_routes, remember_github_proxy
 from .repository import Repository
 from .runtime_check import signatures
 
@@ -24,12 +24,12 @@ _PROXY_ENV_KEYS = ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY",
 
 
 def _is_proxy_connection_error(stderr_lines: list[str]) -> bool:
-    """自动代理的传输失败可以在本次操作中降级为直连。"""
-    joined = " ".join(stderr_lines).lower()
+    """只在传输失败时换线路，权限、证书和仓库错误直接报告。"""
+    joined = "".join(stderr_lines).lower()
     return any(message in joined for message in (
-        "failed to connect", "could not connect", "could not resolve proxy",
-        "connection timed out", "connection was reset", "connect tunnel failed",
-        "proxy connect aborted", "empty reply from server",
+        "failed to connect", "could not connect", "could not resolve proxy", "could not resolve host",
+        "connection timed out", "operation timed out", "connection was reset", "connection reset",
+        "connect tunnel failed", "proxy connect aborted", "empty reply from server",
     ))
 
 
@@ -39,19 +39,6 @@ def _is_github_remote(url: str | None) -> bool:
         return parsed.scheme in ("http", "https") and parsed.hostname in ("github.com", "www.github.com")
     except ValueError:
         return False
-
-
-def _read_github_proxy(project_path: str) -> tuple[str, str] | None:
-    for mode, filename in (("manual", "github-proxy.json"), ("auto", "github-proxy-auto.json")):
-        try:
-            path = os.path.join(project_path, "agent-core", "data", filename)
-            with open(path, encoding="utf-8") as file:
-                url = json.load(file).get("proxyUrl")
-            if isinstance(url, str) and (url or mode == "manual"):
-                return mode, url
-        except (OSError, ValueError, AttributeError):
-            continue
-    return None
 
 
 def _git_proxy_args(url: str) -> list[str]:
@@ -106,7 +93,9 @@ class GitManager(QObject):
         self._project_path = project_path
         self._repo_url = repo_url
         self._proc: QProcess | None = None
-        self._proxy_probe: QProcess | None = None
+        self._routes = None
+        self._proxy_mode = ""
+        self._proxy_url = None
         self._pending_op = ""
         self._stderr_lines = []
         self._timeout = QTimer(self)
@@ -115,13 +104,14 @@ class GitManager(QObject):
         self._expired = False
         self.snapshot = {}
         self.prepared = None
-        self._remote = ""
 
     def is_busy(self):
         return bool(self._pending_op)
 
     def _finish(self, ok, message):
         self._timeout.stop()
+        self._routes = None
+        self._proxy_mode, self._proxy_url = "", None
         operation, self._pending_op = self._pending_op, ""
         if operation:
             self.operation_done.emit(operation, ok, message)
@@ -157,23 +147,28 @@ class GitManager(QObject):
         if self.is_busy():
             return "正在查询版本，请稍后再试"
         self._pending_op = "fetch"
-        self._proxy_retried = self._auto_proxy_tried = self._ssl_backend_retried = False
+        self._ssl_backend_retried = False
 
         def check():
             repo = Repository(self._project_path)
             repo.check_root(write=True)
             if shutil.disk_usage(repo.root).free < 300 * 1024 * 1024:
                 raise RuntimeError("磁盘剩余空间不足 300 MB，请先清理空间。")
-            return repo.git, repo.run("remote", "get-url", "origin")
+            return repo, repo.run("remote", "get-url", "origin")
 
         def fetch(result):
-            self._git_exe, self._remote = result
+            repo, remote = result
+            self._git_exe = repo.git
             args = list(_FETCH_ARGS)
             # 旧整包可能残留构建机路径。仅本次使用发布地址，绝不改写 remote。
-            if os.path.isabs(self._remote) and self._repo_url:
-                self._remote = self._repo_url
-                args[2] = self._remote
-            self._run_git(args)
+            if os.path.isabs(remote) and self._repo_url:
+                remote = self._repo_url
+                args[2] = remote
+            if _is_github_remote(remote):
+                self._routes = github_proxy_routes(repo, remote)
+                self._next_route(args)
+            else:
+                self._run_git(args)
 
         self._query(check, fetch)
 
@@ -208,52 +203,27 @@ class GitManager(QObject):
         self._query(check, checkout)
 
     def _on_timeout(self):
-        if self._proxy_probe is not None:
-            self._proxy_probe.kill()
-        elif self._proc and self._pending_op == "fetch":
+        if self._proc and self._pending_op == "fetch":
             self._expired = True
             self._proc.kill()
 
-    def _proxy_probe_command(self) -> list[str] | None:
-        from .service_runner import find_bundled_node
-        node = find_bundled_node(self._project_path) or shutil.which("node")
-        script = os.path.join(self._project_path, "scripts", "github-proxy.mjs")
-        return [node, script] if node and os.path.isfile(script) else None
+    def _next_route(self, args):
+        def ready(route):
+            self._proxy_mode, self._proxy_url = route
+            if self._proxy_mode == "auto":
+                label = f"本机代理（端口 {urlsplit(self._proxy_url).port}）"
+            elif self._proxy_mode == "native":
+                label = "已有的 Git 或环境变量代理"
+            elif self._proxy_mode == "manual":
+                label = "工坊指定的代理" if self._proxy_url else "工坊指定的直连"
+            else:
+                label = "直连"
+            self.output.emit(f"[proxy] 本次使用{label}连接 GitHub")
+            self._run_git(args, ssl_backend="openssl" if self._ssl_backend_retried else "")
 
-    def _start_proxy_probe(self, args: list[str], ssl_backend: str) -> bool:
-        command = self._proxy_probe_command()
-        if not command:
-            return False
-        probe = QProcess(self)
-        self._proxy_probe = probe
-
-        def resume():
-            if self._proxy_probe is not probe:
-                return
-            self._proxy_probe = None
-            probe.deleteLater()
-            self._run_git(args, ssl_backend=ssl_backend)
-
-        probe.finished.connect(lambda *_: resume())
-        probe.errorOccurred.connect(lambda error: resume() if error == QProcess.FailedToStart else None)
-        self.output.emit("[proxy] 正在探测本机 GitHub 代理...")
-        self._timeout.start(8000)
-        probe.start(command[0], command[1:])
-        return True
+        self._query(lambda: next(self._routes), ready)
 
     def _run_git(self, args: list[str], ssl_backend: str = ""):
-        proxy_url = None
-        self._using_auto_proxy = False
-        if args[0] == "fetch" and _is_github_remote(self._remote):
-            saved = _read_github_proxy(self._project_path)
-            if saved is None and not self._auto_proxy_tried:
-                self._auto_proxy_tried = True
-                if self._start_proxy_probe(args, ssl_backend):
-                    return
-            mode, proxy_url = saved or ("direct", "")
-            if self._proxy_retried:
-                proxy_url = ""
-            self._using_auto_proxy = mode == "auto" and bool(proxy_url)
         if self._proc is not None:
             self._proc.deleteLater()
 
@@ -282,10 +252,14 @@ class GitManager(QObject):
         # 禁止 git 弹出交互式认证窗口（否则 QProcess 无法处理会导致挂死）
         env.insert("GIT_TERMINAL_PROMPT", "0")
 
-        if proxy_url is not None:
+        if self._proxy_mode == "native":
+            for proxy_key in _PROXY_ENV_KEYS:
+                if proxy_key in os.environ:
+                    env.insert(proxy_key, os.environ[proxy_key])
+        elif self._proxy_url is not None:
             for proxy_key in _PROXY_ENV_KEYS:
                 env.remove(proxy_key)
-            args = _git_proxy_args(proxy_url) + args
+            args = _git_proxy_args(self._proxy_url) + args
 
         self._proc.setProcessEnvironment(env)
 
@@ -309,7 +283,8 @@ class GitManager(QObject):
         data = self._proc.readAllStandardError()
         text = _decode_output(data.data())
         if text.strip():
-            self._stderr_lines.append(text.strip())
+            # QProcess 按字节块回调，保留块边界的空格，避免漏判拆开的连接错误。
+            self._stderr_lines.append(text)
             self.output.emit(text.strip())
 
     def _on_finished(self, exit_code, exit_status):
@@ -328,39 +303,40 @@ class GitManager(QObject):
             self._run_git(self._current_git_args, ssl_backend="openssl")
             return
 
-        if (not ok and exit_status == QProcess.NormalExit and self._using_auto_proxy
+        if (not ok and exit_status == QProcess.NormalExit and self._proxy_mode in ("auto", "native")
                 and _is_proxy_connection_error(self._stderr_lines)):
-            self._proxy_retried = True
-            self.output.emit("[proxy] 自动代理不可用，本次改用直连...")
-            self._run_git(self._current_git_args, ssl_backend="openssl" if self._ssl_backend_retried else "")
+            self.output.emit("[proxy] 当前线路连接失败，正在查找其他可用的 GitHub 代理…")
+            self._next_route(self._current_git_args)
             return
 
         if ok:
+            if self._proxy_mode == "auto":
+                remember_github_proxy(self._project_path, self._proxy_url)
             self._read_snapshot()
             return
         else:
             stderr_tail = ""
             if self._stderr_lines:
-                joined = "; ".join(self._stderr_lines[-3:])
+                joined = "".join(self._stderr_lines[-3:]).strip()
                 stderr_tail = f" | stderr: {joined}"
 
             # 区分失败场景给出小白也能看懂的提示
             hint = ""
             stderr_lower = stderr_tail.lower()
-            if "empty reply from server" in stderr_lower:
-                hint = " — 无法连接 GitHub（可能被网络拦截），请尝试开启 VPN"
+            if self._proxy_mode and _is_proxy_connection_error(self._stderr_lines):
+                if self._proxy_mode == "manual":
+                    reason = "指定代理无法连接 GitHub" if self._proxy_url else "已指定直连，无法连接 GitHub"
+                else:
+                    reason = "未找到可用代理，直连 GitHub 也失败了"
+                # Git 原始错误已逐块输出，最后一行只给出结论和可操作的恢复方式。
+                self._finish(False, f"[ERROR] {reason}。请确认代理规则覆盖 github.com，"
+                             "再到「游戏中心 → 连接设置」点击「自动探测代理」，"
+                             "或填写代理软件的 HTTP 代理地址并保存。")
+                return
             elif "could not resolve host" in stderr_lower:
-                hint = " — 域名解析失败，请检查网络是否正常，或开启 VPN"
-            elif "connection timed out" in stderr_lower:
-                if self._proxy_retried:
-                    hint = " — 直连超时，请关闭代理后重试"
-                else:
-                    hint = " — 连接超时，请检查网络或开启 VPN"
+                hint = " — 域名解析失败，请检查网络设置"
             elif "rpc failed" in stderr_lower or "connection was reset" in stderr_lower:
-                if self._proxy_retried:
-                    hint = " — 直连被断开（可能网络不稳定），请开启 VPN 后重试"
-                else:
-                    hint = " — 连接被断开（可能是网络干扰），请开启 VPN"
+                hint = " — 连接被断开，请检查网络后重试"
             # 证书/TLS 拦截类错误必须排在通用 "unable to access" 之前：
             # 所有 HTTPS 错误都含该字符串，放后面会导致专属提示永远匹配不到
             elif ("revocation check" in stderr_lower or "no_revocation_check" in stderr_lower
@@ -376,10 +352,7 @@ class GitManager(QObject):
                         "常见于杀毒软件的 HTTPS 扫描），"
                         "请关闭相关扫描功能，或改用手机热点重试")
             elif "unable to access" in stderr_lower:
-                if self._proxy_retried:
-                    hint = " — 直连不上 GitHub，请检查网络或开启 VPN"
-                else:
-                    hint = " — 无法连接 GitHub，请检查网络或开启 VPN"
+                hint = " — 无法访问远程仓库，请检查连接设置和访问权限"
             elif "gnutls_handshake" in stderr_lower:
                 hint = " — 连接方式不兼容，请将 Git 更新到最新版本"
             elif "the remote end hung up" in stderr_lower or "early eof" in stderr_lower or "transfer closed" in stderr_lower:
@@ -395,7 +368,7 @@ class GitManager(QObject):
             crash_hint = ""
             if exit_status != QProcess.NormalExit:
                 crash_hint = "（程序意外崩溃）"
-            msg = f"操作失败{crash_hint}: {stderr_tail}{hint}"
+            msg = f"操作失败{crash_hint}{stderr_tail}{hint}"
         self._finish(False, msg)
 
 

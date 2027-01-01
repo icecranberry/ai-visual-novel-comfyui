@@ -4,7 +4,7 @@
       <ol>
         <li v-if="project">核对 {{ project.name }} v{{ project.version }} 的内容和依赖。</li>
         <li v-else>准备好要公开的 Mod，检查内容、版本和依赖。</li>
-        <li>发布到 GitHub 公开仓库，添加 <code>linshe-mod</code> 主题。</li>
+        <li>核对整个仓库的 NSFW 标记，发布到 GitHub 公开仓库并添加 <code>linshe-mod</code> 主题。</li>
         <li>在「导入 Mod」用仓库链接预览，再刷新「市场」。</li>
       </ol>
       <section>
@@ -36,7 +36,7 @@ const props = defineProps({ project: Object })
 const promptText = ref(null)
 const copying = ref(false), feedback = ref('')
 
-// 供外部编程助手使用。建议 medium，需核对多份文件、仓库状态与发布范围。
+// 供外部编程助手使用。建议 medium，需综合核对多包内容、NSFW 标记和发布范围。
 const prompt = computed(() => {
   const row = props.project
   const repo = row?.published?.repo
@@ -44,11 +44,13 @@ const prompt = computed(() => {
   const destination = repo ? '上次发布到 ' + repo + '，请先核对仓库 ID ' + row.published.repoId + ' 和线上版本。' : '若路径或目标 GitHub 公开仓库不明确，先问我。'
   return `请按 docs/mod-development.md 的「发布到 GitHub」章节，帮我把当前 Mod 发布到邻舍.EXE 市场。${target}${destination}
 
-检查版本、依赖和分发许可，排除密钥、私人数据和备份。用项目的 agent-core/scripts/mod.mjs 生成并校验发布文件。更新时递增版本，沿用原仓库、包 ID 和发布格式，保留同仓库的其他包。
+检查版本、依赖和分发许可，排除密钥、私人数据和备份。更新时递增版本，沿用原仓库、包 ID 和发布格式，保留同仓库的其他包。
 
-先预览发布计划，列出账号、仓库、分支、文件和版本。等我确认后再提交到默认分支根目录，添加 linshe-mod 主题。
+发布前按「NSFW 内容标记规范」主动检查整个仓库，包括可选包、默认关闭的功能、世界书、提示词、脚本、图片、音视频、README 和压缩包内的文件。任一项含 NSFW 内容就标记整个仓库。核对现有清单和 GitHub Topics，说明判断依据，指出漏标和无法检查的文件。有疑问或准备移除已有标记时，先向我确认。
 
-用 node agent-core/scripts/mod.mjs github inspect ${repo || 'owner/repo'}${row ? ' --link' : ''} 核对实际发布仓库${row ? '并关联本地项目' : '，将 owner/repo 换成实际仓库名'}。返回仓库链接、验证结果和未完成项。`
+用项目的 agent-core/scripts/mod.mjs 生成并校验发布文件。需要标记时，双文件包在 github prepare 命令末尾加 --nsfw，直接发布单包则添加 nsfw 仓库主题。先预览发布计划，列出账号、仓库、分支、文件、版本、主题和 NSFW 检查结论。等我确认后再提交到默认分支根目录，添加 linshe-mod 主题。
+
+用 node agent-core/scripts/mod.mjs github inspect ${repo || 'owner/repo'}${row ? ' --link' : ''} 核对实际发布仓库${row ? '并关联本地项目' : '，将 owner/repo 换成实际仓库名'}。确认 listing.nsfw 与预期一致，返回仓库链接、验证结果和未完成项。`
 })
 
 async function copyPrompt() {

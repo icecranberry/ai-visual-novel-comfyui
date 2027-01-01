@@ -216,7 +216,7 @@
               </div>
             </div>
             <!-- ── 4. 居民) ── -->
-            <div v-else-if="localStep === 'npcs'" key="npcs" class="wiz-split is-npcs">
+            <div v-else-if="localStep === 'npcs'" key="npcs" class="wiz-split">
             <TownPromptPanel
     :model-value="stepParams[localStep]"
     :step="localStep"
@@ -266,7 +266,7 @@
                       :show-name="false"
                       @edit="openNpcManager(n, 'portrait')"
                     />
-                    <span v-if="n.genBusy" class="wiz-asset-state" aria-label="正在生成素材">
+                    <span v-if="generatingNpc === n" class="wiz-asset-state" aria-label="正在生成素材">
                       <span class="wiz-asset-state-icon">⏳</span>
                     </span>
                   </div>
@@ -314,16 +314,16 @@
                   <div class="wiz-npc-footer">
                     <linshe-button
                       variant="secondary" size="sm"
-                      :loading="n.genBusy"
-                      :disabled="n.personaBusy"
-                      @click.stop="genNpcAssets(n)"
+                      :loading="generatingNpc === n"
+                      :disabled="n.personaBusy || npcImagesBusy"
+                      @click.stop="generateNpcImages(n)"
                     >
-重新生成所有图片
+{{ npcImagesReady(n) ? '重新生成所有图片' : '补齐居民图片' }}
 </linshe-button>
                     <linshe-button
                       variant="primary" size="sm"
                       :loading="n.personaBusy"
-                      :disabled="n.genBusy"
+                      :disabled="npcImagesBusy"
                       @click.stop="regenNpcPersonaCard(n)"
                     >
 重新生成人格卡
@@ -339,17 +339,17 @@
                 <linshe-button
                   variant="primary"
                   :loading="assetsBusy"
-                  :disabled="!allPersonaReady"
-                  @click="genAllNpcAssets"
+                  :disabled="!allPersonaReady || npcImagesBusy"
+                  @click="generateNpcImages()"
                 >
-{{ allPersonaReady ? '2、一键生成全员素材（立绘 + 正/背小人）' : `2、一键生成全员素材（待人格卡 ${personaReadyCount}/${bpForm.npcs.length}）` }}
+{{ !allPersonaReady ? `2、一键生成全员素材（待人格卡 ${personaReadyCount}/${bpForm.npcs.length}）` : allNpcReady ? '2、重新生成全员素材' : '2、补齐全员素材（立绘 + 正/背小人）' }}
 </linshe-button>
                 <linshe-button
                   variant="primary"
-                  :disabled="!allNpcReady"
+                  :disabled="!canConfirmResidents || npcImagesBusy"
                   @click="localStep = 'player'"
                 >
-{{ allNpcReady ? '3️⃣ 确认居民，确认「我」的形象 →' : `素材齐了才能继续（${npcReadyCount}/${bpForm.npcs.length}）` }}
+{{ canConfirmResidents ? '3️⃣ 确认居民，确认「我」的形象 →' : `立绘齐了才能继续（${npcPortraitCount}/${bpForm.npcs.length}）` }}
 </linshe-button>
               </div>
               </div>
@@ -373,7 +373,7 @@
             </div>
 
             <!-- ── 6. 「我」的确认 + 开镇 ── -->
-            <div v-else-if="localStep === 'player'" key="player" class="wiz-split is-player">
+            <div v-else-if="localStep === 'player'" key="player" class="wiz-split">
             <TownPromptPanel
     :model-value="stepParams[localStep]"
     :step="localStep"
@@ -524,6 +524,8 @@ const npcSlider = ref(8)
 const rosterBusy = ref(false)
 const commitBusy = ref(false)
 const assetsBusy = ref(false)
+const generatingNpc = ref(null)
+const npcImagesBusy = computed(() => assetsBusy.value || !!generatingNpc.value)
 const playerBusy = ref(false)
 const playerKit = reactive({ portrait: null, portraitId: null, down: null, downId: null, up: null, upId: null, portraitAsset: null, spriteAssets: {} })
 // 自动推进：从当前步一路推进到开镇完成，可随时暂停 / 继续
@@ -567,8 +569,14 @@ const STEP_LIST = [
 ]
 
 const initState = computed(() => town.initState)
-const allNpcReady = computed(() => bpForm.npcs.length > 0 && bpForm.npcs.every(n => npcAssetOf(n, 'portrait')))
-const npcReadyCount = computed(() => bpForm.npcs.filter(n => npcAssetOf(n, 'portrait')).length)
+function npcImagesReady(n) {
+  return ['down', 'up', 'portrait'].every(what => npcAssetOf(n, what))
+}
+const npcReadyCount = computed(() => bpForm.npcs.filter(npcImagesReady).length)
+const allNpcReady = computed(() => bpForm.npcs.length > 0 && npcReadyCount.value === bpForm.npcs.length)
+// 手动确认仍只要求立绘，自动推进会补齐正背面。
+const npcPortraitCount = computed(() => bpForm.npcs.filter(n => npcAssetOf(n, 'portrait')).length)
+const canConfirmResidents = computed(() => bpForm.npcs.length > 0 && npcPortraitCount.value === bpForm.npcs.length)
 
 /**
  * 已建档的居民行（按 displayName 对齐，口径同后端 commitWizardNpcs）。
@@ -1222,6 +1230,7 @@ async function commitNpcs() {
     await town.fetchInitState()
   } catch (err) {
     console.warn('[wizard] commit npcs failed:', err?.message)
+    stopAuto(err?.message || '居民建档失败')
   } finally {
     commitBusy.value = false
   }
@@ -1247,44 +1256,44 @@ async function regenNpcPersonaCard(n) {
   }
 }
 
-async function genNpcAssets(n) {
-  n.genBusy = true
+async function generateNpcImages(target = null) {
+  if (npcImagesBusy.value || document.hidden) return
+  const token = autoToken
+  const stopped = () => token !== autoToken || document.hidden || unmounted || !modalVisible.value
+  const force = target ? npcImagesReady(target) : !autoRun.value && allNpcReady.value
+  assetsBusy.value = !target
+  generatingNpc.value = target
+  autoNotice.value = ''
   try {
     await saveBlueprint()
-    await api.commitTownWizardNpcs()
-    const npcId = (initState.value?.npcIds || [])[bpForm.npcs.indexOf(n)]
-    if (!npcId) throw new Error('人格卡未建档')
-    // 一次请求出齐正面 / 背面 / 立绘三条提示词（后端一次 LLM 返回 JSON），再由后端分别出图
-    await api.generateTownNpcAssetSet(npcId, { ...generationParams('npcs'), styleTags: bpForm.styleTags || '', force: true })
-    await town.fetchInitState()
-    await refreshAssets()
-  } catch (err) {
-    console.warn('[wizard] npc assets failed:', err?.message)
-  } finally {
-    n.genBusy = false
-  }
-}
-
-async function genAllNpcAssets() {
-  assetsBusy.value = true
-  try {
-    await saveBlueprint()
-    await api.commitTownWizardNpcs()
-    const ids = initState.value?.npcIds || []
-    for (let i = 0; i < ids.length; i++) {
-      const n = bpForm.npcs[i]
-      if (n) n.genBusy = true
+    if (stopped()) return
+    const { wizardNpcs } = await api.commitTownWizardNpcs()
+    let firstFailure = ''
+    for (const n of target ? [target] : bpForm.npcs) {
+      if (stopped()) break
+      const npc = wizardNpcs?.find(row => row.displayName === n.displayName)
+      if (!npc) throw new Error(`「${n.displayName}」的人格卡未建档`)
+      generatingNpc.value = n
       try {
-        // 同样是「一次出齐全套」：每位居民只发一个请求、后端只调一次 LLM
-        await api.generateTownNpcAssetSet(ids[i], { ...generationParams('npcs'), styleTags: bpForm.styleTags || '', force: true })
+        const result = await api.generateTownNpcAssetSet(npc.id, {
+          ...generationParams('npcs'), styleTags: bpForm.styleTags || '', force, refreshAppearance: true,
+        })
+        if (!result.spriteReady) throw new Error('小人生成失败，请重试补齐图片。')
       } catch (err) {
-        console.warn('[wizard] npc assets failed:', err?.message)
+        if (target || err?.status === 403 || err?.code === 'TOWN_ASSET_STALE') throw err
+        firstFailure ||= `「${n.displayName}」${err?.message || '图片生成失败'}`
       }
-      if (n) n.genBusy = false
       await town.fetchInitState()
       await refreshAssets()
     }
+    if (firstFailure && !stopped()) stopAuto(firstFailure)
+  } catch (err) {
+    console.warn('[wizard] npc assets failed:', err?.message)
+    if (!stopped()) stopAuto(err?.message || '居民图片生成失败')
+    await town.fetchInitState().catch(() => {})
+    await refreshAssets()
   } finally {
+    generatingNpc.value = null
     assetsBusy.value = false
   }
 }
@@ -1491,7 +1500,7 @@ function toggleAuto() {
 
 /** 有前排动作在跑时先让路，避免并发堆叠 */
 function autoBusy() {
-  return busy.value || promptBusy.value || commitBusy.value || assetsBusy.value
+  return busy.value || promptBusy.value || commitBusy.value || npcImagesBusy.value
     || playerBusy.value || layoutBusy.value || rosterBusy.value || stepGenerating.value
 }
 
@@ -1506,7 +1515,7 @@ function autoState() {
     stepTotal: stepTotal.value,
     npcCount: bpForm.npcs.length,
     personaReady: personaReadyCount.value,
-    portraitReady: npcReadyCount.value,
+    npcImagesReady: npcReadyCount.value,
     playerReady: playerKitReady.value,
     error: stepError.value
       || (!addingTown.value && initState.value?.status === 'failed' ? (initState.value?.error || '生成失败') : ''),
@@ -1557,7 +1566,7 @@ async function runAutoAction(decision) {
       await commitNpcs()
       return true
     case AUTO_ACTION.GEN_NPC_ASSETS:
-      await genAllNpcAssets()
+      await generateNpcImages()
       return true
     case AUTO_ACTION.GEN_PLAYER:
       await refreshPlayerKit()
@@ -1683,7 +1692,9 @@ watch(() => initState.value?.status, (s) => {
 })
 
 function pauseHiddenWizard() {
-  if (document.hidden && autoRun.value) stopAuto('已暂停。回到前台后可继续自动推进。')
+  if (!document.hidden) return
+  if (npcImagesBusy.value) stopAuto('居民生图已暂停。已生成的图片会保留，回到小镇后可继续补齐。')
+  else if (autoRun.value) stopAuto('已暂停。回到前台后可继续自动推进。')
 }
 onMounted(async () => {
   document.addEventListener('visibilitychange', pauseHiddenWizard)
@@ -1817,7 +1828,7 @@ onBeforeUnmount(() => {
   border-radius: 10px;
   background: rgba(124, 176, 116, 0.12);
   border: 1px solid rgba(124, 176, 116, 0.28);
-  color: #5c7d55;
+  color: color-mix(in srgb, var(--text-primary) 65%, var(--success));
   font-size: 12px;
   line-height: 1.5;
   text-align: center;
@@ -1865,7 +1876,7 @@ onBeforeUnmount(() => {
   gap: 5px;
   font-size: 11px;
   color: var(--text-secondary);
-  background: rgba(240, 236, 232, 0.9);
+  background: color-mix(in srgb, var(--bg-primary) 90%, transparent);
   border-radius: 999px;
   padding: 3px 10px;
   cursor: default;
@@ -1896,6 +1907,7 @@ onBeforeUnmount(() => {
 .wiz-step.is-done .wiz-step-dot { background: rgba(124, 176, 116, 0.5); color: #fff; }
 
 .wiz-body {
+  container: town-wizard / inline-size;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -1907,15 +1919,20 @@ onBeforeUnmount(() => {
 .wiz-desc { font-size: 13px; color: var(--text-secondary); line-height: 1.7; margin: 0 0 12px; }
 
 .wiz-split {
-  display: flex;
-  flex-wrap: wrap; /* 窗口不够宽时把提示词面板与内容区上下堆叠，避免横向滚动条 */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
-  align-items: flex-start;
+  align-items: start;
+}
+
+/* 按正文扣除内衬和滚动条后的宽度分栏，只有独占一列时才吸顶。 */
+.wiz-split :deep(.prompt-panel) { width: 100%; }
+@container town-wizard (width > 640px) {
+  .wiz-split { grid-template-columns: 232px minmax(0, 1fr); }
+  .wiz-split :deep(.prompt-panel) { position: sticky; top: 0; }
 }
 
 .wiz-right {
-  /* flex-basis 给足：一行放不下提示词面板（232px）时就换行占满整行 */
-  flex: 1 1 300px;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -1980,7 +1997,7 @@ onBeforeUnmount(() => {
   color: var(--accent-hover);
   white-space: nowrap;
 }
-.wiz-style-tag.is-now { background: rgba(124, 176, 116, 0.16); color: #5c8a52; }
+.wiz-style-tag.is-now { background: rgba(124, 176, 116, 0.16); color: color-mix(in srgb, var(--text-primary) 65%, var(--success)); }
 .wiz-style-hint { margin: 0; font-size: 11px; line-height: 1.5; color: var(--text-secondary); }
 
 .wiz-list-purpose { flex: 1 0 100%; order: 1; }
@@ -2018,7 +2035,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 10px;
-  background: #fbf8f3;
+  background: var(--side-panel-surface);
   border-radius: 12px;
   padding: 8px 10px;
   animation: wiz-pop-in 0.35s cubic-bezier(0.34, 1.4, 0.64, 1) backwards;
@@ -2121,7 +2138,7 @@ onBeforeUnmount(() => {
   margin: 10px 0;
 }
 
-.wiz-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 12px; }
+.wiz-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-top: 12px; }
 .wiz-actions.is-column { flex-direction: column; align-items: stretch; }
 .wiz-go { align-self: flex-end; margin-top: 8px; }
 
@@ -2181,8 +2198,7 @@ onBeforeUnmount(() => {
 .wiz-npc-form { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .wiz-npc-form .wiz-label { color: var(--town-paper-muted); }
 
-@media (max-width: 640px) {
-  .wiz-split :deep(.prompt-panel) { position: static; width: 100%; flex-basis: 100%; }
+@container town-wizard (max-width: 640px) {
   .wiz-npc-form { flex-basis: 100%; }
   .wiz-npc-portrait { width: 100%; min-width: 0; height: 200px; }
 }
@@ -2344,9 +2360,10 @@ onBeforeUnmount(() => {
 .wiz-confirm-body { display: flex; flex-direction: column; gap: 10px; }
 .wiz-step-tag { font-size: 12px; font-weight: 700; color: var(--text-bright); }
 .wiz-confirm-actions { display: flex; gap: 10px; }
-:global(.linshe-modal.town-init-modal) { width: min(620px, 96vw); }
-:global(.linshe-modal.town-init-modal:has(.wiz-split.is-npcs)),
-:global(.linshe-modal.town-init-modal:has(.wiz-split.is-player)) { width: min(1020px, 96vw); }
+@media (min-width: 768px) {
+  :global(.linshe-modal.town-init-modal) { width: min(620px, 96vw); }
+  :global(.linshe-modal.town-init-modal:has(.wiz-split)) { width: min(1020px, 96vw); }
+}
 
 .wizard-restart-description { font-size: var(--fs-base); line-height: 1.7; color: var(--text-primary); margin: 0; }
 </style>

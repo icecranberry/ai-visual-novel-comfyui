@@ -101,34 +101,40 @@
             </mod-empty-state>
             <div v-else class="mod-grid">
               <mod-card
-                v-for="mod in matched" :key="mod.type + ':' + mod.id" :mod="mod" :code="mod.type === 'code'"
+                v-for="mod in matched" :key="mod.type + ':' + mod.id" :mod="mod"
                 interactive :disabled="busy" :fallback="summaryOf(mod)" @inspect="details(mod)"
               >
                 <template #status>
-                  <span v-if="mod.local" class="local" :title="'mods/local/' + mod.local.source">本地开发</span>
-                  <span v-else-if="mod.origin || state.origins?.[mod.type + ':' + mod.id]">GitHub</span>
-                  <span v-if="mod.published" :title="mod.published.repo">{{ mod.published.sha256 === mod.sha256 ? '已发布' : '未发布改动' }}</span>
                   <span v-if="mod.type === 'code' && !mod.approved && !mod.localOnly" class="paused">待授权</span>
-                  <span v-else-if="state.safeMode || !mod.enabled">已停用</span>
-                  <span v-else-if="mod.blocked" class="paused">已暂停</span>
-                  <span v-else-if="mod.type === 'code' && (codeErrors[mod.id] || mod.errors)" class="paused">运行异常</span>
-                  <span v-else-if="mod.type === 'content' && hasConflict(mod, unresolved)" class="paused">有冲突</span>
+                  <template v-else-if="mod.enabled">
+                    <span v-if="state.safeMode">已停用</span>
+                    <span v-else-if="mod.blocked" class="paused">已暂停</span>
+                    <span v-else-if="mod.type === 'code' && (codeErrors[mod.id] || mod.errors)" class="paused">运行异常</span>
+                    <span v-else-if="mod.type === 'content' && hasConflict(mod, unresolved)" class="paused">有冲突</span>
+                  </template>
                 </template>
-                <template #toggle>
+                <template #source>
+                  <span v-if="mod.local" class="local" :title="'mods/local/' + mod.local.source">本地开发</span>
+                  <mod-github-source v-else-if="mod.origin" :source="mod.origin">{{ mod.origin.repo }}</mod-github-source>
+                  <span v-else-if="mod.author">{{ mod.author }}</span>
+                  <span v-if="mod.published" :title="mod.published.repo">{{ mod.published.sha256 === mod.sha256 ? '已发布' : '未发布改动' }}</span>
+                </template>
+                <linshe-button v-if="mod.candidate" variant="link" size="sm" :disabled="locked" @click="transfer?.acceptLocal(mod.candidate.local)">使用本地版</linshe-button>
+                <div class="mod-actions">
+                  <linshe-button
+                    size="sm" :aria-label="'导出 ' + mod.name + ' ZIP'" :title="'导出 ' + mod.id + '.zip · v' + mod.version"
+                    :disabled="locked" @click="transfer?.share(mod)"
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg>
+                    导出
+                  </linshe-button>
                   <linshe-switch
                     v-if="mod.type === 'content' || mod.approved || mod.localOnly"
                     :key="switches" :model-value="mod.enabled" :aria-label="'启用' + mod.name"
+                    v-bind="mod.enabled && (state.safeMode || mod.blocked) ? {} : switchLabels"
                     :disabled="locked" @change="toggleMod(mod, $event)"
                   />
-                  <linshe-button v-if="mod.candidate" variant="link" size="sm" :disabled="locked" @click="transfer?.acceptLocal(mod.candidate.local)">使用本地版</linshe-button>
-                  <linshe-button
-                    variant="link" size="sm" :aria-label="'导出 ' + mod.name + ' ZIP'" :title="'导出 ' + mod.id + '.zip · v' + mod.version"
-                    :disabled="locked" @click="transfer?.share(mod)"
-                  >
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
-                    导出
-                  </linshe-button>
-                </template>
+                </div>
               </mod-card>
             </div>
           </section>
@@ -296,7 +302,6 @@
         </div>
         <div v-else class="ops">
           <linshe-button :disabled="busy" @click="open = false">取消</linshe-button>
-          <linshe-button v-if="isInstall && !pending.replace && pending.enabled !== false" :disabled="!preview || busy" @click="commit({ ...pending, enabled: false })">仅安装</linshe-button>
           <linshe-button :variant="pending?.action === 'remove' ? 'danger' : 'primary'" :loading="busy" :disabled="!preview || busy" @click="commit(pending)">{{ actionLabel }}</linshe-button>
         </div>
       </template>
@@ -361,11 +366,12 @@ const toast = inject('toast')
 const state = shallowRef(null), pending = shallowRef(null), preview = shallowRef(null)
 const busy = ref(false), error = ref(''), tab = ref(route.query.tab === 'workshop' ? 'workshop' : 'list'), switches = ref(0)
 const open = ref(false), toolsOpen = ref(false), scope = ref('all')
+const switchLabels = { onText: '已启用', offText: '已停用' }
 const muted = ref([])
 const locked = computed(() => busy.value || !state.value || state.value.safeMode || !!state.value.startupError)
 const development = shallowRef({ entries: [], issues: [] })
 const installedRows = computed(() => [
-  ...(state.value?.mods ?? []).map(mod => ({ ...mod, type: 'content' })),
+  ...(state.value?.mods ?? []).map(mod => ({ ...mod, type: 'content', origin: mod.origin ?? state.value.origins?.['content:' + mod.id] })),
   ...codeState.value.entries.map(mod => ({ ...mod, type: 'code' })),
 ])
 const rows = computed(() => {
@@ -491,13 +497,10 @@ const currentOrigin = computed(() => state.value?.origins?.['content:' + current
 const labels = { 'chat.prompts': '对话提示', 'lorebook.entries': '世界书',
   'studio.backgrounds': '照相馆背景', 'clothing.entries': '服装', 'clothing.categories': '服装分类' }
 function summaryOf(mod) {
-  if (mod.type === 'code') {
-    const platform = mod.server ? (mod.client ? '前后端' : '后端') : '前端'
-    return [mod.author, platform + '代码扩展', 'v' + mod.version].filter(Boolean).join(' · ')
-  }
+  if (mod.type === 'code') return extensionParts(mod)
   const parts = Object.entries(mod.counts ?? {}).map(([key, count]) => (labels[key] ?? key) + ' × ' + count)
   if (mod.patches) parts.push('字段修改 × ' + mod.patches)
-  return parts.join(' · ') || '内容包 · v' + mod.version
+  return parts.join(' · ')
 }
 function describeItem(key, item) {
   if (key === 'chat.prompts') {
@@ -548,7 +551,7 @@ const dialogTitle = computed(() => ({
   remove: '卸载 Mod', reset: '重置清单', disableAll: '停用所有内容包',
 })[pending.value?.action] ?? '')
 const isInstall = computed(() => ['install', 'installMany'].includes(pending.value?.action))
-const actionLabel = computed(() => isInstall.value && pending.value.enabled === false ? '仅安装' : ({
+const actionLabel = computed(() => isInstall.value && pending.value.enabled === false ? '安装并保持停用' : ({
   installMany: pending.value?.replace ? '确认导入并替换' : '一起安装并启用',
   install: pending.value?.replace ? '确认替换' : '安装并启用', undo: '确认恢复', remove: '确认卸载',
   disableAll: '停用所有内容包', reset: '确认重置',
@@ -716,7 +719,7 @@ watch([open, toolsOpen], ([a, b]) => {
   if (!a && !b && !busy.value && revisionSeen > state.value?.revision) load()
 })
 const stop = onEvent('mods_changed', data => {
-  if (state.value?.revision >= data.revision) return
+  if (!data.originsChanged && state.value?.revision >= data.revision) return
   revisionSeen = Math.max(revisionSeen, data.revision)
   if (!busy.value && !open.value && !toolsOpen.value) load()
 })
@@ -770,6 +773,7 @@ onMounted(load)
 .list-issues { margin: var(--mods-inset) var(--mods-inset) 0; font-size: var(--fs-base); line-height: 1.7; }
 .list-issues summary { cursor: pointer; }
 .mod-grid { display: grid; grid-template-columns: var(--mods-columns); gap: var(--mods-gap); padding: var(--mods-inset); }
+.mod-actions { display: flex; align-items: center; gap: 12px; }
 .intro, .mod-body p { font-size: var(--fs-md); line-height: 1.65; margin: 0; }
 .intro { margin: 18px 0 14px; }
 .mod-body h3 { color: var(--text-bright); font-size: var(--fs-lg); margin: 0; overflow-wrap: anywhere; }

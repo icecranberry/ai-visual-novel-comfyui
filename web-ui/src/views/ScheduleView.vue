@@ -347,6 +347,7 @@ import GenerationScanLayer from '../components/GenerationScanLayer.vue'
 import { ref, computed, onMounted, onUnmounted, inject, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useScheduleStore } from '../stores/schedule.js'
+import { useImageEditTasksStore } from '../stores/imageEditTasks.js'
 import { useDiaryStore } from '../stores/diary.js'
 import { useChatStore } from '../stores/chat.js'
 import { useSettingsStore } from '../stores/settings.js'
@@ -367,6 +368,7 @@ import LinsheSlider from '../components/ui/LinsheSlider.vue'
 import LinsheSwitch from '../components/ui/LinsheSwitch.vue'
 
 const store = useScheduleStore()
+const backgroundTasks = useImageEditTasksStore()
 const diaryStore = useDiaryStore()
 const settingsStore = useSettingsStore()
 const router = useRouter()
@@ -650,29 +652,7 @@ onMounted(async () => {
   document.addEventListener('visibilitychange', refreshOverviewWhenVisible)
   window.addEventListener('focus', refreshOverviewWhenVisible)
 
-  // 页面刷新恢复：查询后端是否有正在进行的重置任务
-  try {
-    const status = await api.getResetStatus()
-    if (disposed) return
-    if (status.active || ['failed', 'running'].includes(status.status)) {
-      store.startResetTask(status.total)
-      // 用后端返回的当前进度更新
-      if (store.resetTask) {
-        store.resetTask.current = status.current
-        store.resetTask.total = status.total
-        store.resetTask.currentName = status.currentName || ''
-        store.resetTask.stageLabel = status.phase === 'cohabitation' ? '正在安排共同生活' : status.phase === 'sleep' ? '正在整理同睡时段' : '正在生成日程'
-        if (!status.active) {
-          store.resetTask.phase = 'cancelled'
-          store.resetTask.processing = false
-          store.resetTask.errors.push({ name: '本轮日程', error: status.error || '生成已中断，可继续已保存的进度' })
-        }
-        // 刷新恢复后默认显示进度弹窗（非后台）
-        store.resetTask.backgrounded = false
-      }
-    }
-  } catch { /* 查询失败不阻塞 */ }
-
+  void store.syncResetStatus()
   if (disposed) return
   try {
     peekUnsubscribers.push(onEvent('schedule_changed', async (d: any) => {
@@ -702,6 +682,7 @@ onMounted(async () => {
   } catch { /* */ }
 })
 onUnmounted(() => {
+  store.backgroundResetTask()
   disposed = true
   for (const unsubscribe of peekUnsubscribers.splice(0)) unsubscribe()
   ++detailRequestSequence
@@ -1071,7 +1052,7 @@ function handleResetClick() {
   // 对应 is-disabled 态：重置进行中且未转后台时不可点击
   if (store.resetTask?.processing && !store.resetTask?.backgrounded) return
   // 如果后台有正在进行的重置任务，点击重新打开进度弹窗
-  if (store.resetTask?.backgrounded) {
+  if (store.resetTask?.processing && store.resetTask?.backgrounded) {
     store.showResetTask()
   } else {
     resetDirection.value = ''
@@ -1093,8 +1074,11 @@ async function confirmResetAll() {
 
   try {
     const result = await api.regenerateAllSchedules(direction)
+    void backgroundTasks.refresh()
     if (store.resetTask) {
+      store.resetTask.planId = result.planId
       store.resetTask.total = result.total || 0
+      toastFn('日程已转入后台任务', 'info')
     }
   } catch (err: any) {
     if (err.message?.includes('busy') || err.message?.includes('正在进行中')) {
@@ -1108,8 +1092,9 @@ async function confirmResetAll() {
 
 async function retryReset() {
   const total = store.resetTask?.total || 0
-  store.startResetTask(total)
-  try { await api.regenerateAllSchedules(undefined, true) }
+  const planId = store.resetTask?.planId
+  store.startResetTask(total, planId)
+  try { await api.regenerateAllSchedules(undefined, true, planId); void backgroundTasks.refresh() }
   catch (error: any) { toastFn(error.message, 'error'); store.finishResetTask() }
 }
 
@@ -1117,7 +1102,7 @@ async function cancelReset() {
   if (resetCancelling.value) return
   resetCancelling.value = true
   try {
-    await api.cancelRegenerateAll()
+    await api.cancelRegenerateAll(store.resetTask?.planId)
     // 等待后端当前请求结束并确认取消，期间继续显示取消中。
   } catch (err) {
     resetCancelling.value = false

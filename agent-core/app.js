@@ -10,6 +10,7 @@ import net from 'node:net';
 import { createHash } from 'node:crypto';
 import { config } from './src/config.js';
 import { ensureComfyObjectInfo, initWorkflowModeDetection } from './src/services/comfyClient.js';
+import { restoreBackgroundTasks } from './src/services/imageEditTasks.js';
 import { getDb, closeDb } from './src/db/index.js';
 import { getSetting } from './src/db/settings.js';
 import { githubTransport } from './src/services/githubTransport.js';
@@ -252,6 +253,7 @@ if (process.platform === 'win32' || process.platform === 'linux') {
 }
 
 // 初始化数据库
+restoreBackgroundTasks(getDb());
 const mods = createModManager(getDb());
 const { startupError: modError } = mods.view();
 if (modError) console.warn('[mods]', modError);

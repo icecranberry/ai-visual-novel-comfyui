@@ -570,6 +570,10 @@ async function doResummon(payload) {
   finally { resummoning.value = false }
 }
 
+function onAngelAvatarSaved({ detail }) {
+  if (god.state?.angel) god.state.angel.avatar_path = detail.avatar_path
+  if (angelCharacter.value) angelCharacter.value.avatar_path = detail.avatar_path
+}
 function angelSaved(angel) { angelCharacter.value = angel; if (god.state) god.state.angel = angel }
 async function removeSession(session) {
   if (god.busy || god.deleting || god.loading || sessionsLoading.value) return
@@ -593,6 +597,7 @@ let mounted = true
 onActivated(rollSuggestions)
 watch(() => god.turns.length, len => { if (!len && !god.archiveId) rollSuggestions() })
 onMounted(async () => {
+  window.addEventListener('angel-avatar-saved', onAngelAvatarSaved)
   rollSuggestions()
   void loadUserAvatar()
   loadFont(USER_BUBBLE_FONT_ID)
@@ -609,7 +614,7 @@ onMounted(async () => {
     if (god.state.worldEvents.some(e => (e.kind === 'town_effect' && e.active) || e.deliveries.some(d => ['pending', 'running'].includes(d.status)))) await god.refreshWorld()
   }, 5000)
 })
-onBeforeUnmount(() => { mounted = false; leaveThinking(); clearInterval(poll); unsubscribe?.(); god.suspend() })
+onBeforeUnmount(() => { window.removeEventListener('angel-avatar-saved', onAngelAvatarSaved); mounted = false; leaveThinking(); clearInterval(poll); unsubscribe?.(); god.suspend() })
 watch(() => [god.state?.session.id, god.turns[0]?.id, god.turns[0]?.input], () => {
   const session = god.state?.session
   if (!session?.id) return

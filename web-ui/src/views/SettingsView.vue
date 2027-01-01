@@ -22,95 +22,38 @@
         </span>
       </router-link>
       <mod-slot name="settings" />
-      <!-- ComfyUI params: 对话配图 / 朋友圈配图 / 奇遇配图（Tab 切换） -->
+      <!-- 三个场景独立保存，只有编辑画师串时可联动。 -->
       <div class="card comfy-params-card">
-        <h3>画师串 & 分辨率</h3>
-        <p class="fd">直接描述画面风格 或者 选择0~2个画风，英文逗号分隔，参考来源：<a href="https://anima.mooshieblob.com/" target="_blank" rel="noopener" class="ext-link">https://anima.mooshieblob.com/</a> · 分辨率越高出图越精细，代价是变慢。参考：5070ti 768×512 base约 7s/图|turbo 约2.5s/图</p>
+        <h3>配图设置</h3>
 
-        <linshe-tabs
-          v-model="comfyTab"
-          :options="comfyTabs"
-          class="comfy-tabs"
+        <ComfyArtistEditor
+          :scenes="comfyTabs"
+          :form="form"
+          :favorites="artistFavorites"
+          @edit="editArtist"
+          @add-favorite="addToFavorites"
+          @remove-favorite="removeFavorite"
         />
 
+        <div class="comfy-heading comfy-size-heading">
+          <span class="comfy-field-title">分辨率</span>
+          <linshe-tabs v-model="comfyTab" :options="comfyTabs" :size="isMobile ? 'md' : 'sm'" aria-label="分辨率场景" class="comfy-tabs">
+            <template #option="{ option }"><span class="comfy-scene-name">{{ option.label }}</span></template>
+          </linshe-tabs>
+        </div>
         <div class="comfy-form-stage">
           <Transition name="comfy-tab" mode="out-in">
             <div :key="comfyTab" class="comfy-form-inner">
-              <div class="fav-input-row">
-                <linshe-input
-                  v-model="form[activeFields.artist]"
-                  class="fi fav-input"
-                  placeholder="画师串"
-                  aria-label="画师串"
-                  @input="markDirty"
-                />
-                <linshe-button
-                  class="fav-star-btn"
-                  variant="link"
-                  tone="muted"
-                  :disabled="!currentArtist"
-                  :aria-pressed="isArtistFavorited"
-                  aria-label="收藏当前画师串"
-                  :title="isArtistFavorited ? '已收藏' : '收藏当前画师串'"
-                  @click="addToFavorites"
-                >
-                  <svg :class="{ 'fav-star-filled': isArtistFavorited }" width="18" height="18" viewBox="0 0 24 24" :fill="isArtistFavorited ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z" />
-                  </svg>
-                </linshe-button>
-              </div>
-              <template v-if="artistFavorites.length">
-                <div class="fav-section-title">收藏的画师 / 风格</div>
-                <div ref="favoriteRow" class="fav-collection">
-                  <div class="fav-viewport" :class="{ 'is-expanded': favoritesExpanded }">
-                    <div id="comfy-artist-favorites" ref="favoriteChips" class="fav-chips">
-                      <div
-                        v-for="(fav, index) in artistFavorites"
-                        :key="fav.id"
-                        class="fav-chip-item"
-                        :inert="!favoritesExpanded && index >= visibleFavoriteCount"
-                      >
-                        <linshe-button
-                          class="fav-chip"
-                          variant="chip"
-                          :active="fav.artist === currentArtist"
-                          :aria-pressed="fav.artist === currentArtist"
-                          :title="fav.artist"
-                          @click="applyFavorite(fav)"
-                        >
-                          <span class="fav-chip-label">{{ fav.label }}</span>
-                        </linshe-button>
-                        <linshe-button class="fav-chip-remove" variant="link" tone="muted" size="sm" :aria-label="`取消收藏 ${fav.label}`" @click="removeFavorite(fav.id)">×</linshe-button>
-                      </div>
-                    </div>
-                  </div>
-                  <linshe-button
-                    v-if="favoritesOverflow"
-                    class="fav-more"
-                    variant="link"
-                    size="sm"
-                    :aria-expanded="favoritesExpanded"
-                    aria-controls="comfy-artist-favorites"
-                    @click="favoritesExpanded = !favoritesExpanded"
-                  >
-                    {{ favoritesExpanded ? '收起' : '更多' }}
-                  </linshe-button>
-                </div>
-              </template>
-              <div class="fr">
-                <div class="fh"><label class="fl">宽度</label><linshe-input v-model.number="form[activeFields.width]" type="number" min="256" max="4096" @input="markDirty" /></div>
-                <div class="fh"><label class="fl">高度</label><linshe-input v-model.number="form[activeFields.height]" type="number" min="256" max="4096" @input="markDirty" /></div>
-              </div>
-              <div class="fpresets-head">
-                <span class="resolution-title">分辨率</span>
-                <span class="resolution-hint">不建议超过 1536×1536 个像素，人体崩坏概率会上升</span>
+              <div class="comfy-dimensions">
+                <label>宽度<linshe-input v-model.number="form[activeFields.width]" type="number" min="256" max="4096" @input="markDirty" /></label>
+                <label>高度<linshe-input v-model.number="form[activeFields.height]" type="number" min="256" max="4096" @input="markDirty" /></label>
               </div>
               <div class="fpresets">
-                <span class="pl">预设：</span>
-                <linshe-button v-for="p in presets" :key="p.label" class="pbtn" variant="chip" :active="isPresetActive(p)" @click="applyPreset(p, comfyTab)">{{ p.label }}</linshe-button>
+                <linshe-button v-for="p in presets" :key="p.label" variant="chip" :touch-target="isMobile" :active="isPresetActive(p)" :aria-pressed="isPresetActive(p)" @click="applyPreset(p)">{{ p.label }}</linshe-button>
               </div>
             </div>
           </Transition>
+          <p class="fd">分辨率越高，出图越慢。建议不超过 1536×1536，减少人体变形。</p>
         </div>
 
         <div class="comfy-advanced">
@@ -123,6 +66,7 @@
           <div id="comfy-advanced-body" :inert="!comfyAdvancedOpen">
             <CollapseTransition :show="comfyAdvancedOpen">
               <div class="comfy-advanced-body">
+                <p v-if="imageProvider !== 'novelai'" class="resolution-hint">用 5070 Ti 生成 768×512 配图，Base 约 7 秒一张，Turbo 约 2.5 秒一张。</p>
                 <div v-if="imageProvider !== 'novelai'" class="comfy-advanced-row">
                   <span class="comfy-advanced-label">HiresFix 细化</span>
                   <span class="comfy-advanced-summary">{{ hiresWorkflowMode === 'advanced' ? '进阶版' : '基础版' }} · 最长边 {{ hiresMaxSize }} · {{ hiresWorkflowMode === 'advanced' && hiresSamplingMode === 'source' ? '采样跟随原图' : `${hiresSteps} 步 · CFG ${hiresCfg}` }} · 重绘 {{ hiresDenoise }}{{ hiresLoraCount > 0 ? ` · LoRA ${hiresLoraCount}` : '' }}</span>
@@ -143,7 +87,7 @@
           </div>
         </div>
         <div class="sa">
-          <linshe-button variant="primary" :disabled="!dirty" @click="saveComfy">保存</linshe-button>
+          <linshe-button variant="primary" :touch-target="isMobile" :loading="savingComfy" :disabled="!dirty" @click="saveComfy">保存</linshe-button>
           <span v-if="saved" class="smsg">已保存</span>
           <div class="sa-spacer"></div>
           <linshe-button class="wf-action-btn wf-lora-btn" variant="secondary" @click="openGlobalLora">
@@ -167,7 +111,6 @@
         <p class="fd">Anima文生图模型的数据库大约在2025年9月，过新的角色不识别，越久的角色特征越稳定</p>
         <p class="fd">切换模型之后首次生图需要加载模型所以会慢一点</p>
 
-        <linshe-switch v-model="includeUser" on-text="我入镜" off-text="我入镜" aria-label="自由构图中我入镜" />
         <div class="free-scene-row">
           <div class="free-scene-input-wrap">
             <linshe-auto-textarea
@@ -1354,6 +1297,7 @@ import LinsheSelect from '../components/ui/LinsheSelect.vue'
 import LinsheTabs from '../components/ui/LinsheTabs.vue'
 import LinsheAutoTextarea from '../components/ui/LinsheAutoTextarea.vue'
 import CollapseTransition from '../components/CollapseTransition.vue'
+import ComfyArtistEditor from '../components/ComfyArtistEditor.vue'
 import GlobalLoraModal from '../components/GlobalLoraModal.vue'
 import HiresFixModal from '../components/HiresFixModal.vue'
 import { THEME_MODES } from '../theme.js'
@@ -1429,15 +1373,17 @@ const negativeSaving = ref(false)
 const comfyTab = ref('chat')
 const comfyAdvancedOpen = ref(false)
 const comfyTabs = [
-  { value: 'chat', label: '对话配图' },
-  { value: 'moments', label: '朋友圈&信件配图' },
-  { value: 'event', label: '奇遇&日程配图' },
+  { value: 'chat', label: '对话', artist: 'artist', width: 'width', height: 'height' },
+  { value: 'moments', label: '朋友圈与信件', artist: 'momentsArtist', width: 'momentsWidth', height: 'momentsHeight' },
+  { value: 'event', label: '奇遇与日程', artist: 'eventArtist', width: 'eventWidth', height: 'eventHeight' },
 ]
-const activeFields = computed(() => {
-  if (comfyTab.value === 'moments') return { artist: 'momentsArtist', width: 'momentsWidth', height: 'momentsHeight' }
-  if (comfyTab.value === 'event') return { artist: 'eventArtist', width: 'eventWidth', height: 'eventHeight' }
-  return { artist: 'artist', width: 'width', height: 'height' }
-})
+const activeFields = computed(() => comfyTabs.find(tab => tab.value === comfyTab.value))
+
+function editArtist(value, targets) {
+  for (const tab of targets) form.value[tab.artist] = value
+  markDirty()
+}
+
 const comfyUrl = ref('')
 const comfySkipTls = ref(false)
 const imageProvider = ref('comfyui')
@@ -1628,6 +1574,7 @@ const disturbDialog = reactive({
 })
 const dirty = ref(false)
 const saved = ref(false)
+const savingComfy = ref(false)
 const manualHealth = ref(null)
 const imageService = useImageServiceStatus()
 const health = computed(() => {
@@ -1649,38 +1596,11 @@ const presets = computed(() => [
 
 // ── 画师串收藏夹 ──
 const artistFavorites = ref([])
-const currentArtist = computed(() => form.value[activeFields.value.artist].trim())
-const isArtistFavorited = computed(() => artistFavorites.value.some(fav => fav.artist === currentArtist.value))
-const favoriteRow = ref(null)
-const favoriteChips = ref(null)
-const visibleFavoriteCount = ref(0)
-const favoritesOverflow = ref(false)
-const favoritesExpanded = ref(false)
 const favDialog = reactive({
   show: false,
   artist: '',
   label: '',
 })
-
-watch([favoriteRow, favoriteChips, artistFavorites], ([row, chips], _, onCleanup) => {
-  if (!row || !chips) return
-  const items = Array.from(chips.children)
-  const measure = () => {
-    const { columnGap, paddingLeft, paddingRight } = getComputedStyle(chips)
-    const occupiedWidth = items.reduce((sum, item) => sum + item.getBoundingClientRect().width, 0)
-      + (items.length - 1) * parseFloat(columnGap) + parseFloat(paddingLeft) + parseFloat(paddingRight)
-    // 测整行可用宽度，避免「更多」本身占用空间后阻止按钮消失。
-    favoritesOverflow.value = occupiedWidth > row.clientWidth
-    visibleFavoriteCount.value = items.filter(item => item.offsetTop === items[0].offsetTop).length
-    if (!favoritesOverflow.value) favoritesExpanded.value = false
-  }
-  const observer = new ResizeObserver(measure)
-  observer.observe(row)
-  observer.observe(chips)
-  items.forEach(item => observer.observe(item))
-  onCleanup(() => observer.disconnect())
-  measure()
-}, { flush: 'post' })
 
 async function loadArtistFavorites() {
   try {
@@ -1689,10 +1609,9 @@ async function loadArtistFavorites() {
   } catch {}
 }
 
-function addToFavorites() {
-  const artist = currentArtist.value
+function addToFavorites(artist) {
   if (!artist) return
-  if (isArtistFavorited.value) {
+  if (artistFavorites.value.some(fav => fav.artist === artist)) {
     toastFn('已收藏过该画师串', 'warning')
     return
   }
@@ -1727,11 +1646,6 @@ watch(() => favDialog.show, async (v) => {
     favDialogInput.value?.select()
   }
 })
-
-function applyFavorite(fav) {
-  form.value[activeFields.value.artist] = fav.artist === currentArtist.value ? '' : fav.artist
-  markDirty()
-}
 
 async function removeFavorite(id) {
   try {
@@ -2481,15 +2395,22 @@ async function removeNovelaiProfile(id) {
 }
 
 async function saveComfy() {
-  await updateComfyConfig({
-    artist: form.value.artist, width: form.value.width, height: form.value.height,
-    momentsArtist: form.value.momentsArtist, momentsWidth: form.value.momentsWidth, momentsHeight: form.value.momentsHeight,
-    eventArtist: form.value.eventArtist, eventWidth: form.value.eventWidth, eventHeight: form.value.eventHeight,
-  })
-  settingsStore.setComfySize(form.value.width, form.value.height)
-  settingsStore.setEventSize(form.value.eventWidth, form.value.eventHeight)
-  dirty.value = false; saved.value = true
-  setTimeout(() => saved.value = false, 2000)
+  const submitted = { ...form.value }
+  savingComfy.value = true
+  try {
+    await updateComfyConfig(submitted)
+    settingsStore.setComfySize(submitted.width, submitted.height)
+    settingsStore.setEventSize(submitted.eventWidth, submitted.eventHeight)
+    // 请求期间仍能编辑其他栏，后续改动保留待保存状态。
+    if (Object.keys(submitted).some(key => submitted[key] !== form.value[key])) return
+    dirty.value = false
+    saved.value = true
+    setTimeout(() => saved.value = false, 2000)
+  } catch (err) {
+    toastFn?.(err.message || '配图设置保存失败，请重试', 'error')
+  } finally {
+    savingComfy.value = false
+  }
 }
 
 function onGlobalLoraApplied(globalList) {
@@ -2729,15 +2650,11 @@ function isPresetActive(p) {
   return form.value[f.width] === p.width && form.value[f.height] === p.height
 }
 
-function applyPreset(p, mode = 'chat') {
-  if (mode === 'moments') {
-    form.value.momentsWidth = p.width; form.value.momentsHeight = p.height;
-  } else if (mode === 'event') {
-    form.value.eventWidth = p.width; form.value.eventHeight = p.height;
-  } else {
-    form.value.width = p.width; form.value.height = p.height;
-  }
-  dirty.value = true; saved.value = false;
+function applyPreset(p) {
+  const { width, height } = activeFields.value
+  form.value[width] = p.width
+  form.value[height] = p.height
+  markDirty()
 }
 
 async function saveFeature(key, val) {
@@ -2936,7 +2853,6 @@ async function startPromptEdit() {
   promptEditRef.value?.focusToEnd()
 }
 // 画面描述框：收起态单行省略展示 ↔ 聚焦展开编辑
-const includeUser = ref(false)
 const sceneDescFocused = ref(false)
 const sceneDescRef = ref(null)
 
@@ -3115,7 +3031,6 @@ async function executeStyleTest({ prompt = '', sceneDesc = '', reuseSceneLoras =
       ...params,
       prompt,
       sceneDesc,
-      includeUser: includeUser.value,
       reuseSceneLoras,
       alreadyPrepared,
     }, {
@@ -3360,12 +3275,49 @@ function resetTestPrompts() {
 .fi { margin-bottom: 14px; }
 .prompt-editor-field { margin-bottom: 16px; }
 .prompt-textarea { min-height: 100px; margin-bottom: 0; }
-/* ── 画师串参数卡：轻量 Tab + 紧凑表单节奏 ── */
-.comfy-params-card { padding: 22px; }
-.comfy-params-card h3 { margin-bottom: 18px; }
+/* ── 配图设置：画师串可联动，尺寸始终按场景编辑 ── */
+.comfy-params-card { padding: 22px; container-type: inline-size; }
+.comfy-heading {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 4px 10px;
+  font-size: var(--fs-sm); color: var(--text-secondary);
+}
+.comfy-params-card h3 { margin: 0; }
+.comfy-tabs { width: min(340px, 75%); }
+.comfy-scene-name { white-space: normal; text-wrap: balance; }
+.comfy-field-title { font-size: var(--fs-md); font-weight: 600; color: var(--text-bright); }
+.comfy-size-heading {
+  margin-top: 16px; padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+}
+.comfy-dimensions {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px; margin-block: 10px;
+}
+.comfy-dimensions label {
+  display: flex; align-items: center; gap: 8px;
+  font-size: var(--fs-base); color: var(--text-secondary); white-space: nowrap;
+}
+.comfy-dimensions label > * { min-width: 0; }
 .comfy-params-card .fd { margin-bottom: 14px; line-height: 1.55; }
-.comfy-params-card .fr { margin-bottom: 18px; }
-.comfy-params-card .fpresets { margin: 0 0 24px; }
+.comfy-params-card .fpresets {
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px; margin-block: 12px;
+}
+@container (max-width: 610px) {
+  .comfy-params-card .fpresets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container (max-width: 455px) {
+  .comfy-tabs { width: 100%; margin-top: 4px; }
+  .comfy-dimensions label > * { min-height: 44px; font-size: var(--fs-lg); }
+}
+@container (max-width: 320px) {
+  .comfy-tabs { grid-template-columns: 0.65fr 1.25fr 1.1fr; }
+}
+@container (max-width: 285px) {
+  .comfy-params-card .fpresets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .comfy-dimensions { gap: 8px; }
+}
 
 .comfy-form-stage {
   overflow: hidden;
@@ -3428,53 +3380,6 @@ function resetTestPrompts() {
 }
 .ext-link:hover { color: var(--accent-hover); }
 
-/* ── 画师串收藏夹：输入框一体 + 轻量文字标签 ── */
-.fav-input-row {
-  display: flex; align-items: center; gap: 2px;
-  padding: 0 4px 0 12px; margin-block: 8px;
-  background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 12px;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-.fav-input-row:focus-within {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.10);
-}
-.fav-input {
-  flex: 1; min-width: 0; height: 38px; padding: 0; margin: 0;
-  font-size: 13px; background: transparent; border: none; box-shadow: none;
-}
-.fav-input:focus { box-shadow: none; }
-.fav-star-btn { width: 34px; height: 34px; flex-shrink: 0; }
-.fav-star-filled { color: var(--fun-gold); }
-.fav-section-title {
-  font-size: 12px; color: var(--text-secondary); margin-bottom: 6px;
-}
-.fav-collection {
-  --fav-chip-height: 28px;
-  display: flex; align-items: flex-start; gap: 6px; margin-bottom: 16px;
-}
-.fav-viewport {
-  display: grid; flex: 1; min-width: 0;
-  grid-template-rows: minmax(calc(var(--fav-chip-height) + 4px), 0fr);
-  transition: grid-template-rows var(--dur-interaction) var(--ease-standard);
-}
-.fav-viewport.is-expanded { grid-template-rows: minmax(calc(var(--fav-chip-height) + 4px), 1fr); }
-.fav-chips {
-  position: relative;
-  display: flex; flex-wrap: wrap; align-content: start; gap: 6px;
-  min-height: 0; overflow: clip; padding: 2px;
-}
-.fav-chip-item {
-  position: relative; display: flex; max-width: 100%;
-  height: var(--fav-chip-height);
-}
-.fav-chip { max-width: 100%; }
-.fav-chip-label {
-  margin-inline-end: 12px;
-  overflow: hidden; text-overflow: ellipsis;
-}
-.fav-chip-remove { position: absolute; inset-block: 0; inset-inline-end: 4px; width: 20px; }
-.fav-more { flex: none; height: calc(var(--fav-chip-height) + 4px); }
 
 .sa { display: flex; align-items: center; gap: 12px; margin-top: auto; }
 .sa-spacer { flex: 1; }
@@ -3861,6 +3766,7 @@ function resetTestPrompts() {
 /* ── 移动端：卡片单列 + 间距收缩 ── */
 @media (max-width: 767px) {
   .settings-view { padding: 16px; }
+  .comfy-params-card { padding: 16px; }
   .page-header {
     position: sticky; top: 0; z-index: 20;
     backdrop-filter: blur(12px);
