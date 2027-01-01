@@ -107,7 +107,16 @@ function run() {
   if (args.bootstrap && (parent || hasRef('refs/heads/main') || local('ls-files'))) fail('Bootstrap only in an empty global repository')
   if (!parent && !args.bootstrap) fail('Missing cn-source. Run git fetch origin cn-source before importing.')
   const last = parent ? JSON.parse(local('show',parent+':'+metaFile)) : null
-  if (last && spawnSync('git',['merge-base','--is-ancestor',last.commit,commit],{cwd:source,windowsHide:true}).status !== 0) fail('Source is not a descendant of last snapshot. Verify source and history.')
+  if (last && spawnSync('git',['merge-base','--is-ancestor',last.commit,commit],{cwd:source,windowsHide:true}).status !== 0) {
+    // The four commits after b1c74f2c were folded into 58396770 upstream.
+    // Only the reviewed pair may cross this rewrite. Still diff the full sanitized trees.
+    if (last.commit !== '7b08f1bbbd35766cbd2b4d52e15b63c505779c57'
+      || commit !== 'c31317f5bc8e70429b3b408a402bd50b5aea4139'
+      || cn('merge-base',last.commit,commit) !== 'b1c74f2cb07c1955555762061f8efec015d15330') {
+      fail('Source is not a descendant of last snapshot. Verify source and history.')
+    }
+    console.log('Verified upstream history rewrite: 7b08f1bb → c31317f5')
+  }
   if (args.apply && !args.bootstrap) {
     if (local('branch','--show-current') !== 'main' || local('status','--porcelain')) fail('Start on a clean international main branch')
     if (hasRef('refs/remotes/origin/cn-source') && local('rev-list','--count',parent+'..origin/cn-source') !== '0') fail('Local cn-source is behind its remote. Update it before importing.')
