@@ -7,6 +7,7 @@ import shutil
 from urllib.parse import urlsplit
 from PySide6.QtCore import QObject, Signal, QProcess, QTimer
 from .background import BackgroundTask
+from .languages import ui_text
 from .github_proxy import github_proxy_routes, remember_github_proxy
 from .repository import Repository
 from .runtime_check import signatures
@@ -211,14 +212,14 @@ class GitManager(QObject):
         def ready(route):
             self._proxy_mode, self._proxy_url = route
             if self._proxy_mode == "auto":
-                label = f"本机代理（端口 {urlsplit(self._proxy_url).port}）"
+                label = ui_text("proxy_auto", port=str(urlsplit(self._proxy_url).port))
             elif self._proxy_mode == "native":
-                label = "已有的 Git 或环境变量代理"
+                label = ui_text("proxy_native")
             elif self._proxy_mode == "manual":
-                label = "工坊指定的代理" if self._proxy_url else "工坊指定的直连"
+                label = ui_text("proxy_manual") if self._proxy_url else ui_text("proxy_off")
             else:
-                label = "直连"
-            self.output.emit(f"[proxy] 本次使用{label}连接 GitHub")
+                label = ui_text("proxy_direct")
+            self.output.emit("[proxy] " + ui_text("proxy_route", route=label))
             self._run_git(args, ssl_backend="openssl" if self._ssl_backend_retried else "")
 
         self._query(lambda: next(self._routes), ready)
@@ -305,7 +306,7 @@ class GitManager(QObject):
 
         if (not ok and exit_status == QProcess.NormalExit and self._proxy_mode in ("auto", "native")
                 and _is_proxy_connection_error(self._stderr_lines)):
-            self.output.emit("[proxy] 当前线路连接失败，正在查找其他可用的 GitHub 代理…")
+            self.output.emit("[proxy] " + ui_text("proxy_retry"))
             self._next_route(self._current_git_args)
             return
 
@@ -325,18 +326,16 @@ class GitManager(QObject):
             stderr_lower = stderr_tail.lower()
             if self._proxy_mode and _is_proxy_connection_error(self._stderr_lines):
                 if self._proxy_mode == "manual":
-                    reason = "指定代理无法连接 GitHub" if self._proxy_url else "已指定直连，无法连接 GitHub"
+                    reason = ui_text("proxy_unreachable") if self._proxy_url else ui_text("proxy_no_direct")
                 else:
-                    reason = "未找到可用代理，直连 GitHub 也失败了"
+                    reason = ui_text("proxy_exhausted")
                 # Git 原始错误已逐块输出，最后一行只给出结论和可操作的恢复方式。
-                self._finish(False, f"[ERROR] {reason}。请确认代理规则覆盖 github.com，"
-                             "再到「游戏中心 → 连接设置」点击「自动探测代理」，"
-                             "或填写代理软件的 HTTP 代理地址并保存。")
+                self._finish(False, f"[ERROR] {reason} " + ui_text("proxy_help"))
                 return
             elif "could not resolve host" in stderr_lower:
-                hint = " — 域名解析失败，请检查网络设置"
+                hint = " — " + ui_text("git_dns")
             elif "rpc failed" in stderr_lower or "connection was reset" in stderr_lower:
-                hint = " — 连接被断开，请检查网络后重试"
+                hint = " — " + ui_text("git_reset")
             # 证书/TLS 拦截类错误必须排在通用 "unable to access" 之前：
             # 所有 HTTPS 错误都含该字符串，放后面会导致专属提示永远匹配不到
             elif ("revocation check" in stderr_lower or "no_revocation_check" in stderr_lower
@@ -352,7 +351,7 @@ class GitManager(QObject):
                         "常见于杀毒软件的 HTTPS 扫描），"
                         "请关闭相关扫描功能，或改用手机热点重试")
             elif "unable to access" in stderr_lower:
-                hint = " — 无法访问远程仓库，请检查连接设置和访问权限"
+                hint = " — " + ui_text("git_access")
             elif "gnutls_handshake" in stderr_lower:
                 hint = " — 连接方式不兼容，请将 Git 更新到最新版本"
             elif "the remote end hung up" in stderr_lower or "early eof" in stderr_lower or "transfer closed" in stderr_lower:
@@ -367,8 +366,8 @@ class GitManager(QObject):
                 hint = " — 文件被占用无法更新，请先关闭其他程序后重试"
             crash_hint = ""
             if exit_status != QProcess.NormalExit:
-                crash_hint = "（程序意外崩溃）"
-            msg = f"操作失败{crash_hint}{stderr_tail}{hint}"
+                crash_hint = ui_text("git_crash")
+            msg = ui_text("git_failure") + f"{crash_hint}{stderr_tail}{hint}"
         self._finish(False, msg)
 
 
