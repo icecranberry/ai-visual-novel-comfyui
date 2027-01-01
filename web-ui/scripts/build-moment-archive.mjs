@@ -5,6 +5,9 @@ import { fileURLToPath } from 'node:url'
 import process from 'node:process'
 import { build } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import { displayRoot } from './display-catalog.mjs'
+import { inspectTemplate, localizeTemplates, mapping } from './localize-template.mjs'
+import { supportedLocales } from '../../agent-core/src/shared/locales.js'
 import { dayPattern } from '../src/utils/momentExport/layout.js'
 import { createCatalog, publicFolders } from '../src/momentArchive/catalog.js'
 
@@ -29,9 +32,27 @@ async function indexDays() {
 }
 const index = process.argv.includes('--index') ? await indexDays() : []
 const root = fileURLToPath(new URL('../', import.meta.url))
+// The standalone HTML cannot fetch the main application's locale chunks.
+// Embed just the reviewed captions used by the packer and its ZIP writer.
+const source = await readFile(resolve(root, 'src/momentArchive/ArchivePacker.vue'), 'utf8')
+const writer = await readFile(resolve(root, 'src/momentArchive/archive.js'), 'utf8')
+const labels = new Set(inspectTemplate(source, 'momentArchive/ArchivePacker.vue', mapping()).map(site => site.text))
+for (const match of (source + writer).matchAll(/(?:\$ui|uiText)\('([^']+)'/g)) labels.add(match[1])
+for (const label of ['普通', '无码']) labels.add(label)
+const translations = {}
+const modules = await readdir(displayRoot, { withFileTypes: true })
+for (const lang of supportedLocales.filter(code => code !== 'zh-CN')) {
+  const table = {}
+  for (const mod of modules.filter(entry => entry.isDirectory())) {
+    const messages = JSON.parse(await readFile(resolve(displayRoot, mod.name, lang + '.json'), 'utf8'))
+    for (const label of labels) if (Object.hasOwn(messages, label)) table[label] = messages[label]
+  }
+  for (const label of labels) if (!table[label]) throw Error(lang + ' missing archive caption ' + label)
+  translations[lang] = table
+}
 const [{ output }] = await build({
-  root, configFile: false, publicDir: false, plugins: [vue()],
-  define: { 'process.env.NODE_ENV': '"production"' },
+  root, configFile: false, publicDir: false, plugins: [localizeTemplates(), vue()],
+  define: { __ARCHIVE_TRANSLATIONS__: JSON.stringify(translations), 'process.env.NODE_ENV': '"production"' },
   build: {
     write: false, cssCodeSplit: false,
     lib: { entry: resolve(root, 'src/momentArchive/main.js'), formats: ['iife'], name: 'MomentArchive' },
