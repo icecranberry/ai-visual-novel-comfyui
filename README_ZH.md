@@ -19,6 +19,7 @@
     <img src="https://img.shields.io/badge/客户端-Web_%7C_Android-e9826e" alt="客户端：Web / Android" />
     <img src="https://img.shields.io/badge/生图-ComfyUI_%7C_NovelAI-c3a477" alt="生图：ComfyUI / NovelAI" />
     <img src="https://img.shields.io/badge/语言-7_语国际化-5b8c7a" alt="语言：7 语国际化" />
+    <a href="https://www.paypal.com/ncp/payment/KYCYK85WHQ73U"><img src="https://img.shields.io/badge/赞助-PayPal-00457C?logo=paypal&logoColor=white" alt="通过 PayPal 赞助" /></a>
   </p>
 </div>
 

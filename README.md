@@ -19,6 +19,7 @@
     <img src="https://img.shields.io/badge/Client-Web_%7C_Android-e9826e" alt="Client: Web / Android" />
     <img src="https://img.shields.io/badge/Images-ComfyUI_%7C_NovelAI-c3a477" alt="Images: ComfyUI / NovelAI" />
     <img src="https://img.shields.io/badge/Languages-7_Locales-5b8c7a" alt="Languages: 7 Locales" />
+    <a href="https://www.paypal.com/ncp/payment/KYCYK85WHQ73U"><img src="https://img.shields.io/badge/Sponsor-PayPal-00457C?logo=paypal&logoColor=white" alt="Sponsor via PayPal" /></a>
   </p>
 </div>
 
